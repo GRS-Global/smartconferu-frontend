@@ -1,3 +1,8 @@
+/** One affiliation an account offers for a paper: institution, department, city, country (`primary`: the account's main one). */
+export interface AuthorChoice { institution: string; department: string; city: string; country: string; primary: boolean }
+/** What the submit form learns of a co-author whose address is a Smartconferu account (nothing when there is none). */
+export interface AuthorLookup { found: boolean; name: string; affiliations: AuthorChoice[] }
+
 /** One affiliation of an author: the institution, then its department, city and country. */
 export interface AuthorPlace { affiliation: string; department: string; city: string; country: string }
 
@@ -157,7 +162,7 @@ export interface SubmitFormInfo {
   /** The chair's extra questions on the form. */
   extras: SubmissionExtra[];
   /** The signed-in user, for the first author row. */
-  me: { name: string; email: string; affiliation: string; country: string; /** From the profile, for Author 1. */ department?: string; city?: string };
+  me: { name: string; email: string; affiliation: string; country: string; /** From the profile, for Author 1. */ department?: string; city?: string; /** The signed-in account's current affiliations, primary first (more than one: the form asks which goes on this paper). */ affiliations?: AuthorChoice[] };
 }
 export interface NewPaperInput { /** A chair submitting for the authors (`onBehalf` on the API: allowed in archived conferences and with the CFP closed; the
    *  corresponding authors get "Submitted on your behalf"). */ onBehalf?: boolean; responses?: Record<string, string | boolean>; title: string; abstract: string; keywords: string[]; authors: AuthorInput[]; track: string; presentationType: string; file: File;

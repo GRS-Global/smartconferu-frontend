@@ -1,5 +1,6 @@
 "use client";
 
+import { AffiliationChoiceDialog, type AffiliationChoiceRequest } from "./affiliation-choice";
 import { AuthorPlaces } from "./author-places";
 import { useEmailLaterAsk } from "./email-later-ask";
 import { RichTextContent, hasRichText } from "@/components/ui/rich-text";
@@ -26,7 +27,7 @@ import { requestPaperIngest } from "@/services/paper-ai";
 import { getAuthorSubmissionService } from "@/services/author-submissions";
 import { AuthRequiredError, ServiceConfigError } from "@/services/errors";
 import { ApiError } from "@/lib/api-client";
-import type { AuthorInput, SubmissionExtra, SubmitFormInfo } from "@/types/author-submission";
+import type { AuthorChoice, AuthorInput, SubmissionExtra, SubmitFormInfo } from "@/types/author-submission";
 import { isValidEmail } from "@/lib/email";
 import { KeywordTags } from "@/components/ui/keyword-tags";
 import { STICKY_SIDE_XL } from "@/components/layout/sticky-side";
@@ -192,6 +193,40 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
   const duplicate = dup.key === tk && tk ? dup : { found: false, mine: false };
 
   const update = (key: number, patch: Partial<AuthorInput>) => setRows((l) => l.map((a) => (a.key === key ? { ...a, ...patch } : a)));
+  /* A co-author whose address is a Smartconferu account: their name and the affiliation(s) on that account are filled in (what the row still lacks). With two or
+     more affiliations the person submitting is asked which one goes on this paper. The signed-in author is asked the same when their own account has several. */
+  const [choices, setChoices] = useState<AffiliationChoiceRequest[]>([]);
+  const looked = useRef(new Map<number, string>()); // row key → the address last looked up, so a blur without a change asks nothing
+  const lookupRow = (a: Row) => {
+    const email = a.email.trim().toLowerCase();
+    if (!email || a.later || !isValidEmail(email) || email === info.me.email.trim().toLowerCase() || looked.current.get(a.key) === email) return;
+    looked.current.set(a.key, email);
+    void getAuthorSubmissionService().then((svc) => svc.lookupAuthor?.(info.slug, email)).then((r) => {
+      const row = rowsRef.current.find((x) => x.key === a.key);
+      if (!r?.found || !row || row.email.trim().toLowerCase() !== email) return;
+      const patch: Partial<AuthorInput> = {};
+      if (!row.name.trim() && r.name) patch.name = r.name;
+      const noPlace = !row.affiliation.trim();
+      if (noPlace && r.affiliations.length === 1) {
+        const o = r.affiliations[0];
+        patch.affiliation = o.institution;
+        if (!row.department.trim()) patch.department = o.department;
+        if (!row.city.trim()) patch.city = o.city;
+        if (!row.country) patch.country = o.country;
+      }
+      if (Object.keys(patch).length) update(a.key, patch);
+      if (noPlace && r.affiliations.length >= 2) setChoices((c) => [...c, { key: a.key, who: r.name || row.name || row.email, options: r.affiliations }]);
+    }).catch(() => undefined);
+  };
+  useEffect(() => {
+    const mine = info.me.affiliations ?? [];
+    if (!behalf && mine.length >= 2) setChoices([{ key: rowsRef.current[0]?.key ?? -1, who: "you", options: mine }]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the form opens
+  }, []);
+  const pickChoice = (c: AffiliationChoiceRequest, o: AuthorChoice) => {
+    if (c.key >= 0) update(c.key, { affiliation: o.institution, department: o.department, city: o.city, country: o.country });
+    setChoices((l) => l.slice(1));
+  };
   // A corresponding author gets every update by email, so their email can't be left for later.
   const toggleCorresponding = (key: number) => setRows((l) => l.map((a) => (a.key === key ? { ...a, corresponding: !a.corresponding, later: a.corresponding ? a.later : false } : a)));
   const setLater = (key: number, on: boolean) => setRows((l) => l.map((a) => (a.key === key ? { ...a, later: on, email: on ? "" : a.email } : a)));
@@ -229,7 +264,9 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
       return row;
     });
     const merged = mergeAuthors(rowsRef.current, paperRows);
+    rowsRef.current = merged;
     setRows(merged);
+    merged.forEach((row) => lookupRow(row));
     // Under a country that was worked out (not read from the paper): how, so the author double-checks it.
     const next: Record<number, string> = {};
     for (const a of merged) { const s = source.get(String(a.key)); const hint = s ? COUNTRY_SOURCE_HINT[s.countrySource] : undefined; if (s && hint && a.country === s.country) next[a.key] = hint; }
@@ -314,6 +351,7 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
   return (
     <>
       {laterAsk.dialog}
+      <AffiliationChoiceDialog request={choices[0] ?? null} onPick={pickChoice} onSkip={() => setChoices((l) => l.slice(1))} />
       <PageHeader title={title} breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: info.acronym, href: behalf ? `/chair/${encodeURIComponent(info.slug)}` : undefined }, { label: title }]} />
       <div className="grid grid-cols-1 items-start gap-6 p-4 sm:p-8 xl:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
       <div className="min-w-0 space-y-5">
@@ -412,7 +450,7 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
                   <div><label htmlFor={`a-name-${a.key}`} className={LABEL}>Full name <span className="text-danger-ink">*</span></label><input id={`a-name-${a.key}`} value={a.name} maxLength={200} onChange={(e) => update(a.key, { name: e.target.value })} aria-invalid={(tried && !a.name.trim()) || undefined} className={`${INPUT_CLASS} ${tried && !a.name.trim() ? "border-danger" : ""}`} /></div>
                   <div>
                     <label htmlFor={`a-email-${a.key}`} className={LABEL}>Email{!(a.later && canLater(a)) && <> <span className="text-danger-ink">*</span></>}</label>
-                    <input id={`a-email-${a.key}`} type="email" value={a.later && canLater(a) ? "" : a.email} maxLength={254} disabled={a.later && canLater(a)} placeholder={a.later && canLater(a) ? "Will be added later" : undefined} onChange={(e) => update(a.key, { email: e.target.value })} aria-invalid={(tried && !emailOk(a)) || undefined} aria-describedby={tried && !emailOk(a) ? `a-email-${a.key}-error` : undefined} className={`${INPUT_CLASS} ${tried && !emailOk(a) ? "border-danger" : ""}`} />
+                    <input id={`a-email-${a.key}`} type="email" value={a.later && canLater(a) ? "" : a.email} maxLength={254} disabled={a.later && canLater(a)} placeholder={a.later && canLater(a) ? "Will be added later" : undefined} onChange={(e) => update(a.key, { email: e.target.value })} onBlur={() => lookupRow(a)} aria-invalid={(tried && !emailOk(a)) || undefined} aria-describedby={tried && !emailOk(a) ? `a-email-${a.key}-error` : undefined} className={`${INPUT_CLASS} ${tried && !emailOk(a) ? "border-danger" : ""}`} />
                     {canLater(a) && (a.later || !a.email.trim()) && <label className="mt-1.5 inline-flex cursor-pointer items-center gap-1.5 text-[11.5px] font-semibold text-ink-soft"><input type="checkbox" checked={a.later} onChange={() => toggleLater(a.key)} /> Will add later</label>}
                     {tried && !emailOk(a) && <p id={`a-email-${a.key}-error`} role="alert" className="mt-1 text-[11.5px] font-semibold text-danger-ink">{a.email.trim() ? "That isn't a valid email address." : a.corresponding ? "The corresponding author needs an email." : canLater(a) ? "Enter the email, or tick “Will add later”." : "Enter the email."}</p>}
                   </div>

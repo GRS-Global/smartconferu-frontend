@@ -115,9 +115,9 @@ function OrderedNameTable({ items, onChange, noun, placeholder, muted = false }:
   );
 }
 
-const fmt = (v: number) => new Date(v).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+const fmt = (v: number) => new Date(v).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric" });
 function windowStatus(p: SubmissionPolicy, now: number, deadlineIso: string) {
-  const from = p.opensAt ? new Date(p.opensAt).getTime() : null;
+  const from = p.opensAt ? new Date(`${p.opensAt.slice(0, 10)}T00:00:00`).getTime() : null;
   const to = deadlineIso ? new Date(`${deadlineIso}T23:59:59`).getTime() : null;
   if (!p.accepting) return { label: "Closed", detail: "Closed manually — authors cannot submit", color: "var(--danger-ink)", bg: "var(--danger-soft)" };
   if (from && now < from) return { label: "Scheduled", detail: `Scheduled to open on ${fmt(from)}`, color: "var(--warning-ink)", bg: "var(--warning-soft)" };
@@ -187,7 +187,7 @@ export function SubmissionSettingsPanel({ slug, acronym, received, lastNumber, s
   const nextNumber = Math.max(policy.startNumber ?? 0, last + 1); // never a number already given (the server does the same)
   const prefix = (acronym || "SUB").split(/\s+/)[0].toUpperCase();
   const nextLabel = policy.idFormat === "prefixed" ? `${prefix}-${nextNumber}` : `#${nextNumber}`;
-  const periodError = policy.opensAt && deadline && `${deadline}T23:59` <= policy.opensAt ? "The submission deadline (set in Conference Details) must be later than the opening date." : "";
+  const periodError = policy.opensAt && deadline && deadline.slice(0, 10) <= policy.opensAt.slice(0, 10) ? "The submission deadline (set in Conference Details) must be later than the opening date." : "";
   const trackNames = tracks.map((t) => t.name);
   const hasGuidelines = hasRichText(policy.guidelines);
 
@@ -240,7 +240,7 @@ export function SubmissionSettingsPanel({ slug, acronym, received, lastNumber, s
               <div className="mb-3 flex items-center gap-2"><Clock size={14} aria-hidden="true" className="text-primary" /><span className="text-sm font-semibold text-ink"><HelpLabel help="schedule">Scheduled Opening</HelpLabel></span><span className="text-xs text-ink-faint">(Optional)</span></div>
               <div className={policy.accepting ? "" : "pointer-events-none"}>
                 {fieldLabel("Submission Opens On", "opensAt")}
-                <input type="datetime-local" value={policy.opensAt} onChange={(e) => update({ opensAt: e.target.value })} aria-label="Submission opens on" className={inputCls(false)} />
+                <input type="date" value={policy.opensAt.slice(0, 10)} onChange={(e) => update({ opensAt: e.target.value })} aria-label="Submission opens on" className={inputCls(false)} />
               </div>
               {periodError && <p className="mt-2 flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size={12} aria-hidden="true" /> {periodError}</p>}
               <p className="mt-2.5 text-xs text-ink-faint">{policy.accepting ? "Leave blank to open straight away. " : "Enable “Accept New Submissions” to use a schedule. "}Submissions close at the end of the deadline set in <a href={detailsHref} className="font-semibold text-primary hover:underline">Conference Details</a>.</p>

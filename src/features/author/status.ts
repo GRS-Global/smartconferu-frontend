@@ -46,7 +46,7 @@ function baseStatusOf(s: Pick<AuthorSubmission, "withdrawn" | "result" | "upload
       ? { key: "unregistered", label: "Accepted – Not Registered", color: "var(--ink-soft)", bg: "var(--muted)", border: "var(--border)" }
       : { key: "pending", label: "Accepted – Registration Pending", color: "#92400E", bg: "var(--warning-soft)", border: "#FDE68A" };
   }
-  return { key: "rejected", label: "Not Accepted", color: "var(--ink-soft)", bg: "var(--muted)", border: "var(--border)" };
+  return { key: "rejected", label: "Rejected", color: "var(--ink-soft)", bg: "var(--muted)", border: "var(--border)" };
 }
 
 /** The "Next step" on a submission, in the author's words; its colour is also the card's left edge.

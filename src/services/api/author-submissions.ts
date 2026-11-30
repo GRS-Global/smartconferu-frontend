@@ -1,6 +1,6 @@
 import { api, apiBlob, ApiError } from "@/lib/api-client";
 import { extrasFromStored } from "@/types/author-submission";
-import type { AuthorPaper, AuthorSubmission, ConferenceDetails, PaperFile, PaperResult, PaperScreeningNotice, PaperStatus, ScreeningRequest, PlagiarismReport } from "@/types/author-submission";
+import type { AuthorChoice, AuthorLookup, AuthorPaper, AuthorSubmission, ConferenceDetails, PaperFile, PaperResult, PaperScreeningNotice, PaperStatus, ScreeningRequest, PlagiarismReport } from "@/types/author-submission";
 import type { AuthorSubmissionService } from "../author-submissions";
 import { ServiceError } from "../errors";
 import { isValidEmail } from "@/lib/email";
@@ -33,7 +33,25 @@ interface FullScreening {
 interface PublicConference { id?: string; status?: string; acronym: string; title: string; submissionDeadline?: string | null; cfpStatus?: string }
 interface ConferenceDto { acronym: string; title: string; status: string; startDate: string | null; endDate: string | null; city: string | null; state: string | null; country: string | null; webPage: string | null; contactEmail: string | null }
 interface FormDto { tracks: string[]; tracksOn?: boolean; presentationTypes: string[]; extras: unknown[]; guidelines: string }
-interface MeDto { email: string | null; firstName: string; lastName: string; affiliation: string | null; country: string | null; details?: { city?: unknown; affiliationDepartment?: unknown } | null }
+interface MeDto { email: string | null; firstName: string; lastName: string; affiliation: string | null; country: string | null; details?: { city?: unknown; affiliationDepartment?: unknown; affiliationLocation?: unknown; affiliations?: unknown } | null }
+
+/** The signed-in account's current affiliations as the submit form offers them (the server does the same for a co-author: Backend author-lookup.ts). */
+function currentAffiliationsOf(me: MeDto): AuthorChoice[] {
+  const d = me.details ?? {};
+  const country = me.country ?? "";
+  const place = (loc: unknown) => { const parts = (typeof loc === "string" ? loc : "").split(",").map((p) => p.trim()).filter(Boolean); return parts.length >= 2 ? { city: parts[0], country: parts[parts.length - 1] } : { city: parts[0] ?? "", country }; };
+  const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const listed = (Array.isArray(d.affiliations) ? (d.affiliations as unknown[]) : [])
+    .filter((a): a is Record<string, unknown> => typeof a === "object" && a !== null && text((a as Record<string, unknown>).endYear) === "" && text((a as Record<string, unknown>).institution) !== "")
+    .sort((a, b) => Number(Boolean(b.primary)) - Number(Boolean(a.primary)));
+  const out: AuthorChoice[] = listed.map((a, i) => ({ institution: text(a.institution), department: text(a.department), ...place(a.location), primary: i === 0 }));
+  const own = (me.affiliation ?? "").trim();
+  if (!out.length && own) out.push({ institution: own, department: text(d.affiliationDepartment), city: place(d.affiliationLocation).city || text(d.city), country: place(d.affiliationLocation).country, primary: true });
+  else if (out.length && own) { if (out[0].institution.toLowerCase() !== own.toLowerCase()) out[0].institution = own; if (!out[0].city) out[0].city = text(d.city); }
+  const seen = new Set<string>();
+  return out.filter((a) => { const k = a.institution.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 6);
+}
+
 
 const STAGES = ["upload_pending", "no_decision", "plagiarism_clear"];
 const label = (ts: string | null) => (ts ? new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
@@ -136,7 +154,7 @@ async function statusLabelsOf(conferenceSlug: string): Promise<Record<string, st
   try {
     const types = await api<Array<{ outcome: string; authorLabel: string | null }>>(`/conferences/${encodeURIComponent(conferenceSlug)}/decision-types`);
     const out: Record<string, string> = {};
-    for (const t of types) { const label = (t.authorLabel ?? "").trim(); const key = LABEL_KEY[t.outcome]; if (label && key && !out[key]) out[key] = label; }
+    for (const t of types) { const label = (t.authorLabel ?? "").trim(); const key = LABEL_KEY[t.outcome]; if (t.outcome === "reject") { out.rejected = "Rejected"; continue; } if (label && key && !out[key]) out[key] = label; }
     return out;
   } catch { return {}; }
 }
@@ -200,7 +218,7 @@ const implemented: AuthorSubmissionService = {
     let conf: PublicConference;
     try { conf = await api<PublicConference>(`/public/conferences/${encodeURIComponent(slug)}`, { auth: false }); } catch (e) { if (notFound(e)) return null; throw e; }
     const me = await api<MeDto>("/me");
-    const base = { slug, acronym: conf.acronym, name: conf.title, me: { name: [me.firstName, me.lastName].filter(Boolean).join(" "), email: me.email ?? "", affiliation: me.affiliation ?? "", country: me.country ?? "", department: typeof me.details?.affiliationDepartment === "string" ? me.details.affiliationDepartment : "", city: typeof me.details?.city === "string" ? me.details.city : "" } };
+    const base = { slug, acronym: conf.acronym, name: conf.title, me: { name: [me.firstName, me.lastName].filter(Boolean).join(" "), email: me.email ?? "", affiliation: me.affiliation ?? "", country: me.country ?? "", department: typeof me.details?.affiliationDepartment === "string" ? me.details.affiliationDepartment : "", city: typeof me.details?.city === "string" ? me.details.city : "", affiliations: currentAffiliationsOf(me) } };
     // An archived conference answers with a short notice only: the author's page says it is closed (a chair on an author's behalf still gets the form).
     if (conf.status === "archived" && !behalf) return { ...base, closed: true, deadline: "", guidelines: "", tracks: ["General Track"], presentationTypes: ["Paper Presentation"], extras: [] };
     const form = await api<FormDto>(`/public/conferences/${encodeURIComponent(slug)}/submission-form`, { auth: false });
@@ -213,6 +231,17 @@ const implemented: AuthorSubmissionService = {
       tracks: form.tracks.length ? form.tracks : ["General Track"], tracksOn: form.tracksOn !== false,
       presentationTypes: form.presentationTypes.length ? form.presentationTypes : ["Paper Presentation"],
     };
+  },
+
+  async lookupAuthor(slug, email) {
+    const none: AuthorLookup = { found: false, name: "", affiliations: [] };
+    if (!isValidEmail(email.trim())) return none;
+    try {
+      const r = await api<{ found: boolean; name: string | null; affiliations: AuthorChoice[] }>(`/conferences/${encodeURIComponent(slug)}/submissions/author-lookup`, { query: { email: email.trim() } });
+      return { found: Boolean(r.found), name: r.name ?? "", affiliations: Array.isArray(r.affiliations) ? r.affiliations : [] };
+    } catch {
+      return none; // a courtesy: the form is filled by hand when it can't be asked
+    }
   },
 
   async checkDuplicate(slug, title) {

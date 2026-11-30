@@ -1,5 +1,5 @@
 import { DATA_SOURCE } from "@/lib/config";
-import type { AuthorInput, AuthorPaper, AuthorSubmission, ConferenceDetails, NewPaperInput, PaperDetailsPatch, SubmitFormInfo } from "@/types/author-submission";
+import type { AuthorLookup, AuthorInput, AuthorPaper, AuthorSubmission, ConferenceDetails, NewPaperInput, PaperDetailsPatch, SubmitFormInfo } from "@/types/author-submission";
 // The own backend is the data source: loaded with the page, not as a separate request when first used (it sits on every page's first data read).
 import { apiAuthorSubmissionService } from "./api/author-submissions";
 
@@ -11,6 +11,8 @@ export interface AuthorSubmissionService {
   loadSubmitForm(conferenceSlug: string, behalf?: boolean): Promise<SubmitFormInfo | null>;
   /** Whether a paper with this title was already sent to the conference, and whether the signed-in user is one of its authors. */
   checkDuplicate(conferenceSlug: string, title: string): Promise<{ found: boolean; mine: boolean }>;
+  /** Own backend only: the name and current affiliations of the account behind a co-author's address, to fill the submit form in. */
+  lookupAuthor?(conferenceSlug: string, email: string): Promise<AuthorLookup>;
   /** Sends a new paper: the paper, its authors in order, then the file. Returns the paper's database id and its label ("ISBM-680"). The database refuses it when submissions are closed. */
   submitPaper(conferenceSlug: string, paper: NewPaperInput): Promise<{ dbId: string; label: string }>;
   /** One of the signed-in user's own papers by its label ("ISBM-680"), or null when there is no such paper of theirs. */

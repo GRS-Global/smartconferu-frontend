@@ -25,7 +25,7 @@ import { ReviewTimelineEditor } from "./review-timeline-strip";
 const CARD = { border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" } as const;
 // The reviewing-period fields in the prototype use their own label: 12 px / 600, --text-muted, 6 px below, with a red required "*".
 const DATE_BOX = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-primary";
-const when = (v: string) => (v ? new Date(v).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—");
+const when = (v: string) => (v ? new Date(`${v.slice(0, 10)}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—");
 const reminderWhen = (days: number) => (Number(days) === 0 ? "on the last day" : `${days} day${Number(days) === 1 ? "" : "s"} before`);
 const PERIOD_LABEL = "mb-1.5 block text-xs font-semibold text-ink-muted";
 const int = (v: string) => (v.trim() === "" ? NaN : Number(v));

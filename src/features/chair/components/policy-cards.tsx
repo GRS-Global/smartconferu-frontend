@@ -50,7 +50,7 @@ const bad = (n: number | null) => n !== null && (!Number.isInteger(n) || n < 1);
 
 export function SubmissionStatus({ policy, deadline, received, nextNo }: { policy: SubmissionPolicy; deadline: string; received: number; nextNo: number }) {
   const open = policy.accepting;
-  const closes = deadline ? new Date(`${deadline}T23:59:59`).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+  const closes = deadline ? new Date(`${deadline}T23:59:59`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
   return (
     <div id="ss-status" role="status" className={cn("scroll-mt-24 flex flex-wrap items-center gap-3 rounded-2xl border px-5 py-3.5 text-sm", open ? "border-[#BBF7D0] bg-success-soft" : "border-line bg-muted")}>
       <span className={cn("h-2 w-2 rounded-full", open ? "bg-success" : "bg-ink-faint")} aria-hidden="true" />
@@ -72,7 +72,7 @@ export function PeriodCard({ initial, busy, onSave, slug }: { initial: Submissio
         <div className="rounded-xl border border-line bg-canvas p-4">
           <div className="flex items-center gap-2 text-[13.5px] font-bold text-navy"><Clock size={14} className="text-primary" aria-hidden="true" /> Scheduled Opening <span className="text-xs font-medium text-ink-faint">(Optional)</span></div>
           <label htmlFor="ss-opens" className={cn(LABEL, "mt-3")}>Submission Opens On</label>
-          <input id="ss-opens" type="datetime-local" disabled={!p.accepting} value={p.opensAt} onChange={(e) => setP({ ...p, opensAt: e.target.value })} className={INPUT_CLASS} />
+          <input id="ss-opens" type="date" disabled={!p.accepting} value={p.opensAt.slice(0, 10)} onChange={(e) => setP({ ...p, opensAt: e.target.value })} className={INPUT_CLASS} />
           <p className="mt-1.5 text-xs text-ink-faint">{p.accepting ? "Leave blank to open straight away. " : "Switch on “Accept New Submissions” to use a schedule. "}Submissions close at the end of the deadline set in <Link href={`/chair/${slug}/settings`} className="font-semibold text-primary hover:underline">Conference Details</Link>.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
