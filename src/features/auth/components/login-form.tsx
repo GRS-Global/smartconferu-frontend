@@ -3,8 +3,8 @@
 import { ChevronLeft, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AuthMessage } from "@/components/ui/auth-message";
 import { PasswordField } from "@/components/ui/password-field";
 import { REGISTER_PATH, safeNext } from "@/lib/auth-redirect";
@@ -36,9 +36,16 @@ function linkErrorFromHash(): string {
   return expired ? "This link has expired or was already used — please request a new one." : (description || "This link didn't work — please try again.").replace(/\+/g, " ");
 }
 
+const noSubscription = () => () => undefined;
+let linkErrorRead: string | null = null;
+const readLinkError = () => (linkErrorRead ??= linkErrorFromHash());
+
 export function LoginForm() {
   const router = useRouter();
-  const params = useSearchParams();
+  // The address's ?next= / ?reason= are read here in the browser (empty while the page is built), so the form needs no Suspense placeholder:
+  // it is part of the page that arrives, instead of a pulsing box first.
+  const search = useSyncExternalStore(noSubscription, () => window.location.search, () => "");
+  const params = useMemo(() => new URLSearchParams(search), [search]);
   const next = safeNext(params.get("next"));
   const configured = AUTH_CONFIGURED;
   const mock = DATA_SOURCE === "mock";
@@ -54,7 +61,7 @@ export function LoginForm() {
   const [resend, setResend] = useState<"" | "sending" | "sent" | string>("");
   const [dialog, setDialog] = useState<AccountEmailKind | null>(null);
   const [mfa, setMfa] = useState(false); // the password was right, the account asks for its two-step code
-  const [linkError] = useState(linkErrorFromHash);
+  const linkError = useSyncExternalStore(noSubscription, readLinkError, () => ""); // read once in the browser; empty in the built page
   const submitting = useRef(false); // blocks a second submit before React re-renders the disabled button
 
   const finish = () => {

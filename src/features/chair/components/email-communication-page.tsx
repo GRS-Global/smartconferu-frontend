@@ -138,8 +138,7 @@ export function EmailCommunicationPage({ slug }: { slug: string }) {
     if (!ready) return "";
     const values: Record<string, string> = { ...SAMPLE, conference_name: ready.conference.name, conference_acronym: ready.conference.acronym };
     const html = bodyHtml(message).replace(/{{\s*(\w+)\s*}}/g, (_, k: string) => esc(values[k] ?? ""));
-    const logoUrl = typeof window === "undefined" ? "" : new URL("/smartconferu-lockup.png", window.location.origin).href;
-    const framed = frameEmailHtml(html || "<p><em>Your message will appear here.</em></p>", { conferenceName: ready.conference.name, conferenceAcronym: ready.conference.acronym, title: subject.replace(/{{\s*(\w+)\s*}}/g, (_, k: string) => values[k] ?? "") || "(No subject yet)", logoUrl });
+    const framed = frameEmailHtml(html || "<p><em>Your message will appear here.</em></p>", { conferenceName: ready.conference.name, conferenceAcronym: ready.conference.acronym, title: subject.replace(/{{\s*(\w+)\s*}}/g, (_, k: string) => values[k] ?? "") || "(No subject yet)" });
     return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}"><base target="_blank"><style>body{margin:0;background:#F8FAFC;font-family:Arial,Helvetica,sans-serif}</style></head><body>${framed}</body></html>`;
   }, [ready, message, subject]);
 

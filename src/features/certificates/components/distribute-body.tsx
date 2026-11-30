@@ -151,7 +151,7 @@ function NewDistributionModal({ conference, certificates, presetCertId, audience
           </div>
           {showEmailPreview && (
             <div style={{ background: "#FFFFFF", border: "1px solid var(--border)" }} className="mt-2.5 rounded-lg p-3 space-y-1.5 text-[11px]">
-              <div><span className="font-bold text-slate-500">From:</span> {conference.acronym} Secretariat &lt;certificates@smartconferu.com&gt;</div>
+              <div><span className="font-bold text-slate-500">From:</span> {conference.acronym} Secretariat &lt;certificates@example.com&gt;</div>
               <div><span className="font-bold text-slate-500">To:</span> {source.label}</div>
               <div><span className="font-bold text-slate-500">Subject:</span> Your Certificate of Participation for {conference.name}</div>
               <div style={{ borderTop: "1px solid var(--muted)" }} className="pt-2 text-slate-700 leading-relaxed space-y-1">
@@ -213,7 +213,7 @@ export function DistributeBody({ conference, certificates, distributions, audien
               </button>
             }
           >
-            Pick a certificate and a group — accepted authors, reviewers who finished, people who registered — and Smartconferu builds the recipient list for you.
+            Pick a certificate and a group — accepted authors, reviewers who finished, people who registered — and the recipient list is built for you.
           </EmptyState>
         ) : (
           <CertCard padded={false} className="overflow-hidden">

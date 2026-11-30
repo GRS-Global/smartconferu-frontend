@@ -1,7 +1,7 @@
 "use client";
 
 import { EMAIL_SUMMARIES } from "../email-summaries";
-import { Bold, ChevronLeft, Italic, Link2, List, ListOrdered, Lock, Mail, Tag, Trash2, Underline, Undo2 } from "lucide-react";
+import { Bold, ChevronLeft, Italic, Link2, List, ListOrdered, Mail, Tag, Trash2, Underline, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -164,12 +164,8 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
             </div>
           </div>
           <div style={CARD} className="rounded-2xl bg-white p-4">
-            <div className="text-xs font-bold text-navy">Header &amp; footer</div>
-            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">Every email is sent with a default header and footer, shown in the Preview tab.</p>
-            <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5">
-              <div><div className="text-[13px] font-semibold text-ink">Remove Smartconferu branding</div><span className="mt-1 inline-flex items-center gap-1 rounded bg-warning-soft px-1.5 py-0.5 text-[10px] font-bold text-warning-ink"><Lock size={9} aria-hidden="true" /> Paid option · coming soon</span></div>
-              <Switch label="Remove Smartconferu branding" checked={false} onChange={() => undefined} disabled />
-            </div>
+            <div className="text-xs font-bold text-navy">Header</div>
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">Every email is sent in a plain frame (the conference name, the title and your message), shown in the Preview tab.</p>
           </div>
           <div style={CARD} className="rounded-2xl bg-white p-4">
             <div className="flex items-center gap-1.5 text-xs font-bold text-navy"><Tag size={13} aria-hidden="true" className="text-primary" /> Merge fields</div>

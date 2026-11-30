@@ -143,7 +143,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const k = p.reject ? "main" : kind;
   const label = p.stage === "initial" ? "Initial check" : "Plagiarism check";
   const previewDoc = () => {
-    const framed = frameEmailHtml(paragraphs(body), { conferenceName: p.confName, conferenceAcronym: p.acronym, title: subject.replace(/^\[[^\]]*\]\s*/, ""), logoUrl: typeof window === "undefined" ? "" : new URL("/smartconferu-lockup.png", window.location.origin).href });
+    const framed = frameEmailHtml(paragraphs(body), { conferenceName: p.confName, conferenceAcronym: p.acronym, title: subject.replace(/^\[[^\]]*\]\s*/, "") });
     return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'"><base target="_blank"><style>body{margin:0;background:#F8FAFC;font-family:Arial,Helvetica,sans-serif}</style></head><body>${framed}</body></html>`;
   };
   // The greeting names the first author; every author is greeted by their own name.
