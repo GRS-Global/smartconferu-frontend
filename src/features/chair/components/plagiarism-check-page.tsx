@@ -1,5 +1,6 @@
 "use client";
 
+import { paperFileName, saveAs } from "@/lib/paper-files";
 import { Check, ChevronRight, Clock, Download, FileText, Info, Lock, Settings2, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -13,7 +14,8 @@ import { ConferenceShell } from "@/features/workspace/components/conference-shel
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { sendActionEmails } from "@/services/action-emails";
 import { getChairService } from "@/services/chair";
-import type { ChairPaper, ScreeningFile, ScreeningRecord } from "@/types/chair";
+import { DEFAULT_SCREENING_REMINDERS, type ChairPaper, type ScreeningFile, type ScreeningRecord } from "@/types/chair";
+import { ScreeningTimelineStrip } from "./screening-timeline-strip";
 import { CHECK_DECISIONS, EMAILED, fromIsoDay, inDays, isOverdue, MAX_REPORT_FILES, PLAG_DECISIONS, PLAG_REJECT_PROBLEM, PLAG_REVISION_PROBLEM, plagDecisionOf, reportFilesOf, toIsoDay, todayLabel, withOutcome, type DecisionMeta } from "../screening";
 import { checkDecisionOf, inPeerReview, screeningStageOf } from "../stage";
 import { useChairConference } from "../use-chair-conference";
@@ -38,7 +40,7 @@ const REPORT_OPTIONS: Array<[string, string]> = [["all", "All"], ["missing", "No
 
 export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const router = useRouter();
-  const { state, retry, reload } = useChairConference(slug, { files: true });
+  const { state, retry, reload } = useChairConference(slug, { files: true, settings: true });
   const [f, setFiltersState] = useState(FILTERS0);
   const [frozen, setFrozen] = useState<string[] | null>(null);
   const idSort = useIdSort();
@@ -221,7 +223,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const openPaper = async (p: ChairPaper, n: number, download: boolean) => {
     const file = fileOf(p, n);
     if (!file?.storagePath) { setToast({ title: "No file to open", text: "This version's file isn't stored here." }); return; }
-    try { window.open(await (await getChairService()).fileUrl(file.storagePath, download ? file.name : undefined), "_blank", "noopener"); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
+    try { const url = await (await getChairService()).fileUrl(file.storagePath, download ? file.name : undefined); if (download) saveAs(url, paperFileName(conference.acronym || conference.name, p.id, n, file.name)); else window.open(url, "_blank", "noopener"); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
   };
   const send = async (p: ChairPaper, n: number, { note, deadline, share, co, kind, subject, body }: ScreeningSendInput) => {
     const v = view(p, n);
@@ -346,6 +348,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const draftView = draftRow ? latestOf(draftRow) : null;
   return shell(
     <div className="px-8 pb-8 pt-5">
+      {state.settings && <ScreeningTimelineStrip slug={slug} stage="plagiarism" reminders={state.settings.screeningReminders ?? DEFAULT_SCREENING_REMINDERS} setup={{ initialCheck: data.screening.initialCheck, plagiarism: data.screening.plagiarism, scopeCheck: data.screening.scopeCheck, criteria: data.criteria }} onSaved={reload} />}
       <ScreeningSearchParam onSearch={(id) => { setFiltersState({ ...FILTERS0, id }); setFrozen(null); setSelected([]); }} />
       <Toolbar
         filtersOn={filtersOn} onClear={clearFilters} moved={movedCount} onRefresh={() => setFrozen(null)}
@@ -354,14 +357,14 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
             <SummaryChip label="All" count={papers.length} color="var(--navy)" bg="var(--muted)" active={!filtersOn} onClick={clearFilters} />
             {PLAG_DECISIONS.map((d) => <SummaryChip key={d.key} label={d.label} count={counts[d.key] ?? 0} color={d.color} bg={d.bg} active={f.decision === d.key} onClick={() => setF("decision")(f.decision === d.key ? "all" : d.key)} />)}
             {overdue > 0 && <SummaryChip label="Overdue" count={overdue} color="var(--danger)" bg="var(--danger-soft)" active={f.email === "overdue"} onClick={() => setF("email")(f.email === "overdue" ? "all" : "overdue")} />}
-            {notPassed.length > 0 && <SummaryChip label={showNot ? "Hide not passed initial check" : "Not passed initial check"} count={notPassed.length} color="var(--ink-soft)" bg="var(--canvas)" active={showNot} onClick={() => setShowNot((o) => !o)} />}
+            {notPassed.length > 0 && <SummaryChip label={showNot ? "Hide initial check not cleared" : "Initial check not cleared"} count={notPassed.length} color="var(--ink-soft)" bg="var(--canvas)" active={showNot} onClick={() => setShowNot((o) => !o)} />}
           </>
         )}
       />
       <BulkBar count={selected.length} options={PLAG_DECISIONS} onPick={planBulk} onClear={() => setSelected([])}>
         <button type="button" onClick={() => void downloadSelected()} className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg bg-white/15 px-2.5 text-xs font-bold hover:bg-white/25"><Download size={13} aria-hidden="true" /> Download for iThenticate (ZIP)</button>
       </BulkBar>
-      <TableFrame minWidth={1400} empty={list.length === 0 && notPassedShown.length === 0 ? (papers.length ? "No paper matches these filters." : "No paper has passed the initial check yet.") : null}>
+      <TableFrame minWidth={1400} empty={list.length === 0 && notPassedShown.length === 0 ? (papers.length ? "No paper matches these filters." : "No paper has cleared the initial check yet.") : null}>
         <thead>
           <tr>
             <Th label="" className="w-[44px]"><div className="flex h-7 items-center justify-center"><SelectBox label="Select all listed papers" checked={allSelected} indeterminate={someSelected && !allSelected} disabled={!visibleSelectable.length} onChange={(on) => setSelected(on ? [...new Set([...selected, ...visibleSelectable])] : selected.filter((id) => !visibleSelectable.includes(id)))} /></div></Th>
@@ -381,11 +384,11 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
               {open.has(x.p.dbId) && Array.from({ length: x.count - 1 }, (_, i) => row(x, x.count - 1 - i))}
             </Fragment>
           ))}
-          {list.length === 0 && notPassedShown.length > 0 && <tr><td colSpan={8} className="py-8 text-center text-sm text-ink-faint">{papers.length ? "No paper matches these filters." : "No paper has passed the initial check yet."}</td></tr>}
-          {/* Papers that haven't passed the initial check: hidden until the chair opens them, with their check status. */}
+          {list.length === 0 && notPassedShown.length > 0 && <tr><td colSpan={8} className="py-8 text-center text-sm text-ink-faint">{papers.length ? "No paper matches these filters." : "No paper has cleared the initial check yet."}</td></tr>}
+          {/* Papers that haven't cleared the initial check: hidden until the chair opens them, with their check status. */}
           {notPassedShown.length > 0 && (
             <>
-              <tr><td colSpan={8} style={{ background: "var(--canvas)" }} className="border-y border-line px-3 py-2.5"><button type="button" onClick={() => setShowNot((o) => !o)} aria-expanded={showNot} className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-navy"><ChevronRight size={14} aria-hidden="true" style={{ transform: showNot ? "rotate(90deg)" : "none" }} className="transition-transform" /> Not passed the initial check <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-ink-soft">{notPassedShown.length}</span><span className="font-medium text-ink-faint">With the author, on hold, rejected or still waiting · {showNot ? "click to hide" : "click to show"}</span></button></td></tr>
+              <tr><td colSpan={8} style={{ background: "var(--canvas)" }} className="border-y border-line px-3 py-2.5"><button type="button" onClick={() => setShowNot((o) => !o)} aria-expanded={showNot} className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-navy"><ChevronRight size={14} aria-hidden="true" style={{ transform: showNot ? "rotate(90deg)" : "none" }} className="transition-transform" /> Initial check not cleared <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-ink-soft">{notPassedShown.length}</span><span className="font-medium text-ink-faint">With the author, on hold, rejected or still waiting · {showNot ? "click to hide" : "click to show"}</span></button></td></tr>
               {showNot && notPassedShown.map((x) => (
                 <Fragment key={`np-${x.p.dbId}`}>
                   {row(x, x.count)}

@@ -151,7 +151,7 @@ export function AuthorPaperPage({ label }: { label: string }) {
                 <HeroButton icon={Pencil} onClick={() => setDialog("details")} disabled={Boolean(lock)} title={lock ?? "Edit title, abstract & keywords"}>Edit</HeroButton>
               </>
             )}
-            footer={<div className="overflow-x-auto"><PaperTimeline paper={paper} registered={registered} certificateIssued={certificates > 0} /></div>}
+            footer={<div className="overflow-x-auto"><PaperTimeline paper={paper} registered={registered} certificateIssued={CERTIFICATES_ENABLED && certificates > 0} /></div>}
           />
         </div>
 
@@ -162,7 +162,7 @@ export function AuthorPaperPage({ label }: { label: string }) {
             {!paper.withdrawn && paper.screeningNotice && <ScreeningNotice notice={paper.screeningNotice} onUpload={() => setDialog("files-paper")} />}
             {!paper.withdrawn && <PlagiarismReports reports={paper.plagiarismReports ?? []} onView={(f) => { void open(f, false); }} onDownload={(f) => { void open(f, true); }} />}
             <PaperBody paper={paper} />
-            <FilesTable paper={paper} onView={(f) => { void open(f, false); }} onDownload={(f) => { void open(f, true); }} onAddSupporting={paper.withdrawn || paper.status === "rejected" ? null : () => setDialog("files-supporting")} />
+            <FilesTable paper={paper} onView={(f) => { void open(f, false); }} onDownload={(f) => { void open(f, true); }} onAddSupporting={paper.withdrawn || paper.status === "rejected" || paper.status === "accepted" ? null : () => setDialog("files-supporting")} />
             <DecisionCard paper={paper} onUpload={() => setDialog("files-paper")} />
           </div>
           <div className={`space-y-5 ${STICKY_SIDE_LG}`}>

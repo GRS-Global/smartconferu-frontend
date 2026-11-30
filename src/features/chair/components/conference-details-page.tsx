@@ -2,7 +2,7 @@
 
 import { useMasterDataVersion } from "@/lib/master-data";
 import { AlertTriangle, Globe, Layers, Lock, MapPin, Sparkles, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { FlowToast, type FlowToastData } from "@/components/ui/flow-toast";
@@ -99,11 +99,34 @@ function Form({ initial, slug, types, typesSet, cfp, onLogoSaved, onSave, busy, 
     } catch (err) { setAi({ status: "error", message: err instanceof Error ? err.message : "Couldn't suggest topics." }); }
   };
   const [sumAi, setSumAi] = useState<{ status: "idle" | "loading" | "error"; message?: string }>({ status: "idle" });
-  const writeSummary = async () => {
+  // The summary is written by AI from the description (About) while the chair has not written it themselves: when it is empty, and again whenever the
+  // description changes, as long as the summary is still the AI's own (summaryAuto). Typing in the summary box keeps the chair's words; the button rewrites it on demand.
+  const sumBasis = useRef(initial.summaryAuto ? initial.about.trim() : ""); // the description the current AI summary came from
+  const sumRun = useRef(0); // a newer request makes an older answer stale
+  const writeSummary = async (auto = false) => {
+    const run = ++sumRun.current;
+    const about = f.about.trim();
     setSumAi({ status: "loading" });
-    try { set("summary", (await suggestSummary({ title: f.name, about: f.about, primaryArea: f.primaryArea, secondaryArea: f.secondaryArea, topics: f.topics })).slice(0, 200)); setSumAi({ status: "idle" }); }
-    catch (err) { setSumAi({ status: "error", message: err instanceof Error ? err.message : "Couldn't write the summary." }); }
+    try {
+      const text = (await suggestSummary({ title: f.name, about: f.about, primaryArea: f.primaryArea, secondaryArea: f.secondaryArea, topics: f.topics })).slice(0, 200);
+      if (run !== sumRun.current) return;
+      sumBasis.current = about;
+      setF((s) => ({ ...s, summary: text, summaryAuto: true }));
+      setSumAi({ status: "idle" });
+    } catch (err) {
+      if (run !== sumRun.current) return;
+      sumBasis.current = about; // no endless retries on the same description
+      setSumAi(auto ? { status: "idle" } : { status: "error", message: err instanceof Error ? err.message : "Couldn't write the summary." });
+    }
   };
+  useEffect(() => {
+    const about = f.about.trim();
+    const free = !f.summary.trim() || f.summaryAuto === true; // empty, or still the AI's own
+    if (about.length < 40 || !free || about === sumBasis.current) return undefined;
+    const t = setTimeout(() => void writeSummary(true), 1500); // after the chair stops typing
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the description changes; the other values are read when it fires
+  }, [f.about]);
   const e = encodeURIComponent(slug);
   const licenseEnd = (() => { const d = f.licenseExpiry || (f.endDate || f.createdAt ? licenseEndOf(f.createdAt, f.endDate) : ""); return d ? new Date(`${d}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }) : ""; })();
   const tabBtn = (k: Tab, l: string) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("border-b-2 px-4 py-[11px] text-sm transition-colors", tab === k ? "border-primary font-bold text-primary" : "border-transparent font-semibold text-ink-muted hover:text-navy")}>{l}</button>;
@@ -143,7 +166,7 @@ function Form({ initial, slug, types, typesSet, cfp, onLogoSaved, onSave, busy, 
                 <p className="-mt-2 text-xs text-ink-faint">This is the only place the submission deadline is set — Submission Settings, the Call for Papers and the emails all use it.</p>
               </div>
               <div id="cd-about" data-tour="cd-about" className="scroll-mt-24 space-y-4">
-                <div><div className="mb-1.5 flex items-center justify-between gap-2"><label htmlFor="cd-sum" className={LABEL.replace("mb-1.5 ","")}><HelpLabel help="summary">Summary</HelpLabel></label><button type="button" onClick={() => void writeSummary()} disabled={sumAi.status === "loading" || (!f.name.trim() && !f.about.trim())} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"><Sparkles size={12} aria-hidden="true" /> {sumAi.status === "loading" ? "Writing…" : f.summary.trim() ? "Rewrite with AI" : "Write with AI"}</button></div><input id="cd-sum" value={f.summary} maxLength={200} placeholder="One-line summary" onChange={(ev) => set("summary", ev.target.value)} className={INPUT_CLASS} />{sumAi.status === "error" && <p role="alert" className="mt-1 text-xs font-medium text-danger-ink">{sumAi.message}</p>}</div>
+                <div><div className="mb-1.5 flex items-center justify-between gap-2"><label htmlFor="cd-sum" className={LABEL.replace("mb-1.5 ","")}><HelpLabel help="summary">Summary</HelpLabel></label><button type="button" onClick={() => void writeSummary(false)} disabled={sumAi.status === "loading" || (!f.name.trim() && !f.about.trim())} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"><Sparkles size={12} aria-hidden="true" /> {sumAi.status === "loading" ? "Writing…" : f.summary.trim() ? "Rewrite with AI" : "Write with AI"}</button></div><input id="cd-sum" value={f.summary} maxLength={200} placeholder="One-line summary" onChange={(ev) => setF((st) => ({ ...st, summary: ev.target.value, summaryAuto: false }))} className={INPUT_CLASS} />{f.summaryAuto === true && f.summary.trim() && sumAi.status !== "loading" && <p className="mt-1 text-xs text-ink-muted">Written by AI from the description above, and written again when the description changes. Type here to keep your own words.</p>}{sumAi.status === "error" && <p role="alert" className="mt-1 text-xs font-medium text-danger-ink">{sumAi.message}</p>}</div>
                 <div><label htmlFor="cd-ab" className={LABEL}><HelpLabel help="about">About the conference</HelpLabel></label><textarea id="cd-ab" disabled={lockCfp} rows={7} maxLength={20000} value={f.about} onChange={(ev) => set("about", ev.target.value)} className={INPUT_CLASS} /><div className="mt-1 text-right text-xs text-ink-faint">{words(f.about)} / 1,200 words</div>{err(problems.about)}</div>
               </div>
               <div id="cd-area" className="scroll-mt-24 space-y-4">

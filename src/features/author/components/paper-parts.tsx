@@ -489,7 +489,7 @@ function ActionRow({ icon: Icon, title, subtitle, dest, onClick, disabled }: { i
 export function lockReasonOf(p: AuthorPaper): string | null {
   if (p.withdrawn) return "This paper has been withdrawn, so it can no longer be changed.";
   if (p.status === "rejected") return "A final decision has been made, so this paper can no longer be changed.";
-  if (p.status === "accepted") return "The organisers have closed edits to accepted papers. You can still upload final files.";
+  if (p.status === "accepted") return "This paper has been accepted, so it can no longer be changed. Please contact the organisers if something has to be corrected.";
   return null;
 }
 
@@ -499,7 +499,7 @@ export function ManageCard({ paper, onDetails, onAuthors, onFiles, onWithdraw }:
   const lock = lockReasonOf(paper);
   const detailsLocked = Boolean(lock);
   const authorsLocked = detailsLocked || !paper.mySubmission;
-  const filesLocked = paper.withdrawn || paper.status === "rejected";
+  const filesLocked = paper.withdrawn || paper.status === "rejected" || paper.status === "accepted";
   const canWithdraw = !paper.withdrawn && paper.status !== "rejected";
   const leads = paper.authors.filter((a) => a.corresponding).map((a) => a.name).join(", ") || "—";
   return (

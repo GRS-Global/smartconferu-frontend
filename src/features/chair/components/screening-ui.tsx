@@ -36,18 +36,19 @@ export function ScreeningToast({ toast, onClose }: { toast: ScreeningToastData |
 export { LoadingOverlay } from "@/components/ui/load-more";
 
 /* ---------- cells ---------- */
-/** Green = yes, red = no. */
-export function YesNoSwitch({ on, onChange, disabled, label, onText = "YES", offText = "NO" }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string; onText?: string; offText?: string }) {
+/** Green = yes, red = no. `on: null` = not decided yet: a grey switch with the knob in the middle; the first click says Yes. */
+export function YesNoSwitch({ on, onChange, disabled, label, onText = "YES", offText = "NO" }: { on: boolean | null; onChange: (v: boolean) => void; disabled?: boolean; label: string; onText?: string; offText?: string }) {
   const width = Math.max(onText.length, offText.length) > 3 ? 84 : 58;
+  const unset = on === null;
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} title={`${label}: ${on ? onText : offText}`} disabled={disabled} onClick={() => onChange(!on)} style={{ width, background: on ? "var(--success-ink)" : "var(--danger-ink)" }} className="relative h-7 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-45">
-      <span className={`absolute inset-y-0 flex select-none items-center text-[10px] font-extrabold tracking-wide text-white ${on ? "left-2.5" : "right-2.5"}`}>{on ? onText : offText}</span>
-      <span style={{ transform: `translateX(${on ? width - 25 : 3}px)` }} className="absolute left-0 top-[3px] h-[22px] w-[22px] rounded-full bg-white shadow transition-transform" />
+    <button type="button" role="switch" aria-checked={unset ? "mixed" : on} aria-label={label} title={`${label}: ${unset ? "not decided yet — click to say Yes" : on ? onText : offText}`} disabled={disabled} onClick={() => onChange(unset ? true : !on)} style={{ width, background: unset ? "var(--border-strong)" : on ? "var(--success-ink)" : "var(--danger-ink)" }} className="relative h-7 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-45">
+      <span className={`absolute inset-y-0 flex select-none items-center text-[10px] font-extrabold tracking-wide text-white ${unset ? "right-2.5" : on ? "left-2.5" : "right-2.5"}`}>{unset ? "—" : on ? onText : offText}</span>
+      <span style={{ transform: `translateX(${unset ? 3 : on ? width - 25 : 3}px)` }} className="absolute left-0 top-[3px] h-[22px] w-[22px] rounded-full bg-white shadow transition-transform" />
     </button>
   );
 }
 /** Earlier versions are history: plain values instead of disabled controls. */
-export const YesNoText = ({ on }: { on: boolean }) => <span style={{ color: on ? "var(--success-ink)" : "var(--danger-ink)" }} className="text-xs font-bold">{on ? "Yes" : "No"}</span>;
+export const YesNoText = ({ on }: { on: boolean | null }) => (on === null ? <span className="text-xs font-semibold text-ink-faint">—</span> : <span style={{ color: on ? "var(--success-ink)" : "var(--danger-ink)" }} className="text-xs font-bold">{on ? "Yes" : "No"}</span>);
 export const PlainText = ({ children }: { children: ReactNode }) => <span className="text-xs font-semibold text-ink-muted">{children}</span>;
 export function DecisionChip({ value, options }: { value: string; options: DecisionMeta[] }) {
   const o = options.find((x) => x.key === value) ?? options[0];
@@ -220,6 +221,9 @@ export function FilterText({ value, onChange, placeholder }: { value: string; on
 }
 export const YES_NO: Array<[string, string]> = [["all", "All"], ["yes", "Yes"], ["no", "No"]];
 export const yesNo = (f: string, v: boolean) => f === "all" || (f === "yes" ? v : !v);
+/** Scope: Yes / No / Not set (a paper nobody has judged yet). */
+export const SCOPE_FILTER: Array<[string, string]> = [["all", "All"], ["yes", "Yes"], ["no", "No"], ["unset", "Not set"]];
+export const scopeMatch = (f: string, v: boolean | null | undefined) => f === "all" || (f === "unset" ? v === null || v === undefined : f === "yes" ? v === true : v === false);
 export const SUBMITTED_OPTIONS: Array<[string, string]> = [["all", "All"], ["week", "Last 7 days"], ["month", "8–30 days ago"], ["older", "Older"]];
 export const EMAIL_OPTIONS: Array<[string, string]> = [["all", "All"], ["due", "To send"], ["sent", "Sent"], ["overdue", "Overdue"]];
 

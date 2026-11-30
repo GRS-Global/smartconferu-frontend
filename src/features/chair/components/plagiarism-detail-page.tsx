@@ -1,5 +1,6 @@
 "use client";
 
+import { paperFileName, saveAs } from "@/lib/paper-files";
 import { AlertTriangle, Calendar, Check, ChevronRight, ClipboardCheck, Clock, Download, Eye, FileText, Hash, Paperclip, Send, Settings2, ShieldCheck, Tag, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";
@@ -127,7 +128,7 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
   const openPaper = async (vn: number, download: boolean) => {
     const f = fileOf(paper, vn);
     if (!f?.storagePath) { setToast({ title: "No file to open", text: "This version's file isn't stored here." }); return; }
-    try { window.open(await (await getChairService()).fileUrl(f.storagePath, download ? f.name : undefined), "_blank", "noopener"); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
+    try { const url = await (await getChairService()).fileUrl(f.storagePath, download ? f.name : undefined); if (download) saveAs(url, paperFileName(conference.acronym || conference.name, paper.id, vn, f.name)); else window.open(url, "_blank", "noopener"); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
   };
   const send = async ({ note, deadline, share, co, kind, subject, body }: ScreeningSendInput) => {
     setBusy({ label: "Sending the email to the author…", hint: "The author is emailed and notified, with the plagiarism report. Please don't close or refresh the page." }); setError("");
@@ -180,7 +181,7 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-5">
           {data.screening.initialCheck && (
-            <SectionCard title="Initial check" hint="A paper reaches the plagiarism check once it passes the initial check." action={<button type="button" onClick={() => router.push(`/chair/${e}/initial-check/${encodeURIComponent(paper.id)}`)} className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline"><ClipboardCheck size={12} aria-hidden="true" /> Initial check details <ChevronRight size={12} aria-hidden="true" /></button>}>
+            <SectionCard title="Initial check" hint="A paper reaches the plagiarism check once it clears the initial check." action={<button type="button" onClick={() => router.push(`/chair/${e}/initial-check/${encodeURIComponent(paper.id)}`)} className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline"><ClipboardCheck size={12} aria-hidden="true" /> Initial check details <ChevronRight size={12} aria-hidden="true" /></button>}>
               <div className="flex flex-wrap items-center gap-2.5">
                 <span style={{ color: initialMeta.color, background: initialMeta.bg }} className="rounded-full px-2.5 py-1 text-xs font-bold">{initialMeta.label}</span>
                 <span className="text-xs text-ink-muted">{rec?.check?.at ? `${rec.check.by || "Conference Chair"} · ${rec.check.at}` : "No initial check decision yet."}</span>

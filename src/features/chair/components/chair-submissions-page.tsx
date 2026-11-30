@@ -19,6 +19,7 @@ import { AGE_OPTIONS, COLUMNS, COLUMN_WIDTHS, REGISTRATION_COLUMNS, REVIEW_PROGR
 import { ColumnsPanel } from "./submissions-columns-panel";
 import { AssignReviewersDialog, ContactDialog, EditDecisionsDialog, EditTrackDialog } from "./submissions-bulk-dialogs";
 import { chairPaperHref } from "@/lib/routes";
+import { papersZipName, paperFileName, saveAs, zipPapers, type PaperToZip } from "@/lib/paper-files";
 
 /* The chair's Submissions page (the prototype's ChairSubmissionsPage + SubmissionsListPanel, chair role): the stage cards (which are
    also the filter), saved views, the Columns picker, the list of submitted papers with a search box or a dropdown under the column
@@ -74,6 +75,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
   const [confirmDelete, setConfirmDelete] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [zip, setZip] = useState<{ busy: boolean; note: string }>({ busy: false, note: "" });
 
   const gate = workspaceGate(state, retry, { title: "Submissions", loadingLabel: "Loading the submissions", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the submissions." });
   if (gate || state.status !== "ready") return gate;
@@ -181,6 +183,40 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
     );
   };
   const clearAll = () => { setColFilters({}); setQuick("all"); };
+  /* The ticked papers' files: one paper is saved as it is, several as one ZIP. Each is the paper's latest version, named "<conference>_Paper_<number>" (lib/paper-files.ts);
+     a paper without a file yet is left out and said so. */
+  const downloadPapers = async () => {
+    setZip({ busy: true, note: "" });
+    try {
+      const service = await getChairService();
+      const files = await service.loadScreeningFiles(slug);
+      const items: PaperToZip[] = [];
+      let without = 0;
+      for (const p of data.papers.filter((x) => selected.includes(x.dbId))) {
+        const list = files[p.id] ?? [];
+        const last = list[list.length - 1];
+        if (!last?.storagePath) { without++; continue; }
+        items.push({ paperId: p.id, version: last.n, originalName: last.name, storagePath: last.storagePath });
+      }
+      if (items.length === 0) { setZip({ busy: false, note: "None of the selected papers has a file yet." }); return; }
+      const name = conference.acronym || conference.name;
+      const read = async (path: string) => (await fetch(await service.fileUrl(path))).blob();
+      let done = items.length;
+      let failed: string[] = [];
+      if (items.length === 1) {
+        try { saveAs(await read(items[0].storagePath), paperFileName(name, items[0].paperId, items[0].version, items[0].originalName)); } catch { done = 0; failed = [items[0].paperId]; }
+      } else {
+        const made = await zipPapers(name, items, read);
+        failed = made.failed;
+        done = items.length - failed.length;
+        if (done > 0) saveAs(made.zip, papersZipName(name));
+      }
+      const parts = [done > 0 ? `${done} paper${done === 1 ? "" : "s"} downloaded` : "Nothing could be downloaded", without ? `${without} without a file` : "", failed.length ? `couldn't read ${failed.join(", ")}` : ""].filter(Boolean);
+      setZip({ busy: false, note: parts.join(" · ") });
+    } catch (err) {
+      setZip({ busy: false, note: err instanceof Error ? err.message : "Couldn't download the papers." });
+    }
+  };
   /* The list as it is filtered now (or the ticked papers) as a CSV file: who paid and who comes, for the registration desk. */
   const exportCsv = () => {
     const rows = selected.length ? filtered.filter((p) => selected.includes(p.dbId)) : filtered;
@@ -297,6 +333,8 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
               <button type="button" onClick={() => { setActionError(""); setBulk("assign"); }} className={bulkBtn}><Eye size={13} aria-hidden="true" /> Assign reviewers</button>
               <button type="button" onClick={() => { setActionError(""); setBulk("decisions"); }} className={bulkBtn}><Pencil size={13} aria-hidden="true" /> Edit decisions</button>
               <button type="button" onClick={() => { setActionError(""); setBulk("track"); }} className={bulkBtn}><Tag size={13} aria-hidden="true" /> Edit track</button>
+              <button type="button" onClick={() => void downloadPapers()} disabled={zip.busy} title={selected.length > 1 ? "Download the ticked papers as one ZIP" : "Download the ticked paper"} className={`${bulkBtn} disabled:cursor-wait disabled:opacity-60`}><Download size={13} aria-hidden="true" /> {zip.busy ? "Preparing…" : selected.length > 1 ? "Download ZIP" : "Download paper"}</button>
+              {zip.note && <span role="status" className="text-xs font-semibold text-ink-muted">{zip.note}</span>}
               <button type="button" onClick={() => { setActionError(""); setConfirmDelete([...selected]); }} className="flex items-center gap-1.5 text-xs font-semibold text-danger-ink hover:underline"><Trash2 size={13} aria-hidden="true" /> Delete</button>
               <button type="button" onClick={() => setSelected([])} className="text-xs font-semibold text-ink-muted hover:underline">Clear</button>
             </div>

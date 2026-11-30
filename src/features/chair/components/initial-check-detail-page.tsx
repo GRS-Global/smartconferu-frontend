@@ -1,5 +1,6 @@
 "use client";
 
+import { paperFileName, saveAs } from "@/lib/paper-files";
 import { AlertTriangle, Calendar, Check, ClipboardCheck, Download, Eye, FileText, Hash, Settings2, Sparkles, Tag } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";
@@ -100,7 +101,7 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
     // Taking a paper back from the plagiarism stage resets its plagiarism decision: ask first.
     if (!confirmed && checkDecisionOf(rec) === "passed" && decision !== "passed" && (rec?.outcome || rec?.report)) { setReopen(decision); return; }
     void persist(paper, n, withCheckPatch(confirmed ? withOutcome(rec, "pending") : rec, auto, criteria, { decision }));
-    if (decision === "passed") setToast({ title: `${paper.id} passed the initial check`, text: data.screening.plagiarism ? "It's now in Plagiarism check." : "Reviewers can now be assigned." });
+    if (decision === "passed") setToast({ title: `${paper.id} cleared the initial check`, text: data.screening.plagiarism ? "It's now in Plagiarism check." : "Reviewers can now be assigned." });
     if (decision === "revision") setToast({ title: "Decision saved", text: `Send the email so the author of ${paper.id} knows what to fix.` });
     if (decision === "reject") setToast({ title: "Decision saved", text: `Send the email to tell the author of ${paper.id}.` });
   };
@@ -119,7 +120,7 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
   const openFile = async (vn: number, download: boolean) => {
     const f = fileOf(paper, vn);
     if (!f?.storagePath) { setToast({ title: "No file to open", text: "This version's file isn't stored here." }); return; }
-    try { window.open(await (await getChairService()).fileUrl(f.storagePath, download ? f.name : undefined), "_blank", "noopener"); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
+    try { const url = await (await getChairService()).fileUrl(f.storagePath, download ? f.name : undefined); if (download) saveAs(url, paperFileName(conference.acronym || conference.name, paper.id, vn, f.name)); else window.open(url, "_blank", "noopener"); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
   };
 
   const layoutNeed = criteria.column === "either" ? "Single or double column" : `${criteria.column === "double" ? "Double" : "Single"} column`;
@@ -172,6 +173,11 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
               <CheckRow state={check.english ? "ok" : "bad"} title="English" need="Title, abstract and body are written in English." tag={<AutoTag auto={auto} field="english" check={check} />}>
                 {locked ? <YesNoText on={!!check.english} /> : <YesNoSwitch label="English" on={!!check.english} onChange={(x) => edit({ english: x })} />}
               </CheckRow>
+              {data.screening.scopeCheck !== false && (
+                <CheckRow state={check.scope === true ? "ok" : check.scope === false ? "bad" : "blank"} title="Within the conference scope" need="Your own note: does the paper fit this conference's scope? It does not decide the check.">
+                  {locked ? <YesNoText on={check.scope ?? null} /> : <YesNoSwitch label="Scope" on={check.scope ?? null} onChange={(x) => edit({ scope: x })} />}
+                </CheckRow>
+              )}
               <CheckRow state={colWrong ? "bad" : "ok"} title="Paper layout" need={`Required: ${layoutNeed}${colWrong ? ` — this paper is ${check.column === "double" ? "double" : "single"} column` : ""}`} tag={<AutoTag auto={auto} field="column" check={check} />}>
                 {locked ? <PlainText>{check.column === "double" ? "Double Column" : "Single Column"}</PlainText> : (
                   <select value={check.column} onChange={(ev) => edit({ column: ev.target.value as "single" | "double" })} aria-label="Paper layout" style={{ ...CELL_INPUT_ST, ...(colWrong ? RED_ST : {}) }} className={`${CELL_INPUT} cursor-pointer font-semibold`}>{COLUMN_OPTIONS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select>

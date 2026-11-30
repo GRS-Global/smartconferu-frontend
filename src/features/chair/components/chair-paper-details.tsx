@@ -26,7 +26,7 @@ export function paperSteps(detail: ChairPaperDetail, outcomeType: DecisionType |
   const steps: Array<Omit<Step, "state"> & { done: boolean }> = [{ key: "sub", label: "Submitted", sub: paper.submittedAt || "—", done: true }];
   if (data.screening.initialCheck) {
     const d = checkDecisionOf(rec);
-    steps.push({ key: "ic", label: "Initial check", sub: d === "passed" ? "Passed" : d === "revision" ? "Revision" : d === "reject" ? "Rejected" : d === "hold" ? "On hold" : "Not decided", done: d === "passed" || paper.reviewersAssigned > 0 || isDecision(paper.outcome) });
+    steps.push({ key: "ic", label: "Initial check", sub: d === "passed" ? "Check cleared" : d === "revision" ? "Revision" : d === "reject" ? "Rejected" : d === "hold" ? "On hold" : "Not decided", done: d === "passed" || paper.reviewersAssigned > 0 || isDecision(paper.outcome) });
   }
   if (data.screening.plagiarism) {
     const d = plagDecisionOf(rec);

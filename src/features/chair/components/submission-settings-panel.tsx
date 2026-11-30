@@ -173,20 +173,18 @@ export function SubmissionSettingsPanel({ slug, acronym, received, lastNumber, s
   };
   // Allow Abstract Pre-Submission (kept in the review policy settings, as before; moved here from Review Settings).
   const [abstractFirst, setAbstractFirst] = useState(settings.review.abstractFirst);
-  const [presenterRequired, setPresenterRequired] = useState(settings.review.presenterRequired);
   const reviewPolicyRef = useRef(settings.review);
   const saveReview = (patch: Partial<typeof settings.review>) => {
     reviewPolicyRef.current = { ...reviewPolicyRef.current, ...patch }; setError("");
     void getChairService().then((s) => s.saveReviewPolicy(slug, reviewPolicyRef.current)).catch(fail);
   };
   const saveAbstractFirst = (v: boolean) => { setAbstractFirst(v); saveReview({ abstractFirst: v }); };
-  const savePresenterRequired = (v: boolean) => { setPresenterRequired(v); saveReview({ presenterRequired: v }); };
   const saveGuidelines = () => { update({ guidelines: guideDraft }); setGuideSaved(true); setTimeout(() => setGuideSaved(false), 2000); };
 
   const status = windowStatus(policy, now, deadline);
   const numValue = Number(numDraft);
   const numError = !/^\d+$/.test(numDraft.trim()) || numValue < 1 ? "Enter a whole number of 1 or greater." : numValue <= last ? `Must be greater than ${last}, the last assigned submission number.` : "";
-  const nextNumber = policy.startNumber ?? last + 1;
+  const nextNumber = Math.max(policy.startNumber ?? 0, last + 1); // never a number already given (the server does the same)
   const prefix = (acronym || "SUB").split(/\s+/)[0].toUpperCase();
   const nextLabel = policy.idFormat === "prefixed" ? `${prefix}-${nextNumber}` : `#${nextNumber}`;
   const periodError = policy.opensAt && deadline && `${deadline}T23:59` <= policy.opensAt ? "The submission deadline (set in Conference Details) must be later than the opening date." : "";
@@ -284,15 +282,11 @@ export function SubmissionSettingsPanel({ slug, acronym, received, lastNumber, s
           </div>
         ))}
 
-        {card("abstracts", Pencil, "Abstract & Presenter", "preSubmissionAbstracts", "Abstract pre-submission works with the Abstract deadline in Conference Details.", (
+        {card("abstracts", Pencil, "Abstract Pre-Submission", "preSubmissionAbstracts", "Abstract pre-submission works with the Abstract deadline in Conference Details.", (
           <div className="space-y-2">
           <div style={{ border: "1px solid var(--border)" }} className="flex items-center justify-between gap-4 rounded-xl px-4 py-3">
             <div className="min-w-0"><div className="text-sm font-semibold text-ink">Allow Abstract Pre-Submission</div><div className="mt-0.5 text-xs text-ink-faint">Authors may submit an abstract ahead of the full paper.</div></div>
             <Switch label="Allow Abstract Pre-Submission" checked={abstractFirst} onChange={saveAbstractFirst} />
-          </div>
-          <div style={{ border: "1px solid var(--border)" }} className="flex items-center justify-between gap-4 rounded-xl px-4 py-3">
-            <div className="min-w-0"><div className="text-sm font-semibold text-ink"><HelpLabel help="authorsSelectPresenter">Require Presenter Selection</HelpLabel></div><div className="mt-0.5 text-xs text-ink-faint">Authors must nominate the presenting author for each submission.</div></div>
-            <Switch label="Require Presenter Selection" checked={presenterRequired} onChange={savePresenterRequired} />
           </div>
           </div>
         ))}
@@ -349,7 +343,7 @@ export function SubmissionSettingsPanel({ slug, acronym, received, lastNumber, s
           { id: "ss-status", label: "Submission status", meta: `${policy.maxSubmissions ? `${received} / ${policy.maxSubmissions}` : received} received · next ${nextLabel}`, tone: { label: status.label, bg: status.bg, color: status.color } },
           { id: "ss-window", label: "Submission Period", meta: policy.allowUpdates ? "Updates allowed until the deadline" : "Updates not allowed" },
           { id: "ss-numbering", label: "Numbering & Limits", meta: `${policy.idFormat === "prefixed" ? "Prefixed IDs" : "Numeric IDs"} · ${policy.maxSubmissions ? `max ${policy.maxSubmissions}` : "no limit"}` },
-          { id: "ss-abstracts", label: "Abstract & Presenter", meta: [abstractFirst ? "Abstract pre-submission on" : "Full paper only", presenterRequired ? "presenter required" : "presenter optional"].join(" · "), tone: onOff(abstractFirst) },
+          { id: "ss-abstracts", label: "Abstract Pre-Submission", meta: abstractFirst ? "Abstract pre-submission on" : "Full paper only", tone: onOff(abstractFirst) },
           { id: "ss-guidelines", label: "Submission Guidelines", meta: hasGuidelines ? "Published" : "Not added yet" },
           { id: "ss-tracks", label: "Tracks", meta: policy.tracksOn ? `${tracks.length} track${tracks.length === 1 ? "" : "s"}` : "Hidden from the form", tone: onOff(policy.tracksOn) },
           { id: "ss-types", label: "Presentation Types", meta: `${types.length} enabled`, tone: onOff(true) },

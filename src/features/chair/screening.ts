@@ -7,7 +7,7 @@ import { checkDecisionOf, inPeerReview, screeningStageOf } from "./stage";
 export interface DecisionMeta { key: string; label: string; color: string; bg: string; hint: string }
 export const CHECK_DECISIONS: DecisionMeta[] = [
   { key: "pending", label: "No Decision", color: "var(--ink-muted)", bg: "var(--muted)", hint: "Not decided yet." },
-  { key: "passed", label: "Passed", color: "#15803D", bg: "var(--success-soft)", hint: "Meets the requirements — moves on to Plagiarism check." },
+  { key: "passed", label: "Check Cleared", color: "#15803D", bg: "var(--success-soft)", hint: "Meets the requirements — moves on to Plagiarism check." },
   { key: "hold", label: "Hold", color: "#475569", bg: "#E2E8F0", hint: "Paused — nothing is sent to the author." },
   { key: "revision", label: "Revision", color: "#B45309", bg: "#FFF4E5", hint: "The author must fix it and upload a new version. Send the email." },
   { key: "reject", label: "Reject", color: "#B91C1C", bg: "#FEE2E2", hint: "The paper is out of the process. Send the email to tell the author." },

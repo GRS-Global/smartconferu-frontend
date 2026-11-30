@@ -7,7 +7,7 @@ export interface ChairAuthor { name: string; email: string; affiliation: string;
 /** The chair's screening record of one uploaded version (Initial Check / Plagiarism Check), as stored in `submissions.screening`.
  *  Only the parts the stage logic reads are typed; the rest is kept as it is. */
 export interface ScreeningCheck {
-  decision?: string; passed?: boolean; editable?: boolean; english?: boolean; column?: "single" | "double"; pages?: string | number | null;
+  decision?: string; passed?: boolean; editable?: boolean; english?: boolean; /** Within the conference's scope: yes / no, or not decided yet (null / absent). A note only: it does not decide the check. */ scope?: boolean | null; column?: "single" | "double"; pages?: string | number | null;
   comment?: string; emailedAt?: string | null; /** Which values the chair set by hand (the rest are what the PDF showed). */ edited?: Record<string, boolean>;
   autoSet?: boolean; chairSet?: boolean; at?: string; by?: string; other?: Array<{ key?: string; label: string; problem: string }>;
 }
@@ -101,7 +101,8 @@ export interface ChairConference {
   decisionTypes: DecisionType[];
   criteria: ScreeningCriteria;
   /** Which screening steps the conference runs (Conference Settings › Submissions); both are on unless the chair switched one off. */
-  screening: { initialCheck: boolean; plagiarism: boolean };
+  /** `scopeCheck`: the Initial Check list has a Scope column (Conference Settings › Submissions); on unless switched off. */
+  screening: { initialCheck: boolean; plagiarism: boolean; scopeCheck?: boolean };
 }
 
 /** One reviewer on a paper, with the review they sent (the chair reads reviews, confidential comments included). */
@@ -246,7 +247,14 @@ export const DEFAULT_SUBMISSION_POLICY: SubmissionPolicy = { accepting: true, op
 /** The Review settings toggles beyond the limits and the review mode (`conferences.settings.reviewPolicy`). `hiddenFields` are review-form field ids reviewers do not see. */
 export interface ReviewPolicy { unassignedAccess: boolean; abstractFirst: boolean; presenterRequired: boolean; shareResults: boolean; hiddenFields: string[] }
 export const DEFAULT_REVIEW_POLICY: ReviewPolicy = { unassignedAccess: false, abstractFirst: true, presenterRequired: true, shareResults: false, hiddenFields: [] };
-export interface ConferenceSettings { timeline: ReviewTimeline; limits: ReviewLimits; presentationTypes: string[]; tracks: ConferenceTrack[]; stored: boolean; submission: SubmissionPolicy; review: ReviewPolicy }
+/** The automatic reminders to authors who owe a corrected (Initial Check) or revised (Plagiarism Check) version: like the review reminders, N days before the
+ *  deadline the chair gave and on its last day (0). The days the authors get are the screening criteria's correctionDays / revisionDays. */
+export interface ScreeningReminder { reminder1Enabled: boolean; reminder1Days: number; reminder2Enabled: boolean; reminder2Days: number }
+export interface ScreeningReminders { initialCheck: ScreeningReminder; plagiarism: ScreeningReminder }
+export const DEFAULT_SCREENING_REMINDER: ScreeningReminder = { reminder1Enabled: true, reminder1Days: 3, reminder2Enabled: true, reminder2Days: 0 };
+export const DEFAULT_SCREENING_REMINDERS: ScreeningReminders = { initialCheck: DEFAULT_SCREENING_REMINDER, plagiarism: DEFAULT_SCREENING_REMINDER };
+
+export interface ConferenceSettings { timeline: ReviewTimeline; limits: ReviewLimits; presentationTypes: string[]; tracks: ConferenceTrack[]; stored: boolean; /** Reminders to authors from the screening pages (absent in the other data sources: the defaults). */ screeningReminders?: ScreeningReminders; submission: SubmissionPolicy; review: ReviewPolicy }
 
 /** The conference's own details a chair edits in Conference Settings (`conferences`; dates are YYYY-MM-DD, "" when not set). */
 /** A chair's request to move the license date, and what the Super Admin answered (`license_requests`, migration 0035). */
@@ -263,7 +271,7 @@ export interface ConferenceInfo {
   hybridDates?: HybridDates;
   submissionDeadline: string; reviewDeadline: string;
   /** Kept in `conferences.details` (the prototype's DETAIL_KEYS). `status` is read-only here. */
-  timezone: string; abstractDeadline: string; summary: string; language: string; replyEmail: string; smartConfEmail: string; topics: string[]; status: string;
+  timezone: string; abstractDeadline: string; summary: string; /** The summary was written by AI from the description and not edited since: it is written again when the description changes. */ summaryAuto?: boolean; language: string; replyEmail: string; smartConfEmail: string; topics: string[]; status: string;
   /** The venue's address, postal code and the pin's coordinates (in `conferences.details`; the map picker fills them). */
   address: string; postalCode: string; lat: number | null; lng: number | null;
   /** The conference logo: its public address and its path in the `public` storage bucket ("" = none, the monogram is used). */
