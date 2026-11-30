@@ -21,7 +21,7 @@ import { useChairConference } from "../use-chair-conference";
 import { ScreeningSearchParam } from "./screening-search-param";
 import { chairPaperHref } from "@/lib/routes";
 import {
-  AutoStatus, AutoTag, BulkBar, Btn, CARD, CELL_INPUT, CELL_INPUT_ST, CellHint, DecisionChip, DecisionSelect, DecisionWarning, EMAIL_OPTIONS, EmailCell, FilterSelect, FilterText, IdCell, IdSortLabel, LoadingOverlay, LockNote, MovedNote, PlainText,
+  AutoStatus, BulkBar, Btn, CARD, CELL_INPUT, CELL_INPUT_ST, CellHint, DecisionChip, DecisionSelect, DecisionWarning, EMAIL_OPTIONS, EmailCell, FilterSelect, FilterText, IdCell, IdSortLabel, LoadingOverlay, LockNote, MovedNote, PlainText,
   BulkConfirmModal, RED_ST, ScreeningSettingsButton, ScreeningModal, ScreeningToast, SelectBox, SubmittedCell, SUBMITTED_OPTIONS, SCOPE_FILTER, scopeMatch, SummaryChip, TableFrame, Th, TitleCell, Toolbar, YES_NO, YesNoSwitch, YesNoText, decisionInfo, isControl, submittedBucket, yesNo, DueLine, type ScreeningToastData,
 } from "./screening-ui";
 
@@ -274,19 +274,19 @@ export function InitialCheckPage({ slug }: { slug: string }) {
         <td><SubmittedCell at={v.uploadedAt} n={n} />{latest && <AutoStatus auto={v.auto} doubleBlind={doubleBlind} />}</td>
         {latest && !locked ? (
           <>
-            <td className="text-center"><YesNoSwitch label="PDF Editable" on={!!check.editable} onChange={(x) => edit(p, n, { editable: x })} /><AutoTag auto={v.auto} field="editable" check={check} /></td>
-            <td className="text-center"><YesNoSwitch label="English" on={!!check.english} onChange={(x) => edit(p, n, { english: x })} /><AutoTag auto={v.auto} field="english" check={check} /></td>
+            <td className="text-center"><YesNoSwitch label="PDF Editable" on={!!check.editable} onChange={(x) => edit(p, n, { editable: x })} /></td>
+            <td className="text-center"><YesNoSwitch label="English" on={!!check.english} onChange={(x) => edit(p, n, { english: x })} /></td>
             {scopeOn && <td className="text-center"><YesNoSwitch label={`Scope for ${p.id}`} on={check.scope ?? null} onChange={(x) => edit(p, n, { scope: x })} /></td>}
             <td>
               <select value={check.column} aria-label={`Layout for ${p.id}`} onChange={(ev) => edit(p, n, { column: ev.target.value as "single" | "double" })} title={colWrong ? `This conference requires ${criteria.column} column` : ""} style={{ ...CELL_INPUT_ST, ...(colWrong ? RED_ST : {}) }} className={`${CELL_INPUT} w-full cursor-pointer font-semibold`}>{COLUMN_OPTIONS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select>
               {colWrong && <CellHint bad>Needs {criteria.column}</CellHint>}
-              <AutoTag auto={v.auto} field="column" check={check} />
+              
             </td>
             <td className="text-center">
               <input type="number" min={1} inputMode="numeric" value={check.pages ?? ""} placeholder="—" aria-label={`Page count for ${p.id}`} onChange={(ev) => edit(p, n, { pages: ev.target.value })} title={`${check.column === "double" ? "Double" : "Single"} column: ${v.range.min}–${v.range.max} pages`} style={{ ...CELL_INPUT_ST, ...(lenWrong ? RED_ST : {}) }} className={`${CELL_INPUT} w-14 text-center font-semibold tabular-nums`} />
               {/* The range follows the Column cell: switch Single/Double and it changes. */}
               <CellHint bad={lenWrong}>{v.length === "short" ? "Too short · " : v.length === "long" ? "Too long · " : ""}{v.range.min}–{v.range.max}</CellHint>
-              <AutoTag auto={v.auto} field="pages" check={check} />
+              
             </td>
             <td>
               <DecisionSelect label={`Decision for ${p.id}`} value={check.decision} options={CHECK_DECISIONS} onChange={(d) => decide(p, n, d)} />

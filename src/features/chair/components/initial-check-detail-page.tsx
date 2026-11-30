@@ -23,7 +23,7 @@ import { CheckRow, PaperNav, SectionCard, VersionActions } from "./screening-det
 import { chairPaperHref } from "@/lib/routes";
 import { STICKY_SIDE_XL } from "@/components/layout/sticky-side";
 import {
-  AutoTag, Btn, CARD, CELL_INPUT, CELL_INPUT_ST, DecisionChip, DecisionSelect, DecisionWarning, EmailCell, LoadingOverlay, LockNote, MISSING_LABEL, PlainText, RED_ST, ScreeningSettingsButton, ScreeningToast, SentNote, YesNoSwitch, YesNoText, daysAgo,
+  Btn, CARD, CELL_INPUT, CELL_INPUT_ST, DecisionChip, DecisionSelect, DecisionWarning, EmailCell, LoadingOverlay, LockNote, MISSING_LABEL, PlainText, RED_ST, ScreeningSettingsButton, ScreeningToast, SentNote, YesNoSwitch, YesNoText, daysAgo,
   type ScreeningToastData,
 } from "./screening-ui";
 
@@ -87,7 +87,6 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
   const sentAt = EMAILED.includes(check.decision) ? (check.emailedAt || rec?.correction?.emailedAt || null) : null;
   const deadline = check.decision === "revision" ? rec?.correction?.deadline : undefined;
   const missing = (auto?.missing ?? []).filter((k) => !(doubleBlind && (k === "author_names" || k === "affiliations"))).map((k) => MISSING_LABEL[k] ?? k);
-  const lowConfidence = (["column", "english"] as const).filter((f) => auto?.status === "done" && !check.edited?.[f] && auto?.confidence?.[f] === "low");
 
   // The papers the table lists, in its order: for Previous / Next.
   const clearOf = (p: ChairPaper) => (screeningStageOf({ ...p, screening: { ...p.screening, [String(versionsOf(p))]: recOf(p, versionsOf(p)) ?? {} } }, data.screening) === "clear" ? 1 : 0);
@@ -167,10 +166,10 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
               : <span style={{ color: "var(--success-ink)", background: "var(--success-soft)" }} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold"><Check size={12} strokeWidth={3} aria-hidden="true" /> All requirements met</span>}
           >
             <ul style={{ borderTop: "1px solid var(--border)" }} className="divide-y divide-line">
-              <CheckRow state={check.editable ? "ok" : "bad"} title="PDF editable" need="Text can be selected and copied — a scanned or image-only PDF can't be checked for plagiarism." tag={<AutoTag auto={auto} field="editable" check={check} />}>
+              <CheckRow state={check.editable ? "ok" : "bad"} title="PDF editable" need="Text can be selected and copied — a scanned or image-only PDF can't be checked for plagiarism.">
                 {locked ? <YesNoText on={!!check.editable} /> : <YesNoSwitch label="PDF Editable" on={!!check.editable} onChange={(x) => edit({ editable: x })} />}
               </CheckRow>
-              <CheckRow state={check.english ? "ok" : "bad"} title="English" need="Title, abstract and body are written in English." tag={<AutoTag auto={auto} field="english" check={check} />}>
+              <CheckRow state={check.english ? "ok" : "bad"} title="English" need="Title, abstract and body are written in English.">
                 {locked ? <YesNoText on={!!check.english} /> : <YesNoSwitch label="English" on={!!check.english} onChange={(x) => edit({ english: x })} />}
               </CheckRow>
               {data.screening.scopeCheck !== false && (
@@ -178,7 +177,7 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
                   {locked ? <YesNoText on={check.scope ?? null} /> : <YesNoSwitch label="Scope" on={check.scope ?? null} onChange={(x) => edit({ scope: x })} />}
                 </CheckRow>
               )}
-              <CheckRow state={colWrong ? "bad" : "ok"} title="Paper layout" need={`Required: ${layoutNeed}${colWrong ? ` — this paper is ${check.column === "double" ? "double" : "single"} column` : ""}`} tag={<AutoTag auto={auto} field="column" check={check} />}>
+              <CheckRow state={colWrong ? "bad" : "ok"} title="Paper layout" need={`Required: ${layoutNeed}${colWrong ? ` — this paper is ${check.column === "double" ? "double" : "single"} column` : ""}`}>
                 {locked ? <PlainText>{check.column === "double" ? "Double Column" : "Single Column"}</PlainText> : (
                   <select value={check.column} onChange={(ev) => edit({ column: ev.target.value as "single" | "double" })} aria-label="Paper layout" style={{ ...CELL_INPUT_ST, ...(colWrong ? RED_ST : {}) }} className={`${CELL_INPUT} cursor-pointer font-semibold`}>{COLUMN_OPTIONS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select>
                 )}
@@ -186,7 +185,7 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
               <CheckRow
                 state={length === "blank" ? "blank" : lenWrong ? "bad" : "ok"} title="Page count"
                 need={`Required: ${range.min}–${range.max} pages (${check.column === "double" ? "double" : "single"} column)${length === "short" ? " — too short" : length === "long" ? " — too long" : length === "blank" ? " — not entered yet" : ""}`}
-                tag={<AutoTag auto={auto} field="pages" check={check} />}
+               
               >
                 {locked ? <PlainText>{String(check.pages ?? "").trim() || "—"}</PlainText> : (
                   <input type="number" min={1} inputMode="numeric" value={check.pages ?? ""} placeholder="—" aria-label="Page count" onChange={(ev) => edit({ pages: ev.target.value })} style={{ ...CELL_INPUT_ST, ...(lenWrong ? RED_ST : {}) }} className={`${CELL_INPUT} w-20 text-center font-semibold tabular-nums`} />
@@ -208,9 +207,6 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
             ) : (
               <div className="space-y-3">
                 <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-success-ink"><Check size={14} strokeWidth={3} aria-hidden="true" /> The PDF was read and the values above were filled in from it.</div>
-                {lowConfidence.length > 0 && (
-                  <div style={{ background: "#FFF4E5", color: "#92400E" }} className="inline-flex w-full items-start gap-2 rounded-lg px-3.5 py-2.5 text-sm"><AlertTriangle size={15} aria-hidden="true" className="mt-0.5 shrink-0" /> <span>Not certain about {lowConfidence.map((f) => (f === "column" ? "the layout" : "the language")).join(" and ")} — please check {lowConfidence.length > 1 ? "them" : "it"} in the PDF.</span></div>
-                )}
                 <div>
                   <div className="mb-1.5 text-[10.5px] font-bold uppercase tracking-wide text-ink-faint">Parts of the paper</div>
                   <div className="flex flex-wrap gap-1.5">

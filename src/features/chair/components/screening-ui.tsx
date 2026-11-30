@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Spinner } from "@/components/ui/load-more";
 import { cn } from "@/lib/cn";
-import type { AutoCheck, ChairPaper, ScreeningCheck } from "@/types/chair";
+import type { AutoCheck, ChairPaper } from "@/types/chair";
 import { EMAILED, isOverdue, type CheckItem, type DecisionMeta } from "../screening";
 
 /* The pieces both screening tables (Initial Check, Plagiarism Check) and their per-paper pages share: a port of the prototype's
@@ -126,13 +126,6 @@ export function TitleCell({ paper, latest, onOpenDetails, onOpenPdf, onDownload,
   );
 }
 
-/** Where a value came from is for us, not the chair: the table only speaks up when the chair should act ("Verify" when the check wasn't sure). */
-export function AutoTag({ auto, field, check }: { auto: AutoCheck | null | undefined; field: "editable" | "english" | "column" | "pages"; check: ScreeningCheck }) {
-  if (!auto || auto.status !== "done" || check.edited?.[field]) return null;
-  const conf = field === "column" ? auto.confidence?.column : field === "english" ? auto.confidence?.english : "high";
-  if (conf !== "low") return null;
-  return <div title="Not certain — please check this in the PDF." style={{ color: "#B45309", background: "#FFF4E5" }} className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-bold"><AlertTriangle size={10} aria-hidden="true" /> Verify</div>;
-}
 export const MISSING_LABEL: Record<string, string> = { title: "title", author_names: "author names", affiliations: "affiliations", abstract: "abstract", keywords: "keywords", references: "references" };
 /** Under the upload date: only what needs the chair — a check still running / failed, missing parts. An anonymised PDF has no names by design. */
 export function AutoStatus({ auto, doubleBlind = false }: { auto: AutoCheck | null | undefined; doubleBlind?: boolean }) {
