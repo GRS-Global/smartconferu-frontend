@@ -1,5 +1,6 @@
 "use client";
 
+import { viewPdf } from "@/components/ui/pdf-popup";
 import { Calendar, Check, ChevronLeft, ChevronRight, Clock, EyeOff, FileCheck, Info, KeyRound, Send, Star } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -220,11 +221,11 @@ function Workspace({ detail, conference, due, onChanged, onToast, onSessionEnded
   const openFile = async (download: boolean) => {
     if (!file?.storagePath) { setFileError("The paper's file isn't available."); return; }
     setFileError("");
-    const tab = download ? null : window.open("", "_blank");
+    if (!download) { const path = file.storagePath; viewPdf({ load: async () => (await getAuthorSubmissionService()).fileUrl(path), title: file.name, name: file.name }); return; }
     try {
-      const url = await (await getAuthorSubmissionService()).fileUrl(file.storagePath, download ? file.name : undefined);
-      if (download) { const a = document.createElement("a"); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); } else if (tab) tab.location.href = url;
-    } catch (e) { tab?.close(); setFileError(e instanceof Error ? e.message : "Couldn't open this file."); }
+      const url = await (await getAuthorSubmissionService()).fileUrl(file.storagePath, file.name);
+      const a = document.createElement("a"); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    } catch (e) { setFileError(e instanceof Error ? e.message : "Couldn't open this file."); }
   };
 
   const jumpTo = (id: string) => document.getElementById(`rfp-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });

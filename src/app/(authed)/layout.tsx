@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PdfPopupHost } from "@/components/ui/pdf-popup";
 import { SuperAdminGate } from "@/features/auth/components/super-admin-gate";
 import { ProfileProvider } from "@/features/profile/profile-context";
 import { ColorBlindApplier } from "@/features/settings/components/color-blind-applier";
@@ -11,6 +12,7 @@ export default function AuthedLayout({ children }: { children: ReactNode }) {
   return (
     <ProfileProvider>
       <ColorBlindApplier />
+      <PdfPopupHost />
       <SuperAdminGate>{children}</SuperAdminGate>
     </ProfileProvider>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { viewPdf } from "@/components/ui/pdf-popup";
 import { Award, Calendar, Clock, Download, Eye, Hash, Pencil, Tag, TriangleAlert, XCircle } from "lucide-react";
 import { useState } from "react";
 import { EditAuthorsDialog, EditDetailsDialog, UpdateFilesDialog, WithdrawDialog, type Saved } from "./paper-dialogs";
@@ -92,14 +93,11 @@ export function AuthorPaperPage({ label }: { label: string }) {
   const open = async (f: PaperFile, download: boolean) => {
     if (!f.storagePath) return;
     setFileError("");
-    // Opened first, so the browser sees it as the click's own tab (it is pointed at the link once that arrives).
-    const tab = download ? null : window.open("", "_blank");
+    if (!download) { const path = f.storagePath; viewPdf({ load: async () => (await getAuthorSubmissionService()).fileUrl(path), title: f.name, name: f.name }); return; }
     try {
-      const url = await (await getAuthorSubmissionService()).fileUrl(f.storagePath, download ? f.name : undefined);
-      if (download) { const a = document.createElement("a"); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
-      else if (tab) tab.location.href = url;
+      const url = await (await getAuthorSubmissionService()).fileUrl(f.storagePath, f.name);
+      const a = document.createElement("a"); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
     } catch (e) {
-      tab?.close();
       if (e instanceof AuthRequiredError) retry();
       else setFileError(e instanceof Error ? e.message : "Couldn't open this file.");
     }

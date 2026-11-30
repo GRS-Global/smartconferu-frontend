@@ -1,5 +1,6 @@
 "use client";
 
+import { viewPdf } from "@/components/ui/pdf-popup";
 import { AlignLeft, Check, ChevronRight, Download, Eye, FilePlus, FileText, FileUp, MessageSquare, Paperclip, Pencil, Tag, Upload, UserPlus, Users, XCircle } from "lucide-react";
 import { useState } from "react";
 import { getChairService } from "@/services/chair";
@@ -153,6 +154,7 @@ export function FilesCard({ detail, onNotice, onAddSupporting }: { detail: Chair
   ];
   const open = async (f: ChairFile, download: boolean) => {
     if (!f.storagePath) { onNotice("No file here", "This file isn't stored in this workspace."); return; }
+    if (!download) { const path = f.storagePath; viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: f.name, name: f.name }); return; }
     setBusy(`${f.name}:${download}`);
     try { window.open(await (await getChairService()).fileUrl(f.storagePath, download ? f.name : undefined), "_blank", "noopener"); } catch (e) { onNotice("Couldn't open the file", e instanceof Error ? e.message : "Something went wrong."); } finally { setBusy(""); }
   };

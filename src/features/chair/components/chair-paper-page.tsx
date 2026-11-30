@@ -1,5 +1,6 @@
 "use client";
 
+import { viewPdf } from "@/components/ui/pdf-popup";
 import { AlertTriangle, ChevronLeft, ChevronRight, Clock, Download, Eye, Mail, FileText, Hash, Pencil, Tag, Users, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -231,7 +232,8 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
   const viewSubmission = async () => {
     const f = detail.files.find((x) => x.storagePath) ?? paperFiles[0];
     if (!f?.storagePath) { setToast({ title: "No file to open", text: "This paper has no stored file here." }); return; }
-    try { window.open(await (await getChairService()).fileUrl(f.storagePath), "_blank", "noopener"); } catch (e) { setToast({ title: "Couldn't open the file", text: e instanceof Error ? e.message : "Something went wrong." }); }
+    const path = f.storagePath;
+    viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: f.name, name: f.name });
   };
   const downloadFiles = async () => {
     if (!paperFiles.length) { setToast({ title: "Nothing to download", text: "This paper has no stored file here." }); return; }
@@ -246,7 +248,7 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
   };
   const asAuthor = toAuthorPaper(detail);
   const saved = ({ notice }: { notice: string | null }) => { reload(); setToast({ title: "Saved", text: notice ?? "The change is saved and shared with the authors." }); };
-  const openFile = (f: { storagePath: string | null; name: string }, download: boolean) => { if (!f.storagePath) return; void getChairService().then((s) => s.fileUrl(f.storagePath!, download ? f.name : undefined)).then((u) => window.open(u, "_blank", "noopener")); };
+  const openFile = (f: { storagePath: string | null; name: string }, download: boolean) => { if (!f.storagePath) return; if (!download) { const path = f.storagePath; viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: f.name, name: f.name }); return; } void getChairService().then((s) => s.fileUrl(f.storagePath!, download ? f.name : undefined)).then((u) => window.open(u, "_blank", "noopener")); };
   const pillText = paper.withdrawn ? "Withdrawn" : current ? current.label : stage.key === "review" ? "Under Review" : stage.label;
   const isReview = view === "review";
   // The Peer Review list's order, kept when a paper was opened from it: step to the previous / next paper without going back to the list.

@@ -1,5 +1,6 @@
 "use client";
 
+import { viewPdf } from "@/components/ui/pdf-popup";
 import { paperFileName, saveAs } from "@/lib/paper-files";
 import { Check, ChevronRight, Clock, Download, FileText, Info, Lock, Settings2, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -223,7 +224,8 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const openPaper = async (p: ChairPaper, n: number, download: boolean) => {
     const file = fileOf(p, n);
     if (!file?.storagePath) { setToast({ title: "No file to open", text: "This version's file isn't stored here." }); return; }
-    try { const url = await (await getChairService()).fileUrl(file.storagePath, download ? file.name : undefined); if (download) saveAs(url, paperFileName(conference.acronym || conference.name, p.id, n, file.name)); else window.open(url, "_blank", "noopener"); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
+    if (!download) { const path = file.storagePath; viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: `${p.id} · V${n} · ${file.name}`, name: file.name }); return; }
+    try { const url = await (await getChairService()).fileUrl(file.storagePath, file.name); saveAs(url, paperFileName(conference.acronym || conference.name, p.id, n, file.name)); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
   };
   const send = async (p: ChairPaper, n: number, { note, deadline, share, co, kind, subject, body }: ScreeningSendInput) => {
     const v = view(p, n);
