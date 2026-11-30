@@ -95,9 +95,9 @@ export function IdCell({ paper, n, latest, count, open, onToggle, onOpenCheck, o
       ) : <span aria-hidden="true" style={{ color: "var(--ink-faint)" }} className={`w-6 shrink-0 text-center ${latest ? "" : "pt-0.5"}`}>{latest ? "" : "└"}</span>}
       <div className="min-w-0">
         {latest && onOpenCheck ? (
-          <button type="button" onClick={onOpenCheck} title={openTitle} className="cursor-pointer whitespace-nowrap text-[13px] font-bold leading-6 text-navy underline-offset-2 hover:text-primary hover:underline">{paper.id}</button>
+          <button type="button" onClick={onOpenCheck} title={openTitle} className="cursor-pointer text-left text-[13px] font-bold leading-6 text-navy [overflow-wrap:anywhere] underline-offset-2 hover:text-primary hover:underline">{paper.id}</button>
         ) : (
-          <div style={{ color: latest ? "var(--navy)" : "var(--ink-muted)" }} className="whitespace-nowrap text-[13px] font-bold leading-6">{paper.id}</div>
+          <div style={{ color: latest ? "var(--navy)" : "var(--ink-muted)" }} className="text-[13px] font-bold leading-6 [overflow-wrap:anywhere]">{paper.id}</div>
         )}
         <div className="mt-0.5 flex items-center gap-1.5">
           <span style={{ background: latest ? "var(--primary-soft)" : "var(--muted)", color: latest ? "var(--primary)" : "var(--ink-muted)" }} className="rounded px-1.5 py-0.5 text-[10.5px] font-extrabold">V{n}</span>

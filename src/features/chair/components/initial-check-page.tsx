@@ -336,11 +336,11 @@ export function InitialCheckPage({ slug }: { slug: string }) {
         <span className="hidden items-center gap-1 text-[11px] text-ink-faint 2xl:inline-flex"><Info size={12} aria-hidden="true" /> Requires {criteria.column === "either" ? "any" : criteria.column} column · single {criteria.minPages}–{criteria.maxPages} pages · double {criteria.doubleMinPages}–{criteria.doubleMaxPages} pages</span>
       </Toolbar>
       <BulkBar count={selected.length} options={CHECK_DECISIONS} onPick={planBulk} onClear={() => setSelected([])} />
-      <TableFrame minWidth={1440} empty={list.length === 0 ? (papers.length ? "No paper matches these filters." : "No submitted papers yet.") : null}>
+      <TableFrame minWidth={1488} empty={list.length === 0 ? (papers.length ? "No paper matches these filters." : "No submitted papers yet.") : null}>
         <thead>
           <tr>
             <Th label="" className="w-[44px]"><div className="flex h-7 items-center justify-center"><SelectBox label="Select all listed papers" checked={allSelected} indeterminate={someSelected && !allSelected} disabled={!visibleSelectable.length} onChange={(on) => setSelected(on ? [...new Set([...selected, ...visibleSelectable])] : selected.filter((id) => !visibleSelectable.includes(id)))} /></div></Th>
-            <Th label={<IdSortLabel label="ID" dir={idSort.dir} onToggle={idSort.toggle} />} className="w-[128px]"><FilterText value={f.id} onChange={setF("id")} placeholder="Search ID" /></Th>
+            <Th label={<IdSortLabel label="ID" dir={idSort.dir} onToggle={idSort.toggle} />} className="w-[176px]"><FilterText value={f.id} onChange={setF("id")} placeholder="Search ID" /></Th>
             <Th label="Title" className="w-[340px]"><FilterText value={f.title} onChange={setF("title")} placeholder="Search title" /></Th>
             <Th label="Submitted" className="w-[130px]" info={"When this version was uploaded. A resubmitted version (V2, V3…) shows its own upload date."}><FilterSelect label="Submitted" value={f.submitted} onChange={setF("submitted")} options={SUBMITTED_OPTIONS} /></Th>
             <Th label="PDF Editable" className="w-[110px]" align="center" info={"Checks whether the PDF is editable — its text can be selected and copied.\nNO = a scanned or image-only PDF, which iThenticate can't check."}><FilterSelect label="PDF Editable" value={f.editable} onChange={setF("editable")} options={YES_NO} /></Th>
