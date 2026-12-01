@@ -2,7 +2,7 @@
 
 import {
   AlertTriangle, Award, BookOpen, CalendarClock, Check, ChevronRight, Download, Eye, FileCheck, FileText, FileUp, Image as ImageIcon, Info, Lock,
-  Mail, MessageSquare, Paperclip, Pencil, Plus, Tag, Ticket, User, UserPlus, Users, X, XCircle, type LucideIcon,
+  Mail, MessageSquare, Paperclip, Pencil, Plus, Tag, Ticket, User, UserCog, UserPlus, Users, X, XCircle, type LucideIcon,
 } from "lucide-react";
 import { Fragment } from "react";
 import type { AuthorPaper, AuthorRegistration, PaperFile, PaperPageAuthor, PaperScreeningNotice, PlagiarismReport, SharedComment } from "@/types/author-submission";
@@ -205,6 +205,22 @@ function RegistrationPanel({ paper, registration: r }: { paper: AuthorPaper; reg
 /* ---------------- plagiarism / correction request ---------------- */
 
 /** The correction or revision request on the newest version: what to fix, by when, and the upload button. */
+/** The newest version was added by a chair on the authors' behalf (after the revision request): said plainly, with what happens next. */
+export function ChairAddedNotice({ paper }: { paper: AuthorPaper }) {
+  const n = paper.versions.length;
+  const latest = paper.versions[n - 1];
+  if (paper.withdrawn || n < 2 || !latest?.addedByChair) return null;
+  return (
+    <div style={{ border: "1px solid var(--primary-soft-border)", boxShadow: "var(--shadow-card)" }} className="flex items-start gap-3 rounded-2xl bg-primary-soft px-6 py-4">
+      <span aria-hidden="true" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-primary"><UserCog size={18} /></span>
+      <div className="min-w-0">
+        <div className="text-sm font-extrabold text-navy">The chair added your revised paper</div>
+        <p className="mt-0.5 text-[13px] leading-relaxed text-ink-soft">After the revision request, a chair of the conference uploaded <b>version {n}</b>{latest.uploadedAt ? " (" + latest.uploadedAt + ")" : ""} on your behalf. It goes through the initial check and plagiarism check again and then back to the reviewers. Please open it under Files and make sure it is the file you meant to send; you can still upload a corrected version.</p>
+      </div>
+    </div>
+  );
+}
+
 export function ScreeningNotice({ notice, onUpload }: { notice: PaperScreeningNotice; onUpload: () => void }) {
   const correction = notice.kind === "correction";
   const overdue = notice.deadline && new Date(notice.deadline) < new Date(new Date().toDateString());
@@ -385,6 +401,7 @@ export function FilesTable({ paper, onView, onDownload, onAddSupporting }: { pap
                   <td className="whitespace-nowrap px-4 py-3">
                     <span className="font-bold text-navy">{r.type}</span>
                     {r.version && <span className={`ml-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold ${r.latest ? "bg-primary-soft text-primary" : "bg-muted text-ink-muted"}`}>{r.version}{r.latest && n > 1 ? " · latest" : ""}</span>}
+                    {r.file.addedByChair && <span title="A chair of the conference uploaded this version for you" className="ml-1.5 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-bold text-warning-ink">Added by the chair</span>}
                   </td>
                   <td className="px-4 py-3"><span className="inline-flex items-center gap-1.5 break-words font-semibold text-ink"><Icon size={14} aria-hidden="true" className="shrink-0 text-ink-faint" /> {r.file.name}</span></td>
                   <td className="hidden whitespace-nowrap px-4 py-3 text-ink-soft sm:table-cell">{r.file.uploadedAt || paper.lastUpdate || "—"}</td>

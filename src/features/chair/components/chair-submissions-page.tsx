@@ -15,7 +15,7 @@ import { getChairService } from "@/services/chair";
 import { PAYMENT_LABELS, attendanceLabel, type ChairPaper, type DecisionType, type PoolReviewer } from "@/types/chair";
 import { chairStageOf, type Screening } from "../stage";
 import { useChairConference } from "../use-chair-conference";
-import { AGE_OPTIONS, COLUMNS, COLUMN_WIDTHS, REGISTRATION_COLUMNS, REVIEW_PROGRESS_OPTIONS, SCORE_BAND_OPTIONS, ageBucket, decisionOf, presenterOf, progressOf, readColumns, readViews, registrationFilterValue, scoreBand, statusFilterValue, writeColumns, writeViews, type SavedView } from "../submission-columns";
+import { AGE_OPTIONS, COLUMNS, COLUMN_WIDTHS, REGISTRATION_COLUMNS, REVIEW_PROGRESS_OPTIONS, SCORE_BAND_OPTIONS, ageBucket, decisionOf, presenterOf, progressOf, readColumns, readViews, registrationFilterValue, scoreBand, statusOf, writeColumns, writeViews, type SavedView } from "../submission-columns";
 import { ColumnsPanel } from "./submissions-columns-panel";
 import { AssignReviewersDialog, ContactDialog, EditDecisionsDialog, EditTrackDialog } from "./submissions-bulk-dialogs";
 import { chairPaperHref } from "@/lib/routes";
@@ -91,7 +91,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
 
   /* The filters under the column titles: a search box (id, title) or a dropdown that lists what the stage's papers hold. */
   const getters: Record<string, (p: ChairPaper) => string> = {
-    track: (p) => p.track || "", type: (p) => p.presentationType || "", status: (p) => statusFilterValue(p, screening), decision: (p) => decisionOf(p, data)?.label ?? "Pending",
+    track: (p) => p.track || "", type: (p) => p.presentationType || "", status: (p) => statusOf(p, data).label, decision: (p) => decisionOf(p, data)?.label ?? "Pending",
     ...registrationFilterValue,
   };
   const fixedOptions: Record<string, Array<[string, string]>> = { submittedAt: AGE_OPTIONS, updatedAt: AGE_OPTIONS, reviewProgress: REVIEW_PROGRESS_OPTIONS, avgScore: SCORE_BAND_OPTIONS };
@@ -104,6 +104,8 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
     const get = getters[key];
     if (!get) return null;
     const counts = new Map<string, number>();
+    // Status lists every decision type of the conference (the Settings > Decision list), even those no paper holds yet.
+    if (key === "status") data.decisionTypes.forEach((t) => counts.set(t.label, 0));
     inStage.forEach((p) => { const v = get(p); if (v) counts.set(v, (counts.get(v) || 0) + 1); });
     const current = colFilters[key];
     if (current && current !== "all" && !counts.has(current)) counts.set(current, 0);
@@ -224,7 +226,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
     const body = rows.map((p) => {
       const r = p.registration;
       const corr = p.authors.find((a) => a.corresponding) ?? p.authors[0];
-      return [p.id, p.title, p.track, p.presentationType, stageOf(p).status, decisionOf(p, data)?.label ?? "Pending", r ? PAYMENT_LABELS[r.payment] : "", r ? attendanceLabel(r.attendance) : "", r ? presenterOf(p) : "", r?.presenterEmail ?? "", corr?.name ?? "", corr?.email ?? "", p.authors.map((a) => a.name).join("; "), r?.note ?? ""];
+      return [p.id, p.title, p.track, p.presentationType, statusOf(p, data).label, decisionOf(p, data)?.label ?? "Pending", r ? PAYMENT_LABELS[r.payment] : "", r ? attendanceLabel(r.attendance) : "", r ? presenterOf(p) : "", r?.presenterEmail ?? "", corr?.name ?? "", corr?.email ?? "", p.authors.map((a) => a.name).join("; "), r?.note ?? ""];
     });
     // The BOM lets Excel read names with accents correctly.
     const csv = BOM + [header, ...body].map((row) => row.map(csvCell).join(",")).join(CRLF);

@@ -104,6 +104,8 @@ export interface ChairService {
   saveSubmissionForm(conferenceSlug: string, extras: import("@/types/author-submission").SubmissionExtra[]): Promise<void>;
   /** Records the chair's decision on a paper (the authors are not told yet). The database refuses it for a paper that is not the caller's to decide. */
   recordDecision(paperDbId: string, decisionTypeId: string, note?: string): Promise<void>;
+  /** Own backend: sends a revised version that cleared its checks to the reviewers of the earlier one (a new review round). */
+  startReviewRound?(paperDbId: string, dueDate?: string): Promise<{ round: number; sent: number; skipped: string[] }>;
   /** Sends the recorded decision to the authors, with the chair's note and the reviewer comments marked as shared. */
   notifyDecision(paperDbId: string, note?: string): Promise<void>;
   /** Shares (or stops sharing) one review's comments to the author with the decision. */

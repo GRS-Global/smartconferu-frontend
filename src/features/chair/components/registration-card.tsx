@@ -51,7 +51,7 @@ export function RegistrationCard({ paper, busy, onSave }: { paper: ChairPaper; b
   const updated = saved.updatedAt ? new Date(saved.updatedAt).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
 
   return (
-    <section style={CARD} className="rounded-2xl bg-white p-5" aria-labelledby="registration-title">
+    <section id="paper-registration" style={CARD} className="scroll-mt-24 rounded-2xl bg-white p-5" aria-labelledby="registration-title">
       <div className="mb-1 flex items-center justify-between gap-2">
         <h2 id="registration-title" className="flex items-center gap-2 text-[15px] font-extrabold text-navy"><Ticket size={16} aria-hidden="true" className="text-primary" /> Registration &amp; attendance</h2>
         <span style={{ color: PAYMENT_TONE[saved.payment], background: `color-mix(in srgb, ${PAYMENT_TONE[saved.payment]} 7%, white)` }} className="rounded-full px-2.5 py-0.5 text-[11px] font-bold">{PAYMENT_LABELS[saved.payment]}</span>

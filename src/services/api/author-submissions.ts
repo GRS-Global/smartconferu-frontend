@@ -10,7 +10,7 @@ import { isValidEmail } from "@/lib/email";
    is told comes from the backend's author view only: an unsent decision already reads as "no decision" there. A paper file's `storagePath` here
    is "<paperId>/<fileId>", which `fileUrl` turns into the download route. */
 
-interface PaperFileDto { id: string; kind: string; version: number; fileName: string; sizeBytes: number | null; uploadedAt: string }
+interface PaperFileDto { id: string; kind: string; version: number; fileName: string; sizeBytes: number | null; uploadedAt: string; addedByChair?: boolean }
 interface PlaceDto { affiliation: string | null; department: string | null; city: string | null; country: string | null }
 interface AuthorDto { name: string; email: string | null; affiliation: string | null; department?: string | null; city?: string | null; country: string | null; otherAffiliations?: PlaceDto[]; corresponding: boolean; hasAccount: boolean }
 const placesOf = (list: PlaceDto[] | undefined) => (list ?? []).map((p) => ({ affiliation: p.affiliation ?? "", department: p.department ?? "", city: p.city ?? "", country: p.country ?? "" })).filter((p) => p.affiliation);
@@ -175,7 +175,7 @@ function toListItem(s: SubmissionDto, statusLabels?: Record<string, string>): Au
   };
 }
 
-const toFile = (paperId: string, f: PaperFileDto, type?: string): PaperFile => ({ name: f.fileName, uploadedAt: label(f.uploadedAt), storagePath: `${paperId}/${f.id}`, ...(type ? { type } : {}) });
+const toFile = (paperId: string, f: PaperFileDto, type?: string): PaperFile => ({ name: f.fileName, uploadedAt: label(f.uploadedAt), storagePath: `${paperId}/${f.id}`, ...(type ? { type } : {}), ...(f.addedByChair ? { addedByChair: true } : {}) });
 
 async function toPaper(s: SubmissionDto): Promise<AuthorPaper> {
   const [conf, me, reviews] = await Promise.all([

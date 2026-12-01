@@ -1,8 +1,10 @@
 "use client";
 
 import { viewPdf } from "@/components/ui/pdf-popup";
-import { AlignLeft, Check, ChevronRight, Download, Eye, FilePlus, FileText, FileUp, MessageSquare, Paperclip, Pencil, Tag, Upload, UserPlus, Users, XCircle } from "lucide-react";
+import { AlignLeft, Check, ChevronRight, Download, Eye, FilePlus, FileText, FileUp, MessageSquare, Paperclip, Pencil, Tag, UserPlus, Users, XCircle } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
+import { chairPaperHref } from "@/lib/routes";
 import { getChairService } from "@/services/chair";
 import type { AuthorPaper } from "@/types/author-submission";
 import { ATTENDANCE_LABELS, PAYMENT_LABELS, type ChairFile, type ChairPaperDetail, type DecisionType } from "@/types/chair";
@@ -24,18 +26,20 @@ interface Step { key: string; label: string; sub: string; state: StepState; colo
 export function paperSteps(detail: ChairPaperDetail, outcomeType: DecisionType | null): Step[] {
   const { paper, data } = detail;
   const rec = paper.screening[String(paper.versions)];
+  // Reviewers from an earlier round do not count while a revised version is still being checked: it has to clear Initial check and Plagiarism check again.
+  const reviewing = paper.reviewersAssigned > 0 && !paper.roundPending;
   const steps: Array<Omit<Step, "state"> & { done: boolean }> = [{ key: "sub", label: "Submitted", sub: paper.submittedAt || "—", done: true }];
   if (data.screening.initialCheck) {
     const d = checkDecisionOf(rec);
-    steps.push({ key: "ic", label: "Initial check", sub: d === "passed" ? "Check cleared" : d === "revision" ? "Revision" : d === "reject" ? "Rejected" : d === "hold" ? "On hold" : "Not decided", done: d === "passed" || paper.reviewersAssigned > 0 || isDecision(paper.outcome) });
+    steps.push({ key: "ic", label: "Initial check", sub: d === "passed" ? "Check cleared" : d === "revision" ? "Revision" : d === "reject" ? "Rejected" : d === "hold" ? "On hold" : "Not decided", done: d === "passed" || reviewing || isDecision(paper.outcome) });
   }
   if (data.screening.plagiarism) {
     const d = plagDecisionOf(rec);
-    steps.push({ key: "pl", label: "Plagiarism check", sub: d === "clear" ? "Cleared" : d === "pending" ? "Not decided" : d === "revision" ? "Revision" : d === "reject" ? "Rejected" : "On hold", done: d === "clear" || paper.reviewersAssigned > 0 || isDecision(paper.outcome) });
+    steps.push({ key: "pl", label: "Plagiarism check", sub: d === "clear" ? "Cleared" : d === "pending" ? "Not decided" : d === "revision" ? "Revision" : d === "reject" ? "Rejected" : "On hold", done: d === "clear" || reviewing || isDecision(paper.outcome) });
   }
   const decided = isDecision(paper.outcome);
   const reviewsIn = paper.reviewsReceived;
-  steps.push({ key: "rv", label: "Review", sub: paper.reviewersAssigned === 0 ? "No reviewers yet" : `${reviewsIn} review${reviewsIn === 1 ? "" : "s"}`, done: decided || (paper.reviewersAssigned > 0 && reviewsIn >= paper.reviewersAssigned) });
+  steps.push({ key: "rv", label: "Review", sub: paper.roundPending ? `Round ${(paper.reviewRound ?? 1) + 1} after the checks` : paper.reviewersAssigned === 0 ? "No reviewers yet" : `${reviewsIn} review${reviewsIn === 1 ? "" : "s"}`, done: decided || (!paper.roundPending && paper.reviewersAssigned > 0 && reviewsIn >= paper.reviewersAssigned) });
   const accepted = paper.outcome === "accept" || paper.outcome === "registered";
   steps.push({ key: "dc", label: decided ? (outcomeType?.label ?? "Decision") : "Decision", sub: "", done: accepted, color: decided && !accepted ? outcomeType?.color : undefined });
   const r = paper.registration;
@@ -45,7 +49,18 @@ export function paperSteps(detail: ChairPaperDetail, outcomeType: DecisionType |
   return steps.map((s, i) => ({ key: s.key, label: s.label, sub: s.sub, color: s.color, state: s.done ? "done" : i === first ? "current" : "upcoming" }));
 }
 
-export function PaperTimeline({ detail, outcomeType }: { detail: ChairPaperDetail; outcomeType: DecisionType | null }) {
+/** Where a step of the timeline opens: its own page (Initial check, Plagiarism check, Review and Decision), or the Registration card on this page. */
+const stepTarget = (key: string, slug: string, paperId: string): { href: string } | { scroll: string } | null => {
+  const e = encodeURIComponent;
+  if (key === "ic") return { href: `/chair/${e(slug)}/initial-check/${e(paperId)}` };
+  if (key === "pl") return { href: `/chair/${e(slug)}/plagiarism/${e(paperId)}` };
+  if (key === "rv" || key === "dc") return { href: chairPaperHref(slug, paperId, "review") };
+  if (key === "rg") return { scroll: "paper-registration" };
+  return null;
+};
+
+/** The steps the paper has reached (done or current) open their page when clicked; the ones still to come do not. */
+export function PaperTimeline({ detail, outcomeType, slug }: { detail: ChairPaperDetail; outcomeType: DecisionType | null; slug?: string }) {
   const steps = paperSteps(detail, outcomeType);
   return (
     <ol aria-label="Where the paper stands" className="flex items-start">
@@ -53,6 +68,10 @@ export function PaperTimeline({ detail, outcomeType }: { detail: ChairPaperDetai
         const on = s.state === "done" ? "var(--success)" : s.state === "current" ? (s.color ?? "var(--primary)") : "var(--line-strong)";
         return (
           <li key={s.key} className="flex min-w-0 flex-1 flex-col items-center">
+            {(() => {
+              const target = slug && s.state !== "upcoming" ? stepTarget(s.key, slug, detail.paper.id) : null;
+              const body = (
+                <>
             <div className="flex w-full items-center">
               <span className={`h-0.5 flex-1 ${i === 0 ? "bg-transparent" : ""}`} style={i === 0 ? undefined : { background: steps[i - 1].state === "done" ? "var(--success)" : "var(--border)" }} aria-hidden="true" />
               <span aria-current={s.state === "current" ? "step" : undefined} style={s.state === "done" ? { background: on, color: "#FFFFFF" } : { border: `2px solid ${on}`, background: "#FFFFFF" }} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
@@ -62,6 +81,13 @@ export function PaperTimeline({ detail, outcomeType }: { detail: ChairPaperDetai
             </div>
             <div style={{ color: s.state === "upcoming" ? "var(--ink-faint)" : on }} className="mt-1.5 text-center text-[11px] font-bold leading-tight">{s.label}</div>
             {s.sub && <div className="text-center text-[10px] text-ink-faint">{s.sub}</div>}
+                </>
+              );
+              const cls = "flex w-full flex-col items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary";
+              if (!target) return <div className="flex w-full flex-col items-center">{body}</div>;
+              if ("href" in target) return <Link href={target.href} title={`Open ${s.label} details`} className={cls}>{body}</Link>;
+              return <button type="button" title={`Go to ${s.label}`} onClick={() => document.getElementById(target.scroll)?.scrollIntoView({ behavior: "smooth", block: "center" })} className={`${cls} cursor-pointer`}>{body}</button>;
+            })()}
           </li>
         );
       })}
@@ -210,7 +236,7 @@ export function NoteCard({ detail, onUpload }: { detail: ChairPaperDetail; onUpl
           ))}</ol>
         </div>
       )}
-      {asked && <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-muted pt-4"><p className="text-xs font-semibold text-[#B45309]">You asked the authors for changes — waiting for their revised paper.</p>{onUpload && <button type="button" onClick={onUpload} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--primary-soft-border)] bg-white px-3 text-xs font-bold text-primary hover:bg-primary-soft"><Upload size={13} aria-hidden="true" /> Upload on their behalf</button>}</div>}
+      {asked && <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-muted pt-4"><p className="text-xs font-semibold text-[#B45309]">You asked the authors for changes — waiting for their revised paper. You can also add it for them.</p>{onUpload && <button type="button" onClick={onUpload} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-primary-hover"><FileUp size={13} aria-hidden="true" /> Add revised paper</button>}</div>}
     </section>
   );
 }

@@ -34,7 +34,7 @@ export function screeningTimelineProblems(d: Draft): Problems {
 const reminderWhen = (n: number) => (n === 0 ? "on the last day" : `${n} day${n === 1 ? "" : "s"} before`);
 
 function Chip({ icon: Icon, text, off = false }: { icon: typeof Clock; text: string; off?: boolean }) {
-  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold ${off ? "bg-muted text-ink-muted" : "bg-primary-soft text-primary-hover"}`}><Icon size={13} aria-hidden="true" /> {text}</span>;
+  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${off ? "bg-muted text-ink-muted" : "bg-primary-soft text-primary-hover"}`}><Icon size={13} aria-hidden="true" /> {text}</span>;
 }
 
 interface Setup { initialCheck: boolean; plagiarism: boolean; scopeCheck?: boolean; criteria: ScreeningCriteria }
@@ -116,14 +116,14 @@ export function ScreeningTimelineStrip({ slug, stage, reminders, setup, onSaved 
   };
   const r = now.reminder;
   return (
-    <section aria-label={copy.title} style={CARD} className="mb-4 rounded-2xl bg-white px-5 py-3.5">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <h2 className="mr-1 text-sm font-bold text-navy">{copy.title}</h2>
+    <section aria-label={copy.title} style={open ? CARD : undefined} className={open ? "mb-3 rounded-2xl bg-white px-5 py-3" : "mb-2"}>
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="mr-1 text-[13px] font-bold text-navy">{copy.title}</h2>
         <Chip icon={Clock} text={`Authors get ${now.days} days to ${copy.verb}`} />
         <Chip icon={Bell} text={r.reminder1Enabled ? `Reminder 1: ${reminderWhen(r.reminder1Days)}` : "Reminder 1 off"} off={!r.reminder1Enabled} />
         <Chip icon={Bell} text={r.reminder2Enabled ? `Reminder 2: ${reminderWhen(r.reminder2Days)}` : "Reminder 2 off"} off={!r.reminder2Enabled} />
         <span className="flex-1" />
-        <button type="button" onClick={() => { if (open) onSaved(); setOpen((o) => !o); }} aria-expanded={open} className="h-8 cursor-pointer rounded-lg border border-line bg-white px-3.5 text-xs font-bold text-navy hover:border-primary hover:text-primary">{open ? "Done" : "Edit"}</button>
+        <button type="button" onClick={() => { if (open) onSaved(); setOpen((o) => !o); }} aria-expanded={open} className="h-7 cursor-pointer rounded-lg border border-line bg-white px-3 text-xs font-bold text-navy hover:border-primary hover:text-primary">{open ? "Done" : "Edit"}</button>
       </div>
       {open && <div className="mt-3.5"><Editor stage={stage} saved={base} emailsHref={`/chair/${encodeURIComponent(slug)}/settings/email-templates`} onSave={save} /></div>}
     </section>

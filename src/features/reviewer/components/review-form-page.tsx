@@ -25,6 +25,7 @@ import type { ReviewDetail, ReviewFile, ReviewValues, ReviewerPaper } from "@/ty
 import { isFieldAnswered, type ReviewField } from "../form-schema";
 import { useReviewDetail } from "../use-review-detail";
 import { AssignmentDialogs, type Respond } from "./assignment-dialogs";
+import { EarlierRoundPanel } from "./earlier-round-panel";
 
 /* A paper's review page (the prototype's ReviewerReviewFormPage): the paper (a PDF reader with the paper's chat) beside the review form. The form is the
    peer-review rubric; the answers save as a draft in the database as the reviewer types (so they are there on any device) and are sent with
@@ -240,6 +241,7 @@ function Workspace({ detail, conference, due, onChanged, onToast, onSessionEnded
           <div>
             <PaperHeader paper={bannerPaper} acronym={conference.acronym} keywords={paper.keywords} compact={open} file={file ? { name: file.name } : null} onFile={(download) => { void openFile(download); }} />
             {fileError && <div role="alert" className="mb-4 rounded-lg bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger-ink">{fileError}</div>}
+            <EarlierRoundPanel round={paper.round ?? 1} paperVersion={paper.paperVersion ?? null} previous={detail.previousRounds ?? []} files={detail.files} />
 
             {/* One slim strip: the review's due date (and "ask for more time") and how far the form is. */}
             <div style={CARD} className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl bg-white px-4 py-3">

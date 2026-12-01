@@ -441,7 +441,7 @@ function FilesForm({ paper, initialTab, onOpenFile, onClose, onSaved, onSessionE
 
 export function UpdateFilesDialog({ initialTab, onOpenFile, ...props }: CommonProps & { initialTab: "paper" | "supporting"; onOpenFile: OpenFile }) {
   return (
-    <Dialog open={props.open} onClose={props.onClose} title="Update files" description={`${props.paper.id} · replace ${props.asChair ? "the" : "your"} paper or add other documents`} icon={FileUp} size="lg">
+    <Dialog open={props.open} onClose={props.onClose} title="Update files" description={props.asChair ? `${props.paper.id} · add the revised paper (or other documents) for the authors` : `${props.paper.id} · replace your paper or add other documents`} icon={FileUp} size="lg">
       <FilesForm paper={props.paper} initialTab={initialTab} onOpenFile={onOpenFile} onClose={props.onClose} onSaved={props.onSaved} onSessionEnded={props.onSessionEnded} />
     </Dialog>
   );

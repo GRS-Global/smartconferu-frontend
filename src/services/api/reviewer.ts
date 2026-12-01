@@ -1,6 +1,6 @@
 import { PEER_REVIEW_FORM, sectionsFromStored } from "@/features/reviewer/form-schema";
 import { api, ApiError, publicFileUrl } from "@/lib/api-client";
-import type { ReviewDetail, ReviewFile, ReviewValues, ReviewerAssignments, ReviewerPaper } from "@/types/reviewer";
+import type { PreviousRound, ReviewDetail, ReviewFile, ReviewValues, ReviewerAssignments, ReviewerPaper } from "@/types/reviewer";
 import type { ReviewerService } from "../reviewer";
 import { ServiceError } from "../errors";
 
@@ -17,10 +17,11 @@ interface AssignmentDto {
   review: ReviewDto | null; extension: ExtensionDto | null; can: { respond: boolean; review: boolean };
 }
 interface MyAssignmentDto extends AssignmentDto {
-  paper: { id: string; paperId: string; title: string; abstract: string; keywords: string[]; track: string | null; presentationType: string | null; conferenceSlug: string; outcome: string; withdrawn: boolean };
+  paper: { id: string; paperId: string; title: string; abstract: string; keywords: string[]; track: string | null; presentationType: string | null; conferenceSlug: string; outcome: string; withdrawn: boolean; round?: number; paperVersion?: number | null };
 }
 interface ConferenceDto { startDate: string | null; reviewDeadline: string | null }
-interface FormDto { form: unknown; instructions: { text: string; mode: "html" | "pdf"; pdf: { path: string; name: string } | null }; decision: { outcome: string; label: string | null; color: string | null } | null }
+interface RoundDto { round: number; paperVersion: number | null; endedAt: string; decisionLabel: string | null; outcome: string | null; reviewers: Array<{ review: { status: string; score: number | null; recommendation: string | null; confidence: string | null; commentsToAuthor: string | null; commentsToChair: string | null; submittedAt: string | null } | null }> }
+interface FormDto { round?: number; paperVersion?: number | null; previousRounds?: RoundDto[]; form: unknown; instructions: { text: string; mode: "html" | "pdf"; pdf: { path: string; name: string } | null }; decision: { outcome: string; label: string | null; color: string | null } | null }
 interface PaperDto { files: Array<{ id: string; kind: string; version: number; fileName: string; uploadedAt: string }> }
 
 const label = (ts: string | null) => (ts ? new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
@@ -74,7 +75,7 @@ export const apiReviewerService: ReviewerService = {
         assignedOn: label(a.assignedAt), due: isoDay(a.dueAt) || fallback,
         review: sent ? { score: a.review?.score ?? null, submittedAt: label(a.review?.submittedAt ?? a.review?.updatedAt ?? null) } : null,
         draft: !sent && a.review?.status === "draft",
-        withdrawn: a.paper.withdrawn,
+        withdrawn: a.paper.withdrawn, round: a.paper.round ?? 1, paperVersion: a.paper.paperVersion ?? null,
         extension: a.extension ? { date: a.extension.date, reason: a.extension.reason ?? "", at: label(a.extension.createdAt), status: a.extension.status } : null,
       });
     }
@@ -101,6 +102,13 @@ export const apiReviewerService: ReviewerService = {
       values: (mine?.answers && typeof mine.answers === "object" ? mine.answers : {}) as ReviewValues,
       state: mine ? mine.status : "none",
       files,
+      previousRounds: (setup.previousRounds ?? []).map((r): PreviousRound => {
+        const x = r.reviewers[0]?.review ?? null; // the backend sends only this reviewer's own part
+        return {
+          round: r.round, paperVersion: r.paperVersion, endedAt: label(r.endedAt), decision: r.decisionLabel ?? (r.outcome ? DECISION_LABELS[r.outcome] ?? "" : ""),
+          review: x ? { status: x.status, score: x.score, recommendation: x.recommendation ?? "", confidence: x.confidence ?? "", commentsToAuthor: x.commentsToAuthor ?? "", commentsToChair: x.commentsToChair ?? "", submittedAt: label(x.submittedAt) } : null,
+        };
+      }),
       decision: told ? { label: told.label || DECISION_LABELS[told.outcome] || "Decision released", color: told.color || DECISION_COLORS[told.outcome] || "#64748B" } : null,
     } satisfies ReviewDetail;
   },

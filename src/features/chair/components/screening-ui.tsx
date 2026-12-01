@@ -1,8 +1,8 @@
 "use client";
 
-import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Check, CalendarClock, ChevronDown, ChevronRight, ClipboardCheck, Download, FileText, FilterX, Info, Lock, RefreshCw, Send, Settings2, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ArrowUpToLine, Check, CalendarClock, ChevronDown, ChevronRight, ClipboardCheck, Download, FileText, FilterX, Info, Lock, RefreshCw, Send, Settings2, X } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Spinner } from "@/components/ui/load-more";
 import { cn } from "@/lib/cn";
 import type { AutoCheck, ChairPaper } from "@/types/chair";
@@ -202,10 +202,10 @@ export function Th({ label, info, tip = "center", children, className = "", alig
   );
 }
 export const decisionInfo = (options: DecisionMeta[]) => options.map((d) => `${d.label} — ${d.hint}`).join("\n");
-export function FilterSelect({ value, onChange, options, label }: { value: string; onChange: (v: string) => void; options: Array<[string, string]>; label: string }) {
+export function FilterSelect({ value, onChange, options, label }: { value: string; onChange: (v: string) => void; options: Array<[string, string] | [string, string, boolean]>; label: string }) {
   return (
     <select value={value} aria-label={label} onChange={(e) => onChange(e.target.value)} style={{ ...CELL_INPUT_ST, color: value === "all" ? "var(--ink-faint)" : "var(--primary)" }} className="h-7 w-full cursor-pointer rounded-md bg-white px-1.5 text-[11px] font-semibold outline-none">
-      {options.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+      {options.map(([k, l, off]) => <option key={k} value={k} disabled={off}>{l}</option>)}
     </select>
   );
 }
@@ -236,10 +236,26 @@ export function TableFrame({ minWidth, children, empty }: { minWidth: number; ch
   // A table wider than its box scrolls sideways; while more columns are hidden on the right, a fade and a cue say so (the last column was cut with no sign).
   const box = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
+  const [scrolled, setScrolled] = useState(false); // the list or the page is scrolled down: offer "Back to top"
+  // The list is as tall as the screen allows below whatever sits above it, so a short header leaves room for more rows.
+  const [room, setRoom] = useState<number | null>(null);
   const measure = useCallback(() => {
     const el = box.current;
-    if (el) setMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
+    if (el) { setMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 4); setScrolled(el.scrollTop > 160 || window.scrollY > 160); }
   }, []);
+  const fit = useCallback(() => {
+    const el = box.current;
+    if (el) setRoom(Math.max(320, Math.round(window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 16)));
+  }, []);
+  useLayoutEffect(() => { fit(); }, [fit, children]);
+  useEffect(() => {
+    window.addEventListener("resize", fit);
+    window.addEventListener("scroll", measure, { passive: true });
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    ro?.observe(document.body);
+    return () => { window.removeEventListener("resize", fit); window.removeEventListener("scroll", measure); ro?.disconnect(); };
+  }, [fit, measure]);
+  const toTop = () => { box.current?.scrollTo({ top: 0, behavior: "smooth" }); window.scrollTo({ top: 0, behavior: "smooth" }); };
   useEffect(() => {
     measure();
     const el = box.current;
@@ -250,11 +266,14 @@ export function TableFrame({ minWidth, children, empty }: { minWidth: number; ch
   }, [measure, children]);
   return (
     <div style={CARD} className="relative overflow-hidden rounded-2xl bg-white">
-      <div ref={box} onScroll={measure} style={{ maxHeight: "calc(100vh - 250px)", minHeight: 320 }} className="overflow-auto">
+      <div ref={box} onScroll={measure} style={{ maxHeight: room ?? "calc(100vh - 220px)", minHeight: 320 }} className="overflow-auto">
         {/* Fixed layout: every column keeps its set width; a long title wraps (taller row). */}
         <table style={{ minWidth, tableLayout: "fixed" }} className="w-full border-separate border-spacing-0 text-sm">{children}</table>
         {empty && <div className="py-16 text-center text-sm text-ink-faint">{empty}</div>}
       </div>
+      {scrolled && (
+        <button type="button" onClick={toTop} title="Back to the top of the list" className="fixed bottom-6 right-6 z-30 inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-navy px-4 text-xs font-bold text-white shadow-lg transition-colors hover:bg-primary"><ArrowUpToLine size={14} aria-hidden="true" /> Back to top</button>
+      )}
       {more && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 flex w-14 items-center justify-end bg-gradient-to-l from-white via-white/80 to-transparent pr-2">
           <ChevronRight size={18} className="text-ink-muted" />

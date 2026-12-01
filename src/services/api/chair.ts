@@ -3,7 +3,7 @@ import type { ReviewValues } from "@/types/reviewer";
 import { PEER_REVIEW_FORM, PROTECTED_FIELD_IDS, sectionsFromStored } from "@/features/reviewer/form-schema";
 import { extrasFromStored } from "@/types/author-submission";
 import {
-  DEFAULT_CRITERIA, DEFAULT_PRESENTATION_TYPES, DEFAULT_REVIEW_LIMITS, DEFAULT_REVIEW_POLICY, DEFAULT_REVIEW_TIMELINE, DEFAULT_SCREENING_REMINDER, DEFAULT_SUBMISSION_POLICY,
+  type PastRound, DEFAULT_CRITERIA, DEFAULT_PRESENTATION_TYPES, DEFAULT_REVIEW_LIMITS, DEFAULT_REVIEW_POLICY, DEFAULT_REVIEW_TIMELINE, DEFAULT_SCREENING_REMINDER, DEFAULT_SUBMISSION_POLICY,
   type CfpFacts, type SubmissionPolicy, type ChairAuthor, type ChairConference, type ChairPaper, type ChairPaperDetail, type PaperRegistration, type ChairReviewer, type DeclinedReviewer, type ReviewBoard, type ScreeningFile, type ConferenceInfo, type ConferenceSettings, type DecisionType, type DeletionRequest,
   type ChairEmailLog, type LicenseRequest, type ConferenceTemplate, type EmailTemplates, type InviteResult, type Outcome, type PoolReviewer, type ReviewerPool, type ScreeningCriteria, type ScreeningReminder, type ScreeningReminders, type ScreeningRecord,
 } from "@/types/chair";
@@ -47,6 +47,7 @@ interface OverviewPaper {
   authors: Array<{ name: string; email: string | null; affiliation: string | null; country: string | null; otherAffiliations?: Array<{ affiliation: string | null }>; corresponding: boolean; hasAccount: boolean }> | null;
   registration: PaperRegistration | null;
   reviewersAssigned: number; reviewsReceived: number; averageScore: number | null;
+  reviewRound?: number; reviewRoundVersion?: number | null; roundPending?: boolean;
 }
 interface BoardReview {
   id: string; status: string; score: number | null; confidence: string | null; commentsToAuthor: string | null; commentsToChair: string | null; answers: Record<string, unknown>;
@@ -57,8 +58,13 @@ interface BoardAssignment {
   respondedAt: string | null; declineReason: string | null; review: BoardReview | null;
   extension: { id: string; date: string; reason: string | null; status: string; createdAt: string } | null;
 }
+interface RoundDto {
+  round: number; paperVersion: number | null; endedAt: string; decisionLabel: string | null; outcome: string | null; decisionNote: string | null; averageScore: number | null; submitted: number;
+  reviewers: Array<{ reviewerId: string; name: string; email: string | null; assignmentStatus: string; dueAt: string | null;
+    review: { status: string; score: number | null; confidence: string | null; recommendation: string | null; commentsToAuthor: string | null; commentsToChair: string | null; submittedAt: string | null } | null }>;
+}
 interface BoardPending { id: string; memberId: string; name: string; email: string | null; dueAt: string | null; createdAt: string }
-interface Board { conferenceId: string; papers: Array<{ submissionId: string; assignments: BoardAssignment[]; pending: BoardPending[] }> }
+interface Board { conferenceId: string; papers: Array<{ submissionId: string; assignments: BoardAssignment[]; pending: BoardPending[]; rounds?: RoundDto[] }> }
 interface Overview {
   conferenceId: string; cfpStatus: string; papers: OverviewPaper[];
   decisionTypes: Array<{ id: string; label: string; color: string; outcome: Outcome; description: string | null; authorLabel?: string | null }>;
@@ -93,6 +99,7 @@ function toChairPaper(p: OverviewPaper, slug: string): ChairPaper {
     submittedAt: label(p.submittedAt), lastUpdate: label(p.updatedAt), withdrawn: p.status === "withdrawn", withdrawnAt: label(p.withdrawnAt || p.updatedAt), withdrawnBy: p.withdrawnBy === "chair" ? "chair" : "author",
     outcome: p.outcome as Outcome, decisionTypeId: p.decisionTypeId, notifiedOutcome: (p.notifiedOutcome as Outcome | null) ?? null,
     reviewersAssigned: p.reviewersAssigned, reviewsReceived: p.reviewsReceived, averageScore: p.averageScore,
+    reviewRound: p.reviewRound ?? 1, reviewRoundVersion: p.reviewRoundVersion ?? null, roundPending: p.roundPending ?? false,
     versions: p.files.filter((f) => f.kind !== "supplementary").length, screening: (p.screening ?? {}) as Record<string, ScreeningRecord>,
     registration: p.registration ?? null,
   };
@@ -149,6 +156,21 @@ function toSettings(c: ConferenceResponse): ConferenceSettings {
 
 /* ---------------------------------------------------------------- the implemented part */
 
+const DECISION_WORDS: Record<string, string> = { accept: "Accept", registered: "Registered", reject: "Reject", revise: "Revision", waitlist: "Waitlist" };
+/** The finished review rounds of a paper, as the Peer Review pages show them (read only). */
+function toPastRounds(rounds: RoundDto[] | undefined): PastRound[] {
+  return (rounds ?? []).map((r) => ({
+    round: r.round, paperVersion: r.paperVersion, endedAt: label(r.endedAt),
+    decision: r.decisionLabel ?? (r.outcome ? DECISION_WORDS[r.outcome] ?? r.outcome : ""), decisionNote: r.decisionNote ?? "",
+    averageScore: r.averageScore, submitted: r.submitted,
+    reviewers: r.reviewers.map((x) => ({
+      name: x.name, email: x.email ?? "", status: x.assignmentStatus, sent: x.review?.status === "submitted", score: x.review?.score ?? null,
+      recommendation: x.review?.recommendation ?? "", confidence: x.review?.confidence ?? "", commentsToAuthor: x.review?.commentsToAuthor ?? "", commentsToChair: x.review?.commentsToChair ?? "",
+      submittedAt: label(x.review?.submittedAt ?? null), due: isoDay(x.dueAt),
+    })),
+  }));
+}
+
 /** A paper's reviewers as the Peer Review pages show them: the ones on the paper, and the invited ones the paper waits for. */
 function toReviewers(assignments: BoardAssignment[], pending: BoardPending[], deadline: string): ChairReviewer[] {
   const reviewers: ChairReviewer[] = assignments.filter((a) => a.status !== "declined" && a.status !== "removed").map((a) => {
@@ -191,7 +213,7 @@ interface PaperDto {
   files: Array<{ id: string; kind: string; version: number; fileName: string; uploadedAt: string }>;
   decisionNote: string | null; notifiedAt: string | null; fixRequest: { issue: string; fixBy: string; at: string } | null;
 }
-interface PaperReviews { assignments: BoardAssignment[]; pending: BoardPending[] }
+interface PaperReviews { assignments: BoardAssignment[]; pending: BoardPending[]; rounds?: RoundDto[] }
 /** The conference (slug) a paper belongs to: the bulk routes are per conference. */
 const slugOfPaper = async (paperDbId: string) => (await api<PaperDto>(`/submissions/${paperDbId}`)).conferenceSlug;
 const needUuid = (...ids: string[]) => { if (ids.some((id) => !UUID.test(id))) throw new ServiceError("Couldn't do that. Reload the page and try again."); };
@@ -350,7 +372,7 @@ const implemented: Partial<ChairService> = {
     for (const p of b.papers) {
       const reviewers = toReviewers(p.assignments, p.pending, board.deadline);
       const declined: DeclinedReviewer[] = p.assignments.filter((a) => a.status === "declined").map((a) => ({ name: a.reviewer.name, reason: a.declineReason ?? "", at: label(a.respondedAt) }));
-      board.papers[p.submissionId] = { reviewers, declined };
+      board.papers[p.submissionId] = { reviewers, declined, pastRounds: toPastRounds(p.rounds) };
     }
     return board;
   },
@@ -409,11 +431,17 @@ const implemented: Partial<ChairService> = {
     return {
       paper: found, data, form: setup.form, abstract: sub.abstract, keywords: sub.keywords,
       files: files.filter((f) => f.kind !== "supplementary").map(toFile), supporting: files.filter((f) => f.kind === "supplementary").map(toFile),
-      reviewers: toReviewers(rv.assignments, rv.pending, deadline),
+      reviewers: toReviewers(rv.assignments, rv.pending, deadline), pastRounds: toPastRounds(rv.rounds),
       declined: rv.assignments.filter((a) => a.status === "declined").map((a) => ({ name: a.reviewer.name, reason: a.declineReason || "No reason given", at: label(a.respondedAt) })),
       fixRequest: sub.fixRequest ? { issue: sub.fixRequest.issue, fixBy: sub.fixRequest.fixBy, at: label(sub.fixRequest.at) } : null,
       decisionNote: sub.decisionNote ?? "", notifiedAt: label(sub.notifiedAt),
     } satisfies ChairPaperDetail;
+  },
+
+  async startReviewRound(paperDbId, dueDate) {
+    needUuid(paperDbId);
+    const r = await api<{ round: number; sent: unknown[]; skipped: Array<{ name: string; reason: string }> }>(`/submissions/${paperDbId}/review-rounds`, { method: "POST", body: dueDate ? { dueDate } : {} });
+    return { round: r.round, sent: r.sent.length, skipped: r.skipped.map((s) => `${s.name} ${s.reason}`) };
   },
 
   async recordDecision(paperDbId, decisionTypeId, note) {

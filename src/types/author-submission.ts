@@ -91,7 +91,7 @@ export interface AuthorInput { name: string; email: string; affiliation: string;
 export interface PaperPageAuthor extends PaperAuthor { isMe: boolean }
 
 /** An uploaded file of a paper. `storagePath` is where it lives in storage (only ever used to ask for a short-lived link). */
-export interface PaperFile { name: string; uploadedAt: string; storagePath: string | null; type?: string }
+export interface PaperFile { name: string; uploadedAt: string; storagePath: string | null; type?: string; /** A chair of the conference uploaded this file on the authors' behalf (e.g. the revised paper after a Revision). */ addedByChair?: boolean }
 
 /** A reviewer's comment the chair chose to share, without the reviewer's name or scores. */
 export interface SharedComment { n: number; text: string; submittedAt: string }

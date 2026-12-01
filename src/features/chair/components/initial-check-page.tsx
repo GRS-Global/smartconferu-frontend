@@ -89,7 +89,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
   const e = encodeURIComponent(conference.id);
   const shell = (body: ReactNode) => (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="screening/initial-check" screening={data.screening}>
-      <PageHeader title="Initial Check" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} actions={<ScreeningSettingsButton href={`/chair/${slug}/settings/submissions`} />} />
+      <PageHeader compact title="Initial Check" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} actions={<ScreeningSettingsButton href={`/chair/${slug}/settings/submissions`} />} />
       {body}
       <ScreeningToast toast={toast} onClose={closeToast} />
     </ConferenceShell>
@@ -321,7 +321,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
   const draftRow = draft ? byId.get(draft.paper.dbId) : null;
   const draftView = draftRow ? latestOf(draftRow) : null;
   return shell(
-    <div className="px-8 pb-8 pt-5">
+    <div className="px-8 pb-4 pt-2">
       {state.settings && <ScreeningTimelineStrip slug={slug} stage="initialCheck" reminders={state.settings.screeningReminders ?? DEFAULT_SCREENING_REMINDERS} setup={{ initialCheck: data.screening.initialCheck, plagiarism: data.screening.plagiarism, scopeCheck: data.screening.scopeCheck, criteria: data.criteria }} onSaved={reload} />}
       <ScreeningSearchParam onSearch={(id) => { setFiltersState({ ...FILTERS0, id }); setFrozen(null); setSelected([]); }} />
       <Toolbar

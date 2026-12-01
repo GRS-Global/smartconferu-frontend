@@ -67,7 +67,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const e = encodeURIComponent(conference.id);
   const shell = (body: ReactNode) => (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="screening/plagiarism" screening={data.screening}>
-      <PageHeader title="Plagiarism Check" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} actions={<ScreeningSettingsButton href={`/chair/${slug}/settings/submissions`} />} />
+      <PageHeader compact title="Plagiarism Check" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} actions={<ScreeningSettingsButton href={`/chair/${slug}/settings/submissions`} />} />
       {body}
       <ScreeningToast toast={toast} onClose={closeToast} />
     </ConferenceShell>
@@ -95,15 +95,17 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const anyIn = (x: { p: ChairPaper; count: number }) => inPeerReview(x.p) || Array.from({ length: x.count }, (_, i) => recOf(x.p, i + 1)).some(inPlag);
   const papers = ordered.filter(anyIn);
   const notPassed = data.screening.initialCheck ? ordered.filter((x) => !anyIn(x)) : [];
+  /** The paper's initial check decision, as the Peer Review list and the column below show it (a paper already with reviewers has cleared it). */
+  const icKeyOf = (x: { p: ChairPaper; count: number }) => { const d = checkDecisionOf(recOf(x.p, x.count)); return d === "pending" && inPeerReview(x.p) ? "passed" : d; };
   const latestOf = (x: { p: ChairPaper; count: number }) => view(x.p, x.count);
   const idq = f.id.trim().toLowerCase(); const tq = f.title.trim().toLowerCase();
   const textMatch = (x: { p: ChairPaper; count: number }) => (!idq || `${x.p.id} v${x.count}`.toLowerCase().includes(idq)) && (!tq || x.p.title.toLowerCase().includes(tq)) && (f.submitted === "all" || submittedBucket(view(x.p, x.count).uploadedAt) === f.submitted);
   // They have no report, plagiarism decision or plagiarism email yet, so those filters leave them out; the rest apply.
-  const notPassedShown = (f.decision !== "all" || f.report !== "all" || f.email !== "all" || f.initial === "passed") ? [] : notPassed.filter(textMatch);
+  const notPassedShown = (f.decision !== "all" || f.report !== "all" || f.email !== "all") ? [] : notPassed.filter((x) => textMatch(x) && (f.initial === "all" || icKeyOf(x) === f.initial));
   const shown = papers.filter((x) => {
     const v = latestOf(x);
     return textMatch(x)
-      && (f.initial === "all" || (f.initial === "waiting" ? v.waiting : !v.waiting))
+      && (f.initial === "all" || icKeyOf(x) === f.initial)
       && (f.report === "all" || (f.report === "missing" ? !v.has && !v.waiting : v.has))
       && (f.decision === "all" || (!v.waiting && v.decision === f.decision))
       && (f.email === "all" || (f.email === "sent" ? !!v.sentAt : f.email === "overdue" ? isOverdue(v.deadline) : EMAILED.includes(v.decision) && !v.sentAt));
@@ -294,7 +296,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
             ? <span className="text-xs text-ink-faint">Not required</span>
             : (
               <button type="button" onClick={() => setReportOf({ paper: p, n })} title="See the initial check report" style={{ color: ic.color, background: ic.bg }} className="inline-flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-bold hover:opacity-80">
-                {ic.key === "passed" ? <Check size={12} strokeWidth={3} aria-hidden="true" /> : <Clock size={12} aria-hidden="true" />} {ic.key === "pending" ? "Waiting" : ic.label} <Info size={11} aria-hidden="true" className="opacity-70" />
+                {ic.key === "passed" ? <Check size={12} strokeWidth={3} aria-hidden="true" /> : <Clock size={12} aria-hidden="true" />} {ic.key === "pending" ? "Not decided" : ic.label} <Info size={11} aria-hidden="true" className="opacity-70" />
               </button>
             )}
         </td>
@@ -349,7 +351,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const draftRow = draft ? byId.get(draft) : undefined;
   const draftView = draftRow ? latestOf(draftRow) : null;
   return shell(
-    <div className="px-8 pb-8 pt-5">
+    <div className="px-8 pb-4 pt-2">
       {state.settings && <ScreeningTimelineStrip slug={slug} stage="plagiarism" reminders={state.settings.screeningReminders ?? DEFAULT_SCREENING_REMINDERS} setup={{ initialCheck: data.screening.initialCheck, plagiarism: data.screening.plagiarism, scopeCheck: data.screening.scopeCheck, criteria: data.criteria }} onSaved={reload} />}
       <ScreeningSearchParam onSearch={(id) => { setFiltersState({ ...FILTERS0, id }); setFrozen(null); setSelected([]); }} />
       <Toolbar
@@ -373,7 +375,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
             <Th label={<IdSortLabel label="ID" dir={idSort.dir} onToggle={idSort.toggle} />} className="w-[176px]"><FilterText value={f.id} onChange={setF("id")} placeholder="Search ID" /></Th>
             <Th label="Title" className="w-[320px]"><FilterText value={f.title} onChange={setF("title")} placeholder="Search title" /></Th>
             <Th label="Submitted" className="w-[130px]" info={"When this version was uploaded. A resubmitted version (V2, V3…) shows its own upload date."}><FilterSelect label="Submitted" value={f.submitted} onChange={setF("submitted")} options={SUBMITTED_OPTIONS} /></Th>
-            <Th label="Initial Check" className="w-[140px]" info={"The result of this version's initial check. Click it to see the full initial check report."}><FilterSelect label="Initial Check" value={f.initial} onChange={setF("initial")} options={[["all", "All"], ["passed", "Passed"], ["waiting", "Waiting"]]} /></Th>
+            <Th label="Initial Check" className="w-[140px]" info={"The result of this version's initial check. Click it to see the full initial check report."}><FilterSelect label="Initial Check" value={f.initial} onChange={setF("initial")} options={[["all", `All (${ordered.length})`], ...CHECK_DECISIONS.map((d): [string, string, boolean] => { const n = ordered.filter((x) => icKeyOf(x) === d.key).length; return [d.key, `${d.key === "pending" ? "Not decided" : d.label} (${n})`, n === 0 && f.initial !== d.key]; })]} /></Th>
             <Th label="Plagiarism Report" className="w-[280px]" info={"Upload the report from iThenticate — up to 2 PDF files (e.g. the similarity report and the AI-writing report). It's attached to the email to the author automatically."}><FilterSelect label="Plagiarism Report" value={f.report} onChange={setF("report")} options={REPORT_OPTIONS} /></Th>
             <Th label="Decision" className="w-[170px]" tip="right" info={decisionInfo(PLAG_DECISIONS)}><FilterSelect label="Decision" value={f.decision} onChange={setF("decision")} options={[["all", "All"], ...PLAG_DECISIONS.map((d): [string, string] => [d.key, d.label])]} /></Th>
             <Th label="Send Email" className="w-[170px]" align="center" tip="right" info={"Active when the decision is Revision or Reject. Opens a ready email with the paper ID, title and the plagiarism report attached.\nAfter sending, the due date for the revised version shows here — red once it's overdue — with Send again."}><FilterSelect label="Send Email" value={f.email} onChange={setF("email")} options={EMAIL_OPTIONS} /></Th>
@@ -391,7 +393,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
           {notPassedShown.length > 0 && (
             <>
               <tr><td colSpan={8} style={{ background: "var(--canvas)" }} className="border-y border-line px-3 py-2.5"><button type="button" onClick={() => setShowNot((o) => !o)} aria-expanded={showNot} className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-navy"><ChevronRight size={14} aria-hidden="true" style={{ transform: showNot ? "rotate(90deg)" : "none" }} className="transition-transform" /> Initial check not cleared <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-ink-soft">{notPassedShown.length}</span><span className="font-medium text-ink-faint">With the author, on hold, rejected or still waiting · {showNot ? "click to hide" : "click to show"}</span></button></td></tr>
-              {showNot && notPassedShown.map((x) => (
+              {(showNot || f.initial !== "all") && notPassedShown.map((x) => (
                 <Fragment key={`np-${x.p.dbId}`}>
                   {row(x, x.count)}
                   {open.has(x.p.dbId) && Array.from({ length: x.count - 1 }, (_, i) => row(x, x.count - 1 - i))}

@@ -15,16 +15,18 @@ interface PageHeaderProps {
   title: string;
   breadcrumbs?: Crumb[];
   actions?: ReactNode;
+  /** Tight version for pages whose table needs the room: less space around, a smaller title. */
+  compact?: boolean;
 }
 
 /** Page title on the canvas (no white bar) with an optional breadcrumb and right-aligned actions. */
-export function PageHeader({ title, breadcrumbs, actions }: PageHeaderProps) {
+export function PageHeader({ title, breadcrumbs, actions, compact = false }: PageHeaderProps) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 px-4 pb-0 pt-6 sm:px-8 sm:pt-8">
+    <div className={`flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-4 pb-0 sm:px-8 ${compact ? "pt-3 sm:pt-4" : "gap-y-3 pt-6 sm:pt-8"}`}>
       <div className="min-w-0">
         {breadcrumbs && breadcrumbs.length > 0 && (
-          <nav aria-label="Breadcrumb" className="mb-1.5">
-            <ol className="flex flex-wrap items-center gap-1 text-[13px] font-medium text-ink-muted">
+          <nav aria-label="Breadcrumb" className={compact ? "mb-0.5" : "mb-1.5"}>
+            <ol className={`flex flex-wrap items-center gap-1 font-medium text-ink-muted ${compact ? "text-xs" : "text-[13px]"}`}>
               {breadcrumbs.map((c, i) => {
                 const last = i === breadcrumbs.length - 1;
                 return (
@@ -43,7 +45,7 @@ export function PageHeader({ title, breadcrumbs, actions }: PageHeaderProps) {
             </ol>
           </nav>
         )}
-        <h1 className="text-balance text-[24px] font-extrabold leading-tight tracking-[-0.02em] text-navy sm:text-[28px]">{title}</h1>
+        <h1 className={`text-balance font-extrabold leading-tight tracking-[-0.02em] text-navy ${compact ? "text-[20px]" : "text-[24px] sm:text-[28px]"}`}>{title}</h1>
       </div>
       {actions}
     </div>
