@@ -6,6 +6,9 @@ import { apiChairService } from "./api/chair";
 
 /** The contract the Chair workspace depends on. Failures throw: AuthRequiredError (no session), ServiceConfigError (Supabase not
  *  configured) or ServiceError (a request failed, with a message ready to show). */
+/** One uploaded iThenticate report after it was read: its new name, where it is kept, which report it is and its percentage. */
+export interface ReportReading { originalName: string; name: string; path: string; kind: "similarity" | "ai" | "unknown"; percent: number | null; display: string; paraphrased: number | null; paraphrasedDisplay: string; note: string }
+
 export interface ChairService {
   /** Every submitted paper of a conference (by its slug) as its chair sees it, the conference's decision types and its screening
    *  steps. Row Level Security returns them only to the conference's chairs. */
@@ -32,6 +35,8 @@ export interface ChairService {
   saveScreening(paperDbId: string, version: number, record: unknown): Promise<void>;
   /** Stores an iThenticate report PDF next to the paper (`<conference id>/<paper id>/<file>` in the papers bucket; only the conference's chairs may) and returns its name and storage path. */
   uploadScreeningReport(paperDbId: string, file: File): Promise<{ name: string; path: string }>;
+  /** Own backend: stores one or two iThenticate reports, tells the similarity report from the AI report by the text inside the PDF, names them after the paper and reads their percentages. */
+  uploadScreeningReports?(paperDbId: string, files: File[]): Promise<ReportReading[]>;
   /** A short-lived link to open a stored file. */
   fileUrl(storagePath: string, download?: string): Promise<string>;
   /** The chair corrects a review the reviewer has sent (`chair_edit_review`; the reviewer gets a bell notification from the database). */

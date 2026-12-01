@@ -16,7 +16,8 @@ export interface ScreeningRecord {
   correction?: { reasons?: string[]; note?: string; deadline?: string; at?: string; by?: string; emailedAt?: string | null };
   ithenticate?: unknown;
   /** The iThenticate scores and report files the chair attached (up to two PDFs, stored in the papers bucket; `paths` maps each name to its storage path). */
-  report?: { similarity?: number | null; ai?: number | null; file?: string; files?: string[]; at?: string; by?: string };
+  /** `similarity` / `ai`: the percentages read from the iThenticate reports; `similarityLabel` / `aiLabel` hold what the report prints when it is not a plain number ("*%", "<1%"). */
+  report?: { similarity?: number | null; ai?: number | null; similarityLabel?: string; aiLabel?: string; aiParaphrased?: number | null; file?: string; files?: string[]; at?: string; by?: string };
   outcome?: { kind?: string; reasons?: string[]; note?: string; at?: string; by?: string; deadline?: string; shareReport?: boolean; emailedAt?: string | null };
   paths?: Record<string, string>;
 }

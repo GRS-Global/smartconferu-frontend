@@ -7,7 +7,7 @@ import {
   type CfpFacts, type SubmissionPolicy, type ChairAuthor, type ChairConference, type ChairPaper, type ChairPaperDetail, type PaperRegistration, type ChairReviewer, type DeclinedReviewer, type ReviewBoard, type ScreeningFile, type ConferenceInfo, type ConferenceSettings, type DecisionType, type DeletionRequest,
   type ChairEmailLog, type LicenseRequest, type ConferenceTemplate, type EmailTemplates, type InviteResult, type Outcome, type PoolReviewer, type ReviewerPool, type ScreeningCriteria, type ScreeningReminder, type ScreeningReminders, type ScreeningRecord,
 } from "@/types/chair";
-import type { ChairService } from "../chair";
+import type { ChairService, ReportReading } from "../chair";
 import { ServiceError } from "../errors";
 import { EMPTY_HYBRID_DATES, hybridDetails, readHybridDates, type HybridDates } from "@/lib/hybrid-dates";
 import { isValidEmail } from "@/lib/email";
@@ -518,6 +518,13 @@ const implemented: Partial<ChairService> = {
   async saveScreening(paperDbId, version, record) {
     needUuid(paperDbId);
     await api(`/submissions/${paperDbId}/screening/${version}`, { method: "PUT", body: { record } });
+  },
+  async uploadScreeningReports(paperDbId, files) {
+    needUuid(paperDbId);
+    const form = new FormData();
+    for (const f of files) form.append("files", f);
+    const r = await api<{ reports: ReportReading[] }>(`/submissions/${paperDbId}/plagiarism-reports`, { method: "POST", body: form });
+    return r.reports;
   },
   async uploadScreeningReport(paperDbId, file) {
     needUuid(paperDbId);

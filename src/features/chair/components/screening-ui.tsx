@@ -126,6 +126,26 @@ export function TitleCell({ paper, latest, onOpenDetails, onOpenPdf, onDownload,
   );
 }
 
+/** The two figures read from the iThenticate reports: Similarity and AI. Over the conference's limit they turn red; while the reports are being read a loader shows instead. */
+export function ReportFigures({ rec, similarityLimit, aiLimit, working }: { rec: ScreeningRecord | undefined; similarityLimit: number; aiLimit: number; working: string }) {
+  if (working) return <span role="status" className="flex items-center justify-center gap-1.5 text-xs font-semibold text-primary"><Spinner size={13} /> {working}</span>;
+  const r = rec?.report;
+  const sim = r?.similarity ?? null; const ai = r?.ai ?? null;
+  const simText = r?.similarityLabel || (sim != null ? `${sim}%` : ""); const aiText = r?.aiLabel || (ai != null ? `${ai}%` : "");
+  if (!simText && !aiText) return <span className="block text-center text-xs text-ink-faint">—</span>;
+  // One tile per figure: green inside the limit, red over it, grey when the report prints it as "*%" / has none.
+  const tile = (label: string, text: string, value: number | null, limit: number) => {
+    const over = value != null && value > limit;
+    const tone = !text ? { color: "var(--ink-faint)", bg: "var(--muted)" } : over ? { color: "var(--danger-ink)", bg: "var(--danger-soft)" } : value != null ? { color: "var(--success-ink)", bg: "var(--success-soft)" } : { color: "var(--ink-soft)", bg: "var(--muted)" };
+    return (
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10.5px] font-extrabold uppercase tracking-wide text-ink-muted">{label}</span>
+        <span style={{ color: tone.color, background: tone.bg }} title={over ? `Over the limit of ${limit}%` : text ? `Within the limit of ${limit}%` : "Not in the report"} className="inline-flex min-w-[56px] justify-center rounded-full px-2.5 py-0.5 text-[12.5px] font-extrabold tabular-nums">{text || "—"}</span>
+      </div>
+    );
+  };
+  return <div className="mx-auto w-[150px] space-y-1.5 rounded-xl border border-line bg-white px-2.5 py-2">{tile("Similarity", simText, sim, similarityLimit)}{tile("AI", aiText, ai, aiLimit)}</div>;
+}
 export const MISSING_LABEL: Record<string, string> = { title: "title", author_names: "author names", affiliations: "affiliations", abstract: "abstract", keywords: "keywords", references: "references" };
 /** Under the upload date: only what needs the chair — a check still running / failed, missing parts. An anonymised PDF has no names by design. */
 export function AutoStatus({ auto, doubleBlind = false }: { auto: AutoCheck | null | undefined; doubleBlind?: boolean }) {

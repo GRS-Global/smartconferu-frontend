@@ -2,6 +2,7 @@
 
 import { RichTextContent } from "@/components/ui/rich-text";
 import type { InstructionsPdf } from "@/types/chair";
+import { viewPdf } from "@/components/ui/pdf-popup";
 import { Check, ChevronDown, ChevronRight, ChevronUp, Download, Eye, FileText, KeyRound, Pencil, Sparkles, Star } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -49,12 +50,13 @@ export function InstructionsPreview({ text, pdf = null, mode = "html", defaultOp
   );
 }
 
-/** The attached PDF of the instructions: a file row with Download (the prototype's). */
+/** The attached PDF of the instructions: a file row with View (a popup over the page) and Download. */
 export function InstructionsPdfRow({ pdf }: { pdf: InstructionsPdf }) {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-line bg-canvas px-3.5 py-2.5">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-danger-soft text-[10px] font-extrabold text-[#B91C1C]">PDF</span>
       <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-ink">{pdf.name}</span><span className="block text-xs text-ink-faint">Attached document</span></span>
+      <button type="button" onClick={() => viewPdf({ load: async () => pdf.url, title: pdf.name, name: pdf.name })} className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-bold text-primary hover:bg-canvas"><Eye size={13} aria-hidden="true" /> View</button>
       <a href={pdf.url} target="_blank" rel="noopener noreferrer" download={pdf.name} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-bold text-primary hover:bg-canvas"><Download size={13} aria-hidden="true" /> Download</a>
     </div>
   );
