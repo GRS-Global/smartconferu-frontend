@@ -24,6 +24,19 @@ export const assetImageUrl = (id: string): string =>
     : DATA_SOURCE === "mock" ? mockPictures.get(id) ?? ""
       : `${SUPABASE_URL}/storage/v1/object/public/certificate-assets/${id}`;
 
+/**
+ * A picture SLOT: a place on a design whose picture is decided when the page is drawn, not when it is designed (a receipt's
+ * authorized signature differs from payment to payment; the organiser and conference logos come from the settings). Its `src` is
+ * `slot:<name>` and the picture is read from the values the page is drawn with, under the same key.
+ */
+export const isSlot = (src: string | undefined): boolean => !!src?.startsWith("slot:");
+
+/** An image element's picture for these values: a slot's from the values (empty when the slot has none), anything else as resolveImageSrc. */
+export function imageSrcFor(src: string | undefined, values: Record<string, string>): string | undefined {
+  if (isSlot(src)) return values[src!] || undefined;
+  return resolveImageSrc(src);
+}
+
 /** An image element's `src` as something an <img> can load. */
 export function resolveImageSrc(src: string | undefined): string | undefined {
   if (src?.startsWith("sig:")) return signatureImageUrl(src.slice(4));

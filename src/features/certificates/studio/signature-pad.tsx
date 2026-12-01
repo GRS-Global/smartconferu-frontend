@@ -12,6 +12,15 @@ const W = 900, H = 300;
 const COLOURS = [{ key: "black", css: "#111827", label: "Black" }, { key: "blue", css: "#1D4ED8", label: "Blue" }] as const;
 const WIDTHS = [{ key: "thin", w: 3.5, label: "Thin" }, { key: "medium", w: 6, label: "Medium" }, { key: "thick", w: 9.5, label: "Thick" }] as const;
 
+/**
+ * The drawing cursor: a pen tip in the ink colour with a white ring and a dark edge, so it shows on the white pad (the system crosshair
+ * is thin and white on Windows and disappears there). The hotspot is the tip's centre.
+ */
+function penCursor(ink: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="white" stroke="#0F172A" stroke-opacity="0.55" stroke-width="1.5"/><circle cx="12" cy="12" r="3.5" fill="${ink}"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 12 12, crosshair`;
+}
+
 interface Point { x: number; y: number }
 interface Stroke { points: Point[]; width: number; colour: string }
 
@@ -144,7 +153,7 @@ export function SignaturePadDialog({ onClose, onUse }: { onClose: () => void; on
         <canvas
           ref={canvas} width={W} height={H} role="img" aria-label="Signature drawing area. Draw with a mouse, finger or pen; to use a picture of your signature instead, close this and upload it."
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-          style={{ touchAction: "none", cursor: "crosshair" }} className="absolute inset-0 w-full h-full"
+          style={{ touchAction: "none", cursor: penCursor(COLOURS.find((c) => c.key === colour)?.css ?? "#111827") }} className="absolute inset-0 w-full h-full"
         />
       </div>
       {problem && <p role="alert" style={{ color: "var(--danger-ink)" }} className="text-sm font-semibold mt-3">{problem}</p>}

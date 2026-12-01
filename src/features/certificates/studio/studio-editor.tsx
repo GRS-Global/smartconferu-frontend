@@ -25,13 +25,22 @@ import { IconBtn, LeftPanel, Properties, TABS, type StudioCtx, type Tab } from "
 import { Ruler, RULER } from "./rulers";
 import { getSignatureService, type SignatureService } from "@/services/signatures";
 import { checkAssetFile, getAssetService, type AssetService } from "@/services/assets";
-import { resolveImageSrc } from "./images";
+import { imageSrcFor } from "./images";
+import type { StudioProfile } from "./profile";
+
+/** A profile's own tab (receipts: Signature, Organiser) in the left panel. */
+function ProfileTab({ tab, addPicture, doc }: { tab: NonNullable<StudioProfile["tabs"]>[number] | undefined; addPicture: (src: string, name: string) => Promise<void>; doc: StudioDoc }) {
+  if (!tab) return null;
+  return <div className="h-full space-y-5 overflow-y-auto p-3.5">{tab.render({ addPicture, hasPicture: (src) => doc.elements.some((e) => e.src === src && !e.hidden) })}</div>;
+}
 import { migrateDataImages } from "./migrate-images";
 import { LayoutMenu, loadView, saveView, type ViewSettings } from "./layout-menu";
 
 /* The Certificate Studio. The document is `StudioDoc` (model.ts); this file owns the interaction: selection, move / resize / rotate with snapping,
    marquee, keyboard shortcuts, inline text editing, undo / redo, autosave and the toolbar. Handles, guides and badges live in an overlay that is
-   never part of what is rendered for export or for the recipient. */
+   never part of what is rendered for export or for the recipient.
+   With a `profile` (profile.ts) the same studio edits something else, a payment receipt: its fields, sample values, templates, picture slots,
+   saving and way back come from the profile, and the certificate-only parts (the signature library, Send, Print) are left out. */
 
 const HANDLES: Array<{ k: string; hx: -1 | 0 | 1; hy: -1 | 0 | 1; cursor: string }> = [
   { k: "nw", hx: -1, hy: -1, cursor: "nwse-resize" }, { k: "n", hx: 0, hy: -1, cursor: "ns-resize" }, { k: "ne", hx: 1, hy: -1, cursor: "nesw-resize" },
@@ -42,14 +51,29 @@ const ZOOMS = [0.25, 0.33, 0.5, 0.66, 0.75, 1, 1.25, 1.5, 2];
 
 const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
 
-export function StudioEditor({ conference, cert, actions, go, error }: { conference: Conference; cert: CertificateDesign; actions: CertificateActions; go: Go; error: string }) {
-  const initial = useMemo<StudioDoc>(() => cert.design.studio ?? studioFromDesign(cert.design), []); // eslint-disable-line react-hooks/exhaustive-deps -- read once; the editor owns the document afterwards
+type CertificateProps = { conference: Conference; cert: CertificateDesign; actions: CertificateActions; go: Go; error: string; profile?: undefined; doc?: undefined };
+type ProfileProps = { profile: StudioProfile; doc: StudioDoc; conference?: undefined; cert?: undefined; actions?: undefined; go?: undefined; error?: undefined };
+
+export function StudioEditor(props: CertificateProps | ProfileProps) {
+  const { profile } = props;
+  // In a profile's studio there is no certificate: these stand in where the certificate-only code reads them (never used there).
+  const conferenceDbId = profile?.conferenceDbId;
+  const standIn = useMemo(() => ({
+    cert: { id: "", name: "", typeKey: "participation", conferenceId: conferenceDbId ?? "", design: { templateKey: "", signatories: [] } } as unknown as CertificateDesign,
+    conference: { logoUrl: undefined } as unknown as Conference,
+  }), [conferenceDbId]);
+  const cert = props.cert ?? standIn.cert;
+  const conference = props.conference ?? standIn.conference;
+  const actions = props.actions;
+  const go = props.go;
+  const error = profile ? (profile.error ?? "") : props.error;
+  const initial = useMemo<StudioDoc>(() => profile ? props.doc! : cert.design.studio ?? studioFromDesign(cert.design), []); // eslint-disable-line react-hooks/exhaustive-deps -- read once; the editor owns the document afterwards
   const h = useHistory<StudioDoc>(initial);
   const { doc } = h;
   const page = docPage(doc);
 
   const [sel, setSel] = useState<Set<string>>(new Set());
-  const [tab, setTab] = useState<Tab>("text");
+  const [tab, setTab] = useState<Tab | `p:${string}`>("text");
   const [zoom, setZoom] = useState(0.8);
   const [fit, setFit] = useState(true);
   const [guides, setGuides] = useState<Guide[]>([]);
@@ -63,7 +87,7 @@ export function StudioEditor({ conference, cert, actions, go, error }: { confere
   const [dlOpen, setDlOpen] = useState(false);
   const [exporting, setExporting] = useState<string | null>(null);
   const [exportError, setExportError] = useState("");
-  const [name, setName] = useState(cert.name);
+  const [name, setName] = useState(profile ? profile.name : cert.name);
   const [view, setViewState] = useState<ViewSettings>(loadView); // the editor only mounts after the data has loaded in the browser
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [geo, setGeo] = useState({ ox: 0, oy: 0, vw: 0, vh: 0 }); // where the page's 0,0 sits inside the scroll area, and that area's size
@@ -83,18 +107,41 @@ export function StudioEditor({ conference, cert, actions, go, error }: { confere
   const docRef = useRef(doc); const selRef = useRef(sel); const zoomRef = useRef(zoom);
   useEffect(() => { docRef.current = doc; selRef.current = sel; zoomRef.current = zoom; });
 
-  const recipient = useMemo(() => sampleRecipient(conference, cert.typeKey), [conference, cert.typeKey]);
-  const values = useMemo(() => mergeValues(recipient, conference, extrasOf({ ...cert.design, studio: doc, typeKey: cert.typeKey })), [recipient, conference, cert.design, cert.typeKey, doc]);
+  const recipient = useMemo(() => (profile ? { ...sampleRecipient(conference, cert.typeKey), serial: "" } : sampleRecipient(conference, cert.typeKey)), [profile, conference, cert.typeKey]);
+  const certValues = useMemo(() => (profile ? {} : mergeValues(recipient, conference, extrasOf({ ...cert.design, studio: doc, typeKey: cert.typeKey }))), [profile, recipient, conference, cert.design, cert.typeKey, doc]);
+  const values = profile ? profile.values : certValues;
+  const valuesRef = useRef(values);
+  useEffect(() => { valuesRef.current = values; });
+
+  const profileRef = useRef(profile);
+  useEffect(() => { profileRef.current = profile; });
 
   /* ---- autosave: the document goes to the existing debounced save (use-certificates) a moment after the last change ---- */
   const first = useRef(true);
+  /** A profile's change not sent yet (it is sent at once if the studio closes before its moment comes). */
+  const pending = useRef<StudioDoc | null>(null);
+  /** Sends a profile's pending change; "saved" shows only once the server confirmed it. */
+  const flushProfile = useCallback(() => {
+    const p = profileRef.current;
+    const next = pending.current;
+    if (!p || !next) return;
+    pending.current = null;
+    void Promise.resolve(p.onSave(next)).then((ok) => { if (ok !== false && pending.current === null) setStatus("saved"); });
+  }, []);
   useEffect(() => {
     if (first.current) { first.current = false; return undefined; }
     setStatus("saving");
-    const t = setTimeout(() => actions.updateDesign(cert.id, { design: (d: Design) => { const sig = signatoriesOf(doc); return { ...d, studio: doc, orientation: doc.orientation, typeKey: cert.typeKey, logoSrc: d.logoSrc?.startsWith("data:") ? null : d.logoSrc, ...(sig.length ? { signatories: sig } : {}) }; } }), 300);
+    if (profileRef.current) {
+      pending.current = doc;
+      const t = setTimeout(flushProfile, 300);
+      return () => clearTimeout(t);
+    }
+    const t = setTimeout(() => actions!.updateDesign(cert.id, { design: (d: Design) => { const sig = signatoriesOf(doc); return { ...d, studio: doc, orientation: doc.orientation, typeKey: cert.typeKey, logoSrc: d.logoSrc?.startsWith("data:") ? null : d.logoSrc, ...(sig.length ? { signatories: sig } : {}) }; } }), 300);
     const done = setTimeout(() => setStatus("saved"), 1500);
     return () => { clearTimeout(t); clearTimeout(done); };
-  }, [doc, actions, cert.id, cert.typeKey]);
+  }, [doc, actions, cert.id, cert.typeKey, flushProfile]);
+  // Leaving the studio (Back, the menu, another page, the page kept hidden by the router) sends the last change instead of dropping it.
+  useEffect(() => () => flushProfile(), [flushProfile]);
   useEffect(() => {
     if (status !== "saving") return undefined;
     const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
@@ -236,11 +283,11 @@ export function StudioEditor({ conference, cert, actions, go, error }: { confere
   /** The natural size of a picture, to place it at a sensible size (0 when it is not a picture the browser can read). */
   const naturalSize = (src: string) => new Promise<{ w: number; h: number }>((resolve) => { const im = new window.Image(); im.onload = () => resolve({ w: im.naturalWidth || 200, h: im.naturalHeight || 100 }); im.onerror = () => resolve({ w: 0, h: 0 }); im.src = src; });
 
-  /** A picture from the library (`asset:<id>`) or an address, placed on the page at its natural size. */
+  /** A picture from the library (`asset:<id>`), an address or a slot (`slot:<name>`, its sample picture), placed on the page at its natural size. */
   const addPicture = useCallback(async (src: string, name: string) => {
-    const url = resolveImageSrc(src) ?? src;
-    const natural = await naturalSize(url);
-    add(newImage(docPage(docRef.current), src, name, natural.w ? natural : { w: 320, h: 240 }));
+    const url = imageSrcFor(src, valuesRef.current) ?? (src.startsWith("slot:") ? "" : src);
+    const natural = url ? await naturalSize(url) : { w: 0, h: 0 };
+    add(newImage(docPage(docRef.current), src, name, natural.w ? natural : { w: 220, h: 100 }));
   }, [add]);
 
   /** An uploaded file goes into the picture library; the design keeps only a reference to it, never the picture itself. */
@@ -279,19 +326,26 @@ export function StudioEditor({ conference, cert, actions, go, error }: { confere
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the library is ready
   }, [assetService]);
 
-  const [templateKey, setTemplateKey] = useState(cert.design.templateKey);
+  const [templateKey, setTemplateKey] = useState(profile ? profile.templateKey : cert.design.templateKey);
   const restart = useCallback((o: Parameters<StudioCtx["restart"]>[0]) => {
     const key = o.templateKey ?? templateKey;
     const orientation = o.orientation ?? docRef.current.orientation;
+    if (profile) {
+      const t = profile.templates.find((x) => x.key === key) ?? profile.templates[0];
+      commit(t.build(docPaper(docRef.current), orientation));
+      if (o.templateKey) { setTemplateKey(o.templateKey); profile.onTemplate(o.templateKey); }
+      setSel(new Set());
+      return;
+    }
     const sig = signatoriesOf(docRef.current)[0] ?? cert.design.signatories[0];
     commit(buildTemplateDoc(key, cert.typeKey, orientation, sig, docPaper(docRef.current)));
     if (o.templateKey) {
       setTemplateKey(o.templateKey);
       const t = getStudioTemplate(o.templateKey);
-      actions.updateDesign(cert.id, { design: (d: Design) => ({ ...d, templateKey: o.templateKey!, ...(t ? { palette: { ...t.palette } } : {}) }) });
+      actions!.updateDesign(cert.id, { design: (d: Design) => ({ ...d, templateKey: o.templateKey!, ...(t ? { palette: { ...t.palette } } : {}) }) });
     }
     setSel(new Set());
-  }, [cert.design.signatories, cert.id, cert.typeKey, templateKey, actions, commit]);
+  }, [cert.design.signatories, cert.id, cert.typeKey, templateKey, actions, commit, profile]);
 
   /* ---- pointer: move ---- */
   const track = (move: (e: PointerEvent) => void, up: () => void) => {
@@ -449,6 +503,10 @@ export function StudioEditor({ conference, cert, actions, go, error }: { confere
   /** PNG, JPG or a PDF made of the picture, drawn by the same code as the bulk download (so it is what the page shows). Uses the sample person. */
   const exportAs = async (kind: "pdf" | "png" | "jpg") => {
     setDlOpen(false); setExporting(kind); setExportError("");
+    if (profile) {
+      try { await profile.download?.(doc); } catch (e) { setExportError(e instanceof Error ? e.message : "The file could not be made."); } finally { setExporting(null); }
+      return;
+    }
     try {
       const person = { name: recipient.name, affiliation: recipient.affiliation, roleLabel: recipient.roleLabel, paperId: recipient.paperId, paperTitle: recipient.paperTitle, serial: recipient.serial };
       const r = await renderCertificate({ design: { ...cert.design, studio: doc, orientation: doc.orientation }, recipient: person, conference }, { scale: 3, format: kind === "png" ? "png" : "jpeg", quality: 0.95 });
@@ -462,11 +520,11 @@ export function StudioEditor({ conference, cert, actions, go, error }: { confere
     } finally { setExporting(null); }
   };
 
-  const ctx: StudioCtx = { doc, page, margin: marginOf(doc), sel, selEls, values, select, commit, patch, add, duplicate: () => duplicate(), remove, group, ungroup, align, distribute, order, upload, restart, addSignature, typeKey: cert.typeKey, templateKey, startEdit: setEditingId, addMany, library: sigService ? { service: sigService, conferenceId: cert.conferenceId } : null, assets: assetService ? { service: assetService, conferenceId: cert.conferenceId } : null, addPicture, assetsVersion, conferenceLogoUrl: conference.logoUrl };
+  const ctx: StudioCtx = { doc, page, margin: marginOf(doc), sel, selEls, values, select, commit, patch, add, duplicate: () => duplicate(), remove, group, ungroup, align, distribute, order, upload, restart, addSignature, typeKey: cert.typeKey, templateKey, startEdit: setEditingId, addMany, library: sigService && !profile ? { service: sigService, conferenceId: cert.conferenceId } : null, profile, assets: assetService ? { service: assetService, conferenceId: cert.conferenceId } : null, addPicture, assetsVersion, conferenceLogoUrl: conference.logoUrl };
 
   /* ---- render ---- */
   const px = 1 / zoom;
-  const unsigned = doc.elements.find((e) => e.name === "Signatory name" && !e.hidden && isPlaceholderName(e.text));
+  const unsigned = profile ? undefined : doc.elements.find((e) => e.name === "Signatory name" && !e.hidden && isPlaceholderName(e.text));
   const showRulers = view.rulers && !preview;
   const margin = marginOf(doc);
   const single = selEls.length === 1 && !selEls[0].locked && !selEls[0].groupId ? selEls[0] : null;
@@ -480,15 +538,16 @@ export function StudioEditor({ conference, cert, actions, go, error }: { confere
     <div style={{ background: "var(--canvas)", ...(full ? { position: "fixed", inset: 0, zIndex: 60 } : { height: "calc(100vh - 64px)", minHeight: 560 }) }} className="flex flex-col">
       {/* top bar */}
       <div style={{ background: "#fff", borderBottom: "1px solid var(--border)" }} className="relative flex items-center gap-2 px-3 py-2 flex-wrap">
-        <button type="button" onClick={() => go("chair-certificates")} style={{ color: "var(--ink-muted)" }} className={tbtn}><ChevronLeft size={15} /> All designs</button>
-        <input aria-label="Design name" value={name} onChange={(e) => { setName(e.target.value); actions.updateDesign(cert.id, { name: e.target.value }); }} style={{ ...inputStyle, maxWidth: 180 }} className="px-2.5 py-1.5 rounded-md text-sm font-bold" />
+        <button type="button" onClick={() => { if (profile) { flushProfile(); profile.onBack(); } else go!("chair-certificates"); }} style={{ color: "var(--ink-muted)" }} className={tbtn}><ChevronLeft size={15} /> {profile ? profile.backLabel : "All designs"}</button>
+        <input aria-label="Design name" value={name} onChange={(e) => { setName(e.target.value); if (profile) profile.onRename(e.target.value); else actions!.updateDesign(cert.id, { name: e.target.value }); }} style={{ ...inputStyle, maxWidth: 180 }} className="px-2.5 py-1.5 rounded-md text-sm font-bold" />
         {unsigned && <button type="button" onClick={() => { setSel(new Set([unsigned.id])); setEditingId(unsigned.id); }} title="A signature still has no name: click to type it" style={{ color: "var(--warning-ink)", border: "1px solid var(--warning-border)", background: "var(--warning-soft)" }} className="text-[11.5px] font-semibold px-2 py-1 rounded-md flex items-center gap-1 cursor-pointer"><AlertTriangle size={12} /> Name missing</button>}
         {note && <span role="status" style={{ color: "var(--ink-muted)" }} className="text-[11.5px] font-semibold">{note}</span>}
         {exportError && <span role="alert" style={{ color: "var(--danger-ink)" }} className="text-[11.5px] font-semibold">{exportError}</span>}
         <span role="status" style={{ color: statusView.color }} className="text-[11.5px] font-semibold flex items-center gap-1"><StatusIcon size={13} className={status === "saving" && !error ? "animate-spin" : ""} /> {statusView.text}</span>
+        {profile?.toolbarExtra}
         <div className="flex-1" />
-        <IconBtn icon={Undo2} title="Undo (Ctrl+Z)" onClick={h.undo} disabled={!h.canUndo} />
-        <IconBtn icon={Redo2} title="Redo (Ctrl+Shift+Z)" onClick={h.redo} disabled={!h.canRedo} />
+        <button type="button" onClick={h.undo} disabled={!h.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)" style={{ border: "1px solid var(--border)", color: "var(--ink-soft)", background: "#fff" }} className={tbtn}><Undo2 size={14} /> Undo</button>
+        <button type="button" onClick={h.redo} disabled={!h.canRedo} title="Redo (Ctrl+Y or Ctrl+Shift+Z)" aria-label="Redo (Ctrl+Y or Ctrl+Shift+Z)" style={{ border: "1px solid var(--border)", color: "var(--ink-soft)", background: "#fff" }} className={tbtn}><Redo2 size={14} /> Redo</button>
         <span style={{ background: "var(--border)" }} className="w-px h-6 mx-1" />
         <IconBtn icon={ZoomOut} title="Zoom out" onClick={() => zoomBy(-1)} />
         <span style={{ color: "var(--ink-soft)" }} className="text-xs font-bold w-11 text-center tabular-nums" aria-live="polite">{Math.round(zoom * 100)}%</span>
@@ -500,9 +559,12 @@ export function StudioEditor({ conference, cert, actions, go, error }: { confere
         <span style={{ background: "var(--border)" }} className="w-px h-6 mx-1" />
         <button type="button" onClick={() => { setPreview((v) => !v); setSel(new Set()); }} style={{ border: "1px solid var(--border)", color: "var(--ink-soft)" }} className={tbtn}>{preview ? <><Pencil size={14} /> Edit</> : <><Eye size={14} /> Preview</>}</button>
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => setPrinting(true)} disabled={printing} style={{ border: "1px solid var(--border)", color: "var(--ink-soft)" }} className={tbtn} title="Print: opens your browser's print dialog (it shows the sample name; to print one per person use Distribute)"><Printer size={14} /> {printing ? "Preparing…" : "Print"}</button>
+          {!profile && <button type="button" onClick={() => setPrinting(true)} disabled={printing} style={{ border: "1px solid var(--border)", color: "var(--ink-soft)" }} className={tbtn} title="Print: opens your browser's print dialog (it shows the sample name; to print one per person use Distribute)"><Printer size={14} /> {printing ? "Preparing…" : "Print"}</button>}
           <button type="button" onClick={() => { setTab("design"); setPreview(false); }} style={{ border: "1px solid var(--border)", color: "var(--ink-soft)", background: "#fff" }} className="h-8 px-2 rounded-md text-xs font-bold cursor-pointer max-w-[150px] flex items-center gap-1" aria-label={`Page size: ${labelOf(docPaper(doc))}. Change it in the Design tab`} title={`Page size: ${labelOf(docPaper(doc))}, ${doc.orientation === "landscape" ? `${docPaper(doc).h} × ${docPaper(doc).w}` : `${docPaper(doc).w} × ${docPaper(doc).h}`} mm. Click to change it in the Design tab`}><FileText size={14} className="shrink-0" /><span className="truncate">{docPaper(doc).key === CUSTOM_KEY ? "Custom" : labelOf(docPaper(doc))}</span></button>
         </div>
+        {profile ? (
+          <button type="button" onClick={() => void exportAs("pdf")} disabled={exporting !== null} style={{ border: "1px solid var(--border)", color: "var(--ink-soft)" }} className={tbtn} title={`Download this ${profile.noun.toLowerCase()} as a PDF, with the sample data`}><Download size={14} /> {exporting ? "Making…" : "Download PDF"}</button>
+        ) : (
         <div className="relative">
           <button type="button" onClick={() => setDlOpen((v) => !v)} aria-haspopup="menu" aria-expanded={dlOpen} disabled={exporting !== null} style={{ border: "1px solid var(--border)", color: "var(--ink-soft)" }} className={tbtn} title="Download this design (with the sample name)"><Download size={14} /> {exporting ? "Making…" : "Download"}</button>
           {dlOpen && (
@@ -524,7 +586,8 @@ export function StudioEditor({ conference, cert, actions, go, error }: { confere
             </>
           )}
         </div>
-        <button type="button" onClick={() => go("chair-certificates-distribute", { certId: cert.id })} style={{ background: "var(--gradient-primary)" }} className={`${tbtn} text-white`}><Send size={14} /> Send</button>
+        )}
+        {!profile && <button type="button" onClick={() => go!("chair-certificates-distribute", { certId: cert.id })} style={{ background: "var(--gradient-primary)" }} className={`${tbtn} text-white`}><Send size={14} /> Send</button>}
       </div>
 
       <div className="flex flex-1 min-h-0">
@@ -532,13 +595,17 @@ export function StudioEditor({ conference, cert, actions, go, error }: { confere
         {!preview && (
           <div style={{ background: "#fff", borderRight: "1px solid var(--border)" }} className="flex shrink-0">
             <nav aria-label="Studio tools" className="w-[68px] py-2 flex flex-col items-stretch" style={{ borderRight: "1px solid var(--border)" }}>
-              {TABS.filter((t) => t.key !== "signatures" || sigService).map(({ key, label, icon: Icon }) => (
+              {[...TABS.slice(0, 1), ...(profile?.tabs ?? []).map((t) => ({ key: `p:${t.key}` as const, label: t.label, icon: t.icon })), ...TABS.slice(1)].filter((t) => t.key !== "signatures" || (sigService && !profile)).map(({ key, label, icon: Icon }) => (
                 <button key={key} type="button" onClick={() => setTab(key)} aria-pressed={tab === key} style={{ color: tab === key ? "var(--primary)" : "var(--ink-muted)", background: tab === key ? "var(--primary-soft)" : "transparent" }} className="py-2.5 flex flex-col items-center gap-1 text-[10.5px] font-bold cursor-pointer">
                   <Icon size={18} /> {label}
                 </button>
               ))}
             </nav>
-            <div className="w-[250px]"><LeftPanel tab={tab} ctx={ctx} /></div>
+            <div className="w-[250px]">
+              {tab.startsWith("p:")
+                ? <ProfileTab tab={profile?.tabs?.find((t) => `p:${t.key}` === tab)} addPicture={addPicture} doc={doc} />
+                : <LeftPanel tab={tab as Tab} ctx={ctx} />}
+            </div>
           </div>
         )}
 
@@ -644,7 +711,7 @@ export function StudioEditor({ conference, cert, actions, go, error }: { confere
         )}
       </div>
       <p className="sr-only" aria-live="polite">{sel.size ? `${sel.size} selected` : "Nothing selected"}</p>
-      {printing && (
+      {printing && !profile && (
         <PrintCertificate
           item={{ cert: { typeKey: cert.typeKey, design: { ...cert.design, studio: doc, orientation: doc.orientation } }, recipient: { name: recipient.name, affiliation: recipient.affiliation, roleLabel: recipient.roleLabel, paperId: recipient.paperId ?? "", paperTitle: recipient.paperTitle ?? "", serial: recipient.serial }, conference }}
           onDone={() => setPrinting(false)}

@@ -1,6 +1,6 @@
 import { FileCheck } from "lucide-react";
 import type { ReactNode } from "react";
-import { ATTENDANCE_LABELS, PAYMENT_LABELS, attendanceLabel, type ChairConference, type ChairPaper, type ReviewBoard } from "@/types/chair";
+import { ATTENDANCE_LABELS, attendanceLabel, paperPayment, paperPaymentLabel, type ChairConference, type ChairPaper, type ReviewBoard } from "@/types/chair";
 import { CHAIR_STAGES, chairStageOf, isDecision, type Screening } from "./stage";
 import { textColor } from "@/lib/text-color";
 
@@ -96,8 +96,8 @@ export const COLUMNS: ListColumn[] = [
     render: (p) => {
       const r = p.registration;
       if (!r) return dash();
-      const [color, bg] = PAYMENT_PILL[r.payment];
-      return pill(PAYMENT_LABELS[r.payment], color, bg);
+      const [color, bg] = PAYMENT_PILL[paperPayment(r)];
+      return pill(paperPaymentLabel(r), color, bg);
     },
   },
   {
@@ -111,12 +111,12 @@ export const COLUMNS: ListColumn[] = [
   { key: "presenter", group: "registration", label: "Presenter", defaultOn: false, render: (p) => (p.registration ? <span className="whitespace-nowrap text-xs text-ink-soft">{presenterOf(p) || "Not chosen"}</span> : dash()) },
 ];
 
-const PAYMENT_PILL = { paid: ["#15803D", "var(--success-soft)"], waived: ["#0369A1", "#E0F2FE"], not_paid: ["#B45309", "var(--warning-soft)"] } as const;
+const PAYMENT_PILL = { paid: ["#15803D", "var(--success-soft)"], partly_paid: ["#0369A1", "#E0F2FE"], not_paid: ["#B45309", "var(--warning-soft)"] } as const;
 /** The presenting author's name (or their email, when they left the author list). */
 export const presenterOf = (p: ChairPaper) => p.registration?.presenterName || p.registration?.presenterEmail || "";
 /** The text the Payment / Attending / Presenter filters compare (empty for a paper that is not accepted). */
 export const registrationFilterValue: Record<"payment" | "attendance" | "presenter", (p: ChairPaper) => string> = {
-  payment: (p) => (p.registration ? PAYMENT_LABELS[p.registration.payment] : ""),
+  payment: (p) => (p.registration ? paperPaymentLabel(p.registration) : ""),
   attendance: (p) => (p.registration ? attendanceLabel(p.registration.attendance) : ""),
   presenter: (p) => (p.registration ? presenterOf(p) || "Not chosen" : ""),
 };

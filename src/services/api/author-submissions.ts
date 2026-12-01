@@ -21,7 +21,9 @@ interface SubmissionDto {
   title: string; abstract: string; keywords: string[]; track: string | null; presentationType: string | null; authors: AuthorDto[] | null;
   status: "draft" | "submitted" | "withdrawn"; outcome: string; decisionNote: string | null; screening: Record<string, FullScreening> | null; files: PaperFileDto[];
   withdrawnAt: string | null; withdrawnBy: string | null; submittedAt: string; updatedAt: string; mySubmission: boolean; myPaper?: boolean; myCorresponding: boolean;
-  registration?: { payment: "not_paid" | "paid" | "waived"; attendance: "physical" | "virtual" | null; presenterName: string | null } | null;
+  registration?: { attendance: "physical" | "virtual" | null; presenterName: string | null; payments?: { authors: number; paid: number; waived: number; registered: number } } | null;
+  /** The author's own registration record on this paper (the author view lists only theirs). */
+  participants?: Array<{ id: string; payment: "not_paid" | "paid" | "waived"; receiptNo: number | null; participation: unknown }>;
 }
 interface FullScreening {
   check?: { decision?: string; passed?: boolean };
@@ -56,11 +58,22 @@ function checkFile(file: File): void {
 /** What the author has been told: the backend's author view already hides a decision that was not sent. */
 const told = (s: SubmissionDto): string | null => (STAGES.includes(s.outcome) ? null : s.outcome);
 
+/** The author's view of an accepted paper's registration: their own fee and record, the paper's attendance and presenter. */
+function registrationOf(s: SubmissionDto) {
+  const own = s.participants?.[0];
+  return {
+    payment: own?.payment ?? "not_paid",
+    attendance: s.registration!.attendance,
+    presenterName: s.registration!.presenterName,
+    record: own ? { id: own.id, receiptNo: own.payment === "paid" ? own.receiptNo : null, formSent: Boolean(own.participation) } : null,
+  } as const;
+}
+
 function resultOf(s: SubmissionDto): PaperResult {
   if (s.status === "draft") return "draft";
   switch (told(s)) {
-    // Accepted: registered once the chair records the fee as paid or waived.
-    case "accept": return s.registration?.payment === "paid" || s.registration?.payment === "waived" ? "registered" : "not_registered";
+    // Accepted: registered once the chair records an author's fee as paid or waived.
+    case "accept": return (s.registration?.payments?.paid ?? 0) + (s.registration?.payments?.waived ?? 0) > 0 ? "registered" : "not_registered";
     case "registered": return "registered";
     case "reject": return "not_accepted";
     default: return "no_result"; // nothing sent, or a revision / waitlist (still "no result" to the author)
@@ -153,7 +166,7 @@ function toListItem(s: SubmissionDto, statusLabels?: Record<string, string>): Au
     ...(statusLabels && Object.keys(statusLabels).length ? { statusLabels } : {}),
     result: resultOf(s), decision: t === "revise" || t === "waitlist" ? t : null, uploadPending: s.outcome === "upload_pending",
     screeningRequest: screeningRequestOf(s, paperVersions(s).length),
-    registration: s.registration ? { payment: s.registration.payment, attendance: s.registration.attendance, presenterName: s.registration.presenterName } : null,
+    registration: s.registration ? registrationOf(s) : null,
   };
 }
 

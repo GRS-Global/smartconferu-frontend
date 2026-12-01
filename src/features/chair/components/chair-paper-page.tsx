@@ -16,7 +16,7 @@ import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { sendActionEmails } from "@/services/action-emails";
 import { getChairService } from "@/services/chair";
 import { AuthRequiredError } from "@/services/errors";
-import { attendanceLabel, PAYMENT_LABELS, type ChairPaperDetail, type ChairReviewer, type DecisionType } from "@/types/chair";
+import { attendanceLabel, type ChairPaperDetail, type ChairReviewer, type DecisionType } from "@/types/chair";
 import { chairStageOf, isDecision } from "../stage";
 import type { ReviewValues } from "@/types/reviewer";
 import { DeskRejectDialog, ReviewDialog } from "./chair-paper-dialogs";
@@ -128,7 +128,7 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
   };
   const saveRegistration = async (values: RegistrationValues) => {
     const svc = await getChairService();
-    return run(() => svc.saveRegistration(paper.dbId, values), { title: "Registration saved", text: `${paper.id}: ${PAYMENT_LABELS[values.payment]} · ${attendanceLabel(values.attendance)}. No email was sent.` });
+    return run(() => svc.saveRegistration(paper.dbId, values), { title: "Registration saved", text: `${paper.id}: ${attendanceLabel(values.attendance)}. No email was sent.` });
   };
   const notify = async () => {
     const svc = await getChairService();

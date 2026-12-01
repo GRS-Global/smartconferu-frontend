@@ -4,7 +4,7 @@
 import { useEffect, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import QRCodeLib from "qrcode";
 import { verifyUrl } from "../data";
-import { resolveImageSrc } from "./images";
+import { imageSrcFor, isSlot } from "./images";
 import { FONTS, fittedSize, resolveText, type Background, type FontKey, type StudioDoc, type StudioElement } from "./model";
 
 /* Draws a studio document at base size (the caller scales it). The same component draws the editor canvas, the gallery thumbnails, the
@@ -53,7 +53,12 @@ function ElementBody({ el, values, qrDataUrl, serial, editing, out }: { el: Stud
     const fill = el.fillTo ? `linear-gradient(90deg, ${el.fill}, ${el.fillTo})` : el.fill || "transparent";
     return <div style={{ width: "100%", height: "100%", boxSizing: "border-box", background: fill, border: el.strokeWidth ? `${el.strokeWidth}px solid ${el.stroke || "#000"}` : undefined, borderRadius: el.shape === "ellipse" ? "50%" : el.radius ?? 0 }} />;
   }
-  if (el.type === "image") return <img src={out?.src ? out.src(el.src) : resolveImageSrc(el.src)} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: el.fit ?? "contain", display: "block", pointerEvents: "none" }} />;
+  if (el.type === "image") {
+    // A slot (a receipt's signature, a logo) draws the picture the values give it, and nothing when there is none.
+    const src = isSlot(el.src) ? imageSrcFor(el.src, values) : out?.src ? out.src(el.src) : imageSrcFor(el.src, values);
+    if (!src) return null;
+    return <img src={src} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: el.fit ?? "contain", display: "block", pointerEvents: "none" }} />;
+  }
   // QR: the code, and the certificate ID with "Scan to verify" beside it. Only drawn once there is a certificate ID (the sample has one).
   if (!serial) return null;
   return (

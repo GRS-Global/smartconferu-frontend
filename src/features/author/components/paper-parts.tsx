@@ -9,6 +9,7 @@ import type { AuthorPaper, AuthorRegistration, PaperFile, PaperPageAuthor, Paper
 import { conferenceDest, newSubmissionHref, type Dest } from "../links";
 import { DestLink } from "./overview-parts";
 import { STICKY_SIDE_LG } from "@/components/layout/sticky-side";
+import { AuthorRegistrationActions } from "@/features/registration/author-registration-actions";
 
 /* The pieces of the Author's paper page (the prototype's SubmissionDetailPage, author layout, in author-journey.jsx):
    the timeline, the presentation panel, the screening notice, keywords / abstract / authors, the files table, the chair's
@@ -156,11 +157,12 @@ export function PresentationPanel({ paper }: { paper: AuthorPaper }) {
 
 const PAYMENT_TEXT: Record<AuthorRegistration["payment"], { label: string; color: string; bg: string; text: string }> = {
   paid: { label: "Paid", color: "#15803D", bg: "var(--success-soft)", text: "The organisers have received your registration fee." },
-  waived: { label: "Fee waived", color: "#0369A1", bg: "#E0F2FE", text: "The organisers have waived the registration fee for this paper." },
+  waived: { label: "Fee waived", color: "#0369A1", bg: "#E0F2FE", text: "The organisers have waived your registration fee." },
   not_paid: { label: "Payment pending", color: "#B45309", bg: "var(--warning-soft)", text: "The organisers haven't recorded your registration fee yet. Follow the payment instructions in your acceptance email; once they receive it, it shows here." },
 };
 
-/** An accepted paper's registration as the organisers recorded it: payment, how it is presented and who presents it (read-only). */
+/** An accepted paper's registration as the organisers recorded it: the author's own payment, how it is presented and who presents it,
+ *  with the author's receipt and participation form. */
 function RegistrationPanel({ paper, registration: r }: { paper: AuthorPaper; registration: AuthorRegistration }) {
   const pay = PAYMENT_TEXT[r.payment];
   const done = r.payment !== "not_paid";
@@ -184,7 +186,8 @@ function RegistrationPanel({ paper, registration: r }: { paper: AuthorPaper; reg
             </div>
           ))}
         </dl>
-        <p style={done ? undefined : { color: "#92400E" }} className={`mt-3 text-[12.5px] leading-relaxed ${done ? "text-ink-muted" : ""}`}>{pay.text} To change how you attend or who presents, write to the organisers of {paper.conference.acronym}.</p>
+        <p style={done ? undefined : { color: "#92400E" }} className={`mt-3 text-[12.5px] leading-relaxed ${done ? "text-ink-muted" : ""}`}>{pay.text} Each author of the paper registers and pays on their own. To change who presents, write to the organisers of {paper.conference.acronym}.</p>
+        <AuthorRegistrationActions submissionId={paper.dbId} acronym={paper.conference.acronym} registration={r} />
       </section>
       {done && (
         <aside className={`flex flex-col gap-4 ${STICKY_SIDE_LG}`}>

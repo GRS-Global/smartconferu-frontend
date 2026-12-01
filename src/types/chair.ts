@@ -62,19 +62,37 @@ export interface ChairPaper {
 
 export type PaymentStatus = "not_paid" | "paid" | "waived";
 export type AttendanceMode = "physical" | "virtual";
-/** An accepted paper's registration (`PUT /submissions/{id}/registration`): a paper with nothing recorded is "not_paid", attendance null. */
+/** An accepted paper's attendance (`PUT /submissions/{id}/registration`) and how far its authors are with their own payments (each author
+ *  pays on their own: Registration page). */
 export interface PaperRegistration {
-  payment: PaymentStatus;
+  /** Authors on the paper, and their records that are Paid, Waived and marked Registered. */
+  payments: { authors: number; paid: number; waived: number; registered: number };
   /** null: not known yet. */
   attendance: AttendanceMode | null;
   presenterEmail: string | null;
   /** The presenter's name from the author list. */
   presenterName: string | null;
-  /** The chair's own note (receipt number, amount…); never shown to authors. */
+  /** The chair's own note; never shown to authors. */
   note: string | null;
   updatedAt: string | null;
 }
 export const PAYMENT_LABELS: Record<PaymentStatus, string> = { not_paid: "Not paid", paid: "Paid", waived: "Waived" };
+/** How far a paper's authors are with their fees: none, some, or every author Paid or Waived. */
+export type PaperPayment = "not_paid" | "partly_paid" | "paid";
+export function paperPayment(r: PaperRegistration): PaperPayment {
+  const settled = r.payments.paid + r.payments.waived;
+  return settled === 0 ? "not_paid" : settled >= r.payments.authors ? "paid" : "partly_paid";
+}
+/** "Not paid", "2 of 5 paid", "All paid" */
+export function paperPaymentLabel(r: PaperRegistration): string {
+  const settled = r.payments.paid + r.payments.waived;
+  const state = paperPayment(r);
+  if (state === "not_paid") return "Not paid";
+  if (state === "paid") return r.payments.authors === 1 ? "Paid" : "All paid";
+  return `${settled} of ${r.payments.authors} paid`;
+}
+/** A paper is registered once at least one of its authors paid (or had the fee waived). */
+export const paperRegistered = (r: PaperRegistration | null | undefined) => Boolean(r && r.payments.paid + r.payments.waived > 0);
 export const ATTENDANCE_LABELS: Record<AttendanceMode, string> = { physical: "Physical", virtual: "Virtual" };
 export const attendanceLabel = (a: AttendanceMode | null) => (a ? ATTENDANCE_LABELS[a] : "Not known");
 

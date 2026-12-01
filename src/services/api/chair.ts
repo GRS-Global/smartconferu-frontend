@@ -405,7 +405,7 @@ const implemented: Partial<ChairService> = {
   /** Sends the recorded decision; the reviews the chair marked as shared go with it. */
   async saveRegistration(paperDbId, r) {
     needUuid(paperDbId);
-    await api(`/submissions/${paperDbId}/registration`, { method: "PUT", body: { payment: r.payment, attendance: r.attendance, presenterEmail: r.presenterEmail, note: r.note?.trim() ? r.note.trim() : null } });
+    await api(`/submissions/${paperDbId}/registration`, { method: "PUT", body: { attendance: r.attendance, presenterEmail: r.presenterEmail, note: r.note?.trim() ? r.note.trim() : null } });
   },
   async notifyDecision(paperDbId, note) {
     needUuid(paperDbId);

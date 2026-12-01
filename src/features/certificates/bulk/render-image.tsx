@@ -6,7 +6,7 @@ import QRCodeLib from "qrcode";
 import { mergeValues, verifyUrl, type Design, type Orientation } from "../data";
 import { FONTS, docPage, docPaper, studioFromDesign, type FontKey, type StudioDoc } from "../studio/model";
 import type { PaperSpec } from "../paper";
-import { resolveImageSrc } from "../studio/images";
+import { imageSrcFor, isSlot, resolveImageSrc } from "../studio/images";
 import { StudioPage } from "../studio/render";
 import { extrasOf } from "../merge-extras";
 
@@ -99,13 +99,18 @@ function qrFor(session: RenderSession, serial: string): Promise<string> {
 const frames = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
 /** The page's markup, serialised as XHTML (what an SVG foreignObject needs), after the pictures have been swapped for data. */
-async function pageXhtml(doc: StudioDoc, target: RenderTarget, session: RenderSession, w: number, h: number): Promise<{ xhtml: string; faces: string }> {
+async function pageXhtml(doc: StudioDoc, values: Record<string, string>, serial: string, session: RenderSession, w: number, h: number): Promise<{ xhtml: string; faces: string }> {
   const fonts = await loadFonts(session);
-  const values = mergeValues(target.recipient, target.conference, extrasOf(target.design));
   const hasQr = doc.elements.some((e) => e.type === "qr" && !e.hidden);
-  const qrDataUrl = hasQr && target.recipient.serial ? await qrFor(session, target.recipient.serial) : "";
-  const urls = doc.elements.filter((e) => e.type === "image" && !e.hidden && e.src).map((e) => resolveImageSrc(e.src)!);
+  const qrDataUrl = hasQr && serial ? await qrFor(session, serial) : "";
+  // Every picture the page shows (slots included: their pictures come from the values) is embedded as data.
+  const urls = doc.elements.filter((e) => e.type === "image" && !e.hidden && e.src).map((e) => imageSrcFor(e.src, values)).filter((u): u is string => !!u);
   const loaded = new Map<string, string>(await Promise.all([...new Set(urls)].map(async (u) => [u, await imageData(session, u)] as const)));
+  const embedded: Record<string, string> = {};
+  for (const e of doc.elements) {
+    if (e.type === "image" && e.src && isSlot(e.src)) { const u = imageSrcFor(e.src, values); if (u) embedded[e.src] = loaded.get(u) ?? u; }
+  }
+  const shownValues = { ...values, ...embedded };
   const host = document.createElement("div");
   host.setAttribute("aria-hidden", "true");
   host.style.cssText = "position:fixed;left:-100000px;top:0;pointer-events:none;";
@@ -113,7 +118,7 @@ async function pageXhtml(doc: StudioDoc, target: RenderTarget, session: RenderSe
   const root = createRoot(host);
   try {
     flushSync(() => root.render(
-      <StudioPage doc={doc} values={values} serial={target.recipient.serial} w={w} h={h} out={{ qrDataUrl, fonts: fonts.css, src: (s) => { const u = resolveImageSrc(s); return u ? loaded.get(u) ?? u : u; } }} />,
+      <StudioPage doc={doc} values={shownValues} serial={serial} w={w} h={h} out={{ qrDataUrl, fonts: fonts.css, src: (s) => { const u = resolveImageSrc(s); return u ? loaded.get(u) ?? u : u; } }} />,
     ));
     await frames();
     const node = host.firstElementChild;
@@ -128,8 +133,17 @@ async function pageXhtml(doc: StudioDoc, target: RenderTarget, session: RenderSe
 /** The certificate as PNG or JPEG bytes. */
 export async function renderCertificate(target: RenderTarget, options: RenderOptions, session: RenderSession = createRenderSession()): Promise<Rendered> {
   const doc = target.design.studio ?? studioFromDesign(target.design);
+  const values = mergeValues(target.recipient, target.conference, extrasOf(target.design));
+  return renderStudioDoc(doc, values, target.recipient.serial, options, session);
+}
+
+/**
+ * Any studio document (a certificate, a payment receipt) drawn with these values as PNG or JPEG bytes: the same page the editor shows,
+ * with its fonts and pictures embedded. Picture slots take their picture from the values.
+ */
+export async function renderStudioDoc(doc: StudioDoc, values: Record<string, string>, serial: string, options: RenderOptions, session: RenderSession = createRenderSession()): Promise<Rendered> {
   const { w, h } = docPage(doc);
-  const { xhtml, faces } = await pageXhtml(doc, target, session, w, h);
+  const { xhtml, faces } = await pageXhtml(doc, values, serial, session, w, h);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><foreignObject x="0" y="0" width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;overflow:hidden"><style>${faces.replace(/</g, "\\3C ")}</style>${xhtml}</div></foreignObject></svg>`;
 
   const img = new Image();

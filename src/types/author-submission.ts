@@ -16,7 +16,14 @@ export interface PaperAuthor {
 
 /** What the paper's author has been told (the prototype's `paperResultFor`): only a decision the chair has *sent* counts. */
 /** What an author sees of their accepted paper's registration (the chair's note stays private). */
-export interface AuthorRegistration { payment: import("./chair").PaymentStatus; attendance: import("./chair").AttendanceMode | null; presenterName: string | null }
+export interface AuthorRegistration {
+  /** The signed-in author's own fee (each author of a paper pays on their own); "not_paid" while the organisers recorded nothing. */
+  payment: import("./chair").PaymentStatus;
+  attendance: import("./chair").AttendanceMode | null;
+  presenterName: string | null;
+  /** The author's own record: its id (for the receipt), the receipt number while the fee is Paid, and whether the participation form was sent. */
+  record: { id: string; receiptNo: number | null; formSent: boolean } | null;
+}
 
 export type PaperResult = "draft" | "no_result" | "not_registered" | "registered" | "not_accepted";
 

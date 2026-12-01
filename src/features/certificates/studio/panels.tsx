@@ -11,6 +11,9 @@ import type { SignatureRecord, SignatureService } from "@/services/signatures";
 import { checkAssetFile, type AssetRecord, type AssetService } from "@/services/assets";
 import { MERGE_FIELDS, UNAVAILABLE_FIELDS, type CertTypeKey, type Orientation } from "../data";
 import { STUDIO_TEMPLATES } from "./templates";
+import type { StudioProfile } from "./profile";
+import { StudioPage } from "./render";
+import { pageSize } from "./model";
 import { CUSTOM_KEY, PAPER_GROUPS, labelOf, savePaper, specOf, type PaperKey } from "../paper";
 import { CustomSizeFields } from "../paper-menu";
 import { TemplateThumb } from "./template-thumb";
@@ -46,7 +49,13 @@ export interface StudioCtx {
   assetsVersion: number;
   conferenceLogoUrl?: string;
   addMany(els: StudioElement[]): void;
+  /** Set when the studio edits something other than a certificate (a payment receipt): its fields, templates and picture slots. */
+  profile?: StudioProfile;
 }
+
+/** The fields the studio offers: the profile's, else the certificate's. */
+const fieldsOf = (ctx: StudioCtx) => ctx.profile?.fields ?? MERGE_FIELDS;
+const unavailableOf = (ctx: StudioCtx) => (ctx.profile ? ctx.profile.unavailable ?? [] : UNAVAILABLE_FIELDS);
 
 const label = "text-[11px] font-semibold block mb-1";
 const sectionTitle = "text-[10.5px] font-bold tracking-wider mb-2";
@@ -154,7 +163,7 @@ function DesignTab({ ctx }: { ctx: StudioCtx }) {
       </Panel>
       <Panel title="TEMPLATES">
         <p style={{ color: "var(--ink-faint)" }} className="text-[11px] leading-relaxed">Starting again from a template replaces what is on the page.</p>
-        <div className="grid grid-cols-2 gap-2">
+        {ctx.profile ? <ProfileTemplates ctx={ctx} ask={ask} /> : <div className="grid grid-cols-2 gap-2">
           {STUDIO_TEMPLATES.map((t) => (
             <button key={t.key} type="button" aria-pressed={ctx.templateKey === t.key} title={t.blurb}
               onClick={() => ctx.templateKey !== t.key && ask(`Use “${t.name}”?`, () => ctx.restart({ templateKey: t.key }))}
@@ -163,9 +172,39 @@ function DesignTab({ ctx }: { ctx: StudioCtx }) {
               <div style={{ color: ctx.templateKey === t.key ? "var(--primary)" : "var(--ink-muted)" }} className="text-[10.5px] font-bold px-0.5 pt-1 truncate">{t.name}</div>
             </button>
           ))}
-        </div>
+        </div>}
       </Panel>
     </>
+  );
+}
+
+/** A profile's templates (receipts), each drawn small with the sample values on the current paper. */
+function ProfileTemplates({ ctx, ask }: { ctx: StudioCtx; ask: (what: string, run: () => void) => void }) {
+  const o = ctx.doc.orientation;
+  const paper = docPaper(ctx.doc);
+  const { w, h } = pageSize(o, paper);
+  const width = o === "landscape" ? 100 : 66;
+  const scale = width / w;
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {ctx.profile!.templates.map((t) => {
+        const on = ctx.templateKey === t.key;
+        return (
+          <button key={t.key} type="button" aria-pressed={on} title={t.blurb}
+            onClick={() => !on && ask(`Use “${t.name}”?`, () => ctx.restart({ templateKey: t.key }))}
+            style={{ border: on ? "2px solid var(--primary)" : "1px solid var(--border)", background: "#fff" }} className="rounded-lg p-1.5 text-left cursor-pointer">
+            <div className="flex justify-center" style={{ background: "var(--canvas)", padding: 4, borderRadius: 4 }}>
+              <div style={{ width, height: Math.round(h * scale), position: "relative", overflow: "hidden", borderRadius: 3, boxShadow: "0 2px 10px rgba(11,16,32,0.14)" }} aria-hidden="true">
+                <div style={{ width: w, height: h, transform: `scale(${scale})`, transformOrigin: "top left", position: "absolute", top: 0, left: 0 }}>
+                  <StudioPage doc={t.build(paper, o)} values={ctx.values} serial="" w={w} h={h} />
+                </div>
+              </div>
+            </div>
+            <div style={{ color: on ? "var(--primary)" : "var(--ink-muted)" }} className="text-[10.5px] font-bold px-0.5 pt-1 truncate">{t.name}</div>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -362,8 +401,20 @@ function FieldsTab({ ctx }: { ctx: StudioCtx }) {
   };
   return (
     <>
-      <p style={{ color: "var(--ink-soft)" }} className="text-xs leading-relaxed">{target ? <>Click a field to add it to <b>{target.name}</b>.</> : "Click a field to add it as new text. Select a text box first to add it there instead."} Each one fills in per person; the page shows sample data.</p>
-      {MERGE_FIELDS.map((g) => (
+      <p style={{ color: "var(--ink-soft)" }} className="text-xs leading-relaxed">{target ? <>Click a field to add it to <b>{target.name}</b>.</> : "Click a field to add it as new text. Select a text box first to add it there instead."} Each one fills in {ctx.profile ? `per ${ctx.profile.noun.toLowerCase()}` : "per person"}; the page shows sample data.</p>
+      {ctx.profile && ctx.profile.slots.length > 0 && (
+        <Panel title="PICTURES">
+          <div className="space-y-1.5">
+            {ctx.profile.slots.map((s) => (
+              <button key={s.src} type="button" onClick={() => void ctx.addPicture(s.src, s.label)} title={`Add the ${s.label.toLowerCase()} to the page`} style={{ border: "1px solid #DDD6FE", background: "#FAF8FF" }} className="w-full text-left px-3 py-2 rounded-lg hover:border-[#7C3AED] cursor-pointer">
+                <span style={{ color: "#5B21B6" }} className="block text-[12px] font-bold">{s.label}</span>
+                <span style={{ color: "var(--ink-muted)" }} className="block text-[11px] mt-0.5">{s.note}</span>
+              </button>
+            ))}
+          </div>
+        </Panel>
+      )}
+      {fieldsOf(ctx).map((g) => (
         <Panel key={g.group} title={g.group.toUpperCase()}>
           <div className="space-y-1.5">
             {g.fields.map((f) => {
@@ -381,11 +432,11 @@ function FieldsTab({ ctx }: { ctx: StudioCtx }) {
           </div>
         </Panel>
       ))}
-      <Panel title="NOT AVAILABLE YET">
+      {unavailableOf(ctx).length > 0 && <Panel title="NOT AVAILABLE YET">
         <ul style={{ color: "var(--ink-muted)" }} className="text-[11px] leading-relaxed space-y-1.5">
-          {UNAVAILABLE_FIELDS.map((u) => <li key={u.label}><b style={{ color: "var(--ink-soft)" }}>{u.label}</b>: {u.why}.</li>)}
+          {unavailableOf(ctx).map((u) => <li key={u.label}><b style={{ color: "var(--ink-soft)" }}>{u.label}</b>: {u.why}.</li>)}
         </ul>
-      </Panel>
+      </Panel>}
     </>
   );
 }
@@ -394,7 +445,7 @@ function FieldsTab({ ctx }: { ctx: StudioCtx }) {
 function TokenList({ el, ctx }: { el: StudioElement; ctx: StudioCtx }) {
   const tokens = [...new Set(tokensIn(el.text ?? ""))];
   if (tokens.length === 0) return null;
-  const all = MERGE_FIELDS.flatMap((g) => g.fields);
+  const all = fieldsOf(ctx).flatMap((g) => g.fields);
   const known = new Set(all.map((f) => f.token));
   const swap = (from: string, to: string) => ctx.patch([el.id], { text: (el.text ?? "").replace(new RegExp(`\\{\\{\\s*${from}\\s*\\}\\}`, "g"), to ? `{{${to}}}` : "").replace(/ {2,}/g, " ").replace(/^ +| +$/gm, "") }, `tok:${from}`);
   return (
@@ -564,7 +615,7 @@ export function Properties({ ctx }: { ctx: StudioCtx }) {
 function TextProps({ el, ctx }: { el: StudioElement; ctx: StudioCtx }) {
   const p = (x: Partial<StudioElement>, key?: string) => ctx.patch([el.id], x, key);
   const tokens = tokensIn(el.text ?? "");
-  const known = new Set(MERGE_FIELDS.flatMap((g) => g.fields.map((f) => f.token)));
+  const known = new Set(fieldsOf(ctx).flatMap((g) => g.fields.map((f) => f.token)));
   const unknown = tokens.filter((t) => !known.has(t));
   const empty = tokens.filter((t) => known.has(t) && !ctx.values[t]);
   return (

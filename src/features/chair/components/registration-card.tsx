@@ -1,24 +1,24 @@
 "use client";
 
-import { Ticket } from "lucide-react";
+import { ArrowRight, Ticket } from "lucide-react";
+import Link from "next/link";
 import { useId, useState } from "react";
-import { ATTENDANCE_LABELS, PAYMENT_LABELS, type AttendanceMode, type ChairPaper, type PaperRegistration, type PaymentStatus } from "@/types/chair";
+import { ATTENDANCE_LABELS, paperPayment, paperPaymentLabel, type AttendanceMode, type ChairPaper, type PaperPayment, type PaperRegistration } from "@/types/chair";
 
-/* The chair's "Registration & attendance" card on an accepted paper's page: payment (Not paid / Paid / Waived), how the paper is presented
-   (Physical / Virtual / not known yet), the presenting author and a private note, saved by hand with Save (no email goes to the authors).
-   Until the conference has a registration module, this is where the chair keeps track of who paid and who comes. */
+/* The chair's "Registration & attendance" card on an accepted paper's page: how the paper is presented (Physical / Virtual / not known
+   yet), the presenting author and a private note, saved by hand with Save (no email goes to the authors). Payments are each author's own:
+   the card shows how far the authors are and links to the Registration page, where they are recorded. */
 
 const CARD = { border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" } as const;
-const PAYMENTS: PaymentStatus[] = ["not_paid", "paid", "waived"];
-const PAYMENT_TONE: Record<PaymentStatus, string> = { not_paid: "var(--warning-ink)", paid: "var(--success-ink)", waived: "#0369A1" };
+const PAYMENT_TONE: Record<PaperPayment, string> = { not_paid: "var(--warning-ink)", paid: "var(--success-ink)", partly_paid: "#0369A1" };
 const ATTENDANCE: Array<AttendanceMode | null> = ["physical", "virtual", null];
 const LABEL = "mb-1.5 block text-[11px] font-extrabold uppercase tracking-wider text-ink-faint";
 
-export interface RegistrationValues { payment: PaymentStatus; attendance: AttendanceMode | null; presenterEmail: string | null; note: string | null }
+export interface RegistrationValues { attendance: AttendanceMode | null; presenterEmail: string | null; note: string | null }
 
-const valuesOf = (r: PaperRegistration): RegistrationValues => ({ payment: r.payment, attendance: r.attendance, presenterEmail: r.presenterEmail, note: r.note });
+const valuesOf = (r: PaperRegistration): RegistrationValues => ({ attendance: r.attendance, presenterEmail: r.presenterEmail, note: r.note });
 const same = (a: RegistrationValues, b: RegistrationValues) =>
-  a.payment === b.payment && a.attendance === b.attendance && (a.presenterEmail ?? "").toLowerCase() === (b.presenterEmail ?? "").toLowerCase() && (a.note ?? "").trim() === (b.note ?? "").trim();
+  a.attendance === b.attendance && (a.presenterEmail ?? "").toLowerCase() === (b.presenterEmail ?? "").toLowerCase() && (a.note ?? "").trim() === (b.note ?? "").trim();
 
 function Segmented<T extends string | null>({ label, options, value, onChange, labelOf, toneOf, disabled }: { label: string; options: T[]; value: T; onChange: (v: T) => void; labelOf: (v: T) => string; toneOf?: (v: T) => string; disabled: boolean }) {
   return (
@@ -54,14 +54,17 @@ export function RegistrationCard({ paper, busy, onSave }: { paper: ChairPaper; b
     <section style={CARD} className="rounded-2xl bg-white p-5" aria-labelledby="registration-title">
       <div className="mb-1 flex items-center justify-between gap-2">
         <h2 id="registration-title" className="flex items-center gap-2 text-[15px] font-extrabold text-navy"><Ticket size={16} aria-hidden="true" className="text-primary" /> Registration &amp; attendance</h2>
-        <span style={{ color: PAYMENT_TONE[saved.payment], background: `color-mix(in srgb, ${PAYMENT_TONE[saved.payment]} 7%, white)` }} className="rounded-full px-2.5 py-0.5 text-[11px] font-bold">{PAYMENT_LABELS[saved.payment]}</span>
+        <span style={{ color: PAYMENT_TONE[paperPayment(saved)], background: `color-mix(in srgb, ${PAYMENT_TONE[paperPayment(saved)]} 7%, white)` }} className="rounded-full px-2.5 py-0.5 text-[11px] font-bold">{paperPaymentLabel(saved)}</span>
       </div>
-      <p className="mb-4 text-[11.5px] leading-relaxed text-ink-muted">Recorded by you. Authors see the payment and attendance on their paper; the note stays private. No email is sent.</p>
+      <p className="mb-4 text-[11.5px] leading-relaxed text-ink-muted">Recorded by you. Authors see the attendance on their paper; the note stays private. No email is sent.</p>
 
       <div className="space-y-4">
-        <div>
-          <span className={LABEL}>Payment</span>
-          <Segmented label="Payment" options={PAYMENTS} value={form.payment} onChange={(v) => set("payment", v)} labelOf={(v) => PAYMENT_LABELS[v]} toneOf={(v) => PAYMENT_TONE[v]} disabled={busy} />
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-canvas px-3.5 py-2.5">
+          <div>
+            <span className={LABEL}>Payments</span>
+            <span className="text-sm font-semibold text-ink">{saved.payments.paid + saved.payments.waived} of {saved.payments.authors} author{saved.payments.authors === 1 ? "" : "s"} paid · {saved.payments.registered} registered</span>
+          </div>
+          <Link href={`/chair/${encodeURIComponent(paper.conferenceId)}/registration`} className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-primary hover:underline">Manage <ArrowRight size={12} aria-hidden="true" /></Link>
         </div>
         <div>
           <span className={LABEL}>Attending</span>
@@ -78,7 +81,7 @@ export function RegistrationCard({ paper, busy, onSave }: { paper: ChairPaper; b
         </div>
         <div>
           <label htmlFor={ids.note} className={LABEL}>Note <span className="font-semibold normal-case tracking-normal">(private)</span></label>
-          <textarea id={ids.note} value={form.note ?? ""} maxLength={1000} rows={2} disabled={busy} onChange={(e) => set("note", e.target.value)} placeholder="Receipt number, amount, bank reference…" className="w-full resize-y rounded-lg border-[1.5px] border-line bg-white px-2.5 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-primary disabled:opacity-60" />
+          <textarea id={ids.note} value={form.note ?? ""} maxLength={1000} rows={2} disabled={busy} onChange={(e) => set("note", e.target.value)} placeholder="Anything to remember about this paper…" className="w-full resize-y rounded-lg border-[1.5px] border-line bg-white px-2.5 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-primary disabled:opacity-60" />
         </div>
       </div>
 

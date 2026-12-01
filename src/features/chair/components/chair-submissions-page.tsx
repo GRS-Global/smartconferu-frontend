@@ -12,7 +12,7 @@ import { ConferenceStatusPill, PageHero } from "@/features/workspace/components/
 import { ConferenceShell } from "@/features/workspace/components/conference-shell";
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { getChairService } from "@/services/chair";
-import { PAYMENT_LABELS, attendanceLabel, type ChairPaper, type DecisionType, type PoolReviewer } from "@/types/chair";
+import { paperPaymentLabel, attendanceLabel, type ChairPaper, type DecisionType, type PoolReviewer } from "@/types/chair";
 import { chairStageOf, type Screening } from "../stage";
 import { useChairConference } from "../use-chair-conference";
 import { AGE_OPTIONS, COLUMNS, COLUMN_WIDTHS, REGISTRATION_COLUMNS, REVIEW_PROGRESS_OPTIONS, SCORE_BAND_OPTIONS, ageBucket, decisionOf, presenterOf, progressOf, readColumns, readViews, registrationFilterValue, scoreBand, statusFilterValue, writeColumns, writeViews, type SavedView } from "../submission-columns";
@@ -188,7 +188,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
     const body = rows.map((p) => {
       const r = p.registration;
       const corr = p.authors.find((a) => a.corresponding) ?? p.authors[0];
-      return [p.id, p.title, p.track, p.presentationType, stageOf(p).status, decisionOf(p, data)?.label ?? "Pending", r ? PAYMENT_LABELS[r.payment] : "", r ? attendanceLabel(r.attendance) : "", r ? presenterOf(p) : "", r?.presenterEmail ?? "", corr?.name ?? "", corr?.email ?? "", p.authors.map((a) => a.name).join("; "), r?.note ?? ""];
+      return [p.id, p.title, p.track, p.presentationType, stageOf(p).status, decisionOf(p, data)?.label ?? "Pending", r ? paperPaymentLabel(r) : "", r ? attendanceLabel(r.attendance) : "", r ? presenterOf(p) : "", r?.presenterEmail ?? "", corr?.name ?? "", corr?.email ?? "", p.authors.map((a) => a.name).join("; "), r?.note ?? ""];
     });
     // The BOM lets Excel read names with accents correctly.
     const csv = BOM + [header, ...body].map((row) => row.map(csvCell).join(",")).join(CRLF);

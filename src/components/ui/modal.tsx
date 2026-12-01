@@ -22,19 +22,21 @@ interface ModalProps {
   roomy?: boolean;
   /** Keep an empty footer band for the form inside to draw its buttons into (see `useModalFoot`). */
   footerSlot?: boolean;
+  /** false: a click outside the window doesn't close it (a form with unsaved input); ✕ and the buttons still do. */
+  closeOnBackdrop?: boolean;
 }
 
 /** The prototype's generic Modal (author-journey.jsx `Modal`): a backdrop (a click on it closes), a card with the accent hairline, a tinted
  *  header with an optional icon tile, title, subtitle and a close button, a scrolling body and a pinned footer band for the actions.
  *  Rendered into <body> so a parent's clipping can't box it in. */
-export function Modal({ title, subtitle, icon: Icon, onClose, children, actions, maxWidth = "max-w-md", roomy = false, footerSlot = false }: ModalProps) {
+export function Modal({ title, subtitle, icon: Icon, onClose, children, actions, maxWidth = "max-w-md", roomy = false, footerSlot = false, closeOnBackdrop = true }: ModalProps) {
   const uid = useId();
   // The window is drawn into <body>, which exists only in the browser: nothing is drawn while the page is rendered on the server.
   const inBrowser = useSyncExternalStore(() => () => undefined, () => true, () => false);
   const [foot, setFoot] = useState<HTMLElement | null>(null);
   if (!inBrowser) return null;
   return createPortal(
-    <div onClick={onClose} style={{ background: "rgba(15,23,42,0.5)" }} className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div onClick={closeOnBackdrop ? onClose : undefined} style={{ background: "rgba(15,23,42,0.5)" }} className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
         role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`} data-modal=""
         onClick={(e) => e.stopPropagation()}

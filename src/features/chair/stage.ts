@@ -1,4 +1,4 @@
-import type { ChairPaper, ScreeningRecord } from "@/types/chair";
+import { paperRegistered, type ChairPaper, type ScreeningRecord } from "@/types/chair";
 
 /* Where a submitted paper stands in the chair's pipeline: Submitted → Initial check → Plagiarism check → Review → Decision →
    Registration. A port of the prototype's chairStageOf (src/author-journey.jsx) and of the screening stage logic it builds on
@@ -62,8 +62,8 @@ const at = (key: StageKey, status: string, tone: Tone = null): Stage => ({ key, 
 export function chairStageOf(p: ChairPaper, screening: Screening): Stage {
   if (p.withdrawn) return { key: "withdrawn", label: "Withdrawn", status: "Withdrawn", tone: "danger" };
   if (p.outcome === "accept" || p.outcome === "registered") {
-    // "Registered": the chair picked that decision, or recorded the fee as paid or waived.
-    const registered = p.outcome === "registered" || p.registration?.payment === "paid" || p.registration?.payment === "waived";
+    // "Registered": the chair picked that decision, or at least one author's fee is recorded as paid or waived.
+    const registered = p.outcome === "registered" || paperRegistered(p.registration);
     return at("registration", registered ? "Registered" : "Registration pending", registered ? "success" : "warning");
   }
   if (p.outcome === "reject") return at("decision", "Rejected", "danger");
