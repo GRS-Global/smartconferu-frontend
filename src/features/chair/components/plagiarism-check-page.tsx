@@ -1,7 +1,7 @@
 "use client";
 
 import { viewPdf } from "@/components/ui/pdf-popup";
-import { paperFileName, saveAs } from "@/lib/paper-files";
+import { paperFileName, reportFileName, saveAs } from "@/lib/paper-files";
 import { Check, ChevronRight, Clock, Download, FileText, Info, Lock, Settings2, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -221,7 +221,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const openReport = async (p: ChairPaper, n: number, name: string) => {
     const path = recOf(p, n)?.paths?.[name];
     if (!path) { setToast({ title: "No stored file", text: "This report has no stored file to open." }); return; }
-    try { window.open(await (await getChairService()).fileUrl(path, name), "_blank", "noopener"); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
+    try { saveAs(await (await getChairService()).fileUrl(path, name), reportFileName(name)); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
   };
   const openPaper = async (p: ChairPaper, n: number, download: boolean) => {
     const file = fileOf(p, n);

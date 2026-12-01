@@ -20,6 +20,9 @@ export function paperFileName(conference: string, paperId: string, version: numb
 /** The name of a ZIP of papers: "ISBM_2027_Papers.zip". */
 export const papersZipName = (conference: string) => `${tidy(conference) || "Conference"}_Papers.zip`;
 
+/** The name a plagiarism report is saved under: the report's own name, always ending in .pdf ("iThenticate" -> "iThenticate.pdf"). */
+export const reportFileName = (name: string) => { const base = name.trim().replace(/[\/:*?"<>|]+/g, "_") || "Plagiarism_report"; return /.pdf$/i.test(base) ? base : `${base.replace(/.[A-Za-z0-9]{1,5}$/, "")}.pdf`; };
+
 /** Saves a blob (or a blob address) under a name, through a link the browser clicks itself. */
 export function saveAs(data: Blob | string, fileName: string): void {
   const url = typeof data === "string" ? data : URL.createObjectURL(data);

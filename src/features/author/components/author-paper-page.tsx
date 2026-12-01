@@ -1,5 +1,6 @@
 "use client";
 
+import { reportFileName } from "@/lib/paper-files";
 import { viewPdf } from "@/components/ui/pdf-popup";
 import { Award, Calendar, Clock, Download, Eye, Hash, Pencil, Tag, TriangleAlert, XCircle } from "lucide-react";
 import { useState } from "react";
@@ -96,7 +97,7 @@ export function AuthorPaperPage({ label }: { label: string }) {
     if (!download) { const path = f.storagePath; viewPdf({ load: async () => (await getAuthorSubmissionService()).fileUrl(path), title: f.name, name: f.name }); return; }
     try {
       const url = await (await getAuthorSubmissionService()).fileUrl(f.storagePath, f.name);
-      const a = document.createElement("a"); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+      const a = document.createElement("a"); a.href = url; a.download = f.type === "Plagiarism report" ? reportFileName(f.name) : f.name; document.body.appendChild(a); a.click(); a.remove();
     } catch (e) {
       if (e instanceof AuthRequiredError) retry();
       else setFileError(e instanceof Error ? e.message : "Couldn't open this file.");
