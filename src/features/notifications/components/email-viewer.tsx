@@ -20,8 +20,7 @@ export function EmailViewer({ item, onClose }: { item: AppNotification | null; o
   const frame = useRef<HTMLIFrameElement>(null);
   const doc = useMemo(() => {
     if (!item || !e) return "";
-    const logoUrl = typeof window === "undefined" ? "" : new URL("/smartconferu-lockup.png", window.location.origin).href;
-    const framed = frameEmailHtml(e.bodyHtml, { conferenceName: item.conference?.acronym, conferenceAcronym: item.conference?.acronym, title: e.subject.replace(/^\[[^\]]*\]\s*/, ""), logoUrl });
+    const framed = frameEmailHtml(e.bodyHtml, { conferenceName: item.conference?.acronym, conferenceAcronym: item.conference?.acronym, title: e.subject.replace(/^\[[^\]]*\]\s*/, "") });
     return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}"><base target="_blank"><style>body{margin:0;background:#F8FAFC;font-family:Arial,Helvetica,sans-serif}img{max-width:100%}</style></head><body>${framed}</body></html>`;
   }, [item, e]);
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { viewPdf } from "@/components/ui/pdf-popup";
 import { Award, Calendar, Clock, Download, Eye, Hash, Pencil, Tag, TriangleAlert, XCircle } from "lucide-react";
 import { useState } from "react";
 import { EditAuthorsDialog, EditDetailsDialog, UpdateFilesDialog, WithdrawDialog, type Saved } from "./paper-dialogs";
@@ -18,7 +19,7 @@ import { authorStatusOf } from "../status";
 import { useAuthorPaper } from "../use-author-paper";
 import { useConferenceCertificates } from "@/features/certificates/use-conference-certificates";
 import { CERTIFICATES_ENABLED } from "@/lib/config";
-import { DecisionCard, FilesTable, ManageCard, PaperBody, PlagiarismReports, PaperTimeline, PresentationPanel, ScreeningNotice, certificateTitleOf, lockReasonOf } from "./paper-parts";
+import { DecisionCard, FilesTable, ManageCard, PaperBody, PlagiarismReports, PaperTimeline, PresentationPanel, ScreeningNotice, ChairAddedNotice, certificateTitleOf, lockReasonOf } from "./paper-parts";
 import { StatusPill } from "./submission-parts";
 import { authorPaperHref } from "@/lib/routes";
 import { useCanonicalPath } from "@/lib/use-canonical-path";
@@ -92,14 +93,11 @@ export function AuthorPaperPage({ label }: { label: string }) {
   const open = async (f: PaperFile, download: boolean) => {
     if (!f.storagePath) return;
     setFileError("");
-    // Opened first, so the browser sees it as the click's own tab (it is pointed at the link once that arrives).
-    const tab = download ? null : window.open("", "_blank");
+    if (!download) { const path = f.storagePath; viewPdf({ load: async () => (await getAuthorSubmissionService()).fileUrl(path), title: f.name, name: f.name }); return; }
     try {
-      const url = await (await getAuthorSubmissionService()).fileUrl(f.storagePath, download ? f.name : undefined);
-      if (download) { const a = document.createElement("a"); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
-      else if (tab) tab.location.href = url;
+      const url = await (await getAuthorSubmissionService()).fileUrl(f.storagePath, f.name);
+      const a = document.createElement("a"); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
     } catch (e) {
-      tab?.close();
       if (e instanceof AuthRequiredError) retry();
       else setFileError(e instanceof Error ? e.message : "Couldn't open this file.");
     }
@@ -151,7 +149,7 @@ export function AuthorPaperPage({ label }: { label: string }) {
                 <HeroButton icon={Pencil} onClick={() => setDialog("details")} disabled={Boolean(lock)} title={lock ?? "Edit title, abstract & keywords"}>Edit</HeroButton>
               </>
             )}
-            footer={<div className="overflow-x-auto"><PaperTimeline paper={paper} registered={registered} certificateIssued={certificates > 0} /></div>}
+            footer={<div className="overflow-x-auto"><PaperTimeline paper={paper} registered={registered} certificateIssued={CERTIFICATES_ENABLED && certificates > 0} /></div>}
           />
         </div>
 
@@ -159,10 +157,11 @@ export function AuthorPaperPage({ label }: { label: string }) {
 
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
           <div className="space-y-5 lg:col-span-2">
+            <ChairAddedNotice paper={paper} />
             {!paper.withdrawn && paper.screeningNotice && <ScreeningNotice notice={paper.screeningNotice} onUpload={() => setDialog("files-paper")} />}
             {!paper.withdrawn && <PlagiarismReports reports={paper.plagiarismReports ?? []} onView={(f) => { void open(f, false); }} onDownload={(f) => { void open(f, true); }} />}
             <PaperBody paper={paper} />
-            <FilesTable paper={paper} onView={(f) => { void open(f, false); }} onDownload={(f) => { void open(f, true); }} onAddSupporting={paper.withdrawn || paper.status === "rejected" ? null : () => setDialog("files-supporting")} />
+            <FilesTable paper={paper} onView={(f) => { void open(f, false); }} onDownload={(f) => { void open(f, true); }} onAddSupporting={paper.withdrawn || paper.status === "rejected" || paper.status === "accepted" ? null : () => setDialog("files-supporting")} />
             <DecisionCard paper={paper} onUpload={() => setDialog("files-paper")} />
           </div>
           <div className={`space-y-5 ${STICKY_SIDE_LG}`}>

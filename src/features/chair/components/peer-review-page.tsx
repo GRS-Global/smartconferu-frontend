@@ -1,9 +1,9 @@
 "use client";
 
-import { Bell, Check, ChevronDown, Download, ChevronsUpDown, ChevronUp, Clock, FileCheck, FileText, Info, Mail, Send, Sparkles, UserPlus, X, type LucideIcon } from "lucide-react";
+import { Bell, Check, ChevronDown, ChevronRight, Download, ChevronsUpDown, ChevronUp, Clock, FileCheck, FileText, Info, Mail, Send, Sparkles, UserPlus, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ import { EditDecisionsModal } from "./edit-decisions-modal";
 import { isOnPaper, newAssignmentDue, rankReviewersFor, reviewerConflict, type PlanItem } from "../assign-rules";
 import { useRangeSelect } from "@/lib/use-range-select";
 import { CHECK_DECISIONS, PLAG_DECISIONS, screeningMeta, screeningStatusOf } from "../screening";
+import { PastRoundRows } from "./past-round-rows";
 import { ScreeningReportModal } from "./screening-report-modal";
 import { daysUntil, declinedShown, isShort, PR_FILTERS, PR_STAGES, prRowOf, REVIEWER_STATE, type PrRow } from "../peer-review";
 import { useChairConference } from "../use-chair-conference";
@@ -97,6 +98,9 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   const [colsOpen, setColsOpen] = useState(false);
   const [cut, setCut] = useState({ accept: 4, reject: 2.5 });
   const [busy, setBusy] = useState(false);
+  // Papers whose earlier review rounds are open under them (the version history).
+  const [openRounds, setOpenRounds] = useState<Set<string>>(new Set());
+  const toggleRounds = (id: string) => setOpenRounds((s) => { const next = new Set(s); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const [notifyOpen, setNotifyOpen] = useState(false);
   /** The chair's note to the authors of each paper in the Notify dialog (by the paper's database id); empty = the note saved with the decision, if any. */
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -548,9 +552,27 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                 const reason = r.stage === "plagiarism" ? "After plagiarism check" : r.stage === "upload" ? "Upload pending" : "Assign reviewers first";
                 const pendingReviews = r.reviewers.length - r.reviewsIn;
                 return (
-                  <tr key={r.paper.dbId} {...pick.row(r.paper.dbId)} onClick={(e) => openPaper(e, r)} style={filter === "ready" ? { boxShadow: `inset 3px 0 0 ${BAND_EDGE[bandOf(r)]}` } : undefined} className={`cursor-pointer align-top transition-colors hover:bg-canvas ${ri % 2 ? "ui-row-alt" : ""}`}>
+                  <Fragment key={r.paper.dbId}>
+                  <tr {...pick.row(r.paper.dbId)} onClick={(e) => openPaper(e, r)} style={filter === "ready" ? { boxShadow: `inset 3px 0 0 ${BAND_EDGE[bandOf(r)]}` } : undefined} className={`cursor-pointer align-top transition-colors hover:bg-canvas ${ri % 2 ? "ui-row-alt" : ""}`}>
                     <td data-nav-stop className="py-3 pl-4 pr-1"><input className="cursor-pointer accent-primary" type="checkbox" aria-label={`Select ${r.paper.id}`} checked={selected.includes(r.paper.dbId)} {...pick.box(r.paper.dbId)} /></td>
-                    <td className="whitespace-nowrap px-3 py-3 font-semibold text-ink-muted">{r.paper.id}</td>
+                    <td className="whitespace-nowrap px-3 py-3 font-semibold text-ink-muted">
+                      <div className="flex items-start gap-1">
+                        {r.pastRounds.length > 0 && (
+                          <button type="button" onClick={() => toggleRounds(r.paper.dbId)} aria-expanded={openRounds.has(r.paper.dbId)} aria-label={`${openRounds.has(r.paper.dbId) ? "Hide" : "Show"} earlier review rounds of ${r.paper.id}`} className="-ml-1 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-primary-soft" style={openRounds.has(r.paper.dbId) ? { color: "var(--primary)" } : undefined}>
+                            {openRounds.has(r.paper.dbId) ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />}
+                          </button>
+                        )}
+                        <div>
+                          {r.paper.id}
+                          {(r.pastRounds.length > 0 || (r.paper.reviewRound ?? 1) > 1) && (
+                            <div className="mt-1 flex items-center gap-1.5">
+                              <span className="rounded bg-primary-soft px-1.5 py-0.5 text-[10.5px] font-extrabold text-primary">Round {r.paper.reviewRound ?? 1}</span>
+                              {r.pastRounds.length > 0 && <span className="text-[10.5px] font-normal text-ink-faint">+{r.pastRounds.length} earlier</span>}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </td>
                     <td className="px-3 py-3">
                       <Link href={chairPaperHref(slug, r.paper.id, "review")} onClick={rememberQueue} title={r.paper.title} className="line-clamp-2 max-w-[420px] font-semibold leading-snug text-navy hover:text-primary">{r.paper.title}</Link>
                       {r.paper.track && <span className="mt-1 inline-block rounded bg-muted px-1.5 py-0.5 text-[10.5px] font-bold text-ink-soft">{r.paper.track}</span>}
@@ -619,6 +641,8 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                     )}
                     {show("confidence") && <td className="px-3 py-3 text-center text-xs font-semibold text-ink-soft">{confidenceOf(r) == null ? "—" : confidenceOf(r)! >= 2.5 ? "High" : confidenceOf(r)! >= 1.5 ? "Medium" : "Low"}</td>}
                   </tr>
+                  {openRounds.has(r.paper.dbId) && <PastRoundRows rounds={r.pastRounds} paperId={r.paper.id} icOn={icOn} plOn={plOn} extraCols={(show("plagiarism") ? 1 : 0) + (show("confidence") ? 1 : 0)} sticky={STICKY_DECISION} />}
+                  </Fragment>
                 );
               })}
             </tbody>

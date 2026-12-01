@@ -1,6 +1,6 @@
 import { DATA_SOURCE } from "@/lib/config";
 import type { ReviewValues } from "@/types/reviewer";
-import type { DeletionRequest, CfpFacts, LicenseRequest, ChairActivityLog, ChairConference, ChairEmailLog, ChairPaperDetail, ReviewSetup, ConferenceInfo, ConferenceSettings, ConferenceTrack, ReviewLimits, ReviewTimeline, SubmissionPolicy, ReviewPolicy, ScreeningCriteria, ConferenceTemplate, EmailTemplates, DecisionType, InviteResult, ScreeningFile, PoolReviewer, ReviewBoard, ReviewerPool } from "@/types/chair";
+import type { DeletionRequest, CfpFacts, LicenseRequest, ChairActivityLog, ChairConference, ChairEmailLog, ChairPaperDetail, ReviewSetup, ConferenceInfo, ConferenceSettings, ConferenceTrack, ReviewLimits, ReviewTimeline, ScreeningReminders, SubmissionPolicy, ReviewPolicy, ScreeningCriteria, ConferenceTemplate, EmailTemplates, DecisionType, InviteResult, ScreeningFile, PoolReviewer, ReviewBoard, ReviewerPool } from "@/types/chair";
 // The own backend is the data source: loaded with the page, not as a separate request when first used (it sits on every page's first data read).
 import { apiChairService } from "./api/chair";
 
@@ -58,6 +58,8 @@ export interface ChairService {
   loadSettings(conferenceSlug: string): Promise<ConferenceSettings>;
   /** Saves the review period and timeline (`conferences.settings.reviewTimeline`). */
   saveReviewTimeline(conferenceSlug: string, timeline: ReviewTimeline): Promise<void>;
+  /** Own backend only: the reminders to authors of the Initial Check and Plagiarism Check pages. */
+  saveScreeningReminders?(conferenceSlug: string, reminders: ScreeningReminders): Promise<void>;
   saveSubmissionPolicy(conferenceSlug: string, policy: SubmissionPolicy): Promise<void>;
   saveReviewPolicy(conferenceSlug: string, policy: ReviewPolicy): Promise<void>;
   /** Saves the reviewer limits and review mode (`conference_settings`; needs migration 0028). */
@@ -67,7 +69,7 @@ export interface ChairService {
   /** Writes the tracks back as a whole, in the given order (`tracks`): an id that is not a database id is new. */
   saveTracks(conferenceSlug: string, tracks: ConferenceTrack[]): Promise<void>;
   /** Saves which screening steps run and their limits (`conferences.settings.screening`). */
-  saveScreeningSetup(conferenceSlug: string, setup: { initialCheck: boolean; plagiarism: boolean; criteria: ScreeningCriteria }): Promise<void>;
+  saveScreeningSetup(conferenceSlug: string, setup: { initialCheck: boolean; plagiarism: boolean; scopeCheck?: boolean; criteria: ScreeningCriteria }): Promise<void>;
   /** The conference's details as its chairs edit them (Conference Settings › Conference Details). */
   loadInfo(conferenceSlug: string): Promise<ConferenceInfo | null>;
   /** Saves those details (`conferences`; the acronym, which is the paper-ID prefix, is not changed here). The database refuses anyone who is not a chair. */
@@ -102,6 +104,8 @@ export interface ChairService {
   saveSubmissionForm(conferenceSlug: string, extras: import("@/types/author-submission").SubmissionExtra[]): Promise<void>;
   /** Records the chair's decision on a paper (the authors are not told yet). The database refuses it for a paper that is not the caller's to decide. */
   recordDecision(paperDbId: string, decisionTypeId: string, note?: string): Promise<void>;
+  /** Own backend: sends a revised version that cleared its checks to the reviewers of the earlier one (a new review round). */
+  startReviewRound?(paperDbId: string, dueDate?: string): Promise<{ round: number; sent: number; skipped: string[] }>;
   /** Sends the recorded decision to the authors, with the chair's note and the reviewer comments marked as shared. */
   notifyDecision(paperDbId: string, note?: string): Promise<void>;
   /** Shares (or stops sharing) one review's comments to the author with the decision. */

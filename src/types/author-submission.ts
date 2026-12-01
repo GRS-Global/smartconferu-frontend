@@ -1,3 +1,8 @@
+/** One affiliation an account offers for a paper: institution, department, city, country (`primary`: the account's main one). */
+export interface AuthorChoice { institution: string; department: string; city: string; country: string; primary: boolean }
+/** What the submit form learns of a co-author whose address is a Smartconferu account (nothing when there is none). */
+export interface AuthorLookup { found: boolean; name: string; affiliations: AuthorChoice[] }
+
 /** One affiliation of an author: the institution, then its department, city and country. */
 export interface AuthorPlace { affiliation: string; department: string; city: string; country: string }
 
@@ -93,7 +98,7 @@ export interface AuthorInput { name: string; email: string; affiliation: string;
 export interface PaperPageAuthor extends PaperAuthor { isMe: boolean }
 
 /** An uploaded file of a paper. `storagePath` is where it lives in storage (only ever used to ask for a short-lived link). */
-export interface PaperFile { name: string; uploadedAt: string; storagePath: string | null; type?: string }
+export interface PaperFile { name: string; uploadedAt: string; storagePath: string | null; type?: string; /** A chair of the conference uploaded this file on the authors' behalf (e.g. the revised paper after a Revision). */ addedByChair?: boolean }
 
 /** A reviewer's comment the chair chose to share, without the reviewer's name or scores. */
 export interface SharedComment { n: number; text: string; submittedAt: string }
@@ -164,7 +169,7 @@ export interface SubmitFormInfo {
   /** The chair's extra questions on the form. */
   extras: SubmissionExtra[];
   /** The signed-in user, for the first author row. */
-  me: { name: string; email: string; affiliation: string; country: string; /** From the profile, for Author 1. */ department?: string; city?: string };
+  me: { name: string; email: string; affiliation: string; country: string; /** From the profile, for Author 1. */ department?: string; city?: string; /** The signed-in account's current affiliations, primary first (more than one: the form asks which goes on this paper). */ affiliations?: AuthorChoice[] };
 }
 export interface NewPaperInput { /** A chair submitting for the authors (`onBehalf` on the API: allowed in archived conferences and with the CFP closed; the
    *  corresponding authors get "Submitted on your behalf"). */ onBehalf?: boolean; responses?: Record<string, string | boolean>; title: string; abstract: string; keywords: string[]; authors: AuthorInput[]; track: string; presentationType: string; file: File;

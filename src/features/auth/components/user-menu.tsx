@@ -25,10 +25,12 @@ export function ProfileProgress() {
       <Check size={14} strokeWidth={2.5} aria-hidden="true" /> Profile complete
     </Link>
   ) : (
-    <Link href="/profile" title="Complete your profile in My Profile" className="hidden items-center gap-2 rounded-full border border-primary-soft-border bg-primary-soft py-1.5 pl-3 pr-2.5 text-xs font-semibold text-navy transition-colors hover:border-primary md:flex">
+    <Link href="/profile" title="Complete your profile in My Profile" aria-label={`Profile ${percent}% complete. Complete your profile`} className="hidden items-center gap-2 rounded-full border border-primary-soft-border bg-primary-soft py-1.5 pl-3 pr-2.5 text-xs font-semibold text-navy transition-colors hover:border-primary md:flex">
       <span aria-hidden="true" className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-white"><span className="block h-full rounded-full bg-primary" style={{ width: `${percent}%` }} /></span>
-      Profile {percent}% complete
-      <span className="flex items-center gap-0.5 text-primary">Complete <ChevronRight size={12} aria-hidden="true" /></span>
+      {/* Under 1280px the top bar is tight (menu + account side by side): just the bar and the percentage; the words come back on a wider screen. */}
+      <span className="min-[1280px]:hidden" aria-hidden="true">{percent}%</span>
+      <span className="hidden min-[1280px]:inline">Profile {percent}% complete</span>
+      <span className="hidden items-center gap-0.5 text-primary min-[1280px]:flex">Complete <ChevronRight size={12} aria-hidden="true" /></span>
     </Link>
   );
 }
@@ -77,9 +79,17 @@ function SignedInMenu() {
     if (busy) return;
     setBusy(true);
     manual.current = true;
-    await (await authService()).signOut();
-    router.replace("/login");
-    router.refresh();
+    try {
+      await (await authService()).signOut();
+      router.replace("/login");
+      router.refresh();
+    } finally {
+      // The header stays mounted (the app keeps pages alive in the background), so signing in again lands on this same menu: it must not still say
+      // "Logging out…", and a session that later ends on its own must send the user to sign-in again (not be taken for another manual sign-out).
+      setBusy(false);
+      setOpen(false);
+      setTimeout(() => { manual.current = false; }, 3000);
+    }
   };
 
   const email = profile?.mainEmail || sessionEmail;

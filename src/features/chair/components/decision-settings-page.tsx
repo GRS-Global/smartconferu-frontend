@@ -59,7 +59,9 @@ function outcomeFromLabel(label: string): Outcome {
 }
 /** What the author is told for each outcome (the standard wording; the database keeps no per-conference wording). */
 const STAGES = ["upload_pending", "no_decision", "plagiarism_clear"];
-const AUTHOR_SEES: Record<string, string> = { upload_pending: "Paper Upload Pending", no_decision: "Under Review", plagiarism_clear: "Under Review", revise: "Revision Required", waitlist: "Waitlisted", accept: "Accepted – Registration Pending", registered: "Registered", reject: "Not Accepted" };
+/** A rejected paper always reads "Rejected" to its author, whatever text was typed. */
+const REJECTED_TEXT = "Rejected";
+const AUTHOR_SEES: Record<string, string> = { upload_pending: "Paper Upload Pending", no_decision: "Under Review", plagiarism_clear: "Under Review", revise: "Revision Required", waitlist: "Waitlisted", accept: "Accepted – Registration Pending", registered: "Registered", reject: "Rejected" };
 const pill = (color: string) => ({ color: textColor(color), background: `${color}1A`, border: `1px solid ${color}33` });
 const COLS = "grid grid-cols-[28px_44px_128px_minmax(120px,180px)_minmax(120px,180px)_minmax(0,1fr)_72px] items-center gap-3";
 
@@ -109,11 +111,12 @@ export function DecisionSettingsPage({ slug }: { slug: string }) {
     label: !labelTrim ? "Give this decision a name." : types.some((t) => t.id !== editor.id && t.label.toLowerCase() === labelTrim.toLowerCase()) ? `"${labelTrim}" already exists.` : "",
     hex: HEX.test(editor.hex) ? "" : "Use a 6-digit hex code, e.g. #16A34A.",
   } : { label: "", hex: "" };
+  const isReject = (editor?.outcome || outcomeFromLabel(labelTrim)) === "reject";
   const save = async () => {
     setTouched(true);
     if (!editor || errs.label || errs.hex) return;
     const outcome = editor.outcome || outcomeFromLabel(labelTrim);
-    const item: DecisionType = { id: editor.id ?? `new-${Date.now()}`, label: labelTrim, color: editor.color.toUpperCase(), outcome, description: editor.description.trim(), authorLabel: editor.authorLabel.trim() || (editor.id ? "" : labelTrim) };
+    const item: DecisionType = { id: editor.id ?? `new-${Date.now()}`, label: labelTrim, color: editor.color.toUpperCase(), outcome, description: editor.description.trim(), authorLabel: outcome === "reject" ? REJECTED_TEXT : editor.authorLabel.trim() || (editor.id ? "" : labelTrim) };
     const rest = types.filter((t) => t.id !== editor.id);
     const at = Math.min(Math.max(Number(editor.serial) || maxSerial, 1), maxSerial) - 1;
     if (await commit([...rest.slice(0, at), item, ...rest.slice(at)], { title: editor.id ? "Decision updated" : "Decision added", text: `${labelTrim} is offered in the Decision menu.` })) setEditor(null);
@@ -154,7 +157,7 @@ export function DecisionSettingsPage({ slug }: { slug: string }) {
                     <span className="text-sm font-bold tabular-nums text-ink-muted">{i + 1}</span>
                     <span className="flex min-w-0 items-center gap-2"><span style={{ background: t.color, boxShadow: "inset 0 0 0 1px rgba(15,23,42,0.12)" }} className="h-5 w-5 shrink-0 rounded-md" aria-hidden="true" /><code className="text-xs text-ink-soft [font-family:inherit]">{t.color.toUpperCase()}</code></span>
                     <span className="min-w-0"><span style={pill(t.color)} className="inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold"><span style={{ background: t.color }} className="h-1.5 w-1.5 shrink-0 rounded-full" aria-hidden="true" /><span className="truncate">{t.label}</span></span><span className="mt-1 block pl-1 text-[10px] font-semibold text-ink-faint">→ {OUTCOMES.find((o) => o.key === t.outcome)?.label ?? "No outcome set"}</span></span>
-                    <span className="min-w-0 text-[12.5px] font-bold leading-snug text-navy" title={STAGES.includes(t.outcome) ? "Stage — the author never sees the chair's name for it" : "Exactly what the author sees on their paper"}>{t.authorLabel?.trim() || AUTHOR_SEES[t.outcome] || t.label}</span>
+                    <span className="min-w-0 text-[12.5px] font-bold leading-snug text-navy" title={STAGES.includes(t.outcome) ? "Stage — the author never sees the chair's name for it" : "Exactly what the author sees on their paper"}>{t.outcome === "reject" ? REJECTED_TEXT : t.authorLabel?.trim() || AUTHOR_SEES[t.outcome] || t.label}</span>
                     <span className={`line-clamp-2 text-xs leading-relaxed ${t.description ? "text-ink-soft" : "text-ink-faint"}`} title={t.description || undefined}>{t.description || "No description"}</span>
                     <span className="flex items-center justify-end gap-1"><button type="button" onClick={() => openEdit(t, i)} aria-label={`Edit ${t.label}`} title="Edit" className={`${iconBtn} cursor-pointer hover:bg-primary-soft hover:text-primary`}><Pencil size={13} aria-hidden="true" /></button><button type="button" onClick={() => { setError(""); setDel(t); }} aria-label={`Delete ${t.label}`} title="Delete" className={`${iconBtn} cursor-pointer hover:bg-danger-soft hover:text-danger-ink`}><Trash2 size={13} aria-hidden="true" /></button></span>
                   </div>
@@ -183,8 +186,8 @@ export function DecisionSettingsPage({ slug }: { slug: string }) {
           {touched && errs.label && <p role="alert" className="mt-1.5 flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size={12} aria-hidden="true" /> {errs.label}</p>}
           <div className="mt-5">
             <span className="mb-1.5 block text-[13px] font-semibold text-ink-soft"><label htmlFor="dc-author">Author sees</label></span>
-            <input id="dc-author" maxLength={120} value={editor.authorLabel} onChange={(e) => setEditor({ ...editor, authorLabel: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void save(); } }} placeholder={editor.id ? AUTHOR_SEES[editor.outcome as string] ?? "" : labelTrim || "Same as the decision name"} className={FIELD()} />
-            <p className="mt-1.5 text-xs text-ink-faint">The exact status text the author sees on their paper. Leave blank to use {editor.id ? "the standard wording" : "the decision name"}.</p>
+            <input id="dc-author" maxLength={120} readOnly={isReject} value={isReject ? REJECTED_TEXT : editor.authorLabel} onChange={(e) => setEditor({ ...editor, authorLabel: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void save(); } }} placeholder={editor.id ? AUTHOR_SEES[editor.outcome as string] ?? "" : labelTrim || "Same as the decision name"} className={FIELD()} />
+            <p className="mt-1.5 text-xs text-ink-faint">The exact status text the author sees on their paper. {isReject ? "A rejected paper always shows as Rejected to its author." : <>Leave blank to use {editor.id ? "the standard wording" : "the decision name"}.</>}</p>
           </div>
           <div className="mt-5"><label htmlFor="dc-desc" className="mb-1.5 block text-[13px] font-semibold text-ink-soft"><HelpLabel help="decisionDescription">Description</HelpLabel></label><textarea id="dc-desc" rows={3} maxLength={1000} value={editor.description} onChange={(e) => setEditor({ ...editor, description: e.target.value })} placeholder="What this decision means for the author — e.g. what they need to do next." className={`${FIELD()} resize-none`} /></div>
           <div className="mt-5">

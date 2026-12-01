@@ -1,5 +1,6 @@
 "use client";
 
+import { viewPdf } from "@/components/ui/pdf-popup";
 import { Check, ChevronLeft, FileCheck, Info } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -91,7 +92,8 @@ function AddReview({ label, state }: { label: string; state: Extract<ReturnType<
   const paperFile = detail.files.at(-1);
   const openFile = async (download: boolean) => {
     if (!paperFile?.storagePath) { setError("The paper's file isn't available."); return; }
-    try { window.open(await (await getChairService()).fileUrl(paperFile.storagePath, download ? paperFile.name : undefined), "_blank", "noopener"); } catch (e) { setError(e instanceof Error ? e.message : "Couldn't open the file."); }
+    if (!download) { const path = paperFile.storagePath; viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: paperFile.name, name: paperFile.name }); return; }
+    try { window.open(await (await getChairService()).fileUrl(paperFile.storagePath, paperFile.name), "_blank", "noopener"); } catch (e) { setError(e instanceof Error ? e.message : "Couldn't open the file."); }
   };
   const loadUrl = useCallback(async (path: string) => (await getChairService()).fileUrl(path), []);
 

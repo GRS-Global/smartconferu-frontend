@@ -81,7 +81,7 @@ function DecisionEmail({ c, approve, reason, defaults, mail, setMail, save, setS
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const values = useMemo(() => ({ first_name: c.requester?.name?.split(/\s+/)[0] ?? "there", conference_name: c.title, conference_acronym: c.acronym, dashboard_link: `${origin}/chair/${c.slug}/dashboard`, reason: reason.trim() || "(the reason you type above)" }), [c, reason, origin]);
   const subject = mail ? fillPlaceholders(mail.subject, values, false) : "";
-  const doc = useMemo(() => (mail ? decisionEmailDoc({ text: mail, values, label: approve ? "Conference approved" : "Conference request declined", conferenceName: c.title, conferenceAcronym: c.acronym, logoUrl: defaults?.logoUrl || `${origin}/smartconferu-lockup.png` }) : ""), [mail, values, approve, c, defaults, origin]);
+  const doc = useMemo(() => (mail ? decisionEmailDoc({ text: mail, values, label: approve ? "Conference approved" : "Conference request declined", conferenceName: c.title, conferenceAcronym: c.acronym }) : ""), [mail, values, approve, c]);
   const fit = () => { const fr = frame.current; const h = fr?.contentDocument?.documentElement?.scrollHeight; if (fr && h) fr.style.height = `${h + 2}px`; };
   const insert = (key: string) => {
     if (!mail) return;

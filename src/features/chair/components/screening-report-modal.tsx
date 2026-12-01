@@ -6,7 +6,7 @@ import { plagDecisionOf } from "../screening";
 import { Btn, InitialCheckSection, PlagiarismSection, ScreeningModal } from "./screening-ui";
 
 /* Peer Review › the Initial check / Plagiarism cells' "View report" (the prototype's ScreeningReportModal): both steps in one place, each under its
-   own heading with its own decision, so "Passed" and "Hold" are never read as one status. Shows the newest version's record. */
+   own heading with its own decision, so "Check Cleared" and "Hold" are never read as one status. Shows the newest version's record. */
 export function ScreeningReportModal({ paper, n, criteria, screening, onClose }: { paper: ChairPaper; n: number; criteria: ScreeningCriteria; screening: { initialCheck: boolean; plagiarism: boolean }; onClose: () => void }) {
   const rec = paper.screening[String(n)];
   const initialPassed = checkDecisionOf(rec) === "passed";
@@ -15,7 +15,7 @@ export function ScreeningReportModal({ paper, n, criteria, screening, onClose }:
     screening.plagiarism && {
       key: "plag", title: "Plagiarism check",
       body: screening.initialCheck && !initialPassed && plagDecisionOf(rec) === "pending"
-        ? <div style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="rounded-xl px-3.5 py-2.5 text-sm text-ink-soft">Starts once the initial check is passed.</div>
+        ? <div style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="rounded-xl px-3.5 py-2.5 text-sm text-ink-soft">Starts once the initial check is cleared.</div>
         : <PlagiarismSection rec={rec} criteria={criteria} />,
     },
   ].filter((s): s is { key: string; title: string; body: React.ReactElement } => Boolean(s));

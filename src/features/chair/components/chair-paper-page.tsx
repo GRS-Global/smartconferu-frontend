@@ -1,5 +1,6 @@
 "use client";
 
+import { viewPdf } from "@/components/ui/pdf-popup";
 import { AlertTriangle, ChevronLeft, ChevronRight, Clock, Download, Eye, Mail, FileText, Hash, Pencil, Tag, Users, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -30,6 +31,7 @@ import { prRowOf } from "../peer-review";
 import { AddReviewersModal } from "./add-reviewers-modal";
 import type { AssignCandidate } from "./assign-reviewer-popover";
 import { ReviewBody } from "./chair-review-view";
+import { ReviewRoundsPanel } from "./review-rounds-panel";
 import { FilesCard, ManageCard, NoteCard, PaperCard, PaperTimeline, toAuthorPaper } from "./chair-paper-details";
 import { EditAuthorsDialog, EditDetailsDialog, UpdateFilesDialog, WithdrawDialog } from "@/features/author/components/paper-dialogs";
 import { EmailAuthorsDialog } from "./email-authors-dialog";
@@ -125,6 +127,17 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
     if (!pick) return;
     const svc = await getChairService();
     if (await run(() => svc.recordDecision(paper.dbId, pick.id, text), { title: "Decision recorded", text: `${paper.id} is marked "${pick.label}". The authors haven't been told yet.` })) { setConfirm(false); setPick(null); }
+  };
+  const startRound = async () => {
+    const svc = await getChairService();
+    if (!svc.startReviewRound) { setError("Review rounds aren't available here."); return; }
+    // What the toast says is known once the round has started.
+    const done: FlowToastData = { title: "Round started", text: "The reviewers of the earlier version have the new one." };
+    await run(async () => {
+      const r = await svc.startReviewRound!(paper.dbId);
+      done.title = `Round ${r.round} started`;
+      done.text = `${r.sent} reviewer${r.sent === 1 ? " has" : "s have"} version ${paper.versions}.${r.skipped.length ? ` Not sent: ${r.skipped.join(", ")}.` : ""}`;
+    }, done);
   };
   const saveRegistration = async (values: RegistrationValues) => {
     const svc = await getChairService();
@@ -231,7 +244,8 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
   const viewSubmission = async () => {
     const f = detail.files.find((x) => x.storagePath) ?? paperFiles[0];
     if (!f?.storagePath) { setToast({ title: "No file to open", text: "This paper has no stored file here." }); return; }
-    try { window.open(await (await getChairService()).fileUrl(f.storagePath), "_blank", "noopener"); } catch (e) { setToast({ title: "Couldn't open the file", text: e instanceof Error ? e.message : "Something went wrong." }); }
+    const path = f.storagePath;
+    viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: f.name, name: f.name });
   };
   const downloadFiles = async () => {
     if (!paperFiles.length) { setToast({ title: "Nothing to download", text: "This paper has no stored file here." }); return; }
@@ -246,7 +260,7 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
   };
   const asAuthor = toAuthorPaper(detail);
   const saved = ({ notice }: { notice: string | null }) => { reload(); setToast({ title: "Saved", text: notice ?? "The change is saved and shared with the authors." }); };
-  const openFile = (f: { storagePath: string | null; name: string }, download: boolean) => { if (!f.storagePath) return; void getChairService().then((s) => s.fileUrl(f.storagePath!, download ? f.name : undefined)).then((u) => window.open(u, "_blank", "noopener")); };
+  const openFile = (f: { storagePath: string | null; name: string }, download: boolean) => { if (!f.storagePath) return; if (!download) { const path = f.storagePath; viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: f.name, name: f.name }); return; } void getChairService().then((s) => s.fileUrl(f.storagePath!, download ? f.name : undefined)).then((u) => window.open(u, "_blank", "noopener")); };
   const pillText = paper.withdrawn ? "Withdrawn" : current ? current.label : stage.key === "review" ? "Under Review" : stage.label;
   const isReview = view === "review";
   // The Peer Review list's order, kept when a paper was opened from it: step to the previous / next paper without going back to the list.
@@ -280,7 +294,7 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
           tile={monogram(conference.acronym)}
           title={paper.title}
           badge={<span style={{ color: "#B45309", background: "var(--warning-soft)" }} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] font-bold"><Clock size={11} aria-hidden="true" /> {pillText}</span>}
-          footer={isReview ? undefined : <PaperTimeline detail={detail} outcomeType={outcomeType} />}
+          footer={isReview ? undefined : <PaperTimeline detail={detail} outcomeType={outcomeType} slug={conference.id} />}
           chips={isReview
             // Review page: only what bears on the decision; the dates live on the details page.
             ? <><HeroChip icon={Hash}>{paper.id}</HeroChip>{paper.track && <HeroChip icon={Tag}>{paper.track}</HeroChip>}{paper.withdrawn && <HeroChip tone="danger">Withdrawn {paper.withdrawnAt}</HeroChip>}</>
@@ -289,6 +303,7 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
             ? <><HeroLink icon={FileText} href={base}>Paper details</HeroLink><HeroButton icon={Eye} onClick={() => void viewSubmission()} title="Open the paper in a new tab">View submission</HeroButton><HeroButton icon={Download} primary disabled={busy} onClick={() => void downloadFiles()} title="Download the files as one ZIP">Download</HeroButton></>
             : <><HeroLink icon={Users} href={`${base}/review`}>Peer Review</HeroLink>{!paper.withdrawn && <HeroButton icon={Mail} onClick={() => setEmailOpen(true)} title="Write to this paper's authors">Email authors</HeroButton>}<HeroButton icon={Eye} onClick={() => void viewSubmission()} title="Open the paper in a new tab">View submission</HeroButton><HeroButton icon={Download} primary disabled={busy} onClick={() => void downloadFiles()} title="Download the files as one ZIP">Download</HeroButton>{!paper.withdrawn && <HeroButton icon={Pencil} onClick={() => setManage("details")} title="Change the title, abstract and keywords">Edit</HeroButton>}</>}
         />
+        {isReview && <ReviewRoundsPanel detail={detail} busy={busy} error={confirm ? "" : error} onStart={() => void startRound()} onAddRevised={paper.withdrawn ? null : () => setManage("files-paper")} />}
         {isReview ? (
           <ReviewBody detail={detail} current={current} outcomeType={outcomeType} choices={reviewChoices} pick={pick} onPick={setPick} text={text} onNote={setNote} notified={notified} busy={busy} error={confirm ? "" : error} withdrawn={paper.withdrawn}
             onRecord={() => { setError(""); setConfirm(true); }} onNotify={() => void notify()} onShare={(r, v) => void share(r, v)} onEdit={(r) => { if (r.byChair) { router.push(`${base}/review/add`); return; } setError(""); setDlg({ kind: "edit", reviewer: r }); }}

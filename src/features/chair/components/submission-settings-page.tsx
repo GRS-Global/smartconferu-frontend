@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardCheck, Lock, ShieldCheck, Sparkles } from "lucide-react";
+import { ClipboardCheck, Lock, ShieldCheck, Sparkles, Target } from "lucide-react";
 import { useCallback, useRef, useState, useEffect } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { FlowToast, type FlowToastData } from "@/components/ui/flow-toast";
@@ -24,8 +24,8 @@ const CELL = "h-9 w-full rounded-md border-[1.5px] border-line bg-white px-2 tex
 type Msg = { title: string; text: string };
 
 
-function Screening({ initial, steps, onSave, busy }: { initial: ScreeningCriteria; steps: { initialCheck: boolean; plagiarism: boolean }; onSave: (s: { initialCheck: boolean; plagiarism: boolean; criteria: ScreeningCriteria }) => void; busy: boolean }) {
-  const [on, setOn] = useState(steps);
+function Screening({ initial, steps, onSave, busy }: { initial: ScreeningCriteria; steps: { initialCheck: boolean; plagiarism: boolean; scopeCheck?: boolean }; onSave: (s: { initialCheck: boolean; plagiarism: boolean; scopeCheck: boolean; criteria: ScreeningCriteria }) => void; busy: boolean }) {
+  const [on, setOn] = useState({ initialCheck: steps.initialCheck, plagiarism: steps.plagiarism, scopeCheck: steps.scopeCheck !== false });
   const [c, setC] = useState({ column: initial.column, min: String(initial.minPages), max: String(initial.maxPages), dmin: String(initial.doubleMinPages), dmax: String(initial.doubleMaxPages), sim: String(initial.similarityLimit), ai: String(initial.aiLimit), cdays: String(initial.correctionDays), rdays: String(initial.revisionDays) });
   const n = (v: string) => (v.trim() === "" ? NaN : Number(v));
   const bad = (v: string, min = 0) => !Number.isFinite(n(v)) || n(v) < min || n(v) > 1000;
@@ -41,7 +41,7 @@ function Screening({ initial, steps, onSave, busy }: { initial: ScreeningCriteri
     { key: "plagiarism", icon: ShieldCheck, label: "Plagiarism Check", desc: "Upload the iThenticate report (up to 2 files), decide, and email the author when a revision is needed. Reviewers can be assigned once it's clear." },
   ];
   // The prototype saves each change as it is made: the toggles at once, a number when its box is left.
-  const payload = () => ({ initialCheck: on.initialCheck, plagiarism: on.plagiarism, criteria: { column: c.column as ScreeningCriteria["column"], minPages: n(c.min), maxPages: n(c.max), doubleMinPages: n(c.dmin), doubleMaxPages: n(c.dmax), similarityLimit: n(c.sim), aiLimit: n(c.ai), correctionDays: n(c.cdays), revisionDays: n(c.rdays) } });
+  const payload = () => ({ initialCheck: on.initialCheck, plagiarism: on.plagiarism, scopeCheck: on.scopeCheck, criteria: { column: c.column as ScreeningCriteria["column"], minPages: n(c.min), maxPages: n(c.max), doubleMinPages: n(c.dmin), doubleMaxPages: n(c.dmax), similarityLimit: n(c.sim), aiLimit: n(c.ai), correctionDays: n(c.cdays), revisionDays: n(c.rdays) } });
   const saved = useRef(JSON.stringify(payload()));
   const flush = () => { const now = JSON.stringify(payload()); if (ok && now !== saved.current) { saved.current = now; onSave(payload()); } };
   // Also a moment after a change, without waiting for the box to be left: a layout picked from the list, or a number typed just before the page is
@@ -52,6 +52,7 @@ function Screening({ initial, steps, onSave, busy }: { initial: ScreeningCriteri
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `flush` reads the latest values; `c` is what changes
   }, [c]);
   const toggleStep = (k: "initialCheck" | "plagiarism", v: boolean) => { const next = { ...on, [k]: v }; setOn(next); saved.current = JSON.stringify({ ...payload(), initialCheck: next.initialCheck, plagiarism: next.plagiarism }); onSave({ ...payload(), initialCheck: next.initialCheck, plagiarism: next.plagiarism }); };
+  const toggleScope = (v: boolean) => { const next = { ...on, scopeCheck: v }; setOn(next); saved.current = JSON.stringify({ ...payload(), scopeCheck: v }); onSave({ ...payload(), scopeCheck: v }); };
   return (
     <section style={CARD} className="rounded-2xl bg-white p-6">
       <h3 className="text-base font-extrabold text-navy">Paper Screening</h3>
@@ -67,6 +68,16 @@ function Screening({ initial, steps, onSave, busy }: { initial: ScreeningCriteri
             </div>
           );
         })}
+      </div>
+      <div style={{ opacity: on.initialCheck ? 1 : 0.55 }} className={`mt-3 rounded-xl border-[1.5px] p-4 ${on.scopeCheck && on.initialCheck ? "border-[var(--primary-soft-border)] bg-primary-soft" : "border-line bg-white"}`}>
+        <div className="flex items-start gap-3">
+          <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${on.scopeCheck && on.initialCheck ? "bg-white text-primary" : "bg-canvas text-ink-faint"}`}><Target size={18} /></span>
+          <div className="min-w-0 flex-1">
+            <span className="text-sm font-bold text-navy">Scope column</span>
+            <p className="mt-0.5 text-xs text-ink-muted">Adds a Scope column (Yes / No) to the Initial Check list, so you can note whether each paper fits the conference&apos;s scope. It is only a note: it does not decide the check.</p>
+          </div>
+          <button type="button" role="switch" aria-checked={on.scopeCheck} aria-label="Scope column" disabled={busy || !on.initialCheck} onClick={() => toggleScope(!on.scopeCheck)} style={{ background: on.scopeCheck ? "var(--success)" : "var(--border-strong)" }} className="relative mt-1 h-[22px] w-10 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-60"><span style={{ transform: `translateX(${on.scopeCheck ? 20 : 2}px)` }} className="absolute left-0 top-[2px] h-[18px] w-[18px] rounded-full bg-white shadow transition-transform" /></button>
+        </div>
       </div>
       <div style={{ opacity: on.initialCheck ? 1 : 0.55 }} className="mt-3 rounded-xl border-[1.5px] border-line bg-white p-4">
         <div className="flex items-start gap-3">
@@ -109,7 +120,7 @@ export function SubmissionSettingsPage({ slug }: { slug: string }) {
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="settings/submissions" screening={data.screening}>
       <PageHeader title="Submissions" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }, { label: "Conference Settings" }, { label: "Submissions", strong: true }]} />
       <div className="hd-page p-8">
-        <div id="ss-screening" data-tour="ss-screening" className="mb-6 scroll-mt-24"><Screening key={`s-${JSON.stringify(data.criteria)}-${data.screening.initialCheck}-${data.screening.plagiarism}`} initial={data.criteria} steps={data.screening} busy={busy === "screening"} onSave={(s) => void run("screening", () => getChairService().then((x) => x.saveScreeningSetup(slug, s)), { title: "Screening saved", text: "The sidebar and the screening pages follow it." })} /></div>
+        <div id="ss-screening" data-tour="ss-screening" className="mb-6 scroll-mt-24"><Screening key={`s-${JSON.stringify(data.criteria)}-${data.screening.initialCheck}-${data.screening.plagiarism}-${data.screening.scopeCheck !== false}`} initial={data.criteria} steps={data.screening} busy={busy === "screening"} onSave={(s) => void run("screening", () => getChairService().then((x) => x.saveScreeningSetup(slug, s)), { title: "Screening saved", text: "The sidebar and the screening pages follow it." })} /></div>
         <SubmissionSettingsPanel
           slug={slug} acronym={conference.acronym} received={data.papers.length} lastNumber={Math.max(0, ...data.papers.map((p) => Number(/(\d+)$/.exec(p.id)?.[1] ?? 0)))} settings={settings} deadline={info?.submissionDeadline ?? ""} detailsHref={`/chair/${e}/settings`}
           before={<>

@@ -23,7 +23,7 @@ export interface Screening { initialCheck: boolean; plagiarism: boolean }
 export const checkDecisionOf = (rec: ScreeningRecord | undefined): string => rec?.check?.decision || (rec?.check?.passed ? "passed" : rec?.correction ? "revision" : "pending");
 
 /** A paper with reviewers assigned, or a decision, is in peer review: its screening is final. */
-export const inPeerReview = (p: Pick<ChairPaper, "reviewersAssigned" | "outcome">): boolean => p.reviewersAssigned > 0 || isDecision(p.outcome);
+export const inPeerReview = (p: Pick<ChairPaper, "reviewersAssigned" | "outcome" | "roundPending">): boolean => (p.reviewersAssigned > 0 && !p.roundPending) || isDecision(p.outcome);
 
 /** An outcome that is a decision (not just a stage the paper sits in). */
 export const isDecision = (o: ChairPaper["outcome"]): boolean => !["upload_pending", "no_decision", "plagiarism_clear"].includes(o);

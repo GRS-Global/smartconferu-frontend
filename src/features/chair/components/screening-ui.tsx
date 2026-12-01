@@ -1,11 +1,11 @@
 "use client";
 
-import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Check, CalendarClock, ChevronDown, ChevronRight, ClipboardCheck, Download, FileText, FilterX, Info, Lock, RefreshCw, Send, Settings2, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ArrowUpToLine, Check, CalendarClock, ChevronDown, ChevronRight, ClipboardCheck, Download, FileText, FilterX, Info, Lock, RefreshCw, Send, Settings2, X } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Spinner } from "@/components/ui/load-more";
 import { cn } from "@/lib/cn";
-import type { AutoCheck, ChairPaper, ScreeningCheck } from "@/types/chair";
+import type { AutoCheck, ChairPaper } from "@/types/chair";
 import { EMAILED, isOverdue, type CheckItem, type DecisionMeta } from "../screening";
 
 /* The pieces both screening tables (Initial Check, Plagiarism Check) and their per-paper pages share: a port of the prototype's
@@ -36,18 +36,19 @@ export function ScreeningToast({ toast, onClose }: { toast: ScreeningToastData |
 export { LoadingOverlay } from "@/components/ui/load-more";
 
 /* ---------- cells ---------- */
-/** Green = yes, red = no. */
-export function YesNoSwitch({ on, onChange, disabled, label, onText = "YES", offText = "NO" }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string; onText?: string; offText?: string }) {
+/** Green = yes, red = no. `on: null` = not decided yet: a grey switch with the knob in the middle; the first click says Yes. */
+export function YesNoSwitch({ on, onChange, disabled, label, onText = "YES", offText = "NO" }: { on: boolean | null; onChange: (v: boolean) => void; disabled?: boolean; label: string; onText?: string; offText?: string }) {
   const width = Math.max(onText.length, offText.length) > 3 ? 84 : 58;
+  const unset = on === null;
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} title={`${label}: ${on ? onText : offText}`} disabled={disabled} onClick={() => onChange(!on)} style={{ width, background: on ? "var(--success-ink)" : "var(--danger-ink)" }} className="relative h-7 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-45">
-      <span className={`absolute inset-y-0 flex select-none items-center text-[10px] font-extrabold tracking-wide text-white ${on ? "left-2.5" : "right-2.5"}`}>{on ? onText : offText}</span>
-      <span style={{ transform: `translateX(${on ? width - 25 : 3}px)` }} className="absolute left-0 top-[3px] h-[22px] w-[22px] rounded-full bg-white shadow transition-transform" />
+    <button type="button" role="switch" aria-checked={unset ? "mixed" : on} aria-label={label} title={`${label}: ${unset ? "not decided yet — click to say Yes" : on ? onText : offText}`} disabled={disabled} onClick={() => onChange(unset ? true : !on)} style={{ width, background: unset ? "var(--border-strong)" : on ? "var(--success-ink)" : "var(--danger-ink)" }} className="relative h-7 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-45">
+      <span className={`absolute inset-y-0 flex select-none items-center text-[10px] font-extrabold tracking-wide text-white ${unset ? "right-2.5" : on ? "left-2.5" : "right-2.5"}`}>{unset ? "—" : on ? onText : offText}</span>
+      <span style={{ transform: `translateX(${unset ? 3 : on ? width - 25 : 3}px)` }} className="absolute left-0 top-[3px] h-[22px] w-[22px] rounded-full bg-white shadow transition-transform" />
     </button>
   );
 }
 /** Earlier versions are history: plain values instead of disabled controls. */
-export const YesNoText = ({ on }: { on: boolean }) => <span style={{ color: on ? "var(--success-ink)" : "var(--danger-ink)" }} className="text-xs font-bold">{on ? "Yes" : "No"}</span>;
+export const YesNoText = ({ on }: { on: boolean | null }) => (on === null ? <span className="text-xs font-semibold text-ink-faint">—</span> : <span style={{ color: on ? "var(--success-ink)" : "var(--danger-ink)" }} className="text-xs font-bold">{on ? "Yes" : "No"}</span>);
 export const PlainText = ({ children }: { children: ReactNode }) => <span className="text-xs font-semibold text-ink-muted">{children}</span>;
 export function DecisionChip({ value, options }: { value: string; options: DecisionMeta[] }) {
   const o = options.find((x) => x.key === value) ?? options[0];
@@ -94,9 +95,9 @@ export function IdCell({ paper, n, latest, count, open, onToggle, onOpenCheck, o
       ) : <span aria-hidden="true" style={{ color: "var(--ink-faint)" }} className={`w-6 shrink-0 text-center ${latest ? "" : "pt-0.5"}`}>{latest ? "" : "└"}</span>}
       <div className="min-w-0">
         {latest && onOpenCheck ? (
-          <button type="button" onClick={onOpenCheck} title={openTitle} className="cursor-pointer whitespace-nowrap text-[13px] font-bold leading-6 text-navy underline-offset-2 hover:text-primary hover:underline">{paper.id}</button>
+          <button type="button" onClick={onOpenCheck} title={openTitle} className="cursor-pointer text-left text-[13px] font-bold leading-6 text-navy [overflow-wrap:anywhere] underline-offset-2 hover:text-primary hover:underline">{paper.id}</button>
         ) : (
-          <div style={{ color: latest ? "var(--navy)" : "var(--ink-muted)" }} className="whitespace-nowrap text-[13px] font-bold leading-6">{paper.id}</div>
+          <div style={{ color: latest ? "var(--navy)" : "var(--ink-muted)" }} className="text-[13px] font-bold leading-6 [overflow-wrap:anywhere]">{paper.id}</div>
         )}
         <div className="mt-0.5 flex items-center gap-1.5">
           <span style={{ background: latest ? "var(--primary-soft)" : "var(--muted)", color: latest ? "var(--primary)" : "var(--ink-muted)" }} className="rounded px-1.5 py-0.5 text-[10.5px] font-extrabold">V{n}</span>
@@ -125,13 +126,6 @@ export function TitleCell({ paper, latest, onOpenDetails, onOpenPdf, onDownload,
   );
 }
 
-/** Where a value came from is for us, not the chair: the table only speaks up when the chair should act ("Verify" when the check wasn't sure). */
-export function AutoTag({ auto, field, check }: { auto: AutoCheck | null | undefined; field: "editable" | "english" | "column" | "pages"; check: ScreeningCheck }) {
-  if (!auto || auto.status !== "done" || check.edited?.[field]) return null;
-  const conf = field === "column" ? auto.confidence?.column : field === "english" ? auto.confidence?.english : "high";
-  if (conf !== "low") return null;
-  return <div title="Not certain — please check this in the PDF." style={{ color: "#B45309", background: "#FFF4E5" }} className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-bold"><AlertTriangle size={10} aria-hidden="true" /> Verify</div>;
-}
 export const MISSING_LABEL: Record<string, string> = { title: "title", author_names: "author names", affiliations: "affiliations", abstract: "abstract", keywords: "keywords", references: "references" };
 /** Under the upload date: only what needs the chair — a check still running / failed, missing parts. An anonymised PDF has no names by design. */
 export function AutoStatus({ auto, doubleBlind = false }: { auto: AutoCheck | null | undefined; doubleBlind?: boolean }) {
@@ -208,10 +202,10 @@ export function Th({ label, info, tip = "center", children, className = "", alig
   );
 }
 export const decisionInfo = (options: DecisionMeta[]) => options.map((d) => `${d.label} — ${d.hint}`).join("\n");
-export function FilterSelect({ value, onChange, options, label }: { value: string; onChange: (v: string) => void; options: Array<[string, string]>; label: string }) {
+export function FilterSelect({ value, onChange, options, label }: { value: string; onChange: (v: string) => void; options: Array<[string, string] | [string, string, boolean]>; label: string }) {
   return (
     <select value={value} aria-label={label} onChange={(e) => onChange(e.target.value)} style={{ ...CELL_INPUT_ST, color: value === "all" ? "var(--ink-faint)" : "var(--primary)" }} className="h-7 w-full cursor-pointer rounded-md bg-white px-1.5 text-[11px] font-semibold outline-none">
-      {options.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+      {options.map(([k, l, off]) => <option key={k} value={k} disabled={off}>{l}</option>)}
     </select>
   );
 }
@@ -220,6 +214,9 @@ export function FilterText({ value, onChange, placeholder }: { value: string; on
 }
 export const YES_NO: Array<[string, string]> = [["all", "All"], ["yes", "Yes"], ["no", "No"]];
 export const yesNo = (f: string, v: boolean) => f === "all" || (f === "yes" ? v : !v);
+/** Scope: Yes / No / Not set (a paper nobody has judged yet). */
+export const SCOPE_FILTER: Array<[string, string]> = [["all", "All"], ["yes", "Yes"], ["no", "No"], ["unset", "Not set"]];
+export const scopeMatch = (f: string, v: boolean | null | undefined) => f === "all" || (f === "unset" ? v === null || v === undefined : f === "yes" ? v === true : v === false);
 export const SUBMITTED_OPTIONS: Array<[string, string]> = [["all", "All"], ["week", "Last 7 days"], ["month", "8–30 days ago"], ["older", "Older"]];
 export const EMAIL_OPTIONS: Array<[string, string]> = [["all", "All"], ["due", "To send"], ["sent", "Sent"], ["overdue", "Overdue"]];
 
@@ -239,10 +236,26 @@ export function TableFrame({ minWidth, children, empty }: { minWidth: number; ch
   // A table wider than its box scrolls sideways; while more columns are hidden on the right, a fade and a cue say so (the last column was cut with no sign).
   const box = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
+  const [scrolled, setScrolled] = useState(false); // the list or the page is scrolled down: offer "Back to top"
+  // The list is as tall as the screen allows below whatever sits above it, so a short header leaves room for more rows.
+  const [room, setRoom] = useState<number | null>(null);
   const measure = useCallback(() => {
     const el = box.current;
-    if (el) setMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
+    if (el) { setMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 4); setScrolled(el.scrollTop > 160 || window.scrollY > 160); }
   }, []);
+  const fit = useCallback(() => {
+    const el = box.current;
+    if (el) setRoom(Math.max(320, Math.round(window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 16)));
+  }, []);
+  useLayoutEffect(() => { fit(); }, [fit, children]);
+  useEffect(() => {
+    window.addEventListener("resize", fit);
+    window.addEventListener("scroll", measure, { passive: true });
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    ro?.observe(document.body);
+    return () => { window.removeEventListener("resize", fit); window.removeEventListener("scroll", measure); ro?.disconnect(); };
+  }, [fit, measure]);
+  const toTop = () => { box.current?.scrollTo({ top: 0, behavior: "smooth" }); window.scrollTo({ top: 0, behavior: "smooth" }); };
   useEffect(() => {
     measure();
     const el = box.current;
@@ -253,11 +266,14 @@ export function TableFrame({ minWidth, children, empty }: { minWidth: number; ch
   }, [measure, children]);
   return (
     <div style={CARD} className="relative overflow-hidden rounded-2xl bg-white">
-      <div ref={box} onScroll={measure} style={{ maxHeight: "calc(100vh - 250px)", minHeight: 320 }} className="overflow-auto">
+      <div ref={box} onScroll={measure} style={{ maxHeight: room ?? "calc(100vh - 220px)", minHeight: 320 }} className="overflow-auto">
         {/* Fixed layout: every column keeps its set width; a long title wraps (taller row). */}
         <table style={{ minWidth, tableLayout: "fixed" }} className="w-full border-separate border-spacing-0 text-sm">{children}</table>
         {empty && <div className="py-16 text-center text-sm text-ink-faint">{empty}</div>}
       </div>
+      {scrolled && (
+        <button type="button" onClick={toTop} title="Back to the top of the list" className="fixed bottom-6 right-6 z-30 inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-navy px-4 text-xs font-bold text-white shadow-lg transition-colors hover:bg-primary"><ArrowUpToLine size={14} aria-hidden="true" /> Back to top</button>
+      )}
       {more && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 flex w-14 items-center justify-end bg-gradient-to-l from-white via-white/80 to-transparent pr-2">
           <ChevronRight size={18} className="text-ink-muted" />

@@ -7,7 +7,7 @@ export interface ChairAuthor { name: string; email: string; affiliation: string;
 /** The chair's screening record of one uploaded version (Initial Check / Plagiarism Check), as stored in `submissions.screening`.
  *  Only the parts the stage logic reads are typed; the rest is kept as it is. */
 export interface ScreeningCheck {
-  decision?: string; passed?: boolean; editable?: boolean; english?: boolean; column?: "single" | "double"; pages?: string | number | null;
+  decision?: string; passed?: boolean; editable?: boolean; english?: boolean; /** Within the conference's scope: yes / no, or not decided yet (null / absent). A note only: it does not decide the check. */ scope?: boolean | null; column?: "single" | "double"; pages?: string | number | null;
   comment?: string; emailedAt?: string | null; /** Which values the chair set by hand (the rest are what the PDF showed). */ edited?: Record<string, boolean>;
   autoSet?: boolean; chairSet?: boolean; at?: string; by?: string; other?: Array<{ key?: string; label: string; problem: string }>;
 }
@@ -25,6 +25,22 @@ export interface ScreeningRecord {
 export type Outcome = "upload_pending" | "no_decision" | "plagiarism_clear" | "revise" | "waitlist" | "accept" | "registered" | "reject";
 
 /** A submitted paper as its conference's chair sees it. */
+/** One reviewer's part of a finished review round (read only). */
+export interface PastRoundReviewer {
+  name: string; email: string;
+  /** The state of the assignment when the round ended ("submitted", "accepted", "assigned", "declined", "removed"). */
+  status: string;
+  /** The review was sent. */
+  sent: boolean; score: number | null; recommendation: string; confidence: string; commentsToAuthor: string; commentsToChair: string; submittedAt: string; due: string;
+}
+/** A finished review round: the version that was reviewed, the reviewers' work and the decision that closed it. */
+export interface PastRound {
+  round: number; paperVersion: number | null; endedAt: string;
+  /** The decision's name ("Revision"), or "" when none was recorded. */
+  decision: string; decisionNote: string;
+  averageScore: number | null; submitted: number; reviewers: PastRoundReviewer[];
+}
+
 export interface ChairPaper {
   /** The paper's label as people see it ("ISBM-680"). */
   id: string;
@@ -49,6 +65,10 @@ export interface ChairPaper {
   notifiedOutcome: Outcome | null;
   /** Active reviewers on the paper (not declined or removed), including the ones still waiting to join the committee. */
   reviewersAssigned: number;
+  /** The review round the paper is in (1, then 2 ... after each Revision), the version it reviews, and whether a revised version is waiting for its checks. */
+  reviewRound?: number;
+  reviewRoundVersion?: number | null;
+  roundPending?: boolean;
   /** Reviews sent. */
   reviewsReceived: number;
   /** Average of the sent reviews' overall scores, or null. */
@@ -119,7 +139,8 @@ export interface ChairConference {
   decisionTypes: DecisionType[];
   criteria: ScreeningCriteria;
   /** Which screening steps the conference runs (Conference Settings › Submissions); both are on unless the chair switched one off. */
-  screening: { initialCheck: boolean; plagiarism: boolean };
+  /** `scopeCheck`: the Initial Check list has a Scope column (Conference Settings › Submissions); on unless switched off. */
+  screening: { initialCheck: boolean; plagiarism: boolean; scopeCheck?: boolean };
 }
 
 /** One reviewer on a paper, with the review they sent (the chair reads reviews, confidential comments included). */
@@ -169,6 +190,8 @@ export interface ChairPaperDetail {
   supporting: ChairFile[];
   reviewers: ChairReviewer[];
   declined: DeclinedReviewer[];
+  /** The finished review rounds, oldest first (read only). */
+  pastRounds?: PastRound[];
   /** The chair's note that went (or goes) with the decision. */
   /** An open "Ask author to fix" (migration 0044): what, by when, and when it was asked; null when none. */
   fixRequest?: { issue: string; fixBy: string; at: string } | null;
@@ -184,7 +207,7 @@ export interface ReviewBoard {
   /** The conference's review deadline (YYYY-MM-DD), or "". */
   deadline: string;
   /** By the paper's database id. */
-  papers: Record<string, { reviewers: ChairReviewer[]; declined: DeclinedReviewer[] }>;
+  papers: Record<string, { reviewers: ChairReviewer[]; declined: DeclinedReviewer[]; pastRounds?: PastRound[] }>;
 }
 
 /** Someone on the conference's reviewer committee (`conference_members`, role reviewer). */
@@ -262,9 +285,18 @@ export interface SubmissionPolicy {
 }
 export const DEFAULT_SUBMISSION_POLICY: SubmissionPolicy = { accepting: true, opensAt: "", allowUpdates: true, allowMultiple: true, editAfterAccept: false, idFormat: "numeric", startNumber: null, maxSubmissions: null, maxPerAuthor: null, guidelines: DEFAULT_SUBMISSION_GUIDELINES, tracksOn: true, typesOn: true };
 /** The Review settings toggles beyond the limits and the review mode (`conferences.settings.reviewPolicy`). `hiddenFields` are review-form field ids reviewers do not see. */
-export interface ReviewPolicy { unassignedAccess: boolean; abstractFirst: boolean; presenterRequired: boolean; shareResults: boolean; hiddenFields: string[] }
-export const DEFAULT_REVIEW_POLICY: ReviewPolicy = { unassignedAccess: false, abstractFirst: true, presenterRequired: true, shareResults: false, hiddenFields: [] };
-export interface ConferenceSettings { timeline: ReviewTimeline; limits: ReviewLimits; presentationTypes: string[]; tracks: ConferenceTrack[]; stored: boolean; submission: SubmissionPolicy; review: ReviewPolicy }
+export interface ReviewPolicy { unassignedAccess: boolean; abstractFirst: boolean; presenterRequired: boolean; shareResults: boolean; hiddenFields: string[];
+  /** After a Revision, the new version goes back to the reviewers of the earlier one by itself once it has cleared its checks (default off: the chair sends it; on: it goes by itself). */
+  sameReviewersForRevision: boolean }
+export const DEFAULT_REVIEW_POLICY: ReviewPolicy = { unassignedAccess: false, abstractFirst: true, presenterRequired: true, shareResults: false, hiddenFields: [], sameReviewersForRevision: false };
+/** The automatic reminders to authors who owe a corrected (Initial Check) or revised (Plagiarism Check) version: like the review reminders, N days before the
+ *  deadline the chair gave and on its last day (0). The days the authors get are the screening criteria's correctionDays / revisionDays. */
+export interface ScreeningReminder { reminder1Enabled: boolean; reminder1Days: number; reminder2Enabled: boolean; reminder2Days: number }
+export interface ScreeningReminders { initialCheck: ScreeningReminder; plagiarism: ScreeningReminder }
+export const DEFAULT_SCREENING_REMINDER: ScreeningReminder = { reminder1Enabled: true, reminder1Days: 3, reminder2Enabled: true, reminder2Days: 0 };
+export const DEFAULT_SCREENING_REMINDERS: ScreeningReminders = { initialCheck: DEFAULT_SCREENING_REMINDER, plagiarism: DEFAULT_SCREENING_REMINDER };
+
+export interface ConferenceSettings { timeline: ReviewTimeline; limits: ReviewLimits; presentationTypes: string[]; tracks: ConferenceTrack[]; stored: boolean; /** Reminders to authors from the screening pages (absent in the other data sources: the defaults). */ screeningReminders?: ScreeningReminders; submission: SubmissionPolicy; review: ReviewPolicy }
 
 /** The conference's own details a chair edits in Conference Settings (`conferences`; dates are YYYY-MM-DD, "" when not set). */
 /** A chair's request to move the license date, and what the Super Admin answered (`license_requests`, migration 0035). */
@@ -281,7 +313,7 @@ export interface ConferenceInfo {
   hybridDates?: HybridDates;
   submissionDeadline: string; reviewDeadline: string;
   /** Kept in `conferences.details` (the prototype's DETAIL_KEYS). `status` is read-only here. */
-  timezone: string; abstractDeadline: string; summary: string; language: string; replyEmail: string; smartConfEmail: string; topics: string[]; status: string;
+  timezone: string; abstractDeadline: string; summary: string; /** The summary was written by AI from the description and not edited since: it is written again when the description changes. */ summaryAuto?: boolean; language: string; replyEmail: string; smartConfEmail: string; topics: string[]; status: string;
   /** The venue's address, postal code and the pin's coordinates (in `conferences.details`; the map picker fills them). */
   address: string; postalCode: string; lat: number | null; lng: number | null;
   /** The conference logo: its public address and its path in the `public` storage bucket ("" = none, the monogram is used). */

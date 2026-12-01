@@ -523,9 +523,9 @@ export function CreateConferencePage() {
                 />
                 <div className="mt-5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-ink-muted"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] text-white">2</span>After the Super Admin decides — one of these goes to you</div>
                 <TriggeredEmailNote compact conference={emailConf} emails={[{ label: "Conference Approved", to: chairTo, subject: `${emailName} is approved — you're all set`,
-                  body: `<p>Dear {{first_name}},</p><p>Good news — your conference <b>${esc(emailName)}</b> has been approved by the Smartconferu team and is now live.</p><p>Next, finish your Conference Profile (topics, tracks, committees) and publish your Call for Papers so authors can start submitting.</p><p>Best regards,<br>The Smartconferu Team</p>` }]} />
+                  body: `<p>Dear {{first_name}},</p><p>Good news — your conference <b>${esc(emailName)}</b> has been approved and is now live.</p><p>Next, finish your Conference Profile (topics, tracks, committees) and publish your Call for Papers so authors can start submitting.</p>` }]} />
                 <TriggeredEmailNote compact conference={emailConf} emails={[{ label: "Conference Declined", to: chairTo, subject: `Update on your conference request: ${emailName}`,
-                  body: `<p>Dear {{first_name}},</p><p>Thank you for requesting <b>${esc(emailName)}</b> on Smartconferu. After review, the request has not been approved.</p><p>The reason from our team is shown under <b>My Conference Requests</b>, where you can reply, update the details and resubmit.</p><p>Best regards,<br>The Smartconferu Team</p>` }]} />
+                  body: `<p>Dear {{first_name}},</p><p>Thank you for requesting <b>${esc(emailName)}</b> . After review, the request has not been approved.</p><p>The reason from our team is shown under <b>My Conference Requests</b>, where you can reply, update the details and resubmit.</p>` }]} />
               </div>
             ) : (
               <div style={{ border: "1px solid var(--border)" }} className="rounded-2xl bg-white p-5 text-xs text-ink-muted">

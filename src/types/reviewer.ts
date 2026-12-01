@@ -25,6 +25,9 @@ export interface ReviewerPaper {
   /** A draft is saved. */
   draft: boolean;
   withdrawn: boolean;
+  /** The review round the paper is in (2 or more: the author revised it and it came back), and the version this round reviews. */
+  round?: number;
+  paperVersion?: number | null;
   /** The reviewer's latest "Ask for more time" (migration 0043): the date asked for, why, when, and whether the chair has answered. Absent when none was made. */
   extension?: { date: string; reason: string; at: string; status: "pending" | "approved" | "declined" } | null;
 }
@@ -44,6 +47,14 @@ export type ReviewValues = Record<string, string | number | string[] | boolean |
 /** A file of the paper the reviewer may open. `storagePath` is only ever used to ask for a short-lived link. */
 export interface ReviewFile { name: string; uploadedAt: string; storagePath: string | null }
 
+/** The reviewer's own part in an earlier review round (read only). */
+export interface PreviousRound {
+  round: number; paperVersion: number | null; endedAt: string;
+  /** What the chair decided that round ("Revision"), or "". */
+  decision: string;
+  review: { status: string; score: number | null; recommendation: string; confidence: string; commentsToAuthor: string; commentsToChair: string; submittedAt: string } | null;
+}
+
 /** Everything the review form of one paper needs. */
 export interface ReviewDetail {
   paper: ReviewerPaper;
@@ -60,6 +71,8 @@ export interface ReviewDetail {
   state: "none" | "draft" | "submitted";
   /** The paper's files, oldest first (the last is the version reviewers read). */
   files: ReviewFile[];
+  /** The reviewer's own reviews in the earlier rounds, oldest first (after a Revision the paper comes back for a new round). */
+  previousRounds?: PreviousRound[];
   /** The decision the chair has sent to the authors (reviewers hear it when the authors do), or null. A decided paper's review is locked. */
   decision: { label: string; color?: string } | null;
 }

@@ -27,26 +27,25 @@ export const ROLE_TONE: Record<EmailRole, { color: string; bg: string }> = {
 };
 
 const para = (text: string) => text.split(/\n\n+/).filter(Boolean).map((p) => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
-const PLATFORM_SIGN = "The Smartconferu Team";
 
 interface CatalogEntry { key: string; module: "account" | "setup" | "reviewing"; role: EmailRole; sendType: SendType; label: string; trigger: string; to: string; subject: string; body: string }
 
 const CATALOG: CatalogEntry[] = [
   {
     key: "verifyEmail", module: "account", role: "account", sendType: "auto", label: "Verify your email", trigger: "User signs up", to: "Any user",
-    subject: "Confirm your email address for Smartconferu",
-    body: para(`Hi {{first_name}},\n\nThanks for signing up. Please confirm this is your email address so we can finish setting up your account.\n\nConfirm my email: {{verify_link}}\n\nThis link expires in 24 hours. If you didn't sign up, you can ignore this email.\n\n${PLATFORM_SIGN}`),
+    subject: "Confirm your email address",
+    body: para(`Hi {{first_name}},\n\nThanks for signing up. Please confirm this is your email address so we can finish setting up your account.\n\nConfirm my email: {{verify_link}}\n\nThis link expires in 24 hours. If you didn't sign up, you can ignore this email.`),
   },
   {
-    key: "welcome", module: "account", role: "account", sendType: "auto", label: "Welcome to Smartconferu",
+    key: "welcome", module: "account", role: "account", sendType: "auto", label: "Welcome",
     trigger: "Email verified, or someone new is invited or added (reviewer invitation, co-author)", to: "Any user",
-    subject: "Welcome to Smartconferu, {{first_name}}",
-    body: para(`Hi {{first_name}},\n\nWelcome to Smartconferu! With one account you can submit papers, review for conferences and keep all your certificates and receipts in one place.\n\nSet up your account and complete your profile (with your ORCID iD) so chairs can match you to the right papers: {{profile_link}}\n\n${PLATFORM_SIGN}`),
+    subject: "Welcome, {{first_name}}",
+    body: para(`Hi {{first_name}},\n\nWelcome! With one account you can submit papers, review for conferences and keep all your certificates and receipts in one place.\n\nSet up your account and complete your profile (with your ORCID iD) so chairs can match you to the right papers: {{profile_link}}`),
   },
   {
     key: "conferenceCreated", module: "setup", role: "chair", sendType: "auto", label: "Conference created", trigger: "Chair creates a conference (draft)", to: "Conference Chair",
     subject: "{{conference_name}} is created — here's what's next",
-    body: para(`Hi {{first_name}},\n\n{{conference_name}} is saved as a draft. Before you publish, work through the setup checklist: dates, tracks, submission form, review form and registration fees.\n\nOpen your conference: {{dashboard_link}}\n\n${PLATFORM_SIGN}`),
+    body: para(`Hi {{first_name}},\n\n{{conference_name}} is saved as a draft. Before you publish, work through the setup checklist: dates, tracks, submission form, review form and registration fees.\n\nOpen your conference: {{dashboard_link}}`),
   },
 ];
 
@@ -97,8 +96,8 @@ ${CONF_SIGN}`),
 const SAMPLE_VALUES: Record<string, string> = {
   first_name: "Mihir", last_name: "Chauhan",
   conference_name: "International Conference on Technology & Computer Science", conference_acronym: "ICTCS 2026",
-  verify_link: "https://smartconferu.com/verify/•••", profile_link: "https://smartconferu.com/profile", dashboard_link: "https://smartconferu.com/chair/ictcs2026",
-  paper_title: "Cloud-Native Architecture Patterns for Edge Computing", submission_link: "https://smartconferu.com/s/ictcs-142", reviewer_name: "Dr. Priya Nair",
+  verify_link: "https://example.com/verify/•••", profile_link: "https://example.com/profile", dashboard_link: "https://example.com/chair/ictcs2026",
+  paper_title: "Cloud-Native Architecture Patterns for Edge Computing", submission_link: "https://example.com/s/ictcs-142", reviewer_name: "Dr. Priya Nair",
   review_copy: "Score 4 / 5 · Clear methodology; the evaluation could compare against one more baseline.", score: "4 / 5", avg_score: "3.8 / 5", score_spread: "3 – 5",
 };
 
@@ -154,7 +153,7 @@ export function resolveEmail(item: NoteEmail, conference?: { name: string; acron
   return {
     id: `${item.key ?? "custom"}-${index}`, role, sendType: item.sendType ?? meta?.sendType ?? "chair", label, when: item.when || meta?.trigger || "",
     to, count: to.length, subject: fill(item.subject || meta?.subject || `Notification: ${label}`), body: fill(item.body || meta?.body || "<p>Dear {{first_name}},</p>"),
-    sender: account ? "Smartconferu <no-reply@smartconferu.com>" : `${conference?.acronym || "Smartconferu"} Secretariat <notifications@smartconferu.com>`,
+    sender: account ? "no-reply@example.com" : `${conference?.acronym ? `${conference.acronym} Secretariat ` : ""}<notifications@example.com>`,
     account,
   };
 }

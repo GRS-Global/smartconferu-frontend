@@ -364,7 +364,7 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
   );
 
   return (
-    <div className="flex items-start">
+    <div data-conference-shell="" className="flex items-start">
       {rail ? (
         <div id="conference-sidebar" style={PANEL} onMouseEnter={enter} onMouseLeave={leave} onFocus={enter} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) leave(); }} className={`sticky top-16 hidden h-[calc(100vh-64px)] w-[76px] shrink-0 flex-col items-center lg:flex ${hover ? "z-[95]" : ""}`}>
           <button type="button" onClick={() => setCollapsed(false)} aria-label="Keep menu open" aria-expanded="false" aria-controls="conference-sidebar" title="Keep menu open" className="absolute -right-3 top-5 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-[#E7E2F5] bg-white text-primary shadow-sm transition-colors hover:bg-primary-soft">
@@ -403,7 +403,8 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
       )}
       {role === "chair" && tourOn && <ConferenceTour slug={slug} acronym={conference.acronym} setup={setup} />}
       {sideOpen && <div aria-hidden="true" onClick={() => setSideOpen(false)} style={{ background: "rgba(15,23,42,0.35)" }} className="fixed inset-x-0 bottom-0 top-16 z-30 lg:hidden" />}
-      <div className="min-w-0 flex-1">
+      {/* The page area: at most 1920px (so a 1920 screen is filled), centred in the space right of the menu (the menu itself stays at the screen's left edge). */}
+      <div className="mx-auto w-full min-w-0 max-w-[1920px] flex-1">
         {/* Below lg: which conference and page you're on, and the button that opens its menu. */}
         <button type="button" onClick={() => setSideOpen(true)} aria-controls="conference-sidebar" aria-expanded={sideOpen} style={{ background: "rgba(245,243,255,0.96)", borderBottom: "1px solid #E7E2F5", backdropFilter: "blur(8px)" }} className="sticky top-16 z-10 flex w-full items-center gap-2.5 px-4 py-2.5 text-left lg:hidden">
           <ConferenceMonogram acronym={conference.acronym} size={28} logoUrl={conference.logoUrl} />

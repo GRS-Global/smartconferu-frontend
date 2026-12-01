@@ -1,7 +1,7 @@
 import { FileCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { ATTENDANCE_LABELS, attendanceLabel, paperPayment, paperPaymentLabel, type ChairConference, type ChairPaper, type ReviewBoard } from "@/types/chair";
-import { CHAIR_STAGES, chairStageOf, isDecision, type Screening } from "./stage";
+import { chairStageOf, isDecision, type Screening } from "./stage";
 import { textColor } from "@/lib/text-color";
 
 /* The Submissions list's column catalogue (the prototype's SUBMISSION_COLUMNS, submissionColumnTools and SUBMISSION_COLUMN_GROUPS):
@@ -31,6 +31,21 @@ export function decisionOf(p: ChairPaper, data: ChairConference): { label: strin
   return type ? { label: type.label, color: type.color } : plain[p.outcome] ?? { label: p.outcome, color: "#64748B" };
 }
 
+/** The wording of an outcome when the conference has no decision type for it. */
+const OUTCOME_LABELS: Record<string, string> = { upload_pending: "Paper Upload Pending", no_decision: "No Decision", plagiarism_clear: "Plagiarism clear", revise: "Revision", waitlist: "Waitlist", accept: "Accept", registered: "Registered", reject: "Reject" };
+const OUTCOME_COLORS: Record<string, string> = { upload_pending: "#64748B", no_decision: "#94A3B8", plagiarism_clear: "#0EA5E9", revise: "#F59E0B", waitlist: "#8B5CF6", accept: "#16A34A", registered: "#0D9488", reject: "#DC2626" };
+export const WITHDRAWN_STATUS = { label: "Withdrawn", color: "#DC2626" };
+
+/**
+ * The Status column: the paper's decision type, in the words the chair set under Settings > Decision (the same list the Decision
+ * column and its filter use), so a paper never has one name in Status and another in Decision. Withdrawn papers say Withdrawn.
+ */
+export function statusOf(p: ChairPaper, data: ChairConference): { label: string; color: string } {
+  if (p.withdrawn) return WITHDRAWN_STATUS;
+  const type = data.decisionTypes.find((t) => t.id === p.decisionTypeId) ?? data.decisionTypes.find((t) => t.outcome === p.outcome);
+  return type ? { label: type.label, color: type.color } : { label: OUTCOME_LABELS[p.outcome] ?? p.outcome, color: OUTCOME_COLORS[p.outcome] ?? "#64748B" };
+}
+
 export const COLUMNS: ListColumn[] = [
   { key: "id", group: "submission", label: "Submission ID", defaultOn: true, render: (p) => <span className="whitespace-nowrap text-xs font-semibold text-ink-muted">{p.id}</span> },
   {
@@ -48,10 +63,8 @@ export const COLUMNS: ListColumn[] = [
   {
     key: "status", group: "submission", label: "Status", defaultOn: true,
     render: (p, ctx) => {
-      const c = chairStageOf(p, ctx.screening);
-      const stage = CHAIR_STAGES.find((x) => x.key === c.key);
-      const style = stage ? { color: stage.color, background: stage.bg } : { color: "var(--ink-muted)", background: "var(--muted)" };
-      return <span style={style} title={stage ? `${c.label} · ${c.status}` : c.status} className="inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold">{c.status}</span>;
+      const s = statusOf(p, ctx.data);
+      return <span style={{ color: textColor(s.color), background: `${s.color}1A`, border: `1px solid ${s.color}33` }} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold"><span style={{ background: s.color }} className="h-1.5 w-1.5 rounded-full" />{s.label}</span>;
     },
   },
   { key: "submittedAt", group: "submission", label: "Submitted on", defaultOn: false, render: (p) => <span className="whitespace-nowrap text-xs text-ink-muted">{p.submittedAt || "—"}</span> },

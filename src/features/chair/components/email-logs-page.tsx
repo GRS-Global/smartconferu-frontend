@@ -40,8 +40,7 @@ function LogDialog({ log, acronym, onClose }: { log: ChairEmailLog | null; acron
   const frame = useRef<HTMLIFrameElement>(null);
   const doc = useMemo(() => {
     if (!log) return "";
-    const logoUrl = typeof window === "undefined" ? "" : new URL("/smartconferu-lockup.png", window.location.origin).href;
-    const framed = frameEmailHtml(log.body, { conferenceName: acronym, conferenceAcronym: acronym, title: log.subject.replace(/^\[[^\]]*\]\s*/, ""), logoUrl });
+    const framed = frameEmailHtml(log.body, { conferenceName: acronym, conferenceAcronym: acronym, title: log.subject.replace(/^\[[^\]]*\]\s*/, "") });
     return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}"><base target="_blank"><style>body{margin:0;background:#F8FAFC;font-family:Arial,sans-serif}</style></head><body>${framed}</body></html>`;
   }, [log, acronym]);
   const fit = () => { const fr = frame.current; const h = fr?.contentDocument?.documentElement?.scrollHeight; if (fr && h) fr.style.height = `${h + 2}px`; };
@@ -52,7 +51,7 @@ function LogDialog({ log, acronym, onClose }: { log: ChairEmailLog | null; acron
     <Modal title={log.subject} subtitle={`${log.template} · ${when}`} icon={Mail} onClose={onClose} maxWidth="max-w-lg">
       <div className="space-y-4">
         <div className="space-y-1.5 rounded-xl border border-line bg-canvas p-3.5">
-          <HeaderRow label="From" value={`${acronym || "Smartconferu"} Secretariat <notifications@smartconferu.com>`} />
+          <HeaderRow label="From" value={`${acronym ? `${acronym} Secretariat ` : ""}<notifications@example.com>`} />
           <HeaderRow label="To" value={to} />
           <HeaderRow label="Bcc" value={log.bcc && log.bcc.length > 0 ? log.bcc.map((r) => `${r.name} <${r.email}>`).join(", ") : null} />
         </div>

@@ -1,4 +1,4 @@
-import type { ChairPaper, ChairReviewer, DeclinedReviewer, ReviewBoard } from "@/types/chair";
+import type { ChairPaper, ChairReviewer, DeclinedReviewer, PastRound, ReviewBoard } from "@/types/chair";
 import { inPeerReview, isDecision, screeningStageOf, type Screening } from "./stage";
 
 /* What the Peer Review list shows for one paper, worked out once (the prototype's peerReviewRow, PR_STAGES, PR_FILTERS and
@@ -12,6 +12,8 @@ export interface PrRow {
   paper: ChairPaper;
   reviewers: PrReviewer[];
   declined: DeclinedReviewer[];
+  /** The finished review rounds of the paper (after a Revision), oldest first: read only. */
+  pastRounds: PastRound[];
   stage: PrStage;
   decided: boolean;
   /** Decided, but the authors have not been told. */
@@ -73,7 +75,7 @@ export function prRowOf(paper: ChairPaper, board: ReviewBoard, screening: Screen
               : reviews.length === 0 && reviewers.every((x) => x.state === "waiting" || x.state === "invite") ? "awaiting" : "review";
   const nextDue = reviewers.filter((x) => x.state === "active" || x.state === "overdue").map((x) => x.r.due).filter(Boolean).sort()[0] ?? "";
   return {
-    paper, reviewers, declined: entry.declined, stage, decided, unsent: decided && !paper.withdrawn && paper.notifiedOutcome !== paper.outcome,
+    paper, reviewers, declined: entry.declined, pastRounds: "pastRounds" in entry ? (entry.pastRounds ?? []) : [], stage, decided, unsent: decided && !paper.withdrawn && paper.notifiedOutcome !== paper.outcome,
     reviewsIn: reviews.length, overdue, extensions: reviewers.filter((x) => x.r.extension).length, nextDue, split, target: board.target,
     avg: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null,
     canAssign: !decided && cleared && paper.outcome !== "upload_pending" && !paper.withdrawn,

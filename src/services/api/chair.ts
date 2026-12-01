@@ -3,9 +3,9 @@ import type { ReviewValues } from "@/types/reviewer";
 import { PEER_REVIEW_FORM, PROTECTED_FIELD_IDS, sectionsFromStored } from "@/features/reviewer/form-schema";
 import { extrasFromStored } from "@/types/author-submission";
 import {
-  DEFAULT_CRITERIA, DEFAULT_PRESENTATION_TYPES, DEFAULT_REVIEW_LIMITS, DEFAULT_REVIEW_POLICY, DEFAULT_REVIEW_TIMELINE, DEFAULT_SUBMISSION_POLICY,
+  type PastRound, DEFAULT_CRITERIA, DEFAULT_PRESENTATION_TYPES, DEFAULT_REVIEW_LIMITS, DEFAULT_REVIEW_POLICY, DEFAULT_REVIEW_TIMELINE, DEFAULT_SCREENING_REMINDER, DEFAULT_SUBMISSION_POLICY,
   type CfpFacts, type SubmissionPolicy, type ChairAuthor, type ChairConference, type ChairPaper, type ChairPaperDetail, type PaperRegistration, type ChairReviewer, type DeclinedReviewer, type ReviewBoard, type ScreeningFile, type ConferenceInfo, type ConferenceSettings, type DecisionType, type DeletionRequest,
-  type ChairEmailLog, type LicenseRequest, type ConferenceTemplate, type EmailTemplates, type InviteResult, type Outcome, type PoolReviewer, type ReviewerPool, type ScreeningCriteria, type ScreeningRecord,
+  type ChairEmailLog, type LicenseRequest, type ConferenceTemplate, type EmailTemplates, type InviteResult, type Outcome, type PoolReviewer, type ReviewerPool, type ScreeningCriteria, type ScreeningReminder, type ScreeningReminders, type ScreeningRecord,
 } from "@/types/chair";
 import type { ChairService } from "../chair";
 import { ServiceError } from "../errors";
@@ -47,6 +47,7 @@ interface OverviewPaper {
   authors: Array<{ name: string; email: string | null; affiliation: string | null; country: string | null; otherAffiliations?: Array<{ affiliation: string | null }>; corresponding: boolean; hasAccount: boolean }> | null;
   registration: PaperRegistration | null;
   reviewersAssigned: number; reviewsReceived: number; averageScore: number | null;
+  reviewRound?: number; reviewRoundVersion?: number | null; roundPending?: boolean;
 }
 interface BoardReview {
   id: string; status: string; score: number | null; confidence: string | null; commentsToAuthor: string | null; commentsToChair: string | null; answers: Record<string, unknown>;
@@ -57,12 +58,17 @@ interface BoardAssignment {
   respondedAt: string | null; declineReason: string | null; review: BoardReview | null;
   extension: { id: string; date: string; reason: string | null; status: string; createdAt: string } | null;
 }
+interface RoundDto {
+  round: number; paperVersion: number | null; endedAt: string; decisionLabel: string | null; outcome: string | null; decisionNote: string | null; averageScore: number | null; submitted: number;
+  reviewers: Array<{ reviewerId: string; name: string; email: string | null; assignmentStatus: string; dueAt: string | null;
+    review: { status: string; score: number | null; confidence: string | null; recommendation: string | null; commentsToAuthor: string | null; commentsToChair: string | null; submittedAt: string | null } | null }>;
+}
 interface BoardPending { id: string; memberId: string; name: string; email: string | null; dueAt: string | null; createdAt: string }
-interface Board { conferenceId: string; papers: Array<{ submissionId: string; assignments: BoardAssignment[]; pending: BoardPending[] }> }
+interface Board { conferenceId: string; papers: Array<{ submissionId: string; assignments: BoardAssignment[]; pending: BoardPending[]; rounds?: RoundDto[] }> }
 interface Overview {
   conferenceId: string; cfpStatus: string; papers: OverviewPaper[];
   decisionTypes: Array<{ id: string; label: string; color: string; outcome: Outcome; description: string | null; authorLabel?: string | null }>;
-  screening: { settings: { initialCheck?: boolean; plagiarism?: boolean }; criteria: Partial<ScreeningCriteria> };
+  screening: { settings: { initialCheck?: boolean; plagiarism?: boolean; scopeCheck?: boolean }; criteria: Partial<ScreeningCriteria> };
 }
 
 // Reads of the same conference that start within a moment of each other (the shell, the page and the tour all ask for it when a page opens) share one request.
@@ -93,6 +99,7 @@ function toChairPaper(p: OverviewPaper, slug: string): ChairPaper {
     submittedAt: label(p.submittedAt), lastUpdate: label(p.updatedAt), withdrawn: p.status === "withdrawn", withdrawnAt: label(p.withdrawnAt || p.updatedAt), withdrawnBy: p.withdrawnBy === "chair" ? "chair" : "author",
     outcome: p.outcome as Outcome, decisionTypeId: p.decisionTypeId, notifiedOutcome: (p.notifiedOutcome as Outcome | null) ?? null,
     reviewersAssigned: p.reviewersAssigned, reviewsReceived: p.reviewsReceived, averageScore: p.averageScore,
+    reviewRound: p.reviewRound ?? 1, reviewRoundVersion: p.reviewRoundVersion ?? null, roundPending: p.roundPending ?? false,
     versions: p.files.filter((f) => f.kind !== "supplementary").length, screening: (p.screening ?? {}) as Record<string, ScreeningRecord>,
     registration: p.registration ?? null,
   };
@@ -110,11 +117,23 @@ function toInfo(c: ConferenceResponse): ConferenceInfo {
     name: c.title, acronym: c.acronym, about: c.about ?? "", webPage: c.webPage ?? "", contactEmail: c.contactEmail ?? "", primaryArea: c.primaryArea ?? "", secondaryArea: c.secondaryArea ?? "",
     startDate: c.startDate ?? "", endDate: c.endDate ?? "", hybridDates: hybridDatesOf(c.mode, readHybridDates(d), c.startDate ?? "", c.endDate ?? ""), mode: c.mode === "in_person" || c.mode === "virtual" || c.mode === "hybrid" ? c.mode : "", venue: c.venue ?? "", city: c.city ?? "", state: c.state ?? "", country: c.country ?? "",
     submissionDeadline: isoDay(c.submissionDeadline), reviewDeadline: isoDay(c.reviewDeadline), status: c.status,
-    timezone: str(d.timezone), abstractDeadline: str(d.abstractDeadline), summary: str(d.summary), language: str(d.language), replyEmail: str(d.replyForwardingEmail), smartConfEmail: str(d.smartConfEmail),
+    timezone: str(d.timezone), abstractDeadline: str(d.abstractDeadline), summary: str(d.summary), summaryAuto: d.summaryAuto === true, language: str(d.language), replyEmail: str(d.replyForwardingEmail), smartConfEmail: str(d.smartConfEmail),
     address: str(d.address), postalCode: str(d.postalCode), lat: typeof d.lat === "number" ? d.lat : null, lng: typeof d.lng === "number" ? d.lng : null,
     logoPath: c.logoPath ?? "", logoUrl: publicFileUrl(c.logoPath), createdAt: isoDay(c.createdAt), licenseExpiry: str(d.licenseExpiry),
     topics: Array.isArray(d.topics) ? (d.topics as unknown[]).filter((t): t is string => typeof t === "string") : [],
   };
+}
+
+/** The saved reminders to authors over the defaults (a value that isn't a whole number of days is ignored, as the server does). */
+function screeningRemindersOf(saved: unknown): ScreeningReminders {
+  const root = rec(saved);
+  const one = (stage: "initialCheck" | "plagiarism"): ScreeningReminder => {
+    const s = rec(root[stage]);
+    const days = (k: "reminder1Days" | "reminder2Days") => { const n = typeof s[k] === "number" ? (s[k] as number) : NaN; return Number.isInteger(n) && n >= 0 && n <= 90 ? n : DEFAULT_SCREENING_REMINDER[k]; };
+    const flag = (k: "reminder1Enabled" | "reminder2Enabled") => (typeof s[k] === "boolean" ? (s[k] as boolean) : DEFAULT_SCREENING_REMINDER[k]);
+    return { reminder1Enabled: flag("reminder1Enabled"), reminder1Days: days("reminder1Days"), reminder2Enabled: flag("reminder2Enabled"), reminder2Days: days("reminder2Days") };
+  };
+  return { initialCheck: one("initialCheck"), plagiarism: one("plagiarism") };
 }
 
 function toSettings(c: ConferenceResponse): ConferenceSettings {
@@ -125,6 +144,7 @@ function toSettings(c: ConferenceResponse): ConferenceSettings {
   const mode = c.reviewMode === "single_blind" || c.reviewMode === "open" ? c.reviewMode : "double_blind";
   return {
     timeline: { ...DEFAULT_REVIEW_TIMELINE, ...rec(s.reviewTimeline) },
+    screeningReminders: screeningRemindersOf(s.screeningReminders),
     limits: { reviewersPerPaper: typeof limits.reviewersPerPaper === "number" ? limits.reviewersPerPaper : DEFAULT_REVIEW_LIMITS.reviewersPerPaper, maxPapersPerReviewer: typeof limits.maxPapersPerReviewer === "number" ? limits.maxPapersPerReviewer : null, reviewMode: mode },
     presentationTypes: types.length ? types : DEFAULT_PRESENTATION_TYPES,
     tracks, stored: true,
@@ -135,6 +155,21 @@ function toSettings(c: ConferenceResponse): ConferenceSettings {
 }
 
 /* ---------------------------------------------------------------- the implemented part */
+
+const DECISION_WORDS: Record<string, string> = { accept: "Accept", registered: "Registered", reject: "Reject", revise: "Revision", waitlist: "Waitlist" };
+/** The finished review rounds of a paper, as the Peer Review pages show them (read only). */
+function toPastRounds(rounds: RoundDto[] | undefined): PastRound[] {
+  return (rounds ?? []).map((r) => ({
+    round: r.round, paperVersion: r.paperVersion, endedAt: label(r.endedAt),
+    decision: r.decisionLabel ?? (r.outcome ? DECISION_WORDS[r.outcome] ?? r.outcome : ""), decisionNote: r.decisionNote ?? "",
+    averageScore: r.averageScore, submitted: r.submitted,
+    reviewers: r.reviewers.map((x) => ({
+      name: x.name, email: x.email ?? "", status: x.assignmentStatus, sent: x.review?.status === "submitted", score: x.review?.score ?? null,
+      recommendation: x.review?.recommendation ?? "", confidence: x.review?.confidence ?? "", commentsToAuthor: x.review?.commentsToAuthor ?? "", commentsToChair: x.review?.commentsToChair ?? "",
+      submittedAt: label(x.review?.submittedAt ?? null), due: isoDay(x.dueAt),
+    })),
+  }));
+}
 
 /** A paper's reviewers as the Peer Review pages show them: the ones on the paper, and the invited ones the paper waits for. */
 function toReviewers(assignments: BoardAssignment[], pending: BoardPending[], deadline: string): ChairReviewer[] {
@@ -178,7 +213,7 @@ interface PaperDto {
   files: Array<{ id: string; kind: string; version: number; fileName: string; uploadedAt: string }>;
   decisionNote: string | null; notifiedAt: string | null; fixRequest: { issue: string; fixBy: string; at: string } | null;
 }
-interface PaperReviews { assignments: BoardAssignment[]; pending: BoardPending[] }
+interface PaperReviews { assignments: BoardAssignment[]; pending: BoardPending[]; rounds?: RoundDto[] }
 /** The conference (slug) a paper belongs to: the bulk routes are per conference. */
 const slugOfPaper = async (paperDbId: string) => (await api<PaperDto>(`/submissions/${paperDbId}`)).conferenceSlug;
 const needUuid = (...ids: string[]) => { if (ids.some((id) => !UUID.test(id))) throw new ServiceError("Couldn't do that. Reload the page and try again."); };
@@ -193,7 +228,7 @@ const implemented: Partial<ChairService> = {
       cfpStatus: o.cfpStatus === "published" || o.cfpStatus === "closed" || o.cfpStatus === "draft" ? o.cfpStatus : o.cfpStatus === "in_review" ? "review" : o.cfpStatus === "rejected" ? "draft" : null,
       papers: o.papers.map((p) => toChairPaper(p, slug)).filter((p) => p.outcome !== undefined),
       decisionTypes, criteria,
-      screening: { initialCheck: o.screening.settings.initialCheck !== false, plagiarism: o.screening.settings.plagiarism !== false },
+      screening: { initialCheck: o.screening.settings.initialCheck !== false, plagiarism: o.screening.settings.plagiarism !== false, scopeCheck: o.screening.settings.scopeCheck !== false },
     } satisfies ChairConference;
   },
 
@@ -209,7 +244,7 @@ const implemented: Partial<ChairService> = {
     }
     // Only the keys this form owns: the server merges `details` into the stored ones, so the conference is not read first.
     const details = {
-      timezone: i.timezone, abstractDeadline: i.abstractDeadline, summary: i.summary, language: i.language, replyForwardingEmail: i.replyEmail, smartConfEmail: i.smartConfEmail,
+      timezone: i.timezone, abstractDeadline: i.abstractDeadline, summary: i.summary, summaryAuto: i.summaryAuto === true && Boolean(i.summary.trim()), language: i.language, replyForwardingEmail: i.replyEmail, smartConfEmail: i.smartConfEmail,
       topics: i.topics, address: i.address, postalCode: i.postalCode, lat: i.lat, lng: i.lng,
       ...hybridDetails(i.mode === "hybrid", i.hybridDates ?? EMPTY_HYBRID_DATES),
     };
@@ -226,6 +261,11 @@ const implemented: Partial<ChairService> = {
     const ints = [t.reviewDays, t.reminder1Days, t.reminder2Days];
     if (ints.some((n) => !Number.isInteger(n) || n < 0 || n > 90) || t.reviewDays < 1) throw new ServiceError("Couldn't save that. Please check the timeline and try again.");
     await mergeSetting(slug, "reviewTimeline", t);
+  },
+  async saveScreeningReminders(slug, r) {
+    const bad = (x: ScreeningReminder) => [x.reminder1Days, x.reminder2Days].some((n) => !Number.isInteger(n) || n < 0 || n > 90);
+    if (bad(r.initialCheck) || bad(r.plagiarism)) throw new ServiceError("Couldn't save that. Please check the reminder days and try again.");
+    await mergeSetting(slug, "screeningReminders", r);
   },
   async saveSubmissionPolicy(slug, p) {
     const counts = [p.startNumber, p.maxSubmissions, p.maxPerAuthor];
@@ -332,7 +372,7 @@ const implemented: Partial<ChairService> = {
     for (const p of b.papers) {
       const reviewers = toReviewers(p.assignments, p.pending, board.deadline);
       const declined: DeclinedReviewer[] = p.assignments.filter((a) => a.status === "declined").map((a) => ({ name: a.reviewer.name, reason: a.declineReason ?? "", at: label(a.respondedAt) }));
-      board.papers[p.submissionId] = { reviewers, declined };
+      board.papers[p.submissionId] = { reviewers, declined, pastRounds: toPastRounds(p.rounds) };
     }
     return board;
   },
@@ -391,11 +431,17 @@ const implemented: Partial<ChairService> = {
     return {
       paper: found, data, form: setup.form, abstract: sub.abstract, keywords: sub.keywords,
       files: files.filter((f) => f.kind !== "supplementary").map(toFile), supporting: files.filter((f) => f.kind === "supplementary").map(toFile),
-      reviewers: toReviewers(rv.assignments, rv.pending, deadline),
+      reviewers: toReviewers(rv.assignments, rv.pending, deadline), pastRounds: toPastRounds(rv.rounds),
       declined: rv.assignments.filter((a) => a.status === "declined").map((a) => ({ name: a.reviewer.name, reason: a.declineReason || "No reason given", at: label(a.respondedAt) })),
       fixRequest: sub.fixRequest ? { issue: sub.fixRequest.issue, fixBy: sub.fixRequest.fixBy, at: label(sub.fixRequest.at) } : null,
       decisionNote: sub.decisionNote ?? "", notifiedAt: label(sub.notifiedAt),
     } satisfies ChairPaperDetail;
+  },
+
+  async startReviewRound(paperDbId, dueDate) {
+    needUuid(paperDbId);
+    const r = await api<{ round: number; sent: unknown[]; skipped: Array<{ name: string; reason: string }> }>(`/submissions/${paperDbId}/review-rounds`, { method: "POST", body: dueDate ? { dueDate } : {} });
+    return { round: r.round, sent: r.sent.length, skipped: r.skipped.map((s) => `${s.name} ${s.reason}`) };
   },
 
   async recordDecision(paperDbId, decisionTypeId, note) {
@@ -544,7 +590,7 @@ const implemented: Partial<ChairService> = {
     if (nums.some((n) => !Number.isFinite(n) || n < 0 || n > 1000) || !["single", "double", "either"].includes(c.column) || c.minPages > c.maxPages || c.doubleMinPages > c.doubleMaxPages) {
       throw new ServiceError("Couldn't save that. Check the page limits: each minimum must be at or below its maximum.");
     }
-    await api(`/conferences/${slug}/screening-settings`, { method: "PUT", body: { settings: { initialCheck: setup.initialCheck, plagiarism: setup.plagiarism }, criteria: c } });
+    await api(`/conferences/${slug}/screening-settings`, { method: "PUT", body: { settings: { initialCheck: setup.initialCheck, plagiarism: setup.plagiarism, ...(setup.scopeCheck === undefined ? {} : { scopeCheck: setup.scopeCheck }) }, criteria: c } });
   },
 
   async decideExtension(requestId, approve) { await api(`/extension-requests/${requestId}/decision`, { method: "POST", body: { approve } }); },

@@ -10,6 +10,10 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Answers that mean the refresh cookie is missing, invalid, expired or not allowed here: the session is over. */
 const SIGNED_OUT = new Set([400, 401, 403]);
 
+/** 409 AUTH_REFRESH_IN_PROGRESS: another tab or window of this browser renewed the sign-in at the very same moment. Not a dead session: ask again
+ *  at once (the browser already holds the new token) instead of signing the person out. */
+const RENEWED_ELSEWHERE = 409;
+
 /** Runs `doFetch` (the refresh request) up to 1 + delays.length times. A 429's Retry-After is honoured (at most 10 s). */
 export async function refreshWithRetry(doFetch: () => Promise<Response>, delays: number[] = [1000, 3000]): Promise<RefreshOutcome> {
   for (let attempt = 0; ; attempt++) {
@@ -23,7 +27,7 @@ export async function refreshWithRetry(doFetch: () => Promise<Response>, delays:
     }
     if (attempt >= delays.length) return { kind: "unreachable" };
     const retryAfter = Number(res?.headers.get("retry-after"));
-    await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 10_000) : delays[attempt]);
+    await sleep(res?.status === RENEWED_ELSEWHERE ? 250 : Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 10_000) : delays[attempt]);
   }
 }
 

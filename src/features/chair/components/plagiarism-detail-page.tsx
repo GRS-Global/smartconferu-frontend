@@ -1,5 +1,7 @@
 "use client";
 
+import { viewPdf } from "@/components/ui/pdf-popup";
+import { paperFileName, saveAs } from "@/lib/paper-files";
 import { AlertTriangle, Calendar, Check, ChevronRight, ClipboardCheck, Clock, Download, Eye, FileText, Hash, Paperclip, Send, Settings2, ShieldCheck, Tag, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";
@@ -119,15 +121,17 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
     } catch (err) { setToast({ title: "Couldn't upload the report", text: err instanceof Error ? err.message : "Something went wrong." }); } finally { setBusy(null); }
   };
   const removeReport = (name: string) => { const names = v.files.filter((x) => x !== name); void persist(paper, n, withReportPatch({ files: names, file: names[0] ?? "" })); };
-  const openReport = async (name: string) => {
+  const openReport = async (name: string, download: boolean) => {
     const path = rec?.paths?.[name];
     if (!path) { setToast({ title: "No stored file", text: "This report has no stored file to open." }); return; }
+    if (!download) { viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: name, name }); return; }
     try { window.open(await (await getChairService()).fileUrl(path, name), "_blank", "noopener"); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
   };
   const openPaper = async (vn: number, download: boolean) => {
     const f = fileOf(paper, vn);
     if (!f?.storagePath) { setToast({ title: "No file to open", text: "This version's file isn't stored here." }); return; }
-    try { window.open(await (await getChairService()).fileUrl(f.storagePath, download ? f.name : undefined), "_blank", "noopener"); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
+    if (!download) { const path = f.storagePath; viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: `${paper.id} · V${vn} · ${f.name}`, name: f.name }); return; }
+    try { const url = await (await getChairService()).fileUrl(f.storagePath, f.name); saveAs(url, paperFileName(conference.acronym || conference.name, paper.id, vn, f.name)); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
   };
   const send = async ({ note, deadline, share, co, kind, subject, body }: ScreeningSendInput) => {
     setBusy({ label: "Sending the email to the author…", hint: "The author is emailed and notified, with the plagiarism report. Please don't close or refresh the page." }); setError("");
@@ -180,7 +184,7 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-5">
           {data.screening.initialCheck && (
-            <SectionCard title="Initial check" hint="A paper reaches the plagiarism check once it passes the initial check." action={<button type="button" onClick={() => router.push(`/chair/${e}/initial-check/${encodeURIComponent(paper.id)}`)} className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline"><ClipboardCheck size={12} aria-hidden="true" /> Initial check details <ChevronRight size={12} aria-hidden="true" /></button>}>
+            <SectionCard title="Initial check" hint="A paper reaches the plagiarism check once it clears the initial check." action={<button type="button" onClick={() => router.push(`/chair/${e}/initial-check/${encodeURIComponent(paper.id)}`)} className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline"><ClipboardCheck size={12} aria-hidden="true" /> Initial check details <ChevronRight size={12} aria-hidden="true" /></button>}>
               <div className="flex flex-wrap items-center gap-2.5">
                 <span style={{ color: initialMeta.color, background: initialMeta.bg }} className="rounded-full px-2.5 py-1 text-xs font-bold">{initialMeta.label}</span>
                 <span className="text-xs text-ink-muted">{rec?.check?.at ? `${rec.check.by || "Conference Chair"} · ${rec.check.at}` : "No initial check decision yet."}</span>
@@ -219,7 +223,7 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
                     <span key={name} style={{ border: "1px solid var(--border)" }} className="flex w-full items-center gap-3 rounded-lg bg-white py-2 pl-3 pr-2">
                       <FileText size={15} aria-hidden="true" className="shrink-0 text-primary" />
                       <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink" title={name}>{name}</span>
-                      <VersionActions onView={() => void openReport(name)} onDownload={() => void openReport(name)} />
+                      <VersionActions onView={() => void openReport(name, false)} onDownload={() => void openReport(name, true)} />
                       {editable && v.decision === "pending" && <button type="button" onClick={() => removeReport(name)} aria-label={`Remove ${name}`} title="Remove this file" className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-faint hover:bg-danger-soft hover:text-danger-ink"><X size={15} aria-hidden="true" /></button>}
                     </span>
                   ))}

@@ -25,7 +25,7 @@ import { ReviewTimelineEditor } from "./review-timeline-strip";
 const CARD = { border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" } as const;
 // The reviewing-period fields in the prototype use their own label: 12 px / 600, --text-muted, 6 px below, with a red required "*".
 const DATE_BOX = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-primary";
-const when = (v: string) => (v ? new Date(v).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—");
+const when = (v: string) => (v ? new Date(`${v.slice(0, 10)}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—");
 const reminderWhen = (days: number) => (Number(days) === 0 ? "on the last day" : `${days} day${Number(days) === 1 ? "" : "s"} before`);
 const PERIOD_LABEL = "mb-1.5 block text-xs font-semibold text-ink-muted";
 const int = (v: string) => (v.trim() === "" ? NaN : Number(v));
@@ -41,22 +41,29 @@ function Card({ id, icon: Icon, title, desc, children, footer }: { id?: string; 
   );
 }
 
-/** Reviewing period: From / To. Picking a start moves the end with it when the end would fall on or before it (the prototype's rule), and a period that ends
- *  before it starts is not saved. */
+/** Reviewing period: From / To, dates only (no time). Picking the start opens the To calendar at once; if the end would then fall on or before the start it is
+ *  cleared, so the chair picks it. A period that ends before it starts is not saved. */
 function PeriodCard({ tl, onChange }: { tl: ReviewTimeline; onChange: (patch: Partial<ReviewTimeline>) => void }) {
-  const bad = tl.opensAt && tl.closesAt && tl.closesAt <= tl.opensAt ? "The review period must end after it starts." : "";
+  const from = tl.opensAt.slice(0, 10);
+  const to = tl.closesAt.slice(0, 10);
+  const closesRef = useRef<HTMLInputElement>(null);
+  const bad = from && to && to <= from ? "The review period must end after it starts." : "";
   const onOpens = (value: string) => {
-    if (!value || (tl.closesAt && tl.closesAt > value)) { onChange({ opensAt: value }); return; }
-    const span = tl.opensAt && tl.closesAt && tl.closesAt > tl.opensAt ? new Date(tl.closesAt).getTime() - new Date(tl.opensAt).getTime() : 7 * 24 * 3600 * 1000;
-    const end = new Date(new Date(value).getTime() + span);
-    const pad = (x: number) => String(x).padStart(2, "0");
-    onChange({ opensAt: value, closesAt: `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(end.getDate())}T${pad(end.getHours())}:${pad(end.getMinutes())}` });
+    if (!value) { onChange({ opensAt: "" }); return; }
+    onChange(to && to > value ? { opensAt: value } : { opensAt: value, closesAt: "" });
+    // The next thing to choose is the end date: open its calendar (after the From value has settled).
+    setTimeout(() => {
+      const el = closesRef.current;
+      if (!el) return;
+      el.focus();
+      try { el.showPicker?.(); } catch { /* the browser wants a click first: the box is focused, one click opens it */ }
+    }, 0);
   };
   return (
     <Card id="rs-period" icon={Calendar} title="Reviewing period" desc="When reviewers can open and submit reviews. Also sets the &quot;Reviews due&quot; date reviewers see.">
       <div className="grid gap-3 sm:grid-cols-2">
-        <div><label htmlFor="rs-opens" className={PERIOD_LABEL}>From <span className="text-danger-ink">*</span></label><input id="rs-opens" type="datetime-local" value={tl.opensAt} onChange={(e) => onOpens(e.target.value)} className={DATE_BOX} /></div>
-        <div><label htmlFor="rs-closes" className={PERIOD_LABEL}>To <span className="text-danger-ink">*</span></label><input id="rs-closes" type="datetime-local" value={tl.closesAt} min={tl.opensAt || undefined} onChange={(e) => onChange({ closesAt: e.target.value })} aria-invalid={Boolean(bad)} className={`${DATE_BOX} ${bad ? "!border-danger" : ""}`} /></div>
+        <div><label htmlFor="rs-opens" className={PERIOD_LABEL}>From <span className="text-danger-ink">*</span></label><input id="rs-opens" type="date" value={from} onChange={(e) => onOpens(e.target.value)} className={DATE_BOX} /></div>
+        <div><label htmlFor="rs-closes" className={PERIOD_LABEL}>To <span className="text-danger-ink">*</span></label><input id="rs-closes" ref={closesRef} type="date" value={to} min={from || undefined} onChange={(e) => onChange({ closesAt: e.target.value })} aria-invalid={Boolean(bad)} className={`${DATE_BOX} ${bad ? "!border-danger" : ""}`} /></div>
       </div>
       {bad && <p role="alert" className="mt-2 flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size={12} aria-hidden="true" /> {bad}</p>}
     </Card>
@@ -137,7 +144,7 @@ export function ReviewSettingsPanel({ slug, conferenceId, conferenceName, acrony
     tlRef.current = { ...tlRef.current, ...patch }; setTl(tlRef.current);
     const next = tlRef.current;
     // An unfinished period (From without To, or To before From) stays on screen but is not saved.
-    if (next.opensAt && next.closesAt && next.closesAt <= next.opensAt) return Promise.resolve();
+    if (next.opensAt && next.closesAt && next.closesAt.slice(0, 10) <= next.opensAt.slice(0, 10)) return Promise.resolve();
     return persist(async () => { await (await getChairService()).saveReviewTimeline(slug, next); });
   };
   const saveLim = (patch: Partial<ReviewLimits>) => {
