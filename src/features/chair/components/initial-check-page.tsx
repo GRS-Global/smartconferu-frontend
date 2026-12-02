@@ -309,7 +309,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
         )}
         <td className="text-center">
           {latest && !locked
-            ? <EmailCell enabled={emailable} sentAt={v.sentAt} deadline={v.deadline} disabledHint="Set the decision to Revision or Reject first" onSend={() => { setError(""); setDraft({ paper: p, n }); }} />
+            ? <EmailCell compact enabled={emailable} sentAt={v.sentAt} deadline={v.deadline} disabledHint="Set the decision to Revision or Reject first" onSend={() => { setError(""); setDraft({ paper: p, n }); }} />
             : v.sentAt
               ? <div className="flex flex-col items-center gap-1"><span className="text-xs text-ink-faint">Sent · {v.sentAt}</span>{latest && <DueLine deadline={v.deadline} />}</div>
               : <span className="text-xs text-ink-faint">—</span>}
@@ -338,7 +338,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
         <span className="hidden items-center gap-1 text-[11px] text-ink-faint 2xl:inline-flex"><Info size={12} aria-hidden="true" /> Requires {criteria.column === "either" ? "any" : criteria.column} column · single {criteria.minPages}–{criteria.maxPages} pages · double {criteria.doubleMinPages}–{criteria.doubleMaxPages} pages</span>
       </Toolbar>
       <BulkBar count={selected.length} options={CHECK_DECISIONS} onPick={planBulk} onClear={() => setSelected([])} />
-      <TableFrame minWidth={1488} empty={list.length === 0 ? (papers.length ? "No paper matches these filters." : "No submitted papers yet.") : null}>
+      <TableFrame minWidth={1422} empty={list.length === 0 ? (papers.length ? "No paper matches these filters." : "No submitted papers yet.") : null}>
         <thead>
           <tr>
             <Th label="" className="w-[44px]"><div className="flex h-7 items-center justify-center"><SelectBox label="Select all listed papers" checked={allSelected} indeterminate={someSelected && !allSelected} disabled={!visibleSelectable.length} onChange={(on) => setSelected(on ? [...new Set([...selected, ...visibleSelectable])] : selected.filter((id) => !visibleSelectable.includes(id)))} /></div></Th>
@@ -351,7 +351,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
             <Th label="Paper Layout" className="w-[140px]" info={`Identifies the paper's column format, so the correct page limit is applied. This conference requires ${criteria.column === "either" ? "either layout" : `${criteria.column} column`}; red = a different layout.\nChanging it also changes the allowed page count.`}><FilterSelect label="Paper Layout" value={f.column} onChange={setF("column")} options={[["all", "All"], ["single", "Single Column"], ["double", "Double Column"]]} /></Th>
             <Th label="Page Count" className="w-[120px]" align="center" info={`The total number of pages in the submitted PDF. The allowed range depends on the layout:\nSingle column ${criteria.minPages}–${criteria.maxPages} pages\nDouble column ${criteria.doubleMinPages}–${criteria.doubleMaxPages} pages\nRed = outside the range for the selected layout.`}><FilterSelect label="Page Count" value={f.length} onChange={setF("length")} options={[["all", "All"], ["ok", "In range"], ["out", "Out of range"], ["blank", "Not set"]]} /></Th>
             <Th label="Decision" className="w-[150px]" tip="right" info={decisionInfo(CHECK_DECISIONS)}><FilterSelect label="Decision" value={f.decision} onChange={setF("decision")} options={[["all", "All"], ...CHECK_DECISIONS.map((d): [string, string] => [d.key, d.label])]} /></Th>
-            <Th label="Send Email" className="w-[170px]" align="center" tip="right" info={"Active when the decision is Revision or Reject. Opens a ready email with the paper ID, title, what to fix and the initial check report.\nAfter sending, the due date for the new version shows here — red once it's overdue — with Send again."}><FilterSelect label="Send Email" value={f.email} onChange={setF("email")} options={EMAIL_OPTIONS} /></Th>
+            <Th label="Send Email" className="w-[104px]" align="center" tip="right" info={"Active when the decision is Revision or Reject. Opens a ready email with the paper ID, title, what to fix and the initial check report.\nAfter sending, the due date for the new version shows here — red once it's overdue — with Send again."}><FilterSelect label="Send Email" value={f.email} onChange={setF("email")} options={EMAIL_OPTIONS} /></Th>
           </tr>
         </thead>
         <tbody>

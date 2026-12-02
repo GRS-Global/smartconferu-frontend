@@ -72,6 +72,8 @@ export interface AuthorSubmission {
   withdrawn: boolean;
   /** The signed-in user submitted it (false: they are a co-author). */
   mySubmission: boolean;
+  /** What the signed-in person may do with the paper now, as the server decides it (the conference's settings included: updates turned off, edits after acceptance). */
+  can?: { editDetails: boolean; editAuthors: boolean; uploadFile: boolean };
   /** The signed-in user submitted it or is a corresponding author of it. */
   myCorresponding: boolean;
   result: PaperResult;
@@ -165,6 +167,12 @@ export interface SubmitFormInfo {
   tracks: string[];
   /** False when the chair switched Tracks off (Settings › Submissions): the form has no track field. */
   tracksOn?: boolean;
+  /** False when the chair switched Presentation types off: the form does not ask for one. */
+  typesOn?: boolean;
+  /** Authors may register a paper with its title and abstract first and upload the full paper later (the file is optional). */
+  abstractFirst?: boolean;
+  /** Why the portal takes no new papers now (the chair's switch or the opening date), or null. */
+  closedReason?: string | null;
   presentationTypes: string[];
   /** The chair's extra questions on the form. */
   extras: SubmissionExtra[];
@@ -172,7 +180,7 @@ export interface SubmitFormInfo {
   me: { name: string; email: string; affiliation: string; country: string; /** From the profile, for Author 1. */ department?: string; city?: string; /** The signed-in account's current affiliations, primary first (more than one: the form asks which goes on this paper). */ affiliations?: AuthorChoice[] };
 }
 export interface NewPaperInput { /** A chair submitting for the authors (`onBehalf` on the API: allowed in archived conferences and with the CFP closed; the
-   *  corresponding authors get "Submitted on your behalf"). */ onBehalf?: boolean; responses?: Record<string, string | boolean>; title: string; abstract: string; keywords: string[]; authors: AuthorInput[]; track: string; presentationType: string; file: File;
+   *  corresponding authors get "Submitted on your behalf"). */ onBehalf?: boolean; responses?: Record<string, string | boolean>; title: string; abstract: string; keywords: string[]; authors: AuthorInput[]; track: string; presentationType: string; /** Null when the conference lets authors send the abstract first (the file comes later). */ file: File | null;
   /** The automatic check of the PDF (lib/auto-check.ts), saved with the file for the chair's Initial Check. */
   autoCheck?: import("./chair").AutoCheck | null }
 

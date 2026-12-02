@@ -95,9 +95,9 @@ export function IdCell({ paper, n, latest, count, open, onToggle, onOpenCheck, o
       ) : <span aria-hidden="true" style={{ color: "var(--ink-faint)" }} className={`w-6 shrink-0 text-center ${latest ? "" : "pt-0.5"}`}>{latest ? "" : "└"}</span>}
       <div className="min-w-0">
         {latest && onOpenCheck ? (
-          <button type="button" onClick={onOpenCheck} title={openTitle} className="cursor-pointer text-left text-[13px] font-bold leading-6 text-navy [overflow-wrap:anywhere] underline-offset-2 hover:text-primary hover:underline">{paper.id}</button>
+          <button type="button" onClick={onOpenCheck} title={openTitle} className="cursor-pointer text-left text-[13px] font-bold leading-6 text-navy whitespace-nowrap underline-offset-2 hover:text-primary hover:underline">{paper.id}</button>
         ) : (
-          <div style={{ color: latest ? "var(--navy)" : "var(--ink-muted)" }} className="text-[13px] font-bold leading-6 [overflow-wrap:anywhere]">{paper.id}</div>
+          <div style={{ color: latest ? "var(--navy)" : "var(--ink-muted)" }} className="text-[13px] font-bold leading-6 whitespace-nowrap">{paper.id}</div>
         )}
         <div className="mt-0.5 flex items-center gap-1.5">
           <span style={{ background: latest ? "var(--primary-soft)" : "var(--muted)", color: latest ? "var(--primary)" : "var(--ink-muted)" }} className="rounded px-1.5 py-0.5 text-[10.5px] font-extrabold">V{n}</span>
@@ -126,7 +126,7 @@ export function TitleCell({ paper, latest, onOpenDetails, onOpenPdf, onDownload,
   );
 }
 
-/** The two figures read from the iThenticate reports: Similarity and AI. Over the conference's limit they turn red; while the reports are being read a loader shows instead. */
+/** The two figures read from the iThenticate reports, as bare percentages: the first is always Similarity, the second AI (the tooltip says which). Over the conference's limit they turn red; while the reports are being read a loader shows instead. */
 export function ReportFigures({ rec, similarityLimit, aiLimit, working }: { rec: ScreeningRecord | undefined; similarityLimit: number; aiLimit: number; working: string }) {
   if (working) return <span role="status" className="flex items-center justify-center gap-1.5 text-xs font-semibold text-primary"><Spinner size={13} /> {working}</span>;
   const r = rec?.report;
@@ -138,13 +138,10 @@ export function ReportFigures({ rec, similarityLimit, aiLimit, working }: { rec:
     const over = value != null && value > limit;
     const tone = !text ? { color: "var(--ink-faint)", bg: "var(--muted)" } : over ? { color: "var(--danger-ink)", bg: "var(--danger-soft)" } : value != null ? { color: "var(--success-ink)", bg: "var(--success-soft)" } : { color: "var(--ink-soft)", bg: "var(--muted)" };
     return (
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[10.5px] font-extrabold uppercase tracking-wide text-ink-muted">{label}</span>
-        <span style={{ color: tone.color, background: tone.bg }} title={over ? `Over the limit of ${limit}%` : text ? `Within the limit of ${limit}%` : "Not in the report"} className="inline-flex min-w-[56px] justify-center rounded-full px-2.5 py-0.5 text-[12.5px] font-extrabold tabular-nums">{text || "—"}</span>
-      </div>
+      <span style={{ color: tone.color, background: tone.bg }} title={`${label}: ${text || "not in the report"}${over ? ` — over the limit of ${limit}%` : text ? ` — within the limit of ${limit}%` : ""}`} aria-label={`${label} ${text || "not in the report"}`} className="inline-flex min-w-[52px] justify-center rounded-full px-2.5 py-0.5 text-[12.5px] font-extrabold tabular-nums">{text || "—"}</span>
     );
   };
-  return <div className="mx-auto w-[150px] space-y-1.5 rounded-xl border border-line bg-white px-2.5 py-2">{tile("Similarity", simText, sim, similarityLimit)}{tile("AI", aiText, ai, aiLimit)}</div>;
+  return <div className="flex flex-col items-center gap-1.5">{tile("Similarity", simText, sim, similarityLimit)}{tile("AI", aiText, ai, aiLimit)}</div>;
 }
 export const MISSING_LABEL: Record<string, string> = { title: "title", author_names: "author names", affiliations: "affiliations", abstract: "abstract", keywords: "keywords", references: "references" };
 /** Under the upload date: only what needs the chair — a check still running / failed, missing parts. An anonymised PDF has no names by design. */
@@ -184,7 +181,8 @@ export function DueLine({ deadline }: { deadline: string | undefined }) {
   );
 }
 
-export function EmailCell({ enabled, sentAt, deadline, onSend, disabledHint }: { enabled: boolean; sentAt: string | null; deadline?: string; onSend: () => void; disabledHint: string }) {
+/** `compact`: the list tables show just the paper-plane icon (the title says what it does) so the column stays narrow. */
+export function EmailCell({ enabled, sentAt, deadline, onSend, disabledHint, compact = false }: { enabled: boolean; sentAt: string | null; deadline?: string; onSend: () => void; disabledHint: string; compact?: boolean }) {
   if (sentAt) {
     return (
       <div className="flex flex-col items-center gap-1">
@@ -196,7 +194,7 @@ export function EmailCell({ enabled, sentAt, deadline, onSend, disabledHint }: {
   }
   return (
     <div className="flex flex-col items-center gap-1">
-      <button type="button" onClick={onSend} disabled={!enabled} title={enabled ? "Write the email to the author" : disabledHint} style={enabled ? { background: "var(--primary)", color: "#FFFFFF" } : { background: "var(--muted)", color: "var(--ink-faint)" }} className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-bold enabled:hover:bg-primary-hover disabled:cursor-not-allowed"><Send size={12} aria-hidden="true" /> Send Email</button>
+      <button type="button" onClick={onSend} disabled={!enabled} aria-label="Send Email" title={enabled ? "Write the email to the author" : disabledHint} style={enabled ? { background: "var(--primary)", color: "#FFFFFF" } : { background: "var(--muted)", color: "var(--ink-faint)" }} className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-xs font-bold enabled:hover:bg-primary-hover disabled:cursor-not-allowed ${compact ? "w-8" : "px-3"}`}><Send size={12} aria-hidden="true" /> {!compact && <span>Send Email</span>}</button>
     </div>
   );
 }
@@ -208,7 +206,7 @@ export function Th({ label, info, tip = "center", children, className = "", alig
   const name = typeof label === "string" ? label : "column";
   return (
     <th style={{ background: "#F8FAFC", boxShadow: "inset 0 -1px 0 var(--border)", color: "var(--ink-muted)" }} className={`sticky top-0 z-10 px-2.5 pb-2 pt-2.5 text-left align-top focus-within:z-30 hover:z-30 ${className}`}>
-      <div className={`mb-1.5 flex items-center gap-1 whitespace-nowrap text-[10.5px] font-bold uppercase tracking-wider ${align === "center" ? "justify-center" : ""}`}>
+      <div className={`mb-1.5 flex flex-wrap items-center gap-x-1 text-[10.5px] font-bold uppercase leading-tight tracking-wider ${align === "center" ? "justify-center" : ""}`}>
         {label}
         {info && (
           <span tabIndex={0} aria-label={`About ${name}`} className="group relative inline-flex cursor-help outline-none">
@@ -253,6 +251,7 @@ export function IdSortLabel({ label, dir, onToggle }: { label: string; dir: "asc
 }
 
 export function TableFrame({ minWidth, children, empty }: { minWidth: number; children: ReactNode; empty: string | null }) {
+  // minWidth 0 = "fit": the columns share the width they are given (percent widths on the headers) and the table never scrolls sideways.
   // A table wider than its box scrolls sideways; while more columns are hidden on the right, a fade and a cue say so (the last column was cut with no sign).
   const box = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);

@@ -159,7 +159,8 @@ function Workspace({ detail, conference, due, onChanged, onToast, onSessionEnded
   const conferenceId = conference.id;
   const awaitingResponse = paper.response === "pending";
   const submitted = detail.state === "submitted";
-  const locked = Boolean(detail.decision); // a decided paper's review is locked (the database refuses a draft too, not only a sent review)
+  const timedOut = !submitted && Boolean(detail.lockedReason); // the review period and its 3-day grace are over (the backend refuses a save too)
+  const locked = Boolean(detail.decision) || timedOut; // a decided paper's review is locked (the database refuses a draft too, not only a sent review)
   const [values, setValues] = useState<ReviewValues>(detail.values);
   const router = useRouter();
   // What was loaded (or last sent): the form only autosaves when it differs from this.
@@ -312,6 +313,8 @@ function Workspace({ detail, conference, due, onChanged, onToast, onSessionEnded
                   <KeyRound size={12} aria-hidden="true" className="mt-0.5 shrink-0" />
                   <span className="min-w-0 text-[11px] font-medium">Fields marked <span className="font-bold">confidential</span> are shown only to the chair. Your comments to the authors may be shared with them — anonymously — when the chair sends the decision.</span>
                 </div>
+
+                {timedOut && <div role="status" className="mb-3 flex items-start gap-2 rounded-xl border border-warning bg-warning-soft px-3.5 py-2.5 text-xs font-medium text-ink"><KeyRound size={12} aria-hidden="true" className="mt-0.5 shrink-0" /><span>{detail.lockedReason}</span></div>}
 
                 {/* Locked: every field (and button) inside is disabled. */}
                 <fieldset disabled={locked} className={`min-w-0 border-0 p-0 ${locked ? "opacity-80" : ""}`}>

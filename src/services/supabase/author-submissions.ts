@@ -177,13 +177,14 @@ export const supabaseAuthorSubmissionService: AuthorSubmissionService = {
   },
 
   async submitPaper(conferenceSlug, paper) {
+    const file = paper.file; if (!file) throw new ServiceError("Upload the paper file first.");
     const title = paper.title.trim(); const abstract = paper.abstract.trim();
     const authors = paper.authors.filter((a) => a.email.trim());
     if (!title || !abstract || title.length > 500 || abstract.length > 20000 || !authors.length || authors.some((a) => !a.name.trim() || !isValidEmail(a.email.trim()))) throw bad();
-    const ext = (paper.file.name.split(".").pop() || "").toLowerCase();
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
     if (!FILE_TYPES[ext]) throw new ServiceError("Only PDF or Word files can be uploaded.");
-    if (paper.file.size === 0) throw new ServiceError("That file is empty.");
-    if (paper.file.size > MAX_FILE_BYTES) throw new ServiceError("That file is too large — the limit is 25 MB.");
+    if (file.size === 0) throw new ServiceError("That file is empty.");
+    if (file.size > MAX_FILE_BYTES) throw new ServiceError("That file is too large — the limit is 25 MB.");
     const db: SupabaseClient = getSupabase();
     await currentUser(db);
     const conf = await rows<{ id: string; acronym: string }>(db.from("conferences").select("id, acronym").eq("slug", conferenceSlug).limit(1), "read this conference");
@@ -191,17 +192,17 @@ export const supabaseAuthorSubmissionService: AuthorSubmissionService = {
     const keywords = paper.keywords.map((k) => k.trim()).filter(Boolean).slice(0, 30);
     const { data, error } = await db.from("submissions").insert({
       conference_id: conf[0].id, title, abstract, keywords,
-      details: { track: paper.track || "General Track", presentationType: paper.presentationType || "Paper Presentation", responses: paper.responses ?? {}, fileName: paper.file.name },
+      details: { track: paper.track || "General Track", presentationType: paper.presentationType || "Paper Presentation", responses: paper.responses ?? {}, fileName: file.name },
     }).select("id, paper_no").single();
     if (error) { if (/permission|row-level/i.test(error.message)) throw new ServiceError("Submissions to this conference are closed (or it isn't open yet)."); fail(error, "submit to this conference"); }
     const sub = data as { id: string; paper_no: number };
     const { error: authorsError } = await db.from("submission_authors").insert(authors.map((a, i) => ({ submission_id: sub.id, position: i, name: a.name.trim(), email: a.email.trim(), affiliation: a.affiliation.trim() || null, country: a.country || null, is_corresponding: a.corresponding })));
     if (authorsError) fail(authorsError, "add the authors");
-    const safe = paper.file.name.replace(/[^A-Za-z0-9._-]+/g, "_");
+    const safe = file.name.replace(/[^A-Za-z0-9._-]+/g, "_");
     const path = `${conf[0].id}/${sub.id}/${Date.now().toString(36)}-${safe}`;
-    const { error: putError } = await db.storage.from(PAPERS_BUCKET).upload(path, paper.file, { contentType: paper.file.type || FILE_TYPES[ext], upsert: false });
+    const { error: putError } = await db.storage.from(PAPERS_BUCKET).upload(path, file, { contentType: file.type || FILE_TYPES[ext], upsert: false });
     if (putError) { if (/mime|type/i.test(putError.message)) throw new ServiceError("Only PDF or Word files can be uploaded."); if (/size|large/i.test(putError.message)) throw new ServiceError("That file is too large — the limit is 25 MB."); fail(putError, "upload this file"); }
-    const { error: fileError } = await db.from("submission_files").insert({ submission_id: sub.id, kind: "paper", version: 1, storage_path: path, file_name: paper.file.name, size_bytes: paper.file.size, auto_check: paper.autoCheck ?? null });
+    const { error: fileError } = await db.from("submission_files").insert({ submission_id: sub.id, kind: "paper", version: 1, storage_path: path, file_name: file.name, size_bytes: file.size, auto_check: paper.autoCheck ?? null });
     if (fileError) fail(fileError, "save the file");
     return { dbId: sub.id, label: `${paperPrefix(conf[0].acronym)}-${sub.paper_no}` };
   },

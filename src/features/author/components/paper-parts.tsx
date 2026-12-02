@@ -509,7 +509,10 @@ function ActionRow({ icon: Icon, title, subtitle, dest, onClick, disabled }: { i
 export function lockReasonOf(p: AuthorPaper): string | null {
   if (p.withdrawn) return "This paper has been withdrawn, so it can no longer be changed.";
   if (p.status === "rejected") return "A final decision has been made, so this paper can no longer be changed.";
-  if (p.status === "accepted") return "This paper has been accepted, so it can no longer be changed. Please contact the organisers if something has to be corrected.";
+  // An accepted paper stays open when the conference allows edits after acceptance (the server says so in `can`).
+  if (p.status === "accepted" && !(p.can?.uploadFile || p.can?.editDetails)) return "This paper has been accepted, so it can no longer be changed. Please contact the organisers if something has to be corrected.";
+  // The conference turned submission updates off (and the paper is not waiting for a revision).
+  if (p.can && !p.can.editDetails && !p.can.editAuthors && !p.can.uploadFile && p.status !== "accepted") return "This paper can no longer be changed: the submission deadline has passed, or the organisers have turned off submission updates. Please contact them if something has to be corrected.";
   return null;
 }
 
@@ -517,9 +520,9 @@ const newHrefDest = (slug: string): Dest | null => { const h = newSubmissionHref
 
 export function ManageCard({ paper, onDetails, onAuthors, onFiles, onWithdraw }: { paper: AuthorPaper; onDetails: () => void; onAuthors: () => void; onFiles: () => void; onWithdraw: () => void }) {
   const lock = lockReasonOf(paper);
-  const detailsLocked = Boolean(lock);
-  const authorsLocked = detailsLocked || !paper.mySubmission;
-  const filesLocked = paper.withdrawn || paper.status === "rejected" || paper.status === "accepted";
+  const detailsLocked = Boolean(lock) || (paper.can ? !paper.can.editDetails : false);
+  const authorsLocked = Boolean(lock) || !paper.mySubmission || (paper.can ? !paper.can.editAuthors : false);
+  const filesLocked = paper.withdrawn || paper.status === "rejected" || (paper.can ? !paper.can.uploadFile : paper.status === "accepted");
   const canWithdraw = !paper.withdrawn && paper.status !== "rejected";
   const leads = paper.authors.filter((a) => a.corresponding).map((a) => a.name).join(", ") || "—";
   return (

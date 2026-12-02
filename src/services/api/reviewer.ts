@@ -21,7 +21,7 @@ interface MyAssignmentDto extends AssignmentDto {
 }
 interface ConferenceDto { startDate: string | null; reviewDeadline: string | null }
 interface RoundDto { round: number; paperVersion: number | null; endedAt: string; decisionLabel: string | null; outcome: string | null; reviewers: Array<{ review: { status: string; score: number | null; recommendation: string | null; confidence: string | null; commentsToAuthor: string | null; commentsToChair: string | null; submittedAt: string | null } | null }> }
-interface FormDto { round?: number; paperVersion?: number | null; previousRounds?: RoundDto[]; form: unknown; instructions: { text: string; mode: "html" | "pdf"; pdf: { path: string; name: string } | null }; decision: { outcome: string; label: string | null; color: string | null } | null }
+interface FormDto { hiddenFields?: string[]; lockedReason?: string | null; round?: number; paperVersion?: number | null; previousRounds?: RoundDto[]; form: unknown; instructions: { text: string; mode: "html" | "pdf"; pdf: { path: string; name: string } | null }; decision: { outcome: string; label: string | null; color: string | null } | null }
 interface PaperDto { files: Array<{ id: string; kind: string; version: number; fileName: string; uploadedAt: string }> }
 
 const label = (ts: string | null) => (ts ? new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
@@ -96,11 +96,13 @@ export const apiReviewerService: ReviewerService = {
     const mine = assignment.review;
     return {
       paper: found,
-      form: sectionsFromStored(setup.form) ?? PEER_REVIEW_FORM,
+      // The fields the chair hid from reviewers (Review settings) are not asked at all.
+      form: (sectionsFromStored(setup.form) ?? PEER_REVIEW_FORM).map((sec) => ({ ...sec, fields: sec.fields.filter((f) => !(setup.hiddenFields ?? []).includes(f.id)) })).filter((sec) => sec.fields.length > 0),
       instructions: setup.instructions.text, instructionsMode: setup.instructions.mode,
       instructionsPdf: setup.instructions.pdf ? { name: setup.instructions.pdf.name, url: setup.instructions.pdf.path, load: privateFile(setup.instructions.pdf.path) } : null,
       values: (mine?.answers && typeof mine.answers === "object" ? mine.answers : {}) as ReviewValues,
       state: mine ? mine.status : "none",
+      lockedReason: setup.lockedReason ?? null,
       files,
       previousRounds: (setup.previousRounds ?? []).map((r): PreviousRound => {
         const x = r.reviewers[0]?.review ?? null; // the backend sends only this reviewer's own part

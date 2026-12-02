@@ -267,7 +267,6 @@ export const DECISION_EMAILS: EmailItem[] = [
 export const RECRUITMENT_EMAILS: EmailItem[] = [
   { key: "reviewerActivateReminder", role: "reviewer", name: "Activate your reviewer account", kind: "Scheduled reminder", count: 1, to: "The invited reviewer", when: "Account not activated 3 and 7 days after being added" },
   { key: "reviewersInactiveChair", role: "chair", name: "Reviewers not yet active", kind: "Scheduled reminder", count: 1, to: "Conference Chair", when: "Daily while any added reviewer has not activated" },
-  { key: "reviewerProfileReminder", role: "reviewer", name: "Complete your reviewer profile", kind: "Scheduled reminder", count: 1, to: "The reviewer", when: "Profile missing expertise or institution, 5 days after joining" },
 ];
 export const REVIEW_EMAILS: EmailItem[] = [
   { key: "reviewDueSoon", role: "reviewer", name: "Review reminder 1 — days left", kind: "Scheduled reminder", count: 1, to: "The reviewer", when: "A set number of days before a reviewer's deadline (Peer Review › Review timeline)" },
@@ -276,6 +275,5 @@ export const REVIEW_EMAILS: EmailItem[] = [
   { key: "overdueDigestChair", role: "chair", name: "Overdue reviews: daily list", kind: "Scheduled reminder", count: 2, to: "Conference Chair", also: "Track Chair (own track)", when: "Every day during the grace period" },
   { key: "reviewFormLocked", role: "reviewer", name: "Grace period over: review form locked", kind: "Automatic", count: 1, to: "The reviewer", when: "Grace period ends without a review" },
   { key: "missedReviewsChair", role: "chair", name: "Papers need action: missed reviews", kind: "Automatic", count: 2, to: "Conference Chair", also: "Track Chair (own track)", when: "Grace period ends with reviews missing" },
-  { key: "reviewProgressDigest", role: "chair", name: "Review progress digest", kind: "Scheduled reminder", count: 2, to: "Conference Chair", also: "Track Chairs", when: "Daily or weekly during review period" },
   { key: "chairDecisionReady", role: "chair", name: "Paper ready for decision", kind: "Automatic", count: 2, to: "Conference Chair", also: "Track Chair", when: "Last required review arrives" },
 ];

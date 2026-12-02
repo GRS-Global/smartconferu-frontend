@@ -193,6 +193,8 @@ export interface ChairPaperDetail {
   declined: DeclinedReviewer[];
   /** The finished review rounds, oldest first (read only). */
   pastRounds?: PastRound[];
+  /** The conference shares reviewer feedback with the authors (Review settings > Share results to authors); when off, "Share with author" does nothing. */
+  shareResults?: boolean;
   /** The chair's note that went (or goes) with the decision. */
   /** An open "Ask author to fix" (migration 0044): what, by when, and when it was asked; null when none. */
   fixRequest?: { issue: string; fixBy: string; at: string } | null;
@@ -289,7 +291,7 @@ export const DEFAULT_SUBMISSION_POLICY: SubmissionPolicy = { accepting: true, op
 export interface ReviewPolicy { unassignedAccess: boolean; abstractFirst: boolean; presenterRequired: boolean; shareResults: boolean; hiddenFields: string[];
   /** After a Revision, the new version goes back to the reviewers of the earlier one by itself once it has cleared its checks (default off: the chair sends it; on: it goes by itself). */
   sameReviewersForRevision: boolean }
-export const DEFAULT_REVIEW_POLICY: ReviewPolicy = { unassignedAccess: false, abstractFirst: true, presenterRequired: true, shareResults: false, hiddenFields: [], sameReviewersForRevision: false };
+export const DEFAULT_REVIEW_POLICY: ReviewPolicy = { unassignedAccess: false, abstractFirst: true, presenterRequired: true, shareResults: true, hiddenFields: [], sameReviewersForRevision: false };
 /** The automatic reminders to authors who owe a corrected (Initial Check) or revised (Plagiarism Check) version: like the review reminders, N days before the
  *  deadline the chair gave and on its last day (0). The days the authors get are the screening criteria's correctionDays / revisionDays. */
 export interface ScreeningReminder { reminder1Enabled: boolean; reminder1Days: number; reminder2Enabled: boolean; reminder2Days: number }

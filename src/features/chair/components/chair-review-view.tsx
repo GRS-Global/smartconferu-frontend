@@ -103,7 +103,7 @@ function status(r: ChairReviewer): { text: string; tone: string; note: string } 
 const SMALL = "inline-flex cursor-pointer items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] font-semibold text-ink-muted transition-colors hover:border-primary-soft-border hover:text-primary disabled:cursor-not-allowed disabled:opacity-50";
 const PILL = "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 
-function ReviewerCard({ r, locked, onShare, onEdit, onDecide, onAction }: { r: ChairReviewer; locked: boolean; onShare: (r: ChairReviewer, shared: boolean) => void; onEdit: (r: ChairReviewer) => void; onDecide: (r: ChairReviewer, approve: boolean) => void; onAction: (type: "remind" | "extend" | "message" | "remove", r: ChairReviewer) => void }) {
+function ReviewerCard({ r, locked, shareOff = false, onShare, onEdit, onDecide, onAction }: { r: ChairReviewer; locked: boolean; /** Sharing results with authors is turned off for the conference. */ shareOff?: boolean; onShare: (r: ChairReviewer, shared: boolean) => void; onEdit: (r: ChairReviewer) => void; onDecide: (r: ChairReviewer, approve: boolean) => void; onAction: (type: "remind" | "extend" | "message" | "remove", r: ChairReviewer) => void }) {
   const st = status(r); const rec = recOf(r); const rv = r.review;
   return (
     <li className="rounded-xl border border-line p-3.5">
@@ -143,7 +143,7 @@ function ReviewerCard({ r, locked, onShare, onEdit, onDecide, onAction }: { r: C
         <>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button type="button" disabled={locked} onClick={() => onEdit(r)} style={{ color: "var(--primary)", background: "var(--primary-soft)", borderColor: "var(--primary-soft)" } as CSSProperties} className={PILL}><Pencil size={12} aria-hidden="true" /> {r.byChair ? "Edit my review" : "View & edit review"}</button>
-            <button type="button" disabled={locked} onClick={() => onShare(r, !rv.shared)} aria-pressed={rv.shared} title="Send these comments to the authors with the decision (no name, no score)" className={`${PILL} ${rv.shared ? "border-success text-success-ink" : "border-line text-ink-soft hover:bg-canvas"}`}>{rv.shared ? <Check size={12} aria-hidden="true" /> : <Share2 size={12} aria-hidden="true" />} {rv.shared ? "Shared with author" : "Share with author"}</button>
+            <button type="button" disabled={locked || shareOff} onClick={() => onShare(r, !rv.shared)} aria-pressed={rv.shared} title={shareOff ? "Sharing results with authors is turned off in Review settings" : "Send these comments to the authors with the decision (no name, no score)"} className={`${PILL} ${rv.shared ? "border-success text-success-ink" : "border-line text-ink-soft hover:bg-canvas"}`}>{rv.shared ? <Check size={12} aria-hidden="true" /> : <Share2 size={12} aria-hidden="true" />} {rv.shared ? "Shared with author" : "Share with author"}</button>
 
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2.5">
@@ -201,7 +201,7 @@ export function ReviewBody(p: ReviewBodyProps) {
             </div>
           )}>Reviewers &amp; Scores</Title>
           {detail.reviewers.length === 0 ? <p className="text-sm text-ink-soft">No reviewers assigned yet.</p> : (
-            <ul className="space-y-3">{detail.reviewers.map((r) => <ReviewerCard key={r.assignmentId} r={r} locked={locked} onShare={p.onShare} onEdit={p.onEdit} onDecide={p.onDecideExtension} onAction={p.onReviewerAction} />)}</ul>
+            <ul className="space-y-3">{detail.reviewers.map((r) => <ReviewerCard key={r.assignmentId} r={r} locked={locked} shareOff={detail.shareResults === false} onShare={p.onShare} onEdit={p.onEdit} onDecide={p.onDecideExtension} onAction={p.onReviewerAction} />)}</ul>
           )}
           {detail.declined.length > 0 && <div className="mt-4 text-[12.5px] text-ink-soft"><b className="text-navy">Declined: </b>{detail.declined.map((d) => `${d.name} (${d.reason})`).join("; ")}</div>}
         </section>
@@ -233,7 +233,7 @@ export function ReviewBody(p: ReviewBodyProps) {
           </div>
           <textarea id="decision-note" value={p.text} onChange={(e) => p.onNote(e.target.value)} disabled={p.notified} rows={5} maxLength={5000} placeholder="E.g. “All three reviewers liked the method. For the final version, add the statistical tests asked for in Section 4.”" className="block w-full resize-y border-0 bg-white px-3.5 py-3 text-[13px] leading-relaxed text-ink outline-none placeholder:text-ink-faint disabled:bg-canvas disabled:text-ink-muted" />
           <div className="flex items-center justify-between gap-2 border-t border-muted px-3.5 py-2 text-[11px] text-ink-faint">
-            <span className="flex min-w-0 items-center gap-1.5">{commentable > 0 ? <><Share2 size={11} aria-hidden="true" /> {shared} of {commentable} reviewer comment{commentable === 1 ? "" : "s"} also go to the authors</> : "Only this note goes to the authors"}</span>
+            <span className="flex min-w-0 items-center gap-1.5">{detail.shareResults === false ? "Reviewer comments are not shared with the authors (turned off in Review settings)" : commentable > 0 ? <><Share2 size={11} aria-hidden="true" /> {shared} of {commentable} reviewer comment{commentable === 1 ? "" : "s"} also go to the authors</> : "Only this note goes to the authors"}</span>
             <span className={`shrink-0 tabular-nums ${p.text.length > 4500 ? "font-semibold text-warning-ink" : ""}`}>{p.text.length.toLocaleString()} / 5,000</span>
           </div>
         </div>

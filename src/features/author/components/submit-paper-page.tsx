@@ -147,6 +147,7 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
   const [keywords, setKeywords] = useState<string[]>([]);
   // The first submission type is already picked. A track is not: when tracks are on, the author chooses one themselves (with tracks off there is no
   // field, and the conference's single default track goes along).
+  const typesOn = info.typesOn !== false; // the chair can switch presentation types off: then the form does not ask for one
   const tracksOn = info.tracksOn !== false; // the chair can switch tracks off: then there is no track field
   const [track, setTrack] = useState(tracksOn ? "" : info.tracks[0] ?? "");
   const [type, setType] = useState(info.presentationTypes[0] ?? "");
@@ -320,18 +321,18 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
   const listed = behalf || emails.includes(myEmail);
   const answered = (f: SubmissionExtra) => (f.type === "consent" ? answers[f.id] === true : String(answers[f.id] ?? "").trim() !== "");
   const extraRequired: Array<[string, boolean]> = info.extras.filter((f) => f.required).map((f) => [f.label, answered(f)]);
-  const required: Array<[string, boolean]> = [["Paper file", Boolean(file)], ["Title", Boolean(paperTitle.trim())], ["Abstract", Boolean(abstract.trim())], ["Keywords", keywords.length > 0], ["Submission type", Boolean(type)], ...(tracksOn ? [["Track", Boolean(track)] as [string, boolean]] : []), ["Authors", authorsOk], ["Corresponding author", corresponding], ["Originality declaration", originality], ["Submission terms", terms], ...extraRequired];
+  const required: Array<[string, boolean]> = [...(info.abstractFirst === false ? [["Paper file", Boolean(file)] as [string, boolean]] : []), ["Title", Boolean(paperTitle.trim())], ["Abstract", Boolean(abstract.trim())], ["Keywords", keywords.length > 0], ...(typesOn ? [["Submission type", Boolean(type)] as [string, boolean]] : []), ...(tracksOn ? [["Track", Boolean(track)] as [string, boolean]] : []), ["Authors", authorsOk], ["Corresponding author", corresponding], ["Originality declaration", originality], ["Submission terms", terms], ...extraRequired];
   const done = required.filter(([, ok]) => ok).length;
   const canSubmit = done === required.length && !dupEmail && !duplicate.found && listed && !info.closed;
   const bad = (ok: boolean) => (tried && !ok ? "border-danger" : "");
 
   const send = async () => {
     if (sending) return;
-    if (!canSubmit || !file) { setTried(true); return; }
+    if (!canSubmit || (!file && info.abstractFirst === false)) { setTried(true); return; }
     setSending(true); setError("");
     try {
       const svc = await getAuthorSubmissionService();
-      const autoCheck = await autoCheckOf(file);
+      const autoCheck = file ? await autoCheckOf(file) : undefined;
       const made = await svc.submitPaper(info.slug, { onBehalf: behalf, autoCheck, title: paperTitle, abstract, keywords, authors: rows.map(({ key, later, ...a }) => { void key; return { ...a, email: later && canLater({ key, later, ...a }) ? "" : a.email }; }), track, presentationType: type, file, responses: Object.fromEntries(info.extras.filter((f) => answers[f.id] !== undefined && answers[f.id] !== "").map((f) => [f.id, answers[f.id]])) });
       void requestPaperIngest(made.dbId); // the AI features are prepared in the background
       const mail = await sendActionEmails(behalf ? "submission_on_behalf" : "submission_received", { submissionId: made.dbId });
@@ -363,7 +364,7 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
             {info.deadline && <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-xs font-semibold text-warning-ink"><Clock size={12} aria-hidden="true" /> Submissions close {new Date(`${info.deadline}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>}
           </div>
         </div>
-        {info.closed && <div role="alert" className="flex items-start gap-2 rounded-xl border border-danger bg-danger-soft px-4 py-3 text-sm text-danger-ink"><TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0" /> Submissions to {info.acronym} are closed (or it isn&apos;t open yet).</div>}
+        {info.closed && <div role="alert" className="flex items-start gap-2 rounded-xl border border-danger bg-danger-soft px-4 py-3 text-sm text-danger-ink"><TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0" /> {info.closedReason || `Submissions to ${info.acronym} are closed (or it isn't open yet).`}</div>}
         {behalf && <div className="rounded-xl bg-primary-soft px-4 py-3 text-sm text-ink-soft">Submitting on behalf of the authors. Upload the paper and its authors are filled in from the PDF; check them and mark the <b className="text-navy">corresponding author</b>, who gets the confirmation email.</div>}
 
         <section style={{ border: "1.5px solid var(--primary)" }} className="rounded-2xl bg-white p-5 sm:p-6">
@@ -428,7 +429,7 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
             <div><label htmlFor="p-abstract" className={fieldLabel(tried && !abstract.trim())}>Abstract <span className="text-danger-ink">*</span></label><textarea id="p-abstract" rows={7} maxLength={20000} value={abstract} onChange={(e) => setAbstract(e.target.value)} aria-invalid={(tried && !abstract.trim()) || undefined} className={`${INPUT_CLASS} resize-y ${bad(Boolean(abstract.trim()))}`} /></div>
             <div><label htmlFor="p-keywords" className={fieldLabel(tried && keywords.length === 0)}>Keywords <span className="text-danger-ink">*</span></label><KeywordTags id="p-keywords" value={keywords} onChange={setKeywords} disabled={filling} invalid={tried && keywords.length === 0} describedBy={tried && keywords.length === 0 ? "p-keywords-error" : undefined} placeholder="e.g. Machine Learning — press Enter to add" />{tried && keywords.length === 0 && <p id="p-keywords-error" role="alert" className="mt-1 text-[11.5px] font-semibold text-danger-ink">Add at least one keyword (press Enter after each).</p>}</div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2"><div id="p-type" className={fieldLabel(tried && !type)}>Please choose your submission type <span className="text-danger-ink">*</span></div><div role="group" aria-labelledby="p-type" className="grid gap-2 sm:grid-cols-3">{info.presentationTypes.map((t) => <button key={t} type="button" aria-pressed={type === t} onClick={() => setType(t)} className={cn("rounded-lg border px-3 py-2.5 text-sm", type === t ? "border-primary bg-primary-soft font-semibold text-primary" : "border-line bg-white text-ink hover:border-line-strong", bad(Boolean(type)) && type !== t && "border-danger")}>{t}</button>)}</div></div>
+              {typesOn && <div className="sm:col-span-2"><div id="p-type" className={fieldLabel(tried && !type)}>Please choose your submission type <span className="text-danger-ink">*</span></div><div role="group" aria-labelledby="p-type" className="grid gap-2 sm:grid-cols-3">{info.presentationTypes.map((t) => <button key={t} type="button" aria-pressed={type === t} onClick={() => setType(t)} className={cn("rounded-lg border px-3 py-2.5 text-sm", type === t ? "border-primary bg-primary-soft font-semibold text-primary" : "border-line bg-white text-ink hover:border-line-strong", bad(Boolean(type)) && type !== t && "border-danger")}>{t}</button>)}</div></div>}
               {tracksOn && <div className="sm:col-span-2"><div id="p-track" className={fieldLabel(tried && !track)}>Please choose your track <span className="text-danger-ink">*</span></div><div role="group" aria-labelledby="p-track" className="grid gap-2 sm:grid-cols-3">{info.tracks.map((t) => <button key={t} type="button" aria-pressed={track === t} onClick={() => setTrack(t)} className={cn("rounded-lg border px-3 py-2.5 text-sm", track === t ? "border-primary bg-primary-soft font-semibold text-primary" : "border-line bg-white text-ink hover:border-line-strong", bad(Boolean(track)) && track !== t && "border-danger")}>{t}</button>)}</div></div>}
             </div>
           </div>

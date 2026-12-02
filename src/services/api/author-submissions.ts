@@ -20,7 +20,7 @@ interface SubmissionDto {
   id: string; paperId: string; paperNo: number; conferenceId: string; conferenceSlug: string; conferenceAcronym: string; view: "chair" | "author" | "reviewer";
   title: string; abstract: string; keywords: string[]; track: string | null; presentationType: string | null; authors: AuthorDto[] | null;
   status: "draft" | "submitted" | "withdrawn"; outcome: string; decisionNote: string | null; screening: Record<string, FullScreening> | null; files: PaperFileDto[];
-  withdrawnAt: string | null; withdrawnBy: string | null; submittedAt: string; updatedAt: string; mySubmission: boolean; myPaper?: boolean; myCorresponding: boolean;
+  withdrawnAt: string | null; withdrawnBy: string | null; submittedAt: string; updatedAt: string; mySubmission: boolean; can?: { editDetails: boolean; editAuthors: boolean; uploadFile: boolean }; myPaper?: boolean; myCorresponding: boolean;
   registration?: { attendance: "physical" | "virtual" | null; presenterName: string | null; payments?: { authors: number; paid: number; waived: number; registered: number } } | null;
   /** The author's own registration record on this paper (the author view lists only theirs). */
   participants?: Array<{ id: string; payment: "not_paid" | "paid" | "waived"; receiptNo: number | null; participation: unknown }>;
@@ -34,7 +34,7 @@ interface FullScreening {
 }
 interface PublicConference { id?: string; status?: string; acronym: string; title: string; submissionDeadline?: string | null; cfpStatus?: string }
 interface ConferenceDto { acronym: string; title: string; status: string; startDate: string | null; endDate: string | null; city: string | null; state: string | null; country: string | null; webPage: string | null; contactEmail: string | null }
-interface FormDto { tracks: string[]; tracksOn?: boolean; presentationTypes: string[]; extras: unknown[]; guidelines: string }
+interface FormDto { tracks: string[]; tracksOn?: boolean; typesOn?: boolean; abstractFirst?: boolean; closedReason?: string | null; presentationTypes: string[]; extras: unknown[]; guidelines: string }
 interface MeDto { email: string | null; firstName: string; lastName: string; affiliation: string | null; country: string | null; details?: { city?: unknown; affiliationDepartment?: unknown; affiliationLocation?: unknown; affiliations?: unknown } | null }
 
 /** The signed-in account's current affiliations as the submit form offers them (the server does the same for a co-author: Backend author-lookup.ts). */
@@ -180,7 +180,7 @@ function toListItem(s: SubmissionDto, statusLabels?: Record<string, string>): Au
     authors: (s.authors ?? []).map((a) => ({ name: a.name, email: a.email ?? "", affiliation: a.affiliation ?? "", country: a.country ?? "", otherAffiliations: placesOf(a.otherAffiliations), corresponding: a.corresponding })),
     submittedAt: s.status === "draft" ? null : label(s.submittedAt), lastUpdate: label(s.updatedAt),
     track: s.track || "General Track", presentationType: s.presentationType || "Paper Presentation",
-    withdrawn: s.status === "withdrawn", mySubmission: s.mySubmission, myCorresponding: s.myCorresponding,
+    withdrawn: s.status === "withdrawn", mySubmission: s.mySubmission, can: s.can ? { editDetails: s.can.editDetails, editAuthors: s.can.editAuthors, uploadFile: s.can.uploadFile } : undefined, myCorresponding: s.myCorresponding,
     ...(statusLabels && Object.keys(statusLabels).length ? { statusLabels } : {}),
     result: resultOf(s), decision: t === "revise" || t === "waitlist" ? t : null, uploadPending: s.outcome === "upload_pending",
     screeningRequest: screeningRequestOf(s, paperVersions(s).length),
@@ -240,8 +240,8 @@ const implemented: AuthorSubmissionService = {
       extras: extrasFromStored({ extras: form.extras }),
       // Closed while the CFP is not live, and once the deadline is over (the backend refuses a paper then too: better say so before the form is filled in).
       // A chair on an author's behalf is never held by the CFP or its deadline (the backend lets them through too).
-      closed: !behalf && (conf.cfpStatus !== "published" || (Boolean(conf.submissionDeadline) && new Date(conf.submissionDeadline as string).getTime() < Date.now())), deadline: (conf.submissionDeadline ?? "").slice(0, 10), guidelines: form.guidelines,
-      tracks: form.tracks.length ? form.tracks : ["General Track"], tracksOn: form.tracksOn !== false,
+      closed: !behalf && (Boolean(form.closedReason) || conf.cfpStatus !== "published" || (Boolean(conf.submissionDeadline) && new Date(conf.submissionDeadline as string).getTime() < Date.now())), deadline: (conf.submissionDeadline ?? "").slice(0, 10), guidelines: form.guidelines,
+      tracks: form.tracks.length ? form.tracks : ["General Track"], tracksOn: form.tracksOn !== false, typesOn: form.typesOn !== false, abstractFirst: form.abstractFirst !== false, closedReason: behalf ? null : form.closedReason ?? null,
       presentationTypes: form.presentationTypes.length ? form.presentationTypes : ["Paper Presentation"],
     };
   },
@@ -273,7 +273,7 @@ const implemented: AuthorSubmissionService = {
     // Every author is sent; an email left for later goes as null (the API checks which ones are required).
     const authors = paper.authors;
     if (!title || !abstract || title.length > 500 || !authors.length || authors.some((a) => !a.name.trim() || (a.email.trim() !== "" && !isValidEmail(a.email.trim())))) throw bad();
-    checkFile(paper.file);
+    if (paper.file) checkFile(paper.file);
     const created = await api<SubmissionDto>(`/conferences/${encodeURIComponent(slug)}/submissions`, {
       method: "POST",
       body: {
@@ -284,7 +284,7 @@ const implemented: AuthorSubmissionService = {
       },
     });
     // The paper and its file are two calls: when the file fails, the paper is already saved and the author can add the file from its page.
-    try { await this.uploadFile(created.id, paper.file, "version", paper.autoCheck); } catch (e) {
+    try { if (paper.file) await this.uploadFile(created.id, paper.file, "version", paper.autoCheck); } catch (e) {
       throw new ServiceError(`Your paper was saved as ${created.paperId}, but its file couldn't be uploaded (${e instanceof Error ? e.message : "unknown error"}). Open it from My Submissions and upload the file again.`);
     }
     return { dbId: created.id, label: created.paperId };

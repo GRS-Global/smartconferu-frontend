@@ -60,7 +60,7 @@ function PeriodCard({ tl, onChange }: { tl: ReviewTimeline; onChange: (patch: Pa
     }, 0);
   };
   return (
-    <Card id="rs-period" icon={Calendar} title="Reviewing period" desc="When reviewers can open and submit reviews. Also sets the &quot;Reviews due&quot; date reviewers see.">
+    <Card id="rs-period" icon={Calendar} title="Reviewing period" desc="When reviewers can open and submit reviews. Also sets the &quot;Reviews due&quot; date reviewers see. Reviewers can still write their review for 3 days after the end; then the form locks.">
       <div className="grid gap-3 sm:grid-cols-2">
         <div><label htmlFor="rs-opens" className={PERIOD_LABEL}>From <span className="text-danger-ink">*</span></label><input id="rs-opens" type="date" value={from} onChange={(e) => onOpens(e.target.value)} className={DATE_BOX} /></div>
         <div><label htmlFor="rs-closes" className={PERIOD_LABEL}>To <span className="text-danger-ink">*</span></label><input id="rs-closes" ref={closesRef} type="date" value={to} min={from || undefined} onChange={(e) => onChange({ closesAt: e.target.value })} aria-invalid={Boolean(bad)} className={`${DATE_BOX} ${bad ? "!border-danger" : ""}`} /></div>

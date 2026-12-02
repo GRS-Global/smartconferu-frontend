@@ -73,6 +73,8 @@ export interface ReviewDetail {
   files: ReviewFile[];
   /** The reviewer's own reviews in the earlier rounds, oldest first (after a Revision the paper comes back for a new round). */
   previousRounds?: PreviousRound[];
+  /** Why the form is closed (3 days after the review period), or null. A sent review is never affected. */
+  lockedReason?: string | null;
   /** The decision the chair has sent to the authors (reviewers hear it when the authors do), or null. A decided paper's review is locked. */
   decision: { label: string; color?: string } | null;
 }
