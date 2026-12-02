@@ -1,7 +1,7 @@
 "use client";
 
 import { viewPdf } from "@/components/ui/pdf-popup";
-import { paperFileName, reportDownloadName, reportKindOfName, reportShortName, saveAs } from "@/lib/paper-files";
+import { acronymTag, paperFileName, reportDownloadName, reportKindOfName, reportShortName, saveAs } from "@/lib/paper-files";
 import { Check, ChevronRight, Clock, Download, Eye, FileText, Info, Lock, Settings2, Upload, X } from "lucide-react";
 import { Spinner } from "@/components/ui/load-more";
 import { useRouter } from "next/navigation";
@@ -267,12 +267,25 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
     try {
       const readings = await svc.readStoredReports(p.dbId, names.map((nm) => rec!.paths![nm]));
       const patch: NonNullable<ScreeningRecord["report"]> = {}; const notes: string[] = [];
+      // A file that is a similarity / AI report but has some other name (uploaded the old way, e.g. "SmartCom_2027_paper_8.pdf") is named after what it is, so the list and the percentage column know which is which.
+      const taken = new Set(names.filter((nm) => reportKindOfName(nm) !== "other"));
+      const renamed: Record<string, string> = {};
       for (const r of readings) {
         if (r.kind === "similarity") { patch.similarity = r.percent; patch.similarityLabel = r.percent == null ? r.display : ""; }
         if (r.kind === "ai") { patch.ai = r.percent; patch.aiLabel = r.percent == null ? r.display : ""; patch.aiParaphrased = r.paraphrased; }
         if (r.note) notes.push(r.note);
+        const old = names.find((nm) => rec!.paths![nm] === r.path);
+        if (old && r.kind !== "unknown" && reportKindOfName(old) !== r.kind) {
+          const stem = `${acronymTag(conference.acronym)}_${p.id.replace(/^.*?(\d+)\s*$/, "$1")}_plagiarism_${r.kind}_report`;
+          let nm = `${stem}.pdf`;
+          for (let i = 2; taken.has(nm); i += 1) nm = `${stem}_${i}.pdf`;
+          taken.add(nm); renamed[old] = nm;
+        }
       }
-      if (patch.similarity !== undefined || patch.ai !== undefined) await persist(p, n, { ...(rec ?? {}), report: { similarity: null, ai: null, ...(rec?.report ?? {}), ...patch } }, true);
+      const files = names.map((nm) => renamed[nm] ?? nm);
+      const paths = Object.fromEntries(Object.entries(rec!.paths ?? {}).map(([k, v]) => [renamed[k] ?? k, v]));
+      const changed = Object.keys(renamed).length > 0;
+      if (patch.similarity !== undefined || patch.ai !== undefined || changed) await persist(p, n, { ...(rec ?? {}), report: { similarity: null, ai: null, ...(rec?.report ?? {}), ...patch, ...(changed ? { files, file: files[0] ?? "" } : {}) }, ...(changed ? { paths } : {}) }, true);
       if (!quiet && notes.length) setToast({ title: "Check these reports", text: notes.join(" ") });
     } catch (err) { if (!quiet) setToast({ title: "Couldn't read the reports", text: err instanceof Error ? err.message : "Something went wrong." }); } finally { step(p.dbId, null); }
   };
@@ -281,7 +294,8 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   for (const p of data.papers) {
     for (let n = 1; n <= versionsOf(p); n += 1) {
       const rec = recOf(p, n); const r = rec?.report; const files = reportFilesOf(rec);
-      if (files.length && files.some((f) => rec?.paths?.[f]) && !(r?.similarity != null || r?.ai != null || r?.similarityLabel || r?.aiLabel)) unread.push([p, n]);
+      // Nothing read yet, or a file still has an unknown name (then its kind and percentage are read and the file is named after it).
+      if (files.length && files.some((f) => rec?.paths?.[f]) && (!(r?.similarity != null || r?.ai != null || r?.similarityLabel || r?.aiLabel) || files.some((f) => reportKindOfName(f) === "other"))) unread.push([p, n]);
     }
   }
   const removeReport = (p: ChairPaper, n: number, name: string) => {
