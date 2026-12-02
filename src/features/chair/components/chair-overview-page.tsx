@@ -1,5 +1,6 @@
 "use client";
 
+import { paperNo } from "@/lib/paper-id";
 import { AlertTriangle, Bell, Calendar, Check, ChevronRight, Clock, CreditCard, FileCheck, FileText, Link2, Mail, Send, Settings, Star, Ticket, Users, XCircle, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -17,7 +18,7 @@ import { getNotificationService } from "@/services/notifications";
 import type { AppNotification } from "@/types/notification";
 import type { ChairPaper } from "@/types/chair";
 import { CHAIR_STAGES, chairStageOf } from "../stage";
-import { prRowOf } from "../peer-review";
+import { isShort, prRowOf } from "../peer-review";
 import { useChairConference } from "../use-chair-conference";
 import { cfpManagerHref, chairPaperHref } from "@/lib/routes";
 
@@ -245,7 +246,7 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
   const received = rows.reduce((a, r) => a + r.reviewsIn, 0);
   const pending = Math.max(0, expected - received);
   const pct = expected > 0 ? Math.round((received / expected) * 100) : 0;
-  const needs = rows.filter((r) => !r.decided && r.canAssign && r.reviewers.length === 0);
+  const needs = rows.filter((r) => !r.decided && r.canAssign && isShort(r));
   const ready = rows.filter((r) => r.stage === "ready");
   const workload = pool.reviewers.map((rev) => {
     const mine = rows.flatMap((r) => r.reviewers.filter((x) => (x.r.awaitingInvite ? x.r.reviewerId === rev.memberId : rev.userId !== null && x.r.reviewerId === rev.userId)));
@@ -281,7 +282,7 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
   if (rows.length > 0 && decided === rows.length) suggestions.push({ text: "Every submission has a decision — you're ready to move to camera-ready.", cta: null });
   const attention = critical.length + warnings.length + suggestions.length;
 
-  const queue = rows.filter((r) => !r.decided && r.canAssign && (r.reviewers.length === 0 || r.stage === "ready")).map((r) => ({ r, decide: r.reviewers.length > 0 }));
+  const queue = rows.filter((r) => !r.decided && r.canAssign && (isShort(r) || r.stage === "ready")).map((r) => ({ r, decide: r.stage === "ready" }));
   const scored = rows.filter((r) => r.avg != null);
   const buckets = [1, 2, 3, 4, 5].map((n) => scored.filter((r) => Math.round(r.avg as number) === n).length);
   const overall = scored.length ? Math.round((scored.reduce((a, r) => a + (r.avg as number), 0) / scored.length) * 10) / 10 : null;
@@ -455,7 +456,7 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
                 <div className="space-y-2">
                   {queue.slice(0, 6).map(({ r, decide }) => (
                     <div key={r.paper.dbId} className="flex items-center gap-3 py-1.5">
-                      <span className="w-16 shrink-0 text-[11px] font-bold text-ink-faint">{r.paper.id}</span>
+                      <span className="w-16 shrink-0 text-[11px] font-bold text-ink-faint">{paperNo(r.paper.id)}</span>
                       <div className="min-w-0 flex-1"><div className="truncate text-xs font-semibold text-ink">{r.paper.title}</div><div className="text-[11px] text-ink-muted">{decide ? "All reviews in — needs a decision" : "No reviewers assigned"}</div></div>
                       <Link href={decide ? chairPaperHref(slug, r.paper.id, "review") : review("needs")} className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-opacity hover:opacity-90 ${decide ? "bg-primary text-white" : "bg-primary-soft text-primary"}`}>{decide ? "Decide" : "Assign"}</Link>
                     </div>
@@ -487,7 +488,7 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
                 <div className="mt-5 border-t border-muted pt-4">
                   <div className="mb-1 flex items-center gap-2"><AlertTriangle size={13} aria-hidden="true" className="text-warning-ink" /><span className="text-xs font-bold text-navy">Calls that need judgement</span><span className="rounded-full bg-warning-soft px-1.5 py-0.5 text-[10px] font-bold text-warning-ink">{borderline.length}</span></div>
                   <p className="mb-2.5 text-[11px] text-ink-faint">Undecided papers where reviewers disagree, or the average sits right on the accept line.</p>
-                  <div className="space-y-1.5">{borderline.slice(0, 5).map((r) => <Link key={r.paper.dbId} href={chairPaperHref(slug, r.paper.id, "review")} className="flex w-full items-center gap-2.5 rounded-lg border border-line px-3 py-2 text-left transition-colors hover:border-primary hover:bg-canvas"><span className="w-16 shrink-0 text-[11px] font-bold text-ink-faint">{r.paper.id}</span><span className="flex-1 truncate text-xs font-semibold text-ink">{r.paper.title}</span>{r.split && <span className="shrink-0 rounded bg-warning-soft px-1.5 py-0.5 text-[9px] font-bold text-warning-ink">SPLIT VOTE</span>}{r.avg != null && <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-bold text-ink-muted"><Star size={10} aria-hidden="true" /> {r.avg}</span>}<ChevronRight size={13} aria-hidden="true" className="shrink-0 text-ink-faint" /></Link>)}</div>
+                  <div className="space-y-1.5">{borderline.slice(0, 5).map((r) => <Link key={r.paper.dbId} href={chairPaperHref(slug, r.paper.id, "review")} className="flex w-full items-center gap-2.5 rounded-lg border border-line px-3 py-2 text-left transition-colors hover:border-primary hover:bg-canvas"><span className="w-16 shrink-0 text-[11px] font-bold text-ink-faint">{paperNo(r.paper.id)}</span><span className="flex-1 truncate text-xs font-semibold text-ink">{r.paper.title}</span>{r.split && <span className="shrink-0 rounded bg-warning-soft px-1.5 py-0.5 text-[9px] font-bold text-warning-ink">SPLIT VOTE</span>}{r.avg != null && <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-bold text-ink-muted"><Star size={10} aria-hidden="true" /> {r.avg}</span>}<ChevronRight size={13} aria-hidden="true" className="shrink-0 text-ink-faint" /></Link>)}</div>
                 </div>
               )}
             </Panel>

@@ -1,5 +1,6 @@
 "use client";
 
+import { paperNo } from "@/lib/paper-id";
 import { Check, ChevronDown, ChevronsUpDown, ChevronUp, Pencil, Plus, Search, ThumbsUp, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useCallback, useState, type ReactNode } from "react";
@@ -144,7 +145,7 @@ function AssignDialog({ rev, rows, data, deadline, load, maxLoad, onClose, onAss
             <li key={r.paper.dbId} className={`${block ? "opacity-55" : ""} ${on ? "bg-primary-soft" : ""}`}>
               <label className={`flex items-start gap-3 px-4 py-2.5 ${off ? "cursor-not-allowed" : "cursor-pointer hover:bg-canvas"}`} title={block ?? (off ? "Reached the maximum papers per reviewer" : undefined)}>
                 <input type="checkbox" checked={on} disabled={off} aria-label={`Select ${r.paper.id}`} onChange={() => setPicked((l) => (l.includes(r.paper.dbId) ? l.filter((x) => x !== r.paper.dbId) : [...l, r.paper.dbId]))} className="mt-1" />
-                <span className="w-[72px] shrink-0 pt-0.5 text-xs font-semibold text-ink-muted">{r.paper.id}</span>
+                <span className="w-[72px] shrink-0 pt-0.5 text-xs font-semibold text-ink-muted">{paperNo(r.paper.id)}</span>
                 <span className="min-w-0 flex-1"><span className="line-clamp-2 block text-[13px] font-semibold leading-snug text-navy">{r.paper.title}</span><span className="mt-1 flex flex-wrap items-center gap-2">{r.paper.track && <span className="rounded bg-muted px-1.5 py-0.5 text-[10.5px] font-bold text-ink-soft">{r.paper.track}</span>}{block && <span className={`text-[11px] font-semibold ${block.startsWith("Conflict") ? "text-danger-ink" : "text-ink-faint"}`}>{block}</span>}</span></span>
                 <span className={`shrink-0 whitespace-nowrap pt-0.5 text-[11px] font-bold tabular-nums ${block ? "text-ink-faint" : needs ? "text-warning-ink" : "text-success-ink"}`}>{r.reviewers.length} of {r.target} reviewers</span>
               </label>
@@ -334,7 +335,7 @@ export function ReviewersPage({ slug }: { slug: string }) {
                         <ul className="divide-y divide-muted rounded-xl border border-line bg-white">
                           {r.papers.map(({ row, state: st, due }) => (
                             <li key={row.paper.dbId} className="flex flex-wrap items-center gap-3 px-4 py-2 text-[13px]">
-                              <span className="w-[72px] shrink-0 text-xs font-semibold text-ink-muted">{row.paper.id}</span>
+                              <span className="w-[72px] shrink-0 text-xs font-semibold text-ink-muted">{paperNo(row.paper.id)}</span>
                               <Link href={chairPaperHref(slug, row.paper.id)} className="min-w-0 flex-1 truncate font-semibold text-navy hover:text-primary">{row.paper.title}</Link>
                               <span style={{ color: REVIEWER_STATE[st].color }} className="text-[11px] font-bold">{REVIEWER_STATE[st].word}</span>
                               <span className="text-xs text-ink-muted">{st === "done" ? "" : `Due ${day(due)}`}</span>

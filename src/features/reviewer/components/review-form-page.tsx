@@ -311,7 +311,7 @@ function Workspace({ detail, conference, due, onChanged, onToast, onSessionEnded
 
                 <div className="mb-4 flex items-start gap-1.5 text-ink-faint">
                   <KeyRound size={12} aria-hidden="true" className="mt-0.5 shrink-0" />
-                  <span className="min-w-0 text-[11px] font-medium">Fields marked <span className="font-bold">confidential</span> are shown only to the chair. Your comments to the authors may be shared with them — anonymously — when the chair sends the decision.</span>
+                  <span className="min-w-0 text-[11px] font-medium">Fields marked <span className="font-bold">confidential</span> are shown only to the chair.</span>
                 </div>
 
                 {timedOut && <div role="status" className="mb-3 flex items-start gap-2 rounded-xl border border-warning bg-warning-soft px-3.5 py-2.5 text-xs font-medium text-ink"><KeyRound size={12} aria-hidden="true" className="mt-0.5 shrink-0" /><span>{detail.lockedReason}</span></div>}

@@ -13,7 +13,12 @@ import { enhanceReview, type ReviewEnhancement } from "@/services/paper-ai";
 type State = { status: "loading" } | { status: "error"; message: string } | ({ status: "done" } & ReviewEnhancement);
 export interface EnhanceInput { review: string; title: string; abstract: string; ratings: Array<{ label: string; value: number }>; submissionId?: string }
 
-export function EnhanceReviewDialog({ open, input, onApply, onClose }: { open: boolean; input: EnhanceInput; onApply: (text: string) => void; onClose: () => void }) {
+/** Mounted only while open, so every opening starts clean: what an earlier review got is never shown for this one (not even while the new answer is on its way). */
+export function EnhanceReviewDialog(props: { open: boolean; input: EnhanceInput; onApply: (text: string) => void; onClose: () => void }) {
+  return props.open ? <EnhanceReviewDialogBody {...props} /> : null;
+}
+
+function EnhanceReviewDialogBody({ open, input, onApply, onClose }: { open: boolean; input: EnhanceInput; onApply: (text: string) => void; onClose: () => void }) {
   const [run, setRun] = useState(0); // bumped by "Try again"
   const [state, setState] = useState<State>({ status: "loading" });
   const [texts, setTexts] = useState<string[]>([]);
@@ -31,6 +36,9 @@ export function EnhanceReviewDialog({ open, input, onApply, onClose }: { open: b
   const done = state.status === "done";
   const text = texts[pick] ?? "";
   const unchanged = done && text.trim() === input.review.trim();
+  // Same words, only bullets / punctuation / line breaks differ: say so, so it does not look as if Smart Assist did nothing.
+  const words = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const onlyFormat = done && !unchanged && words(text) === words(input.review);
   return (
     <Dialog open={open} onClose={onClose} title="Polish with Smart Assist" description="Your wording, polished — you decide what to keep" icon={Sparkles} size="xl">
       {state.status === "loading" && (
@@ -43,13 +51,11 @@ export function EnhanceReviewDialog({ open, input, onApply, onClose }: { open: b
       {state.status === "error" && <div role="alert" className="flex items-start gap-2 rounded-xl bg-danger-soft px-4 py-3 text-sm font-medium text-danger-ink"><AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0" /><span>{state.message} Your review is untouched.</span></div>}
       {state.status === "done" && (
         <div className="space-y-5">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-muted">Your review</div>
-              <div className="max-h-[360px] min-h-[180px] overflow-y-auto whitespace-pre-wrap rounded-xl border border-line bg-canvas px-3.5 py-3 text-sm leading-relaxed text-ink-soft">{input.review}</div>
-            </div>
-            <div>
-              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+          {/* Four cells (label, label + tabs, box, box): the boxes start on one line and are equally tall, whatever the heading above one of them wraps to. */}
+          <div className="grid gap-x-4 gap-y-1.5 md:grid-cols-2">
+            <div className="order-1 text-[11px] font-bold uppercase tracking-wide text-ink-muted md:order-none md:self-end">Your review</div>
+            <div className="order-3 md:order-none">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-primary"><Sparkles size={11} aria-hidden="true" /> Enhanced — you can edit it</div>
                 {state.versions.length > 1 && (
                   <div role="tablist" aria-label="Versions" className="inline-flex rounded-lg border border-line bg-canvas p-0.5">
@@ -57,9 +63,11 @@ export function EnhanceReviewDialog({ open, input, onApply, onClose }: { open: b
                   </div>
                 )}
               </div>
-              <textarea value={text} onChange={(e) => setTexts((all) => all.map((t, i) => (i === pick ? e.target.value : t)))} aria-label="Enhanced review" className="max-h-[360px] min-h-[180px] w-full resize-y rounded-xl border-[1.5px] border-[var(--primary-soft-border)] px-3.5 py-3 text-sm leading-relaxed text-ink outline-none focus:border-primary" />
             </div>
+            <div className="order-2 h-[380px] overflow-y-auto whitespace-pre-wrap rounded-xl border border-line bg-canvas px-3.5 py-3 text-sm leading-relaxed text-ink-soft md:order-none">{input.review}</div>
+            <textarea value={text} onChange={(e) => setTexts((all) => all.map((t, i) => (i === pick ? e.target.value : t)))} aria-label="Enhanced review" className="order-4 h-[380px] w-full resize-none md:order-none rounded-xl border-[1.5px] border-[var(--primary-soft-border)] px-3.5 py-3 text-sm leading-relaxed text-ink outline-none focus:border-primary" />
           </div>
+          {(onlyFormat || unchanged) && <p role="status" className="rounded-xl border border-[var(--primary-soft-border)] bg-primary-soft px-4 py-2.5 text-[13px] font-medium text-navy">{unchanged ? "This version is the same as your review." : "Only the formatting changed (bullets and line breaks) — your wording was already clear."} Try the Concise or Structured tab for a different version.</p>}
           {state.improvements.length > 0 && (
             <div><div className="mb-1.5 text-xs font-bold text-navy">What was improved</div><ul className="space-y-1">{state.improvements.map((t, i) => <li key={i} className="flex items-start gap-2 text-[13px] text-ink-soft"><Check size={13} aria-hidden="true" className="mt-1 shrink-0 text-success-ink" /> {t}</li>)}</ul></div>
           )}

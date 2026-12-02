@@ -24,7 +24,6 @@ export const PEER_REVIEW_FORM: ReviewSection[] = [
   {
     id: "s-comments", name: "Comments",
     fields: [
-      { id: "f-to-author", type: "long_text", label: "Comments to author", required: false },
       { id: "f-to-chair", type: "long_text", label: "Confidential comments to chair", required: false },
     ],
   },
@@ -47,6 +46,7 @@ export function sectionsFromStored(schema: unknown): ReviewSection[] | null {
     const fields: ReviewField[] = [];
     for (const f of s.fields as Array<Record<string, unknown>>) {
       if (!f || typeof f.id !== "string" || typeof f.label !== "string" || typeof f.type !== "string" || !types.has(f.type)) return null;
+      if (f.id === "f-to-author") continue; // "Comments to author" is no longer part of the review: a form saved with it is shown without it
       fields.push({
         id: f.id, type: f.type as FieldType, label: f.label, required: f.required === true,
         ...(typeof f.description === "string" && f.description ? { description: f.description } : {}),
@@ -59,4 +59,4 @@ export function sectionsFromStored(schema: unknown): ReviewSection[] | null {
   return out.length ? out : null;
 }
 /** The fields the review always has (the overall score and the comments): a chair may reword them but not remove them. */
-export const PROTECTED_FIELD_IDS = ["f-score", "f-to-author", "f-to-chair", "f-confidence"];
+export const PROTECTED_FIELD_IDS = ["f-score", "f-to-chair", "f-confidence"];

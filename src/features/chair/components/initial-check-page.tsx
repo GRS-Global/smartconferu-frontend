@@ -19,6 +19,7 @@ import { ScreeningTimelineStrip } from "./screening-timeline-strip";
 import { CHECK_DECISIONS, COLUMN_OPTIONS, EMAILED, evaluateCheck, type CheckItem, checkOf, columnOk, fromIsoDay, inDays, isOverdue, lengthState, pageRange, toIsoDay, todayLabel, withCheckPatch, withOutcome, type DecisionMeta } from "../screening";
 import { checkDecisionOf, inPeerReview, screeningStageOf } from "../stage";
 import { useChairConference } from "../use-chair-conference";
+import { InlineScreeningSettings } from "./submission-settings-page";
 import { ScreeningSearchParam } from "./screening-search-param";
 import { chairPaperHref } from "@/lib/routes";
 import {
@@ -79,6 +80,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
   const [toast, setToast] = useState<ScreeningToastData | null>(null);
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const closeToast = useCallback(() => setToast(null), []);
+  const [settingsOpen, setSettingsOpen] = useState(false); // the Paper Screening card, opened in place by "Screening Settings"
   useEffect(() => { const t = timers.current; return () => { Object.values(t).forEach(clearTimeout); }; }, []);
 
   const gate = workspaceGate(state, retry, { title: "Initial Check", loadingLabel: "Loading the initial check", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the initial check." });
@@ -89,7 +91,8 @@ export function InitialCheckPage({ slug }: { slug: string }) {
   const e = encodeURIComponent(conference.id);
   const shell = (body: ReactNode) => (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="screening/initial-check" screening={data.screening}>
-      <PageHeader compact title="Initial Check" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} actions={<ScreeningSettingsButton href={`/chair/${slug}/settings/submissions`} />} />
+      <PageHeader compact title="Initial Check" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} actions={<ScreeningSettingsButton onClick={() => setSettingsOpen((o) => !o)} open={settingsOpen} />} />
+      {settingsOpen && <InlineScreeningSettings slug={slug} criteria={data.criteria} steps={data.screening} onSaved={reload} onClose={() => setSettingsOpen(false)} />}
       {body}
       <ScreeningToast toast={toast} onClose={closeToast} />
     </ConferenceShell>

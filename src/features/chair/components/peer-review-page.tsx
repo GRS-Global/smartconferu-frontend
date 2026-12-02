@@ -1,5 +1,6 @@
 "use client";
 
+import { paperNo } from "@/lib/paper-id";
 import { Bell, Check, ChevronDown, ChevronRight, Download, ChevronsUpDown, ChevronUp, Clock, FileCheck, FileText, Info, Mail, Send, Sparkles, UserPlus, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -351,8 +352,6 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   const remindTargets = (list: PrRow[]) => list.flatMap((r) => (r.decided ? [] : r.reviewers.filter(canRemind).map((x) => ({ row: r, x }))));
   const assignHint = (r: PrRow) => (isShort(r) && r.canAssign && !r.decided ? (
     <button type="button" onClick={(e) => { e.stopPropagation(); setAssignFor({ id: r.paper.dbId, rect: e.currentTarget.getBoundingClientRect() }); }} className="mt-1.5 inline-flex cursor-pointer items-center gap-1 text-[11.5px] font-bold text-primary hover:underline"><UserPlus size={12} aria-hidden="true" /> {r.declined.length ? "Find replacement" : "Assign"}</button>
-  ) : r.canAssign && !r.decided && r.reviewers.length > 0 ? (
-    <button type="button" onClick={(e) => { e.stopPropagation(); setAssignFor({ id: r.paper.dbId, rect: e.currentTarget.getBoundingClientRect() }); }} className="mt-1 inline-flex cursor-pointer items-center gap-1 text-[11.5px] font-bold text-primary hover:underline"><UserPlus size={12} aria-hidden="true" /> Add reviewer</button>
   ) : !r.decided && r.stage === "plagiarism" ? (
     <span title="Reviewers are assigned only after the plagiarism check" className="mt-1.5 block text-[11px] text-ink-faint">Assign after plagiarism check</span>
   ) : null);
@@ -563,7 +562,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                           </button>
                         )}
                         <div>
-                          {r.paper.id}
+                          {paperNo(r.paper.id)}
                           {(r.pastRounds.length > 0 || (r.paper.reviewRound ?? 1) > 1) && (
                             <div className="mt-1 flex items-center gap-1.5">
                               <span className="rounded bg-primary-soft px-1.5 py-0.5 text-[10.5px] font-extrabold text-primary">Round {r.paper.reviewRound ?? 1}</span>
@@ -627,6 +626,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                           {r.decided && !cur && <option value="decided" disabled>{OUTCOME_LABEL[r.paper.outcome] ?? r.paper.outcome}</option>}
                         </select>
                         {!canDecide && <div className="mt-1 text-[11px] text-ink-faint">{reason}</div>}
+                        {canDecide && !r.decided && r.reviewers.length < r.target && <div className="mt-1 text-[11px] font-semibold text-warning-ink">Only {r.reviewers.length} of {r.target} reviewers</div>}
                         {canDecide && !r.decided && (r.stage === "ready" ? <div className="mt-1 text-[11px] font-semibold text-success-ink">All reviews in</div> : pendingReviews > 0 && <div className="mt-1 text-[11px] font-semibold text-warning-ink">{pendingReviews} review{pendingReviews === 1 ? "" : "s"} still pending</div>)}
                         {r.unsent && <div className="mt-1 text-[11px] font-semibold text-warning-ink">Not sent to authors</div>}
                       </div>

@@ -22,6 +22,7 @@ import { ScreeningTimelineStrip } from "./screening-timeline-strip";
 import { CHECK_DECISIONS, EMAILED, fromIsoDay, inDays, isOverdue, MAX_REPORT_FILES, PLAG_DECISIONS, PLAG_REJECT_PROBLEM, PLAG_REVISION_PROBLEM, plagDecisionOf, reportFilesOf, toIsoDay, todayLabel, withOutcome, type DecisionMeta } from "../screening";
 import { checkDecisionOf, inPeerReview, screeningStageOf } from "../stage";
 import { useChairConference } from "../use-chair-conference";
+import { InlineScreeningSettings } from "./submission-settings-page";
 import { ScreeningSearchParam } from "./screening-search-param";
 import {
   BulkBar, BulkConfirmModal, CARD, DecisionChip, DecisionSelect, DecisionWarning, DueLine, EMAIL_OPTIONS, EmailCell, FilterSelect, FilterText, IdCell, IdSortLabel, InitialReportModal, LoadingOverlay, LockNote, MovedNote, ReportFigureSlots, ScreeningSettingsButton,
@@ -83,6 +84,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const [toast, setToast] = useState<ScreeningToastData | null>(null);
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const closeToast = useCallback(() => setToast(null), []);
+  const [settingsOpen, setSettingsOpen] = useState(false); // the Paper Screening card, opened in place by "Screening Settings"
   useEffect(() => { const t = timers.current; return () => { Object.values(t).forEach(clearTimeout); }; }, []);
 
   const gate = workspaceGate(state, retry, { title: "Plagiarism Check", loadingLabel: "Loading the plagiarism check", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the plagiarism check." });
@@ -92,7 +94,8 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const e = encodeURIComponent(conference.id);
   const shell = (body: ReactNode) => (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="screening/plagiarism" screening={data.screening}>
-      <PageHeader compact title="Plagiarism Check" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} actions={<ScreeningSettingsButton href={`/chair/${slug}/settings/submissions`} />} />
+      <PageHeader compact title="Plagiarism Check" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} actions={<ScreeningSettingsButton onClick={() => setSettingsOpen((o) => !o)} open={settingsOpen} />} />
+      {settingsOpen && <InlineScreeningSettings slug={slug} criteria={data.criteria} steps={data.screening} onSaved={reload} onClose={() => setSettingsOpen(false)} />}
       {body}
       <ScreeningToast toast={toast} onClose={closeToast} />
     </ConferenceShell>

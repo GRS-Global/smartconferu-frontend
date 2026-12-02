@@ -24,7 +24,7 @@ const CELL = "h-9 w-full rounded-md border-[1.5px] border-line bg-white px-2 tex
 type Msg = { title: string; text: string };
 
 
-function Screening({ initial, steps, onSave, busy }: { initial: ScreeningCriteria; steps: { initialCheck: boolean; plagiarism: boolean; scopeCheck?: boolean }; onSave: (s: { initialCheck: boolean; plagiarism: boolean; scopeCheck: boolean; criteria: ScreeningCriteria }) => void; busy: boolean }) {
+export function Screening({ initial, steps, onSave, busy }: { initial: ScreeningCriteria; steps: { initialCheck: boolean; plagiarism: boolean; scopeCheck?: boolean }; onSave: (s: { initialCheck: boolean; plagiarism: boolean; scopeCheck: boolean; criteria: ScreeningCriteria }) => void; busy: boolean }) {
   const [on, setOn] = useState({ initialCheck: steps.initialCheck, plagiarism: steps.plagiarism, scopeCheck: steps.scopeCheck !== false });
   const [c, setC] = useState({ column: initial.column, min: String(initial.minPages), max: String(initial.maxPages), dmin: String(initial.doubleMinPages), dmax: String(initial.doubleMaxPages), sim: String(initial.similarityLimit), ai: String(initial.aiLimit), cdays: String(initial.correctionDays), rdays: String(initial.revisionDays) });
   const n = (v: string) => (v.trim() === "" ? NaN : Number(v));
@@ -98,6 +98,25 @@ function Screening({ initial, steps, onSave, busy }: { initial: ScreeningCriteri
       </div>
       {!ok && <p role="alert" className="mt-3 text-xs font-medium text-danger-ink">Check the numbers: a minimum can&apos;t be above its maximum.</p>}
     </section>
+  );
+}
+
+/** The Paper Screening card on the Initial Check / Plagiarism pages: "Screening Settings" opens it right there (same card, same saving as Conference Settings > Submissions); "Done" closes it. */
+export function InlineScreeningSettings({ slug, criteria, steps, onSaved, onClose }: { slug: string; criteria: ScreeningCriteria; steps: { initialCheck: boolean; plagiarism: boolean; scopeCheck?: boolean }; onSaved: () => void; onClose: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const save = async (s: Parameters<React.ComponentProps<typeof Screening>["onSave"]>[0]) => {
+    setBusy(true); setError("");
+    try { await (await getChairService()).saveScreeningSetup(slug, s); onSaved(); } catch (err) { setError(err instanceof AuthRequiredError ? "Your session ended — please sign in again." : err instanceof Error ? err.message : "Something went wrong."); } finally { setBusy(false); }
+  };
+  return (
+    <div className="px-8 pb-2 pt-4">
+      <Screening key={`i-${JSON.stringify(criteria)}-${steps.initialCheck}-${steps.plagiarism}-${steps.scopeCheck !== false}`} initial={criteria} steps={steps} busy={busy} onSave={(s) => void save(s)} />
+      <div className="mt-2 flex items-center justify-end gap-3">
+        {error && <p role="alert" className="mr-auto text-sm font-semibold text-danger-ink">{error}</p>}
+        <button type="button" onClick={onClose} className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink-soft hover:text-primary">Done</button>
+      </div>
+    </div>
   );
 }
 

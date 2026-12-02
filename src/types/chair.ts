@@ -195,6 +195,8 @@ export interface ChairPaperDetail {
   pastRounds?: PastRound[];
   /** The conference shares reviewer feedback with the authors (Review settings > Share results to authors); when off, "Share with author" does nothing. */
   shareResults?: boolean;
+  /** "Number of reviewers per paper" (Review settings): fewer reviewers than this is only warned about when deciding, never blocked. */
+  reviewersTarget?: number;
   /** The chair's note that went (or goes) with the decision. */
   /** An open "Ask author to fix" (migration 0044): what, by when, and when it was asked; null when none. */
   fixRequest?: { issue: string; fixBy: string; at: string } | null;

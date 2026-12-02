@@ -69,7 +69,8 @@ export function prRowOf(paper: ChairPaper, board: ReviewBoard, screening: Screen
   const stage: PrStage = decided ? "decided"
     : paper.outcome === "upload_pending" ? "upload"
       : !cleared ? "plagiarism"
-        : reviewers.length === 0 ? "needs"
+        // "Number of reviewers per paper" (Review settings) decides: fewer reviewers than that and the paper still needs reviewers, even if the one it has already reviewed.
+        : reviewers.length < Math.max(1, board.target) ? "needs"
           : reviews.length >= reviewers.length ? "ready"
             : overdue ? "overdue"
               : reviews.length === 0 && reviewers.every((x) => x.state === "waiting" || x.state === "invite") ? "awaiting" : "review";
@@ -89,12 +90,12 @@ const overdueNow = (r: PrRow) => !r.decided && r.overdue > 0;
 const askingForTime = (r: PrRow) => !r.decided && r.extensions > 0;
 
 export interface PrFilter { key: string; label: string; match: (r: PrRow) => boolean; parent?: string; hidden?: boolean; chips?: Array<{ text: string; tone: "danger" | "warning" | "info"; filter: string; test: (r: PrRow) => boolean }> }
-// The four review buckets never overlap — a paper is in at most one, checked in this order (as in the prototype):
-// decided → all reviews in (my decision) → short of reviewers → reviews being written.
+// The four review buckets never overlap — a paper is in at most one, checked in this order:
+// decided → short of reviewers (fewer than "Number of reviewers per paper") → every reviewer's review is in (my decision) → reviews being written.
 // Papers still in screening (plagiarism check / upload) are not in review yet: they show only under "All papers".
 const isReady = (r: PrRow) => !r.decided && !inScreening(r) && r.stage === "ready";
-const needsReviewers = (r: PrRow) => !r.decided && !inScreening(r) && !isReady(r) && short(r);
-const inReview = (r: PrRow) => !r.decided && !inScreening(r) && !isReady(r) && !short(r);
+const needsReviewers = (r: PrRow) => !r.decided && !inScreening(r) && short(r);
+const inReview = (r: PrRow) => !r.decided && !inScreening(r) && !short(r) && !isReady(r);
 /** The list's buckets (one per job the chair has to do) and the chips' own filters (hidden). */
 export const PR_FILTERS: PrFilter[] = [
   { key: "all", label: "All papers", match: () => true },

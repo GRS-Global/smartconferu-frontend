@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Calendar, Check, Clock, KeyRound, MessageSquare, Pencil, Send, Share2, Star, UserPlus, X } from "lucide-react";
+import { AlertTriangle, Bell, Calendar, Check, Clock, KeyRound, MessageSquare, Pencil, Send, Share2, Star, UserPlus, X } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { ChairPaperDetail, ChairReviewer, DecisionType } from "@/types/chair";
@@ -241,6 +241,7 @@ export function ReviewBody(p: ReviewBodyProps) {
           <Button disabled={!p.pick || p.busy} onClick={p.onRecord}>Record decision</Button>
           {p.current && !p.notified && <Button variant="outline" disabled={p.busy} onClick={p.onNotify}><Send size={14} aria-hidden="true" /> Notify authors</Button>}
         </div>
+        {!p.notified && detail.reviewersTarget !== undefined && detail.reviewers.length < detail.reviewersTarget && <p role="status" className="mt-3 flex items-start gap-1.5 text-xs font-semibold text-warning-ink"><AlertTriangle size={13} aria-hidden="true" className="mt-px shrink-0" /> Only {detail.reviewers.length} of {detail.reviewersTarget} reviewers are on this paper (Review settings). You can still record a decision.</p>}
         {p.current && <p className="mt-3 text-xs text-ink-soft">Recorded: <b className="text-navy">{p.current.label}</b>{!p.notified && <span className="ml-2 font-semibold text-warning-ink">Not sent to the authors yet</span>}</p>}
         {p.notified && <div style={{ background: "var(--success-soft)", color: "var(--success-ink)" }} className="mt-3 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-[13px] font-bold"><Check size={14} aria-hidden="true" /> Authors notified{detail.notifiedAt ? ` · ${detail.notifiedAt}` : ""}</div>}
         {p.error && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{p.error}</p>}

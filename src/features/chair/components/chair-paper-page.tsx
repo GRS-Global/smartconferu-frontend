@@ -225,6 +225,8 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
       const all = data.papers.filter((p) => !p.withdrawn).map((p) => prRowOf(p, board, data.screening));
       const row = all.find((x) => x.paper.dbId === paper.dbId);
       if (!row) { setToast({ title: "Couldn't load the committee", text: "This paper isn't in the review list." }); return; }
+      // "Number of reviewers per paper" (Review settings) is the most a paper can be given; the API refuses more, so the dialog does not open.
+      if (row.reviewers.length >= row.target) { setToast({ title: `This paper already has ${row.reviewers.length} reviewer${row.reviewers.length === 1 ? "" : "s"}`, text: "That is the number set in Review settings (Number of reviewers per paper). Take a reviewer off first, or raise the number." }); return; }
       const maxLoad = settings.limits.maxPapersPerReviewer;
       const list = pool.reviewers.filter((r) => r.status !== "declined");
       setAdd({ candidates: rankReviewersFor(row, list, all, maxLoad).map((c) => ({ rev: c.rev, load: c.load, conflict: c.conflict || null, full: c.full })), poolEmails: pool.reviewers.map((x) => x.email), maxLoad, deadline: newAssignmentDue(settings, board.deadline), error: "" });

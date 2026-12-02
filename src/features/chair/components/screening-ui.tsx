@@ -1,5 +1,6 @@
 "use client";
 
+import { paperNo } from "@/lib/paper-id";
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ArrowUpToLine, Check, CalendarClock, ChevronDown, ChevronRight, ClipboardCheck, Download, Eye, FileText, FilterX, Info, Lock, RefreshCw, Send, Settings2, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -86,9 +87,9 @@ export function DecisionSelect({ value, options, onChange, disabled, title, labe
 }
 
 /** ID on top, the version under it. The arrow (and the row itself) opens the earlier versions. */
-export function IdCell({ paper, n, latest, count, open, onToggle, onOpenCheck, openTitle = "Open this paper's initial check", numberOnly = false }: { numberOnly?: boolean; paper: ChairPaper; n: number; latest: boolean; count: number; open: boolean; onToggle: () => void; onOpenCheck?: (() => void) | null; openTitle?: string }) {
+export function IdCell({ paper, n, latest, count, open, onToggle, onOpenCheck, openTitle = "Open this paper's initial check", numberOnly = true }: { numberOnly?: boolean; paper: ChairPaper; n: number; latest: boolean; count: number; open: boolean; onToggle: () => void; onOpenCheck?: (() => void) | null; openTitle?: string }) {
   const canOpen = latest && count > 1;
-  const idText = numberOnly ? paper.id.replace(/^.*?(\d+)\s*$/, "$1") : paper.id; // "ISBM-1" → "1"
+  const idText = numberOnly ? paperNo(paper.id) : paper.id; // "ISBM-1" → "1"
   return (
     <div className="flex items-start gap-1.5">
       {canOpen ? (
@@ -399,9 +400,16 @@ export const Btn = ({ primary, children, ...rest }: { primary?: boolean; childre
 );
 
 /** The "Screening Settings" button in the page header (the prototype's SettingsButton: 36 px, soft text). */
-export function ScreeningSettingsButton({ href }: { href: string }) {
+export function ScreeningSettingsButton({ href, onClick, open }: { href?: string; onClick?: () => void; open?: boolean }) {
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} aria-expanded={open} style={{ border: "1px solid var(--border)", color: open ? "var(--primary)" : "var(--ink-soft)" }} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3.5 text-sm font-semibold hover:text-primary">
+        <Settings2 size={14} aria-hidden="true" /> Screening Settings
+      </button>
+    );
+  }
   return (
-    <Link href={href} style={{ border: "1px solid var(--border)", color: "var(--ink-soft)" }} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3.5 text-sm font-semibold hover:text-primary">
+    <Link href={href ?? "#"} style={{ border: "1px solid var(--border)", color: "var(--ink-soft)" }} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3.5 text-sm font-semibold hover:text-primary">
       <Settings2 size={14} aria-hidden="true" /> Screening Settings
     </Link>
   );

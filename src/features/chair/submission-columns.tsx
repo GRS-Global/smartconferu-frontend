@@ -1,3 +1,4 @@
+import { paperNo } from "@/lib/paper-id";
 import { FileCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { ATTENDANCE_LABELS, attendanceLabel, paperPayment, paperPaymentLabel, type ChairConference, type ChairPaper, type ReviewBoard } from "@/types/chair";
@@ -47,7 +48,7 @@ export function statusOf(p: ChairPaper, data: ChairConference): { label: string;
 }
 
 export const COLUMNS: ListColumn[] = [
-  { key: "id", group: "submission", label: "Submission ID", defaultOn: true, render: (p) => <span className="whitespace-nowrap text-xs font-semibold text-ink-muted">{p.id}</span> },
+  { key: "id", group: "submission", label: "Submission ID", defaultOn: true, render: (p) => <span className="whitespace-nowrap text-xs font-semibold text-ink-muted">{paperNo(p.id)}</span> },
   {
     key: "title", group: "submission", label: "Title", defaultOn: true, pinned: true,
     render: (p) => (

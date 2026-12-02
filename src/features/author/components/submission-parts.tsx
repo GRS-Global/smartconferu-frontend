@@ -1,5 +1,6 @@
 "use client";
 
+import { paperNo } from "@/lib/paper-id";
 import {
   ArrowDown, ArrowUp, ArrowUpDown, BadgeCheck, Ban, CalendarCheck, ChevronRight, CircleSlash, Clock, CreditCard, FileUp, Hash, Hourglass,
   ListOrdered, Mail, PenLine, PlusCircle, Tag, XCircle, type LucideIcon,
@@ -230,7 +231,7 @@ export function SubmissionsTable({ rows }: { rows: SubmissionRow[] }) {
             const href = paperPageHref(sub.id, sub.conferenceId);
             return (
               <tr key={sub.dbId} onClick={() => { if (href) router.push(href); }} className={`border-b border-muted transition-colors ${href ? "cursor-pointer" : ""} ${i % 2 ? "ui-row-alt" : ""}`}>
-                <td className="whitespace-nowrap px-4 py-3.5 align-top font-extrabold tabular-nums text-navy">{sub.id}</td>
+                <td className="whitespace-nowrap px-4 py-3.5 align-top font-extrabold tabular-nums text-navy">{paperNo(sub.id)}</td>
                 <td className="min-w-[260px] px-4 py-3.5 align-top">
                   <div className="font-bold leading-snug text-navy">{href ? <Link href={href} className="hover:text-primary">{sub.title}</Link> : sub.title}</div>
                   <AuthorLine authors={sub.authors} compact />

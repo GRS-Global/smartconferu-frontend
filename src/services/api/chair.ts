@@ -431,7 +431,7 @@ const implemented: Partial<ChairService> = {
     return {
       paper: found, data, form: setup.form, abstract: sub.abstract, keywords: sub.keywords,
       files: files.filter((f) => f.kind !== "supplementary").map(toFile), supporting: files.filter((f) => f.kind === "supplementary").map(toFile),
-      reviewers: toReviewers(rv.assignments, rv.pending, deadline), pastRounds: toPastRounds(rv.rounds), shareResults: rec(rec(conf.settings).reviewPolicy).shareResults !== false,
+      reviewers: toReviewers(rv.assignments, rv.pending, deadline), pastRounds: toPastRounds(rv.rounds), shareResults: rec(rec(conf.settings).reviewPolicy).shareResults !== false, reviewersTarget: (() => { const n = rec(rec(conf.settings).reviewLimits).reviewersPerPaper; return typeof n === "number" && n > 0 ? n : DEFAULT_REVIEW_LIMITS.reviewersPerPaper; })(),
       declined: rv.assignments.filter((a) => a.status === "declined").map((a) => ({ name: a.reviewer.name, reason: a.declineReason || "No reason given", at: label(a.respondedAt) })),
       fixRequest: sub.fixRequest ? { issue: sub.fixRequest.issue, fixBy: sub.fixRequest.fixBy, at: label(sub.fixRequest.at) } : null,
       decisionNote: sub.decisionNote ?? "", notifiedAt: label(sub.notifiedAt),
