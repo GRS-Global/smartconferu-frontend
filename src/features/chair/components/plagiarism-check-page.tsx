@@ -1,7 +1,7 @@
 "use client";
 
 import { viewPdf } from "@/components/ui/pdf-popup";
-import { paperFileName, reportFileName, saveAs } from "@/lib/paper-files";
+import { paperFileName, reportDownloadName, reportKindOfName, reportShortName, saveAs } from "@/lib/paper-files";
 import { Check, ChevronRight, Clock, Download, Eye, FileText, Info, Lock, Settings2, Upload, X } from "lucide-react";
 import { Spinner } from "@/components/ui/load-more";
 import { useRouter } from "next/navigation";
@@ -23,9 +23,8 @@ import { CHECK_DECISIONS, EMAILED, fromIsoDay, inDays, isOverdue, MAX_REPORT_FIL
 import { checkDecisionOf, inPeerReview, screeningStageOf } from "../stage";
 import { useChairConference } from "../use-chair-conference";
 import { ScreeningSearchParam } from "./screening-search-param";
-import { chairPaperHref } from "@/lib/routes";
 import {
-  BulkBar, BulkConfirmModal, CARD, DecisionChip, DecisionSelect, DecisionWarning, DueLine, EMAIL_OPTIONS, EmailCell, FilterSelect, FilterText, IdCell, IdSortLabel, InitialReportModal, LoadingOverlay, LockNote, MovedNote, ReportFigures, ScreeningSettingsButton,
+  BulkBar, BulkConfirmModal, CARD, DecisionChip, DecisionSelect, DecisionWarning, DueLine, EMAIL_OPTIONS, EmailCell, FilterSelect, FilterText, IdCell, IdSortLabel, InitialReportModal, LoadingOverlay, LockNote, MovedNote, ReportFigureSlots, ScreeningSettingsButton,
   ScreeningToast, SelectBox, SubmittedCell, SUBMITTED_OPTIONS, SummaryChip, TableFrame, Th, TitleCell, Toolbar, decisionInfo, isControl, submittedBucket, type ScreeningToastData,
 } from "./screening-ui";
 
@@ -289,7 +288,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
     const rec = recOf(p, n);
     const names = reportFilesOf(rec).filter((x) => x !== name);
     // The figure that came from this file goes with it (sim_… / AI_… files are named after what they are).
-    const gone: NonNullable<ScreeningRecord["report"]> = /^sim_/i.test(name) ? { similarity: null, similarityLabel: "" } : /^AI_/i.test(name) ? { ai: null, aiLabel: "", aiParaphrased: null } : {};
+    const gone: NonNullable<ScreeningRecord["report"]> = reportKindOfName(name) === "similarity" ? { similarity: null, similarityLabel: "" } : reportKindOfName(name) === "ai" ? { ai: null, aiLabel: "", aiParaphrased: null } : {};
     freeze();
     void persist(p, n, { ...(rec ?? {}), report: { similarity: null, ai: null, ...(rec?.report ?? {}), ...gone, files: names, file: names[0] ?? "", at: todayLabel(), by: "Conference Chair" } });
   };
@@ -301,7 +300,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const openReport = async (p: ChairPaper, n: number, name: string) => {
     const path = recOf(p, n)?.paths?.[name];
     if (!path) { setToast({ title: "No stored file", text: "This report has no stored file to open." }); return; }
-    try { saveAs(await (await getChairService()).fileUrl(path, name), reportFileName(name)); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
+    try { saveAs(await (await getChairService()).fileUrl(path, name), reportDownloadName(conference.acronym, p.id, name)); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
   };
   const openPaper = async (p: ChairPaper, n: number, download: boolean) => {
     const file = fileOf(p, n);
@@ -352,6 +351,9 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
     const { p, count } = x;
     const latest = n === count;
     const v = view(p, n);
+    // The similarity report first, the AI report second (anything else after them).
+    const order = { similarity: 0, ai: 1, other: 2 } as const;
+    const shownReports = [...v.reports].sort((x, y) => order[reportKindOfName(x)] - order[reportKindOfName(y)]);
     const editable = latest && !v.waiting && !inPeerReview(p);
     const isSel = latest && selected.includes(p.dbId);
     const ic = CHECK_DECISIONS.find((d) => d.key === (latest && inPeerReview(p) && checkDecisionOf(v.rec) === "pending" ? "passed" : checkDecisionOf(v.rec))) ?? CHECK_DECISIONS[0];
@@ -368,8 +370,8 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
         className="[&>td]:border-b [&>td]:border-line [&>td]:px-2 min-[1500px]:[&>td]:px-3 [&>td]:py-4 [&>td]:align-middle hover:[&>td]:bg-[#FAFAFF]"
       >
         <td className="text-center">{latest && selectable(x) && <SelectBox label={`Select ${p.id}`} checked={isSel} {...pick.box(p.dbId)} />}</td>
-        <td><IdCell paper={p} n={n} latest={latest} count={count} open={open.has(p.dbId)} onToggle={() => toggleRow(p.dbId)} onOpenCheck={() => router.push(checkHref(p))} openTitle="Open this paper's plagiarism check" /></td>
-        <td><TitleCell paper={p} latest={latest} onOpenDetails={() => router.push(chairPaperHref(slug, p.id))} onOpenPdf={() => void openPaper(p, n, false)} onDownload={() => void openPaper(p, n, true)} onOpenCheck={latest ? () => router.push(checkHref(p)) : null} checkTitle="Everything about this paper's plagiarism check" checkLabel="Check details" /></td>
+        <td><IdCell numberOnly paper={p} n={n} latest={latest} count={count} open={open.has(p.dbId)} onToggle={() => toggleRow(p.dbId)} onOpenCheck={() => router.push(checkHref(p))} openTitle="Open this paper's plagiarism check" /></td>
+        <td><TitleCell paper={p} latest={latest} detailsTitle="Open this paper's plagiarism check details" onOpenDetails={() => router.push(checkHref(p))} onOpenPdf={() => void openPaper(p, n, false)} onDownload={() => void openPaper(p, n, true)} /></td>
         <td><SubmittedCell at={v.uploadedAt} n={n} /></td>
         <td>
           {!data.screening.initialCheck
@@ -397,18 +399,18 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
                     <Upload size={13} aria-hidden="true" /> {v.reports.length ? "Add another file" : "Upload report"} <span className="font-normal text-ink-faint">({v.reports.length}/{MAX_REPORT_FILES})</span>
                   </label>
                 )}
-                {v.reports.map((name) => (
-                  <span key={name} style={{ border: "1px solid var(--border)" }} className="flex w-full flex-wrap items-center rounded-md bg-white">
-                    <span title={name} className="flex h-8 min-w-0 flex-1 basis-[72px] items-center gap-1.5 pl-2.5 pr-1 text-xs font-semibold text-primary"><FileText size={13} aria-hidden="true" className="shrink-0" /> <span className="flex-1 truncate text-left">{name}</span></span>
-                    <button type="button" onClick={() => viewReport(p, n, name)} aria-label={`View ${name}`} title="View" className="inline-flex h-8 w-7 cursor-pointer items-center justify-center text-ink-muted hover:text-primary"><Eye size={13} aria-hidden="true" /></button>
-                    <button type="button" onClick={() => void openReport(p, n, name)} aria-label={`Download ${name}`} title="Download" className="inline-flex h-8 w-7 cursor-pointer items-center justify-center text-ink-muted hover:text-primary"><Download size={13} aria-hidden="true" /></button>
-                    {editable && v.decision === "pending" && <button type="button" onClick={() => removeReport(p, n, name)} aria-label={`Remove ${name}`} title="Remove this file" className="h-8 cursor-pointer px-1.5 text-ink-faint hover:text-danger-ink"><X size={13} aria-hidden="true" /></button>}
+                {shownReports.map((name) => (
+                  <span key={name} style={{ border: "1px solid var(--border)" }} className="flex w-full items-center rounded-md bg-white">
+                    <span title={name} className="flex h-8 min-w-0 flex-1 items-center gap-1.5 pl-2.5 pr-1 text-xs font-semibold text-primary"><FileText size={13} aria-hidden="true" className="hidden shrink-0 min-[1280px]:block" /> <span className="flex-1 truncate text-left">{reportShortName(name)}</span></span>
+                    <button type="button" onClick={() => viewReport(p, n, name)} aria-label={`View ${reportShortName(name)}`} title="View" className="inline-flex h-8 w-6 min-[1280px]:w-7 cursor-pointer items-center justify-center text-ink-muted hover:text-primary"><Eye size={13} aria-hidden="true" /></button>
+                    <button type="button" onClick={() => void openReport(p, n, name)} aria-label={`Download ${reportShortName(name)}`} title="Download" className="inline-flex h-8 w-6 min-[1280px]:w-7 cursor-pointer items-center justify-center text-ink-muted hover:text-primary"><Download size={13} aria-hidden="true" /></button>
+                    {editable && v.decision === "pending" && <button type="button" onClick={() => removeReport(p, n, name)} aria-label={`Remove ${reportShortName(name)}`} title="Remove this file" className="h-8 cursor-pointer px-1 min-[1280px]:px-1.5 text-ink-faint hover:text-danger-ink"><X size={13} aria-hidden="true" /></button>}
                   </span>
                 ))}
                 {!editable && !v.reports.length && <span className="block text-center text-xs text-ink-faint">—</span>}
               </div>
             </td>
-            <td><ReportFigures rec={v.rec} similarityLimit={criteria.similarityLimit} aiLimit={criteria.aiLimit} working={working[p.dbId] ?? ""} onRead={editable && v.has && DATA_SOURCE === "api" ? () => { void readAgain(p, n); } : undefined} /></td>
+            <td><ReportFigureSlots rec={v.rec} kinds={shownReports.map(reportKindOfName)} head={Boolean(working[p.dbId]) || (editable && !working[p.dbId] && v.reports.length < MAX_REPORT_FILES)} similarityLimit={criteria.similarityLimit} aiLimit={criteria.aiLimit} working={working[p.dbId] ?? ""} onRead={editable && v.has && DATA_SOURCE === "api" ? () => { void readAgain(p, n); } : undefined} /></td>
             <td>
               {editable ? (
                 <>
@@ -459,11 +461,11 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
           <tr>
             <Th label="" className="w-[3.5%]"><div className="flex h-7 items-center justify-center"><SelectBox label="Select all listed papers" checked={allSelected} indeterminate={someSelected && !allSelected} disabled={!visibleSelectable.length} onChange={(on) => setSelected(on ? [...new Set([...selected, ...visibleSelectable])] : selected.filter((id) => !visibleSelectable.includes(id)))} /></div></Th>
             <Th label={<IdSortLabel label="ID" dir={idSort.dir} onToggle={idSort.toggle} />} className="w-[10%]"><FilterText value={f.id} onChange={setF("id")} placeholder="Search ID" /></Th>
-            <Th label="Title" className="w-[23.5%]"><FilterText value={f.title} onChange={setF("title")} placeholder="Search title" /></Th>
+            <Th label="Title" className="w-[20.5%]"><FilterText value={f.title} onChange={setF("title")} placeholder="Search title" /></Th>
             <Th label="Submitted" className="w-[11%]" info={"When this version was uploaded. A resubmitted version (V2, V3…) shows its own upload date."}><FilterSelect label="Submitted" value={f.submitted} onChange={setF("submitted")} options={SUBMITTED_OPTIONS} /></Th>
             <Th label="Initial Check" className="w-[10%]" info={"The result of this version's initial check. Click it to see the full initial check report."}><FilterSelect label="Initial Check" value={f.initial} onChange={setF("initial")} options={[["all", `All (${ordered.length})`], ...CHECK_DECISIONS.map((d): [string, string, boolean] => { const n = ordered.filter((x) => icKeyOf(x) === d.key).length; return [d.key, `${d.key === "pending" ? "Not decided" : d.label} (${n})`, n === 0 && f.initial !== d.key]; })]} /></Th>
-            <Th label="Plagiarism Report" className="w-[13.5%]" info={"Upload the report from iThenticate — up to 2 PDF files (e.g. the similarity report and the AI-writing report). It's attached to the email to the author automatically."}><FilterSelect label="Plagiarism Report" value={f.report} onChange={setF("report")} options={REPORT_OPTIONS} /></Th>
-            <Th label="Plagiarism %" className="w-[9%]" align="center" info={"Read from the iThenticate reports as soon as they are uploaded. The first figure is the similarity percentage, the second the AI percentage. Red = over the limit set in Screening settings. Filter to see which reports have an issue."}><FilterSelect label="Plagiarism %" value={f.figures} onChange={setF("figures")} options={FIGURE_OPTIONS} /></Th>
+            <Th label="Plag Report" className="w-[16.5%]" info={"Upload the report from iThenticate — up to 2 PDF files (e.g. the similarity report and the AI-writing report). It's attached to the email to the author automatically."}><FilterSelect label="Plag Report" value={f.report} onChange={setF("report")} options={REPORT_OPTIONS} /></Th>
+            <Th label="Plag %" className="w-[9%]" align="center" info={"Read from the iThenticate reports as soon as they are uploaded. The first figure is the similarity percentage, the second the AI percentage. Red = over the limit set in Screening settings. Filter to see which reports have an issue."}><FilterSelect label="Plag %" value={f.figures} onChange={setF("figures")} options={FIGURE_OPTIONS} /></Th>
             <Th label="Decision" className="w-[11%]" tip="right" info={decisionInfo(PLAG_DECISIONS)}><FilterSelect label="Decision" value={f.decision} onChange={setF("decision")} options={[["all", "All"], ...PLAG_DECISIONS.map((d): [string, string] => [d.key, d.label])]} /></Th>
             <Th label="Send Email" className="w-[8.5%]" align="center" tip="right" info={"Active when the decision is Revision or Reject. Opens a ready email with the paper ID, title and the plagiarism report attached.\nAfter sending, the due date for the revised version shows here — red once it's overdue — with Send again."}><FilterSelect label="Send Email" value={f.email} onChange={setF("email")} options={EMAIL_OPTIONS} /></Th>
           </tr>

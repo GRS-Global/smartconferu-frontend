@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ArrowUpToLine, Check, CalendarClock, ChevronDown, ChevronRight, ClipboardCheck, Download, FileText, FilterX, Info, Lock, RefreshCw, Send, Settings2, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ArrowUpToLine, Check, CalendarClock, ChevronDown, ChevronRight, ClipboardCheck, Download, Eye, FileText, FilterX, Info, Lock, RefreshCw, Send, Settings2, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Spinner } from "@/components/ui/load-more";
@@ -74,18 +74,21 @@ export function DecisionWarning({ decision, failing, lengthBlank, noReport }: { 
   return <div style={{ color: bad ? "var(--danger-ink)" : "var(--ink-faint)" }} className="mt-1 flex items-start gap-1 text-[10.5px] font-semibold leading-tight">{bad && <AlertTriangle size={11} aria-hidden="true" className="mt-px shrink-0" />} <span>{text}</span></div>;
 }
 
+/** The dropdown arrow in the text colour of a coloured select (the global one is slate). */
+export const chevronOf = (color: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='${/^#[0-9a-f]{3,8}$/i.test(color) ? color : "#64748B"}' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>`)}")`;
 export function DecisionSelect({ value, options, onChange, disabled, title, label }: { value: string; options: DecisionMeta[]; onChange: (v: string) => void; disabled?: boolean; title?: string; label: string }) {
   const o = options.find((x) => x.key === value) ?? options[0];
   return (
-    <select value={value} disabled={disabled} title={title} aria-label={label} onChange={(e) => onChange(e.target.value)} style={{ color: o.color, background: o.bg, border: `1.5px solid ${value === "pending" ? "var(--border)" : "transparent"}` }} className="h-8 w-full cursor-pointer rounded-md pl-2 pr-6 text-xs font-bold outline-none disabled:cursor-not-allowed disabled:opacity-60">
+    <select value={value} disabled={disabled} title={title} aria-label={label} onChange={(e) => onChange(e.target.value)} style={{ color: o.color, backgroundColor: o.bg, backgroundImage: chevronOf(o.color), backgroundRepeat: "no-repeat", backgroundPosition: "right 0.5rem center", backgroundSize: "0.9rem 0.9rem", border: `1.5px solid ${value === "pending" ? "var(--border)" : "transparent"}` }} className="h-8 w-full cursor-pointer appearance-none rounded-md pl-2 pr-7 text-xs font-bold outline-none disabled:cursor-not-allowed disabled:opacity-60">
       {options.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
     </select>
   );
 }
 
 /** ID on top, the version under it. The arrow (and the row itself) opens the earlier versions. */
-export function IdCell({ paper, n, latest, count, open, onToggle, onOpenCheck, openTitle = "Open this paper's initial check" }: { paper: ChairPaper; n: number; latest: boolean; count: number; open: boolean; onToggle: () => void; onOpenCheck?: (() => void) | null; openTitle?: string }) {
+export function IdCell({ paper, n, latest, count, open, onToggle, onOpenCheck, openTitle = "Open this paper's initial check", numberOnly = false }: { numberOnly?: boolean; paper: ChairPaper; n: number; latest: boolean; count: number; open: boolean; onToggle: () => void; onOpenCheck?: (() => void) | null; openTitle?: string }) {
   const canOpen = latest && count > 1;
+  const idText = numberOnly ? paper.id.replace(/^.*?(\d+)\s*$/, "$1") : paper.id; // "ISBM-1" → "1"
   return (
     <div className="flex items-start gap-1.5">
       {canOpen ? (
@@ -95,9 +98,9 @@ export function IdCell({ paper, n, latest, count, open, onToggle, onOpenCheck, o
       ) : <span aria-hidden="true" style={{ color: "var(--ink-faint)" }} className={`w-6 shrink-0 text-center ${latest ? "" : "pt-0.5"}`}>{latest ? "" : "└"}</span>}
       <div className="min-w-0">
         {latest && onOpenCheck ? (
-          <button type="button" onClick={onOpenCheck} title={openTitle} className="cursor-pointer text-left text-[13px] font-bold leading-6 text-navy whitespace-nowrap underline-offset-2 hover:text-primary hover:underline">{paper.id}</button>
+          <button type="button" onClick={onOpenCheck} title={openTitle} className="cursor-pointer text-left text-[13px] font-bold leading-6 text-navy whitespace-nowrap underline-offset-2 hover:text-primary hover:underline">{idText}</button>
         ) : (
-          <div style={{ color: latest ? "var(--navy)" : "var(--ink-muted)" }} className="text-[13px] font-bold leading-6 whitespace-nowrap">{paper.id}</div>
+          <div style={{ color: latest ? "var(--navy)" : "var(--ink-muted)" }} className="text-[13px] font-bold leading-6 whitespace-nowrap">{idText}</div>
         )}
         <div className="mt-0.5 flex items-center gap-1.5">
           <span style={{ background: latest ? "var(--primary-soft)" : "var(--muted)", color: latest ? "var(--primary)" : "var(--ink-muted)" }} className="rounded px-1.5 py-0.5 text-[10.5px] font-extrabold">V{n}</span>
@@ -109,13 +112,13 @@ export function IdCell({ paper, n, latest, count, open, onToggle, onOpenCheck, o
 }
 
 /** Title in up to two lines; click it to open the submission's details page. Reading the PDF and downloading it have their own links. */
-export function TitleCell({ paper, latest, onOpenDetails, onOpenPdf, onDownload, onOpenCheck, checkTitle = "Everything about this paper's initial check", checkLabel = "Check details" }: { paper: ChairPaper; latest: boolean; onOpenDetails: () => void; onOpenPdf: () => void; onDownload: () => void; onOpenCheck?: (() => void) | null; checkTitle?: string; checkLabel?: string }) {
+export function TitleCell({ paper, latest, onOpenDetails, onOpenPdf, onDownload, onOpenCheck, checkTitle = "Everything about this paper's initial check", checkLabel = "Check details", detailsTitle = "Open the submission details" }: { detailsTitle?: string; paper: ChairPaper; latest: boolean; onOpenDetails: () => void; onOpenPdf: () => void; onDownload: () => void; onOpenCheck?: (() => void) | null; checkTitle?: string; checkLabel?: string }) {
   return (
     <div className="min-w-0">
-      <button type="button" onClick={onOpenDetails} title={`${paper.title}\nOpen the submission details`} style={{ color: latest ? "var(--ink)" : "var(--ink-muted)" }} className="cursor-pointer text-left text-[13.5px] font-semibold leading-snug underline-offset-2 hover:text-primary hover:underline">{paper.title}</button>
-      <div className="mt-1 flex items-center gap-3">
-        <button type="button" onClick={onOpenPdf} className="inline-flex cursor-pointer items-center gap-1 text-[11.5px] font-semibold text-ink-muted hover:text-primary"><FileText size={12} aria-hidden="true" /> View PDF</button>
-        <button type="button" onClick={onDownload} className="inline-flex cursor-pointer items-center gap-1 text-[11.5px] font-semibold text-ink-muted hover:text-primary"><Download size={12} aria-hidden="true" /> Download paper</button>
+      <button type="button" onClick={onOpenDetails} title={`${paper.title}\n${detailsTitle}`} style={{ color: latest ? "var(--ink)" : "var(--ink-muted)" }} className="cursor-pointer text-left text-[13.5px] font-semibold leading-snug underline-offset-2 hover:text-primary hover:underline">{paper.title}</button>
+      <div className="mt-1 flex items-center gap-1">
+        <button type="button" onClick={onOpenPdf} aria-label="View PDF" title="View PDF" className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-primary-soft hover:text-primary"><Eye size={14} aria-hidden="true" /></button>
+        <button type="button" onClick={onDownload} aria-label="Download paper" title="Download paper" className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-primary-soft hover:text-primary"><Download size={14} aria-hidden="true" /></button>
       </div>
       {onOpenCheck && (
         <button type="button" onClick={onOpenCheck} title={checkTitle} className="mt-2 inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-primary-soft-border bg-primary-soft pl-2.5 pr-2 text-[11.5px] font-bold text-primary transition-colors hover:border-primary hover:bg-primary hover:text-white">
@@ -146,6 +149,31 @@ export function ReportFigures({ rec, similarityLimit, aiLimit, working, onRead }
     );
   };
   return <div className="flex flex-col items-center gap-1.5">{tile("Similarity", simText, sim, similarityLimit)}{tile("AI", aiText, ai, aiLimit)}</div>;
+}
+/** The figure of each report file, in the same row as the file: one slot per file (same height as the file's row), "head" = the upload button / loader row above the files. */
+export function ReportFigureSlots({ rec, kinds, head, similarityLimit, aiLimit, working, onRead }: { rec: ScreeningRecord | undefined; kinds: Array<"similarity" | "ai" | "other">; head: boolean; similarityLimit: number; aiLimit: number; working: string; onRead?: () => void }) {
+  if (working) return <span role="status" className="flex items-center justify-center gap-1.5 text-xs font-semibold text-primary"><Spinner size={13} /> {working}</span>;
+  if (!kinds.length) return <span className="block text-center text-xs text-ink-faint">—</span>;
+  const r = rec?.report;
+  const sim = r?.similarity ?? null; const ai = r?.ai ?? null;
+  const simText = r?.similarityLabel || (sim != null ? `${sim}%` : ""); const aiText = r?.aiLabel || (ai != null ? `${ai}%` : "");
+  const none = !simText && !aiText;
+  const pill = (label: string, text: string, value: number | null, limit: number) => {
+    const over = value != null && value > limit;
+    const tone = !text ? { color: "var(--ink-faint)", bg: "var(--muted)" } : over ? { color: "var(--danger-ink)", bg: "var(--danger-soft)" } : value != null ? { color: "var(--success-ink)", bg: "var(--success-soft)" } : { color: "var(--ink-soft)", bg: "var(--muted)" };
+    return <span style={{ color: tone.color, background: tone.bg }} title={`${label}: ${text || "not in the report"}${over ? ` — over the limit of ${limit}%` : text ? ` — within the limit of ${limit}%` : ""}`} aria-label={`${label} ${text || "not in the report"}`} className="inline-flex min-w-[52px] justify-center rounded-full px-2.5 py-0.5 text-[12.5px] font-extrabold tabular-nums">{text || "—"}</span>;
+  };
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      {head && <div aria-hidden="true" className="h-8" />}
+      {kinds.map((k, i) => (
+        <div key={i} className="flex h-[34px] items-center justify-center">
+          {k === "similarity" ? pill("Similarity", simText, sim, similarityLimit) : k === "ai" ? pill("AI", aiText, ai, aiLimit) : null}
+        </div>
+      ))}
+      {none && onRead && <button type="button" onClick={onRead} title="Read the percentages from the uploaded reports again" className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-primary hover:bg-primary-soft"><RefreshCw size={11} aria-hidden="true" /> Read</button>}
+    </div>
+  );
 }
 export const MISSING_LABEL: Record<string, string> = { title: "title", author_names: "author names", affiliations: "affiliations", abstract: "abstract", keywords: "keywords", references: "references" };
 /** Under the upload date: only what needs the chair — a check still running / failed, missing parts. An anonymised PDF has no names by design. */

@@ -23,6 +23,19 @@ export const papersZipName = (conference: string) => `${tidy(conference) || "Con
 /** The name a plagiarism report is saved under: the report's own name, always ending in .pdf ("iThenticate" -> "iThenticate.pdf"). */
 export const reportFileName = (name: string) => { const base = name.trim().replace(/[\/:*?"<>|]+/g, "_") || "Plagiarism_report"; return /.pdf$/i.test(base) ? base : `${base.replace(/.[A-Za-z0-9]{1,5}$/, "")}.pdf`; };
 
+/** Which iThenticate report a stored file is, from its name (new names: isbm_2_plagiarism_similarity_report.pdf / ..._ai_report.pdf; older ones sim_isbm_2.pdf / AI_isbm_2.pdf). */
+export type ReportKind = "similarity" | "ai" | "other";
+export const reportKindOfName = (name: string): ReportKind => (/^sim_|similarity/i.test(name) ? "similarity" : /^ai_|_ai_report/i.test(name) ? "ai" : "other");
+/** What the report is called in the list: "similarity.pdf" or "AI.pdf" (any other file keeps its own name). */
+export const reportShortName = (name: string): string => { const k = reportKindOfName(name); return k === "similarity" ? "similarity.pdf" : k === "ai" ? "AI.pdf" : name; };
+/** The conference's acronym without its year: "SmartCom 2027" → "smartcom" (the first word, lower case, letters and digits, no digits at the end). */
+export const acronymTag = (acronym: string): string => acronym.trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]+/g, "").replace(/\d+$/, "") || "conf";
+/** The name a report is downloaded under: smartcom_800_plagiarism_similarity_report.pdf (800 = the paper number; AI: ..._ai_report.pdf); another file keeps its own name. */
+export function reportDownloadName(acronym: string, paperId: string, name: string): string {
+  const kind = reportKindOfName(name);
+  return kind === "other" ? reportFileName(name) : `${acronymTag(acronym)}_${paperNumber(paperId)}_plagiarism_${kind}_report.pdf`;
+}
+
 /** Saves a blob (or a blob address) under a name, through a link the browser clicks itself. */
 export function saveAs(data: Blob | string, fileName: string): void {
   const url = typeof data === "string" ? data : URL.createObjectURL(data);
