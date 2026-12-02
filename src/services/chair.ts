@@ -37,6 +37,8 @@ export interface ChairService {
   uploadScreeningReport(paperDbId: string, file: File): Promise<{ name: string; path: string }>;
   /** Own backend: stores one or two iThenticate reports, tells the similarity report from the AI report by the text inside the PDF, names them after the paper and reads their percentages. */
   uploadScreeningReports?(paperDbId: string, files: File[]): Promise<ReportReading[]>;
+  /** Own backend: reads the percentages of reports already stored with the paper (uploaded before they were read, or a reading that failed); nothing is stored again. */
+  readStoredReports?(paperDbId: string, paths: string[]): Promise<ReportReading[]>;
   /** A short-lived link to open a stored file. */
   fileUrl(storagePath: string, download?: string): Promise<string>;
   /** The chair corrects a review the reviewer has sent (`chair_edit_review`; the reviewer gets a bell notification from the database). */

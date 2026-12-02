@@ -526,6 +526,11 @@ const implemented: Partial<ChairService> = {
     const r = await api<{ reports: ReportReading[] }>(`/submissions/${paperDbId}/plagiarism-reports`, { method: "POST", body: form });
     return r.reports;
   },
+  async readStoredReports(paperDbId, paths) {
+    needUuid(paperDbId);
+    const r = await api<{ reports: ReportReading[] }>(`/submissions/${paperDbId}/plagiarism-reports/read`, { method: "POST", body: { paths } });
+    return r.reports;
+  },
   async uploadScreeningReport(paperDbId, file) {
     needUuid(paperDbId);
     const form = new FormData();

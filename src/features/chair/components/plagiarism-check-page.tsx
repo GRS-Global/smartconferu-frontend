@@ -6,6 +6,7 @@ import { Check, ChevronRight, Clock, Download, Eye, FileText, Info, Lock, Settin
 import { Spinner } from "@/components/ui/load-more";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { DATA_SOURCE } from "@/lib/config";
 import { PageHeader } from "@/components/layout/page-header";
 import { Dialog } from "@/components/ui/dialog";
 import { ScreeningEmailForm, type ScreeningSendInput } from "./screening-email-form";
@@ -35,6 +36,19 @@ import {
    for iThenticate. The iThenticate scores live on the paper's own page.
    "Send Email" opens the same editable draft as the Initial Check (screening-email-form.tsx), with the option to share the report. */
 
+/** Runs each job once (per page visit): reads stored reports that have no percentage yet. Renders nothing. */
+function AutoRead({ jobs }: { jobs: Array<{ id: string; run: () => Promise<void> }> }) {
+  const tried = useRef<Set<string>>(new Set());
+  const ids = jobs.map((j) => j.id).join(",");
+  useEffect(() => {
+    const todo = jobs.filter((j) => !tried.current.has(j.id));
+    todo.forEach((j) => tried.current.add(j.id));
+    if (DATA_SOURCE !== "api" || !todo.length) return;
+    void (async () => { for (const j of todo) await j.run(); })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids]);
+  return null;
+}
 const FILTERS0 = { id: "", title: "", submitted: "all", initial: "all", report: "all", figures: "all", decision: "all", email: "all" };
 const key = (p: ChairPaper, n: number) => `${p.dbId}:${n}`;
 const numericId = (a: ChairPaper, b: ChairPaper) => a.id.localeCompare(b.id, undefined, { numeric: true });
@@ -244,6 +258,33 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
       else if (notes.length) setToast({ title: "Check these reports", text: notes.join(" ") });
     } catch (err) { setToast({ title: "Couldn't upload the report", text: err instanceof Error ? err.message : "Something went wrong." }); } finally { step(p.dbId, null); }
   };
+  /** Reports that were uploaded before their percentages were read (or a reading that failed): read the stored files again, nothing is uploaded. */
+  const readAgain = async (p: ChairPaper, n: number, quiet = false) => {
+    const rec = recOf(p, n);
+    const names = reportFilesOf(rec).filter((nm) => rec?.paths?.[nm]);
+    const svc = await getChairService();
+    if (!svc.readStoredReports || names.length === 0) return;
+    step(p.dbId, "Reading the reports…");
+    try {
+      const readings = await svc.readStoredReports(p.dbId, names.map((nm) => rec!.paths![nm]));
+      const patch: NonNullable<ScreeningRecord["report"]> = {}; const notes: string[] = [];
+      for (const r of readings) {
+        if (r.kind === "similarity") { patch.similarity = r.percent; patch.similarityLabel = r.percent == null ? r.display : ""; }
+        if (r.kind === "ai") { patch.ai = r.percent; patch.aiLabel = r.percent == null ? r.display : ""; patch.aiParaphrased = r.paraphrased; }
+        if (r.note) notes.push(r.note);
+      }
+      if (patch.similarity !== undefined || patch.ai !== undefined) await persist(p, n, { ...(rec ?? {}), report: { similarity: null, ai: null, ...(rec?.report ?? {}), ...patch } }, true);
+      if (!quiet && notes.length) setToast({ title: "Check these reports", text: notes.join(" ") });
+    } catch (err) { if (!quiet) setToast({ title: "Couldn't read the reports", text: err instanceof Error ? err.message : "Something went wrong." }); } finally { step(p.dbId, null); }
+  };
+  // Stored reports with no percentage yet (uploaded before the reading existed): read once when the page opens (by <AutoRead>).
+  const unread: Array<[ChairPaper, number]> = [];
+  for (const p of data.papers) {
+    for (let n = 1; n <= versionsOf(p); n += 1) {
+      const rec = recOf(p, n); const r = rec?.report; const files = reportFilesOf(rec);
+      if (files.length && files.some((f) => rec?.paths?.[f]) && !(r?.similarity != null || r?.ai != null || r?.similarityLabel || r?.aiLabel)) unread.push([p, n]);
+    }
+  }
   const removeReport = (p: ChairPaper, n: number, name: string) => {
     const rec = recOf(p, n);
     const names = reportFilesOf(rec).filter((x) => x !== name);
@@ -367,7 +408,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
                 {!editable && !v.reports.length && <span className="block text-center text-xs text-ink-faint">—</span>}
               </div>
             </td>
-            <td><ReportFigures rec={v.rec} similarityLimit={criteria.similarityLimit} aiLimit={criteria.aiLimit} working={working[p.dbId] ?? ""} /></td>
+            <td><ReportFigures rec={v.rec} similarityLimit={criteria.similarityLimit} aiLimit={criteria.aiLimit} working={working[p.dbId] ?? ""} onRead={editable && v.has && DATA_SOURCE === "api" ? () => { void readAgain(p, n); } : undefined} /></td>
             <td>
               {editable ? (
                 <>
@@ -411,6 +452,8 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
       <BulkBar count={selected.length} options={PLAG_DECISIONS} onPick={planBulk} onClear={() => setSelected([])}>
         <button type="button" onClick={() => void downloadSelected()} className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg bg-white/15 px-2.5 text-xs font-bold hover:bg-white/25"><Download size={13} aria-hidden="true" /> Download for iThenticate (ZIP)</button>
       </BulkBar>
+      {/* eslint-disable-next-line react-hooks/refs -- the jobs only run later, in an effect */}
+      <AutoRead jobs={unread.map(([p, n]) => ({ id: key(p, n), run: () => readAgain(p, n, true) }))} />
       <TableFrame minWidth={0} empty={list.length === 0 && notPassedShown.length === 0 ? (papers.length ? "No paper matches these filters." : "No paper has cleared the initial check yet.") : null}>
         <thead>
           <tr>

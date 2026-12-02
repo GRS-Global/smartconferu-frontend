@@ -127,12 +127,16 @@ export function TitleCell({ paper, latest, onOpenDetails, onOpenPdf, onDownload,
 }
 
 /** The two figures read from the iThenticate reports, as bare percentages: the first is always Similarity, the second AI (the tooltip says which). Over the conference's limit they turn red; while the reports are being read a loader shows instead. */
-export function ReportFigures({ rec, similarityLimit, aiLimit, working }: { rec: ScreeningRecord | undefined; similarityLimit: number; aiLimit: number; working: string }) {
+export function ReportFigures({ rec, similarityLimit, aiLimit, working, onRead }: { rec: ScreeningRecord | undefined; similarityLimit: number; aiLimit: number; working: string; onRead?: () => void }) {
   if (working) return <span role="status" className="flex items-center justify-center gap-1.5 text-xs font-semibold text-primary"><Spinner size={13} /> {working}</span>;
   const r = rec?.report;
   const sim = r?.similarity ?? null; const ai = r?.ai ?? null;
   const simText = r?.similarityLabel || (sim != null ? `${sim}%` : ""); const aiText = r?.aiLabel || (ai != null ? `${ai}%` : "");
-  if (!simText && !aiText) return <span className="block text-center text-xs text-ink-faint">—</span>;
+  if (!simText && !aiText) return (
+    <span className="flex flex-col items-center gap-1 text-center text-xs text-ink-faint">—
+      {onRead && <button type="button" onClick={onRead} title="Read the percentages from the uploaded reports again" className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-primary hover:bg-primary-soft"><RefreshCw size={11} aria-hidden="true" /> Read</button>}
+    </span>
+  );
   // One tile per figure: green inside the limit, red over it, grey when the report prints it as "*%" / has none.
   const tile = (label: string, text: string, value: number | null, limit: number) => {
     const over = value != null && value > limit;
