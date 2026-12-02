@@ -169,4 +169,7 @@ export function asBrokenLink(e: unknown, message: string): unknown {
 }
 
 /** Address of a stored file (profile photo, conference logo) that anyone may read, for `<img src>`. */
+/** A file that needs sign-in (e.g. the reviewers' instructions PDF), read by its storage path. */
+export const privateFile = (path: string) => (): Promise<Blob> => apiBlob("/files", { query: { path } });
+
 export const publicFileUrl = (path: string | null | undefined): string => (path ? `${BASE}/files/public?path=${encodeURIComponent(path)}` : "");

@@ -80,7 +80,7 @@ function Designer({ slug, dbId, design, receiptConference, initialSettings, init
       receiptConference.info,
       settings.organiserName || settings.organiserLogoId ? { name: settings.organiserName, logoId: settings.organiserLogoId } : null,
       receiptConference.currency ?? "USD",
-      sig ? { id: sig.id, name: sig.name, designation: sig.designation } : null,
+      sig ? { id: sig.id, name: sig.name, designation: sig.designation, imageUrl: sig.imageUrl } : null,
     );
   }, [receiptConference, settings.organiserName, settings.organiserLogoId, signatures]);
 

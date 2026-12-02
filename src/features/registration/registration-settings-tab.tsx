@@ -43,7 +43,7 @@ export function RegistrationSettingsTab({ slug, dbId, settings, pictures, receip
   const dirty = (organiserName.trim() || null) !== settings.organiserName || logoId !== settings.organiserLogoId || formOpen !== settings.participationFormOpen;
   const organiser = organiserName.trim() || logoId ? { name: organiserName.trim() || null, logoId } : null;
   const defaultSignature = signatures.find((x) => x.isDefault);
-  const sample = sampleReceipt(receiptConference.info, organiser, receiptConference.currency ?? "USD", defaultSignature ? { id: defaultSignature.id, name: defaultSignature.name, designation: defaultSignature.designation } : null);
+  const sample = sampleReceipt(receiptConference.info, organiser, receiptConference.currency ?? "USD", defaultSignature ? { id: defaultSignature.id, name: defaultSignature.name, designation: defaultSignature.designation, imageUrl: defaultSignature.imageUrl } : null);
 
   const upload = async (file: File) => {
     const problem = checkAssetFile(file);

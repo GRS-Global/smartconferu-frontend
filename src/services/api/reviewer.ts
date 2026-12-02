@@ -1,5 +1,5 @@
 import { PEER_REVIEW_FORM, sectionsFromStored } from "@/features/reviewer/form-schema";
-import { api, ApiError, publicFileUrl } from "@/lib/api-client";
+import { api, ApiError, privateFile } from "@/lib/api-client";
 import type { PreviousRound, ReviewDetail, ReviewFile, ReviewValues, ReviewerAssignments, ReviewerPaper } from "@/types/reviewer";
 import type { ReviewerService } from "../reviewer";
 import { ServiceError } from "../errors";
@@ -98,7 +98,7 @@ export const apiReviewerService: ReviewerService = {
       paper: found,
       form: sectionsFromStored(setup.form) ?? PEER_REVIEW_FORM,
       instructions: setup.instructions.text, instructionsMode: setup.instructions.mode,
-      instructionsPdf: setup.instructions.pdf ? { name: setup.instructions.pdf.name, url: publicFileUrl(setup.instructions.pdf.path) } : null,
+      instructionsPdf: setup.instructions.pdf ? { name: setup.instructions.pdf.name, url: setup.instructions.pdf.path, load: privateFile(setup.instructions.pdf.path) } : null,
       values: (mine?.answers && typeof mine.answers === "object" ? mine.answers : {}) as ReviewValues,
       state: mine ? mine.status : "none",
       files,

@@ -101,11 +101,12 @@ export interface ReceiptData {
   paperTitle: string | null;
   conference: { title: string; acronym: string; startDate: string | null; endDate: string | null; venue: string | null; city: string | null; country: string | null; logoPath: string | null };
   organiser: { name: string | null; logoId: string | null } | null;
-  signature: { id: string; name: string; designation: string } | null;
+  /** `imageUrl`: the picture's signed link (expires within the hour). */
+  signature: { id: string; name: string; designation: string; imageUrl: string } | null;
 }
 
 /** A signature the conference prints on its payment receipts (its own, not the certificates'); the first one added is the default. */
-export interface ReceiptSignature { id: string; name: string; designation: string; isDefault: boolean; createdAt: string }
+export interface ReceiptSignature { id: string; name: string; designation: string; isDefault: boolean; createdAt: string; /** The picture's signed link (expires within the hour). */ imageUrl: string }
 
 export interface SendReceiptsResult { sent: number; notSent: Array<{ participantId: string; name: string; reason: string }> }
 

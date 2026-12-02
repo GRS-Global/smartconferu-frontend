@@ -7,7 +7,7 @@ import { INPUT_CLASS } from "@/components/ui/field";
 import type { StudioTabApi } from "@/features/certificates/studio/profile";
 import { assetImageUrl } from "@/features/certificates/studio/images";
 import { checkAssetFile, getAssetService, type AssetRecord } from "@/services/assets";
-import { receiptSignatureImageUrl, registrations } from "@/services/registrations";
+import { registrations } from "@/services/registrations";
 import type { ReceiptSignature, RegistrationSettings } from "@/types/registration";
 import { NewSignatureDialog } from "./signature-picker";
 
@@ -65,7 +65,7 @@ export function SignatureTab({ slug, api, signatures, onSignatures }: {
                   <button type="button" disabled={busy || shown} onClick={() => { void makeDefault(s.id); }} aria-pressed={shown} title={shown ? "Receipts print this signature" : "Print this signature on receipts"} className="flex w-full items-center gap-2.5 text-left disabled:cursor-default">
                     <span className="flex h-10 w-16 shrink-0 items-center justify-center rounded-md border border-line bg-white">
                       {/* eslint-disable-next-line @next/next/no-img-element -- a receipt signature, read by its id */}
-                      <img src={receiptSignatureImageUrl(s.id)} alt="" className="max-h-8 max-w-[56px] object-contain" />
+                      <img src={s.imageUrl} alt="" className="max-h-8 max-w-[56px] object-contain" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-bold text-navy">{s.name}</span>

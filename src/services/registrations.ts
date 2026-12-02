@@ -1,5 +1,5 @@
 import { api, apiBlob } from "@/lib/api-client";
-import { API_URL, DATA_SOURCE } from "@/lib/config";
+import { DATA_SOURCE } from "@/lib/config";
 import type {
   ParticipationAnswers, ParticipationInput, ParticipationState, ReceiptData, ReceiptDesign, ReceiptSignature, RecordInput, RegistrationRecord, RegistrationSettings, SendReceiptsResult,
 } from "@/types/registration";
@@ -24,9 +24,6 @@ function tracked<T>(p: Promise<T>): Promise<T> {
   return p;
 }
 const settled = () => Promise.allSettled([...inFlight]);
-
-/** A receipt signature's picture (readable without sign-in: every receipt that uses it shows it). */
-export const receiptSignatureImageUrl = (id: string) => `${API_URL}/api/v1/receipts/signature-image/${id}`;
 
 export const registrations = {
   list(slug: string): Promise<RegistrationRecord[]> {

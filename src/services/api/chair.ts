@@ -1,4 +1,4 @@
-import { api, apiBlob, ApiError, publicFileUrl, writeVersion } from "@/lib/api-client";
+import { api, apiBlob, ApiError, privateFile, publicFileUrl, writeVersion } from "@/lib/api-client";
 import type { ReviewValues } from "@/types/reviewer";
 import { PEER_REVIEW_FORM, PROTECTED_FIELD_IDS, sectionsFromStored } from "@/features/reviewer/form-schema";
 import { extrasFromStored } from "@/types/author-submission";
@@ -324,7 +324,7 @@ const implemented: Partial<ChairService> = {
     const pdf = rec(ins.pdf);
     return {
       form: custom ?? PEER_REVIEW_FORM, custom: custom !== null, instructions: str(ins.text), instructionsMode: ins.mode === "pdf" ? "pdf" : "html",
-      instructionsPdf: str(pdf.path) ? { name: str(pdf.name) || "Reviewer instructions.pdf", url: publicFileUrl(str(pdf.path)) } : null,
+      instructionsPdf: str(pdf.path) ? { name: str(pdf.name) || "Reviewer instructions.pdf", url: str(pdf.path), load: privateFile(str(pdf.path)) } : null,
     };
   },
   async saveReviewForm(slug, sections) {
@@ -354,7 +354,7 @@ const implemented: Partial<ChairService> = {
     const ins = rec(rec((await getConference(slug)).settings).reviewInstructions);
     const name = file.name.slice(0, 200);
     await mergeSetting(slug, "reviewInstructions", { ...ins, pdf: { path: up.path, name } });
-    return { name, url: publicFileUrl(up.path) };
+    return { name, url: up.path, load: privateFile(up.path) };
   },
   async loadSubmissionForm(slug) { return extrasFromStored(rec(rec((await getConference(slug)).settings).submissionForm)); },
   async saveSubmissionForm(slug, extras) {

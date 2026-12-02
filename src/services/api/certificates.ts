@@ -1,4 +1,5 @@
 import { api, ApiError } from "@/lib/api-client";
+import { rememberSignatureImages } from "@/features/certificates/studio/images";
 import type { CertificateDesign, CertTypeKey, Design, Distribution, IssuedCertificate, Recipient } from "@/features/certificates/data";
 import type { CertificateService, MyCertificate, VerifiedCertificate, WithdrawnCertificate } from "../certificates";
 
@@ -31,7 +32,8 @@ const toDistribution = (r: DistributionRow): Distribution => ({
 
 export const apiCertificateService: CertificateService = {
   async load(conferenceDbId) {
-    const d = await api<{ designs: DesignRow[]; distributions: DistributionRow[] }>(`/conferences/${conferenceDbId}/certificates`);
+    const d = await api<{ designs: DesignRow[]; distributions: DistributionRow[]; signatureImages?: Record<string, string> }>(`/conferences/${conferenceDbId}/certificates`);
+    rememberSignatureImages(d.signatureImages);
     return { designs: d.designs.map(toDesign), distributions: d.distributions.map(toDistribution) };
   },
   async createDesign(conferenceDbId, { name, typeKey, design }) {
@@ -70,7 +72,9 @@ export const apiCertificateService: CertificateService = {
     return toIssued(await api<IssuedRow>(`/certificates/issued/${encodeURIComponent(serial)}/reissue`, { method: "POST", body: changes }));
   },
   async mine() {
-    return api<MyCertificate[]>("/me/certificates");
+    const mine = await api<Array<MyCertificate & { signatureImages?: Record<string, string> }>>("/me/certificates");
+    for (const c of mine) rememberSignatureImages(c.signatureImages);
+    return mine;
   },
   async recordEvent(serial, kind) {
     try { await api(`/certificates/${encodeURIComponent(serial)}/events`, { method: "POST", body: { kind } }); }

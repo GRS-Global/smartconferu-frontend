@@ -325,5 +325,6 @@ export interface ConferenceInfo {
 
 /** The review form and the reviewers' instructions of a conference (`conference_forms` and `conference_settings`, migration 0028). `custom` is false while the standard form is used. */
 export interface ReviewSetup { form: import("@/features/reviewer/form-schema").ReviewSection[]; custom: boolean; instructions: string; /** What reviewers read: the written text or the attached PDF (migration 0038). */ instructionsMode: "html" | "pdf"; instructionsPdf: InstructionsPdf | null }
-/** A reviewer-instructions PDF: its own file name and its address. */
-export interface InstructionsPdf { name: string; url: string }
+/** A reviewer-instructions PDF: its own file name and its address. `load` (own backend): the file needs sign-in, so it is read through the API and `url`
+    only tells two files apart. */
+export interface InstructionsPdf { name: string; url: string; load?: () => Promise<Blob> }

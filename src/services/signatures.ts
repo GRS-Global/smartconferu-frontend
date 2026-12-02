@@ -1,7 +1,7 @@
 import { DATA_SOURCE } from "@/lib/config";
 
 /** A signatory in the conference's signature library. The picture is read with `signatureImageUrl(id)` (features/certificates/studio/images.ts). */
-export interface SignatureRecord { id: string; name: string; designation: string; institution: string; contentType: string; sizeBytes: number; isDefault: boolean; createdAt: string }
+export interface SignatureRecord { id: string; name: string; designation: string; institution: string; contentType: string; sizeBytes: number; isDefault: boolean; createdAt: string; /** api mode: the picture's signed link (expires within the hour). */ imageUrl?: string }
 
 export interface SignatureService {
   list(conferenceDbId: string): Promise<SignatureRecord[]>;

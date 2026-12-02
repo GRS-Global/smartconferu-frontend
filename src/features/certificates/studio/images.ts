@@ -3,9 +3,11 @@ import { API_URL, DATA_SOURCE, SUPABASE_URL } from "@/lib/config";
 /* Pictures on a certificate are referred to by id and drawn from storage:
      sig:<id>    a signature of the conference's signature library
      asset:<id>  a picture of its picture library (logos, backgrounds, graphics)
-   Both are readable without sign-in by their (random) id, because they are printed on every certificate that uses them: by the own backend
-   (`api` mode), from a public Supabase bucket (object name = the id), or from memory (`mock` mode, UI work only). Anything else in an image's `src`
-   (a conference logo's address, the platform mark, an old data URL) is used as it is. */
+   Pictures are readable without sign-in by their (random) id, because they are printed on every certificate that uses them. Signatures are not:
+   the own backend (`api` mode) answers only the signed links it hands out with the data a page draws them with (signature lists, a conference's
+   certificates, the person's own certificates), and those expire within the hour; they are remembered here by signature id
+   (rememberSignatureImages). Elsewhere: a public Supabase bucket (object name = the id), or memory (`mock` mode, UI work only). Anything else in an
+   image's `src` (a conference logo's address, the platform mark, an old data URL) is used as it is. */
 
 const mockPictures = new Map<string, string>();
 /** Mock mode only: where the picture an in-memory asset was made from can be shown (an object URL). */
@@ -14,8 +16,15 @@ const mockSignaturePictures = new Map<string, string>();
 /** Mock mode only: where the picture an in-memory signature was made from can be shown. */
 export const registerMockSignature = (id: string, url: string) => { mockSignaturePictures.set(id, url); };
 
+/** The signed links of signature pictures (api mode), by signature id, as the backend last handed them out. */
+const signedSignatures = new Map<string, string>();
+/** Keeps the signed links the backend handed out (`{ [signatureId]: link }`), so the signatures can be drawn. */
+export function rememberSignatureImages(links: Record<string, string> | undefined | null): void {
+  for (const [id, url] of Object.entries(links ?? {})) if (url) signedSignatures.set(id.toLowerCase(), url);
+}
+
 export const signatureImageUrl = (id: string): string =>
-  DATA_SOURCE === "api" ? `${API_URL}/api/v1/certificates/signature-image/${id}`
+  DATA_SOURCE === "api" ? signedSignatures.get(id.toLowerCase()) ?? `${API_URL}/api/v1/certificates/signature-image/${id}`
     : DATA_SOURCE === "mock" ? mockSignaturePictures.get(id) ?? ""
       : `${SUPABASE_URL}/storage/v1/object/public/certificate-signatures/${id}`;
 

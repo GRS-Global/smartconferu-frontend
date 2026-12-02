@@ -1,6 +1,5 @@
 import { publicFileUrl } from "@/lib/api-client";
 import { assetImageUrl } from "@/features/certificates/studio/images";
-import { receiptSignatureImageUrl } from "@/services/registrations";
 import type { ReceiptData } from "@/types/registration";
 
 /* What a payment-receipt design can print: the {{fields}} its text uses and the picture slots it places, filled from a receipt's data
@@ -86,7 +85,7 @@ export interface ReceiptPictures { conferenceLogo: string; organiserLogo: string
 export const receiptPictureUrls = (r: ReceiptData): ReceiptPictures => ({
   conferenceLogo: publicFileUrl(r.conference.logoPath),
   organiserLogo: r.organiser?.logoId ? assetImageUrl(r.organiser.logoId) : "",
-  signature: r.signature ? receiptSignatureImageUrl(r.signature.id) : "",
+  signature: r.signature?.imageUrl ?? "",
 });
 
 /** Everything a design's text and picture slots read, for one receipt. */

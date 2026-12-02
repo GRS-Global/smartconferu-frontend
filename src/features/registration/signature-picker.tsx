@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field, INPUT_CLASS } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { SignaturePadDialog } from "@/features/certificates/studio/signature-pad";
-import { receiptSignatureImageUrl, registrations } from "@/services/registrations";
+import { registrations } from "@/services/registrations";
 import type { ReceiptSignature } from "@/types/registration";
 
 /* The authorized signature of a payment receipt: the conference's own receipt signatures (not the certificates'), listed compactly to
@@ -86,7 +86,7 @@ export function SignaturePicker({ slug, signatures, value, onChange, onSignature
                 <button type="button" role="radio" aria-checked={on} onClick={() => pick(s.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                   <span className="flex h-11 w-20 shrink-0 items-center justify-center rounded-lg border border-line bg-white">
                     {/* eslint-disable-next-line @next/next/no-img-element -- a receipt signature, read by its id */}
-                    <img src={receiptSignatureImageUrl(s.id)} alt="" className="max-h-9 max-w-[72px] object-contain" />
+                    <img src={s.imageUrl} alt="" className="max-h-9 max-w-[72px] object-contain" />
                   </span>
                   <span className="min-w-0">
                     <span className="block truncate text-[13px] font-bold text-navy">{s.name}</span>

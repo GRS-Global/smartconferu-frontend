@@ -242,7 +242,7 @@ function ElementsTab({ ctx }: { ctx: StudioCtx }) {
 }
 
 /** A cache-busting suffix for http pictures (a replaced picture keeps its address); object URLs in mock mode must stay as they are. */
-const bust = (url: string, v: string | number) => (url.startsWith("http") ? `${url}?v=${v}` : url);
+const bust = (url: string, v: string | number) => (url.startsWith("http") ? `${url}${url.includes("?") ? "&" : "?"}v=${v}` : url);
 
 function UploadsTab({ ctx }: { ctx: StudioCtx }) {
   const lib = ctx.assets;
