@@ -154,7 +154,7 @@ function RemindersPanel({ reminder, due, stage }: { reminder: ScreeningReminder;
 }
 
 /** Reminder 1 / Reminder 2: no text to write and nothing to send here; says when the email goes out by itself, to whom, and when it does not. */
-function AutoReminderCard({ kind, reminder, due, stage, slug, preview }: { kind: 1 | 2; reminder: ScreeningReminder; due: string; stage: "initial" | "plag"; slug: string; preview?: { subject: string; body: string } }) {
+function AutoReminderCard({ kind, reminder, due, stage, slug, preview, templateOff }: { kind: 1 | 2; reminder: ScreeningReminder; due: string; stage: "initial" | "plag"; slug: string; preview?: { subject: string; body: string }; templateOff?: boolean }) {
   const on = kind === 1 ? reminder.reminder1Enabled : reminder.reminder2Enabled;
   const days = kind === 1 ? reminder.reminder1Days : reminder.reminder2Days;
   const iso = due ? daysBefore(due, days) : "";
@@ -171,6 +171,7 @@ function AutoReminderCard({ kind, reminder, due, stage, slug, preview }: { kind:
         <p>It is switched off in the {stage === "plag" ? "Revision" : "Correction"} timeline, so nothing is sent. Switch it on there.</p>
       )}
       <p><b className="text-navy">Text:</b> the {kind === 1 ? "“Reminder”" : "“Reminder 2 (last day)”"} email in <a href={`/chair/${encodeURIComponent(slug)}/settings/email-templates?template=${stage === "plag" ? "screeningRevision" : "screeningCorrection"}${kind === 1 ? "Reminder" : "LastChance"}&back=${encodeURIComponent(typeof window === "undefined" ? "" : window.location.pathname)}&backLabel=${encodeURIComponent(stage === "plag" ? "Plagiarism Check" : "Initial Check")}`} className="font-semibold text-primary hover:underline">Email Templates</a>. Nothing to write or send now.</p>
+      {templateOff && <p className="rounded-lg bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-ink">This email is turned off in Email Templates, so it is not sent even though the reminder is ON.</p>}
       {preview && (
         <div className="rounded-lg border border-line bg-white px-3.5 py-3">
           <div className="text-[11px] font-bold uppercase tracking-wide text-ink-faint">This is the email the author gets</div>
@@ -218,6 +219,32 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
     return () => { cancelled = true; };
   }, [p.slug, p.paperDbId]);
 
+  // Own backend: the email shown is the one the server renders from the conference's template, for this email type and due date. A change made in
+  // Email Templates therefore shows here at once, and what is shown is what is sent (the server writes the email; the words here are not sent).
+  const [server, setServer] = useState<{ subject: string; html: string; text: string; off: boolean } | null>(null);
+  const [serverState, setServerState] = useState<"idle" | "loading">("idle");
+  const serverStage = p.reject ? "reject" : p.stage === "plag" ? "revision" : "correction";
+  const serverKind = p.reject ? "main" : serverKindOf(kind);
+  // A reminder goes by the deadline the author was already given; the other emails by the date being chosen here.
+  const previewDue = p.reject || ((kind === "reminder" || kind === "reminder2") && p.sent) ? "" : due;
+  useEffect(() => {
+    let cancelled = false;
+    getChairService().then(async (s) => {
+      if (!s.previewScreeningEmail) return;
+      setServerState("loading");
+      try {
+        const m = await s.previewScreeningEmail(p.paperDbId, p.n, { stage: serverStage, kind: serverKind, deadline: previewDue || undefined });
+        if (!cancelled) { setServer(m); setServerState("idle"); }
+      } catch { if (!cancelled) { setServer(null); setServerState("idle"); } }
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [p.paperDbId, p.n, serverStage, serverKind, previewDue]);
+  const live = server !== null && !server.off; // the server's email is shown (read-only)
+  const shownSubject = live ? server.subject : subject;
+  const shownBody = live ? server.text : body;
+  const templateKey = p.reject ? "deskRejection" : `${p.stage === "plag" ? "screeningRevision" : "screeningCorrection"}${{ main: "", reminder: "Reminder", reminder2: "LastChance", last: p.stage === "plag" ? "Final" : "LastChance" }[kind]}`;
+  const templateHref = `/chair/${encodeURIComponent(p.slug)}/settings/email-templates?template=${templateKey}&back=${encodeURIComponent(typeof window === "undefined" ? "" : window.location.pathname)}&backLabel=${encodeURIComponent(p.stage === "plag" ? "Plagiarism Check" : "Initial Check")}`;
+
   const count = to.length + (co && !p.reject ? coAuthors.length : 0);
   const k = p.reject ? "main" : kind;
   // Once the main email has gone, the reminders follow the deadline it gave; before that, the date being chosen now.
@@ -225,7 +252,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const auto = !p.reject && (kind === "reminder" || kind === "reminder2"); // Reminder 1 / 2 go out by themselves (the timeline), nothing to write or send here
   const label = p.stage === "initial" ? "Initial check" : "Plagiarism check";
   const previewDoc = () => {
-    const framed = frameEmailHtml(paragraphs(body), { conferenceName: p.confName, conferenceAcronym: p.acronym, title: subject.replace(/^\[[^\]]*\]\s*/, "") });
+    const framed = live ? server.html : frameEmailHtml(paragraphs(body), { conferenceName: p.confName, conferenceAcronym: p.acronym, title: subject.replace(/^\[[^\]]*\]\s*/, "") });
     return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'"><base target="_blank"><style>body{margin:0;background:#F8FAFC;font-family:Arial,Helvetica,sans-serif}</style></head><body>${framed}</body></html>`;
   };
   // The greeting names the first author; every author is greeted by their own name.
@@ -262,12 +289,12 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
           {co && !p.reject && coAuthors.map((a) => <div key={a.email} className="pl-6"><span className="font-semibold text-ink">{a.name}</span> <span>&lt;{a.email}&gt;</span></div>)}
         </div>
 
-        {auto && p.reminder && <AutoReminderCard kind={kind === "reminder" ? 1 : 2} reminder={p.reminder} due={remindDue} stage={p.stage} slug={p.slug} preview={p.plag && p.stage === "plag" ? composePlagiarismDraft({ acronym: p.acronym, paperId: p.paperId, dueIso: remindDue, confName: p.confName, ctx: p.plag, step: plagiarismStepOf(kind) }) : undefined} />}
+        {auto && p.reminder && <AutoReminderCard kind={kind === "reminder" ? 1 : 2} reminder={p.reminder} due={remindDue} stage={p.stage} slug={p.slug} preview={live ? { subject: server.subject, body: server.text } : server ? undefined : p.plag && p.stage === "plag" ? composePlagiarismDraft({ acronym: p.acronym, paperId: p.paperId, dueIso: remindDue, confName: p.confName, ctx: p.plag, step: plagiarismStepOf(kind) }) : undefined} templateOff={server?.off === true} />}
         {!auto && <>
         {history && <History logs={history} label={label} keys={SCREENING_EMAIL_KEYS[p.stage]} />}
 
         <div className={`grid gap-3 ${p.reject ? "" : "sm:grid-cols-[1fr_200px]"}`}>
-          <label className="block"><span className="mb-1 block text-xs font-bold text-ink-soft">Subject</span><input value={subject} onChange={(e) => { setSubject(e.target.value); setEdited(true); }} maxLength={300} className={`${FIELD} h-9`} /></label>
+          <label className="block"><span className="mb-1 block text-xs font-bold text-ink-soft">Subject</span><input value={shownSubject} readOnly={server !== null} onChange={(e) => { setSubject(e.target.value); setEdited(true); }} maxLength={300} className={`${FIELD} h-9 ${server !== null ? "bg-canvas text-ink-soft" : ""}`} /></label>
           {!p.reject && <label className="block"><span className="mb-1 block text-xs font-bold text-ink-soft">New Version Due By</span><input type="date" value={due} onChange={(e) => changeDue(e.target.value)} className={`${FIELD} h-9`} /></label>}
         </div>
 
@@ -300,12 +327,13 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
         )}
 
         <div>
-          <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2"><span className="text-xs font-bold text-ink-soft">Message</span><span className="text-[11px] text-ink-faint">{preview ? "This is how the email looks to the author — the header, title, sign-off and footer are added automatically." : edited ? "Edited by you — changing the due date won't rewrite it." : "A ready draft — change any part of it before sending. The header, sign-off and footer are added automatically."}</span></div>
+          <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2"><span className="text-xs font-bold text-ink-soft">Message</span><span className="text-[11px] text-ink-faint">{server !== null ? <>{serverState === "loading" ? "Loading the email… " : ""}This is the email exactly as the author gets it. Its words come from the template in <a href={templateHref} className="font-semibold text-primary hover:underline">Email Templates</a> — change them there; the due date follows the date above.</> : preview ? "This is how the email looks to the author — the header, title, sign-off and footer are added automatically." : edited ? "Edited by you — changing the due date won't rewrite it." : "A ready draft — change any part of it before sending. The header, sign-off and footer are added automatically."}</span></div>
+          {server?.off && <p className="mb-1.5 rounded-lg bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-ink">This email is turned off in Email Templates, so nothing is sent. Turn it on there first.</p>}
           <Pills label="Message view" value={preview ? "preview" : "edit"} onPick={(v) => setPreview(v === "preview")} options={[{ key: "edit", text: "Edit" }, { key: "preview", text: "Preview" }]} />
           {preview ? (
             <iframe title="Email preview" sandbox="" srcDoc={previewDoc()} className="block h-[420px] w-full rounded-lg border border-line bg-canvas" />
           ) : (
-            <textarea value={body} onChange={(e) => { setBody(e.target.value); setEdited(true); }} rows={13} maxLength={20000} aria-label="Message" className={`${FIELD} resize-y px-4 py-3 leading-relaxed`} />
+            <textarea value={shownBody} readOnly={server !== null} onChange={(e) => { setBody(e.target.value); setEdited(true); }} rows={13} maxLength={20000} aria-label="Message" className={`${FIELD} resize-y px-4 py-3 leading-relaxed ${server !== null ? "bg-canvas text-ink-soft" : ""}`} />
           )}
         </div>
         </>}
