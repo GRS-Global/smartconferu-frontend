@@ -1,4 +1,5 @@
 import type { AutoCheck, ChairPaper, ScreeningCheck, ScreeningCriteria, ScreeningRecord } from "@/types/chair";
+import { reportKindOfName } from "@/lib/paper-files";
 import { checkDecisionOf, inPeerReview, screeningStageOf } from "./stage";
 
 /* The Initial Check's rules (the prototype's src/chair-plagiarism/data.js: DECISIONS, blankCheck, lengthState, evaluateCheck). The
@@ -97,7 +98,11 @@ export const PLAG_DECISIONS: DecisionMeta[] = [
 ];
 export const plagDecisionOf = (rec: ScreeningRecord | undefined): string => rec?.outcome?.kind || "pending";
 export const MAX_REPORT_FILES = 2;
-export const reportFilesOf = (rec: ScreeningRecord | undefined): string[] => (rec?.report?.files ?? [rec?.report?.file]).filter((x): x is string => Boolean(x));
+/** The report files of a record, the Similarity report first and the AI report second (anything else after them), whatever order they were added in. */
+export const reportFilesOf = (rec: ScreeningRecord | undefined): string[] => {
+  const rank = { similarity: 0, ai: 1, other: 2 } as const;
+  return (rec?.report?.files ?? [rec?.report?.file]).filter((x): x is string => Boolean(x)).sort((a, b) => rank[reportKindOfName(a)] - rank[reportKindOfName(b)]);
+};
 export const PLAG_REVISION_PROBLEM = "Some passages overlap with existing sources and need to be rewritten or properly cited.";
 export const PLAG_REJECT_PROBLEM = "The paper contains too much overlapping or AI-generated text to be accepted.";
 

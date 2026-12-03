@@ -4,6 +4,7 @@ import { AlertTriangle, Check, ChevronDown, ClipboardCheck, FileText, Mail, Pape
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { frameEmailHtml } from "@/lib/email-frame";
+import { reportKindOfName } from "@/lib/paper-files";
 import { getChairService } from "@/services/chair";
 import type { ChairAuthor, ChairEmailLog, ScreeningReminder } from "@/types/chair";
 import { fromIsoDay, toIsoDay, type CheckItem } from "../screening";
@@ -16,7 +17,7 @@ import { composePlagiarismDraft, type PlagiarismDraftContext } from "../plagiari
    Above the draft: what the authors of this paper were already sent. The email server sends exactly this subject and message; the greeting's
    first name is filled in for each author. */
 
-export interface ScreeningSendInput { note: string; deadline: string; share: boolean; co: boolean; kind: "main" | "reminder" | "last" | "final"; subject: string; body: string }
+export interface ScreeningSendInput { note: string; deadline: string; share: boolean; co: boolean; kind: "main" | "reminder" | "last" | "final"; subject: string; body: string; /** Report files the chair took off this email (they stay on the paper). */ skipFiles: string[] }
 
 export interface ScreeningEmailFormProps {
   stage: "initial" | "plag";
@@ -193,6 +194,11 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   // The report always goes with a Plagiarism Check email when one was added (attached, and shown on the author's page).
   const share = p.hasReport;
   const [co, setCo] = useState(false);
+  // Report files the chair took off this email with the cross (they stay on the paper and on the author's page).
+  const [dropped, setDropped] = useState<string[]>([]);
+  // The Similarity report first, the AI report second (anything else after them).
+  const reportRank = { similarity: 0, ai: 1, other: 2 } as const;
+  const orderedFiles = [...p.reportFiles].sort((a, b) => reportRank[reportKindOfName(a)] - reportRank[reportKindOfName(b)]);
   const [edited, setEdited] = useState(false);
   const [preview, setPreview] = useState(false);
   const [history, setHistory] = useState<ChairEmailLog[] | null>(null);
@@ -259,7 +265,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const send = () => {
     const mine = `Dear ${greet},`;
     const text = body.startsWith(mine) ? `Dear {{first_name}},${body.slice(mine.length)}` : body;
-    p.onSend({ note: p.note, deadline: p.reject ? "" : fromIsoDay(due), share: p.stage === "plag" && p.hasReport, co: co && !p.reject, kind: serverKindOf(k), subject: subject.trim(), body: text });
+    p.onSend({ note: p.note, deadline: p.reject ? "" : fromIsoDay(due), share: p.stage === "plag" && p.hasReport, co: co && !p.reject, kind: serverKindOf(k), subject: subject.trim(), body: text, skipFiles: dropped });
   };
   return (
     <>
@@ -304,8 +310,9 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
             {p.reportFiles.length ? (
               <>
                 {/* Always sent now: the report goes with every revision / rejection email and is shown on the author's paper page. */}
-                <p className="mb-1.5 text-xs text-ink-soft">The report is attached to this email and shown on the author&apos;s paper page.</p>
-                <div className="flex flex-wrap gap-2">{p.reportFiles.map((name) => <span key={name} className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-primary-soft-border bg-primary-soft px-3 py-1.5 text-xs font-semibold text-primary"><FileText size={13} aria-hidden="true" className="shrink-0" /> <span className="truncate">{name}</span></span>)}</div>
+                <p className="mb-1.5 text-xs text-ink-soft">{dropped.length >= orderedFiles.length ? "No report is attached to this email. The report stays on the author’s paper page." : "The report is attached to this email and shown on the author’s paper page. Use the cross to leave a file out of this email (it stays on the paper)."}</p>
+                <div className="flex flex-wrap gap-2">{orderedFiles.filter((name) => !dropped.includes(name)).map((name) => <span key={name} className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-primary-soft-border bg-primary-soft py-1.5 pl-3 pr-1.5 text-xs font-semibold text-primary"><FileText size={13} aria-hidden="true" className="shrink-0" /> <span className="truncate">{name}</span><button type="button" onClick={() => setDropped((d) => [...d, name])} aria-label={`Remove ${name} from this email`} title="Remove from this email" className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-primary/70 hover:bg-primary/10 hover:text-danger-ink"><X size={12} aria-hidden="true" /></button></span>)}</div>
+                {dropped.length > 0 && <button type="button" onClick={() => setDropped([])} className="mt-1.5 cursor-pointer text-xs font-semibold text-primary hover:underline">Add the removed {dropped.length === 1 ? "file" : "files"} back</button>}
               </>
             ) : (
               <p className="inline-flex items-center gap-1.5 rounded-lg bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-ink"><AlertTriangle size={13} aria-hidden="true" /> No plagiarism report is uploaded for V{p.n} — upload it in the table first so the author can see it.</p>

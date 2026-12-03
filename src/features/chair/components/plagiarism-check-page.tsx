@@ -329,7 +329,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
     if (!download) { const path = file.storagePath; viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: `${p.id} · V${n} · ${file.name}`, name: file.name }); return; }
     try { const url = await (await getChairService()).fileUrl(file.storagePath, file.name); saveAs(url, paperFileName(conference.acronym || conference.name, p.id, n, file.name)); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
   };
-  const send = async (p: ChairPaper, n: number, { note, deadline, share, co, kind, subject, body }: ScreeningSendInput) => {
+  const send = async (p: ChairPaper, n: number, { note, deadline, share, co, kind, subject, body, skipFiles }: ScreeningSendInput) => {
     const v = view(p, n);
     setBusy({ label: "Sending the email to the author…", hint: "The author is emailed and notified, with the plagiarism report. Please don't close or refresh the page." }); setError("");
     try {
@@ -338,7 +338,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
       const rec: ScreeningRecord = { ...(v.rec ?? {}) };
       rec.outcome = { ...(rec.outcome ?? { kind: v.decision }), reasons: [reject ? PLAG_REJECT_PROBLEM : PLAG_REVISION_PROBLEM], note, deadline, shareReport: share, emailedAt: todayLabel() };
       await persist(p, n, rec, true);
-      const mail = await sendActionEmails("screening_notified", { submissionId: p.dbId, version: n, stage: reject ? "reject" : "revision", coAuthors: co, kind, subject, body });
+      const mail = await sendActionEmails("screening_notified", { submissionId: p.dbId, version: n, stage: reject ? "reject" : "revision", coAuthors: co, kind, subject, body, skipFiles });
       setToast({ title: "Email sent", text: mail ?? `The author of ${p.id} was emailed${share ? " with the plagiarism report" : ""}${co ? ", plus the co-authors" : ""}.` });
       setDraft(null);
     } catch (err) { setError(err instanceof Error ? err.message : "Something went wrong."); } finally { setBusy(null); }

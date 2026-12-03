@@ -4,6 +4,7 @@ import type { AuthorChoice, AuthorLookup, AuthorPaper, AuthorSubmission, Confere
 import type { AuthorSubmissionService } from "../author-submissions";
 import { ServiceError } from "../errors";
 import { isValidEmail } from "@/lib/email";
+import { reportKindOfName } from "@/lib/paper-files";
 
 /* The author side through the own backend: Backend/src/modules/submissions (the paper, its authors and files), `GET /submissions/:id/reviews`
    (the comments the chair shared) and `GET /public/conferences/:slug[/submission-form]` (what the New Submission page shows). What an author
@@ -153,6 +154,9 @@ function reportsOf(s: SubmissionDto): PlagiarismReport[] {
       if (typeof name === "string" && name && typeof path === "string" && path) files.push({ name, uploadedAt: text(r.report?.at), storagePath: path, type: "Plagiarism report" });
     }
     if (!files.length) continue;
+    // The Similarity report first, the AI report second.
+    const rank = { similarity: 0, ai: 1, other: 2 } as const;
+    files.sort((a, b) => rank[reportKindOfName(a.name)] - rank[reportKindOfName(b.name)]);
     out.push({ version, decision: kind, similarity: typeof r.report?.similarity === "number" ? r.report.similarity : null, files });
   }
   return out.sort((a, b) => b.version - a.version);
