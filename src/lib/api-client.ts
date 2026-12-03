@@ -53,9 +53,27 @@ export function setAccessToken(token: string | null, notify = true): void {
   }
   const had = accessToken !== null;
   accessToken = token;
+  if (token && !had) saveDeviceTimeZone(token);
   if (!notify) return;
   if (token && !had) emit("signed_in");
   if (!token && had) emit("signed_out");
+}
+
+/* The device's time zone, saved on the account when a session starts (sign-in or a page load), so emails timed to the person's
+   morning (the screening reminders at 8:00) reach them where they really are, not where their affiliation is. Once per page load;
+   a failure is ignored (the next visit sends it again). */
+let savedZone: string | null = null;
+function saveDeviceTimeZone(token: string): void {
+  let zone = "";
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? ""; } catch { return; }
+  if (!zone || zone === savedZone) return;
+  savedZone = zone;
+  void fetch(`${BASE}/me/time-zone`, {
+    method: "PUT",
+    credentials: "include",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: JSON.stringify({ timeZone: zone }),
+  }).catch(() => { savedZone = null; });
 }
 
 let refreshing: Promise<boolean> | null = null;
