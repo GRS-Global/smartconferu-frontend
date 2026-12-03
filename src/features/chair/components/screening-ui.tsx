@@ -22,13 +22,19 @@ export const isControl = (el: EventTarget | null) => !!(el as HTMLElement | null
 
 /* ---------- toast (the screening pages' own navy toast) ---------- */
 export interface ScreeningToastData { title: string; text?: string }
+/** How long a toast stays: a short one 6 s, a long message longer (about 60 ms a character, at most 20 s), so it can be read. */
+const toastMs = (t: ScreeningToastData) => Math.min(20000, Math.max(6000, 4000 + (t.title.length + (t.text?.length ?? 0)) * 60));
 export function ScreeningToast({ toast, onClose }: { toast: ScreeningToastData | null; onClose: () => void }) {
-  useEffect(() => { if (!toast) return undefined; const t = setTimeout(onClose, 3500); return () => clearTimeout(t); }, [toast, onClose]);
+  const [hover, setHover] = useState(false);
+  // The timer waits while the mouse is on the toast (to read or select the text) and starts again when it leaves; the cross closes it at once.
+  useEffect(() => { if (!toast || hover) return undefined; const t = setTimeout(onClose, toastMs(toast)); return () => clearTimeout(t); }, [toast, hover, onClose]);
   if (!toast) return null;
+  const bad = /^couldn['’]t|failed|error/i.test(toast.title);
   return (
-    <div role="status" style={{ background: "var(--navy)" }} className="fixed bottom-6 right-6 z-50 flex max-w-sm items-start gap-2.5 rounded-xl px-4 py-3 text-white shadow-lg">
-      <Check size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-      <div><div className="text-sm font-bold">{toast.title}</div>{toast.text && <div className="mt-0.5 text-xs opacity-80">{toast.text}</div>}</div>
+    <div role={bad ? "alert" : "status"} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} style={{ background: "var(--navy)" }} className="fixed bottom-6 right-6 z-50 flex max-w-sm items-start gap-2.5 rounded-xl py-3 pl-4 pr-2.5 text-white shadow-lg">
+      {bad ? <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0" /> : <Check size={16} aria-hidden="true" className="mt-0.5 shrink-0" />}
+      <div className="min-w-0 flex-1"><div className="text-sm font-bold">{toast.title}</div>{toast.text && <div className="mt-0.5 text-xs opacity-80">{toast.text}</div>}</div>
+      <button type="button" aria-label="Close" onClick={() => { setHover(false); onClose(); }} className="-mt-0.5 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-white/80 hover:bg-white/15 hover:text-white"><X size={14} aria-hidden="true" /></button>
     </div>
   );
 }
