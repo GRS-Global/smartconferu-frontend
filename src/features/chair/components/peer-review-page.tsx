@@ -1,7 +1,7 @@
 "use client";
 
 import { paperNo } from "@/lib/paper-id";
-import { Bell, Check, ChevronDown, ChevronRight, Download, ChevronsUpDown, ChevronUp, Clock, FileCheck, FileText, Info, Mail, Send, Sparkles, UserPlus, X, type LucideIcon } from "lucide-react";
+import { Bell, Check, ChevronDown, ChevronRight, Download, ChevronsUpDown, ChevronUp, Clock, FileCheck, FileText, Info, Mail, Send, Sparkles, UserMinus, UserPlus, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { ReviewerHover, type ReviewerInfo } from "./reviewer-hover";
 import { FlowToast, type FlowToastData } from "@/components/ui/flow-toast";
 import { ConferenceShell } from "@/features/workspace/components/conference-shell";
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
@@ -22,7 +23,7 @@ import { ReviewTimelineStrip } from "./review-timeline-strip";
 import { AssignSameModal } from "./assign-same-modal";
 import { AutoAssignModal } from "./auto-assign-modal";
 import { EditDecisionsModal } from "./edit-decisions-modal";
-import { isOnPaper, newAssignmentDue, rankReviewersFor, reviewerConflict, type PlanItem } from "../assign-rules";
+import { isOnPaper, loadOf, newAssignmentDue, rankReviewersFor, reviewerConflict, type PlanItem } from "../assign-rules";
 import { useRangeSelect } from "@/lib/use-range-select";
 import { CHECK_DECISIONS, PLAG_DECISIONS, screeningMeta, screeningStatusOf } from "../screening";
 import { PastRoundRows } from "./past-round-rows";
@@ -62,7 +63,7 @@ const STICKY_DECISION: CSSProperties = { position: "sticky", right: 0, zIndex: 2
 const OUTCOME_LABEL: Record<string, string> = { accept: "Accept", registered: "Registered", reject: "Reject", revise: "Revision", waitlist: "Waitlist" };
 const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
 const day = (iso: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }) : "—");
-const LINE = "flex h-[30px] items-center gap-2 whitespace-nowrap";
+const LINE = "flex h-[38px] items-center gap-2 whitespace-nowrap";
 
 function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: Array<[string, string] | [string, string, boolean]> }) {
   return (
@@ -113,6 +114,9 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   const [assignFor, setAssignFor] = useState<{ id: string; rect: DOMRect } | null>(null);
   // The paper whose "Add reviewers" dialog is open (opened from the popover's "Invite someone new").
   const [addFor, setAddFor] = useState<string | null>(null);
+  // Take a reviewer off a paper (one who has not accepted the committee invitation, has not accepted the paper, or has not sent the review yet).
+  const [removeFor, setRemoveFor] = useState<{ row: PrRow; x: PrRow["reviewers"][number] } | null>(null);
+  const [removeError, setRemoveError] = useState("");
   const [addError, setAddError] = useState("");
   // Reviewer reminders sent from this page in this tab (assignment ids) — shown as "Reminded"; the database keeps no "last reminded" yet.
   const [reminded, setReminded] = useState<string[]>([]);
@@ -329,6 +333,29 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   };
   // A reminder goes to a reviewer who is overdue, hasn't accepted the paper, or hasn't accepted the committee invitation. It is the email event "reviewer_reminder",
   // which the email server does not have yet: until it does, the server's refusal comes back as the notice below and nothing is marked as reminded.
+  const removeNow = async () => {
+    if (!removeFor) return;
+    const { row, x } = removeFor;
+    setBusy(true); setRemoveError("");
+    try {
+      const svc = await getChairService();
+      await svc.removeReviewerFromPaper(row.paper.dbId, x.r.reviewerId);
+      // A reviewer who never got the paper (committee invitation still open) has nothing to be told.
+      const mail = x.state === "invite" ? null : await sendActionEmails("reviewer_removed", { submissionId: row.paper.dbId, reviewerId: x.r.reviewerId, reviewed: false });
+      setRemoveFor(null);
+      setToast({ title: "Reviewer removed", text: `${x.r.name} no longer reviews ${row.paper.id}.${x.state === "invite" ? "" : mail ? ` ${mail}` : " They are emailed."} The paper is open for another reviewer.` });
+      reload();
+    } catch (e) { setRemoveError(e instanceof Error ? e.message : "Something went wrong."); } finally { setBusy(false); }
+  };
+  /** What the hover card shows for a reviewer on a paper: the committee pool entry (institution, tracks, status) and where they stand here. */
+  const infoOf = (x: PrRow["reviewers"][number]): ReviewerInfo => {
+    const p = poolList.find((m) => (x.r.awaitingInvite ? m.memberId === x.r.reviewerId : m.userId === x.r.reviewerId));
+    return {
+      name: x.r.name, email: x.r.email, affiliation: p?.affiliation, tracks: p?.tracks,
+      committee: p ? (p.status === "invited" ? "Invitation not accepted yet" : "On the committee") : undefined,
+      papers: p ? loadOf(p, all) : undefined, state: REVIEWER_STATE[x.state].label, due: x.r.due ? day(x.r.due) : undefined,
+    };
+  };
   const canRemind = (x: PrRow["reviewers"][number]) => x.state === "overdue" || x.state === "waiting" || x.state === "invite";
   const remindMany = async (targets: Array<{ row: PrRow; x: PrRow["reviewers"][number] }>) => {
     const todo = targets.filter((t) => !reminded.includes(t.x.r.assignmentId));
@@ -600,7 +627,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                     })}
                     <td data-nav-stop className="min-w-[170px] px-3 py-2.5">
                       {r.reviewers.length === 0 && declinedShown(r).length === 0 ? <span className="text-xs font-semibold text-ink-muted">0 assigned</span> : (
-                        <Lines r={r} cell={(x) => (<><span title={`${x.r.name} — ${REVIEWER_STATE[x.state].label}`} style={{ color: REVIEWER_STATE[x.state].color, boxShadow: `0 0 0 2px #FFFFFF, 0 0 0 3px ${REVIEWER_STATE[x.state].color}` }} className="ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[9.5px] font-bold">{initials(x.r.name)}</span><span className="max-w-[140px] truncate text-[13px] font-semibold text-navy">{x.r.name}</span></>)} />
+                        <Lines r={r} cell={(x) => (<><span title={`${x.r.name} — ${REVIEWER_STATE[x.state].label}`} style={{ color: REVIEWER_STATE[x.state].color, boxShadow: `0 0 0 2px #FFFFFF, 0 0 0 3px ${REVIEWER_STATE[x.state].color}` }} className="ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[9.5px] font-bold">{initials(x.r.name)}</span><ReviewerHover info={infoOf(x)}><span className="flex min-w-0 flex-col"><span className="flex min-w-0 items-center gap-1"><span className="max-w-[130px] truncate text-[13px] font-semibold leading-tight text-navy">{x.r.name}</span>{!r.decided && !x.r.review && <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); setRemoveError(""); setRemoveFor({ row: r, x }); }} aria-label={`Remove ${x.r.name}`} title="Take this reviewer off the paper" className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded text-ink-faint hover:bg-danger-soft hover:text-danger-ink disabled:cursor-not-allowed disabled:opacity-50"><X size={11} aria-hidden="true" /></button>}</span><span className="max-w-[150px] truncate text-[10.5px] leading-tight text-ink-faint">{x.r.email}</span></span></ReviewerHover></>)} />
                       )}
                     {assignHint(r)}</td>
                     <td className="px-3 py-2.5"><Lines r={r} cell={(x) => <span title={REVIEWER_STATE[x.state].label} style={{ color: REVIEWER_STATE[x.state].color, background: `color-mix(in srgb, ${REVIEWER_STATE[x.state].color} 7%, white)` }} className="rounded-full px-2 py-0.5 text-[11px] font-bold">{REVIEWER_STATE[x.state].word}</span>} /></td>
@@ -671,6 +698,23 @@ export function PeerReviewPage({ slug }: { slug: string }) {
         <div className="mt-5 flex justify-end gap-2"><Button variant="outline" onClick={() => { setNotifyOpen(false); setNotes({}); }} disabled={busy}>Cancel</Button><Button onClick={() => void notifyAll()} disabled={busy}><Send size={15} aria-hidden="true" /> {busy ? "Sending…" : `Send ${unsent.length} email${unsent.length === 1 ? "" : "s"}`}</Button></div>
       </Dialog>
       {assignFor && assignRow && <AssignReviewerPopover row={assignRow} candidates={candidatesFor(assignRow)} maxLoad={maxLoad} deadline={dueDefault} anchor={assignFor.rect} busy={busy} onAssign={(rev, due) => void assignOne(assignRow, rev, due)} onInvite={() => { setAddError(""); setAddFor(assignRow.paper.dbId); setAssignFor(null); }} onClose={() => setAssignFor(null)} />}
+      <Dialog open={removeFor !== null} onClose={() => { if (!busy) setRemoveFor(null); }} title={removeFor ? `Take ${removeFor.x.r.name} off ${removeFor.row.paper.id}?` : "Remove reviewer"} size="md">
+        {removeFor && (
+          <div>
+            <p className="text-sm leading-relaxed text-ink-soft">
+              {removeFor.x.state === "invite" ? "They haven't accepted the committee invitation yet, so nothing has been sent to them about this paper. The paper is no longer held for them."
+                : removeFor.x.state === "waiting" ? "They haven't accepted this paper yet. It is taken off their list and they are emailed."
+                  : "They accepted this paper but haven't sent a review. It is taken off their list and they are emailed; their draft, if any, stays on record but no longer counts."}
+              {" "}The place is free again, so you can assign another reviewer (Assign / Find replacement).
+            </p>
+            {removeError && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{removeError}</p>}
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" disabled={busy} onClick={() => setRemoveFor(null)} className="h-10 cursor-pointer rounded-xl px-4 text-sm font-semibold text-ink-muted hover:bg-canvas disabled:opacity-50">Keep reviewer</button>
+              <button type="button" disabled={busy} onClick={() => void removeNow()} className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-danger px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"><UserMinus size={14} aria-hidden="true" /> {busy ? "Removing…" : "Remove reviewer"}</button>
+            </div>
+          </div>
+        )}
+      </Dialog>
       <Dialog open={addFor !== null} onClose={() => { if (!busy) setAddFor(null); }} title="Add reviewers" size="lg">
         {addFor && (() => {
           const row = all.find((x) => x.paper.dbId === addFor);

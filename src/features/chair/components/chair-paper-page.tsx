@@ -189,13 +189,13 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
       remind: { title: "Reminder sent", text: `${r.name} · ${paper.id} · review reminder emailed.` },
       extend: { title: "Deadline extended", text: `${r.name}'s review is now due ${new Date(`${input.date}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" })}. They are emailed.` },
       message: { title: "Message sent", text: `${r.name} was emailed your message.` },
-      remove: { title: "Reviewer removed", text: `${r.name} no longer reviews ${paper.id}. They are emailed.` },
+      remove: { title: "Reviewer removed", text: `${r.name} no longer reviews ${paper.id}.${r.awaitingInvite ? "" : " They are emailed."}` },
     }[type];
     const ok = await run(async () => {
       if (type === "remind") needMail(await sendActionEmails("reviewer_reminder", { ...base, note: input.text }));
       else if (type === "message") needMail(await sendActionEmails("reviewer_message", { ...base, message: input.text }));
       else if (type === "extend") { await svc.setReviewDue(r.assignmentId, input.date); notice = await sendActionEmails("review_deadline_extended", base); }
-      else { await svc.removeReviewerFromPaper(paper.dbId, r.reviewerId); notice = await sendActionEmails("reviewer_removed", { submissionId: paper.dbId, reviewerId: r.reviewerId, reviewed: Boolean(r.review) }); }
+      else { await svc.removeReviewerFromPaper(paper.dbId, r.reviewerId); notice = r.awaitingInvite ? null : await sendActionEmails("reviewer_removed", { submissionId: paper.dbId, reviewerId: r.reviewerId, reviewed: Boolean(r.review) }); }
     }, toasts);
     if (ok) { setRdlg(null); if (notice) setToast({ title: toasts.title, text: notice }); }
   };

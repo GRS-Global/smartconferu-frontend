@@ -110,11 +110,15 @@ function ReviewerCard({ r, locked, shareOff = false, onShare, onEdit, onDecide, 
       <div className="flex items-start gap-3">
         <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11px] font-bold text-primary">{initials(r.name)}</span>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[14px] font-bold text-navy">{r.name}{r.byChair && <span className="ml-2 rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-bold text-primary">You</span>}</div>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[14px] font-bold text-navy">{r.name}</span>
+            {r.byChair && <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-bold text-primary">You</span>}
+            <button type="button" disabled={locked} onClick={() => onAction("remove", r)} aria-label={`Remove ${r.name}`} title="Take this reviewer off the paper" className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-ink-faint transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:cursor-not-allowed disabled:opacity-50"><X size={13} aria-hidden="true" /></button>
+          </div>
+          {r.email && <div className="truncate text-[11.5px] text-ink-faint">{r.email}</div>}
           <div className={`text-xs ${st.tone}`}>{st.text}</div>
         </div>
         {rec && <span style={REC_TONE[rec] ?? { color: "var(--ink-soft)", background: "var(--muted)" }} className="rounded-full px-2.5 py-1 text-[11.5px] font-bold">{rec}</span>}
-        {!r.awaitingInvite && <button type="button" disabled={locked} onClick={() => onAction("remove", r)} aria-label={`Remove ${r.name}`} className="cursor-pointer text-ink-faint transition-colors hover:text-danger-ink disabled:cursor-not-allowed disabled:opacity-50"><X size={14} aria-hidden="true" /></button>}
       </div>
       {!r.awaitingInvite && (!rv || !r.byChair) && (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
