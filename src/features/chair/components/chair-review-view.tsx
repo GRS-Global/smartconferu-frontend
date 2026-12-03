@@ -108,12 +108,11 @@ function ReviewerCard({ r, locked, shareOff = false, onShare, onEdit, onDecide, 
   return (
     <li className="rounded-xl border border-line p-3.5">
       <div className="flex items-start gap-3">
-        <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11px] font-bold text-primary">{initials(r.name)}</span>
+        <span className="relative shrink-0"><span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11px] font-bold text-primary">{initials(r.name)}</span><button type="button" disabled={locked} onClick={() => onAction("remove", r)} aria-label={`Remove ${r.name}`} title="Take this reviewer off the paper" className="absolute -right-1.5 -top-1.5 inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full border border-white bg-ink-faint text-white shadow-sm transition-colors hover:bg-danger-ink focus-visible:bg-danger-ink disabled:cursor-not-allowed disabled:opacity-50"><X size={9} strokeWidth={3.5} aria-hidden="true" /></button></span>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="truncate text-[14px] font-bold text-navy">{r.name}</span>
             {r.byChair && <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-bold text-primary">You</span>}
-            <button type="button" disabled={locked} onClick={() => onAction("remove", r)} aria-label={`Remove ${r.name}`} title="Take this reviewer off the paper" className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-ink-faint transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:cursor-not-allowed disabled:opacity-50"><X size={13} aria-hidden="true" /></button>
           </div>
           {r.email && <div className="truncate text-[11.5px] text-ink-faint">{r.email}</div>}
           <div className={`text-xs ${st.tone}`}>{st.text}</div>

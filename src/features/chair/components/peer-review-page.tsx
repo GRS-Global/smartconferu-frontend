@@ -215,13 +215,6 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   const similarityOf = (r: PrRow): number | null => { for (let v = r.paper.versions; v >= 1; v -= 1) { const rep = r.paper.screening[String(v)]?.report; if (rep) return rep.similarity ?? null; } return null; };
   const confidenceOf = (r: PrRow): number | null => { const v = r.reviewers.flatMap((x) => (x.r.review ? [CONFIDENCE[x.r.review.confidence.toLowerCase()]] : [])).filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   // The papers shown, in order, kept so the paper page can step through them (Prev / Next).
-  // A click on the row opens the paper; the checkbox, the reviewer and decision cells and any control inside the row keep their own click (the prototype's openPaper).
-  const openPaper = (e: React.MouseEvent, r: PrRow) => {
-    if ((e.target as HTMLElement).closest("a, button, input, select, label, textarea, [data-nav-stop]")) return;
-    if (window.getSelection()?.toString()) return;
-    rememberQueue();
-    router.push(chairPaperHref(slug, r.paper.id, "review"));
-  };
   const rememberQueue = () => savePeerReviewView({
     ...readPeerReviewView(slug), conferenceId: slug, filter, query: f.title, track, sort, ic: icF, pl: plF, idq: f.id, rv: f.reviewers, du: f.due, sc: f.score, dc: f.decision,
     queue: rows.map((r) => r.paper.id),
@@ -267,7 +260,8 @@ export function PeerReviewPage({ slug }: { slug: string }) {
       const given = await svc.assignPapers(rev, [r.paper.dbId], due);
       let mail: string | null = null;
       if (rev.userId) for (const id of given) { mail = (await sendActionEmails("reviews_assigned", { submissionId: id, reviewerIds: [rev.userId] })) ?? mail; }
-      setAssignFor(null);
+      // The popover stays open so the chair can add the next reviewer; it closes by itself once the paper has all the reviewers the conference wants.
+      if (r.reviewers.length + 1 >= r.target) setAssignFor(null);
       keep([r.paper.dbId]);
       setToast({ title: "Reviewer assigned", text: `${rev.name} · ${r.paper.id} · review due ${day(due)}. They're emailed to accept the paper.${mail ? ` ${mail}` : ""}` });
       reload();
@@ -579,7 +573,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                 const pendingReviews = r.reviewers.length - r.reviewsIn;
                 return (
                   <Fragment key={r.paper.dbId}>
-                  <tr {...pick.row(r.paper.dbId)} onClick={(e) => openPaper(e, r)} style={filter === "ready" ? { boxShadow: `inset 3px 0 0 ${BAND_EDGE[bandOf(r)]}` } : undefined} className={`cursor-pointer align-top transition-colors hover:bg-canvas ${ri % 2 ? "ui-row-alt" : ""}`}>
+                  <tr {...pick.row(r.paper.dbId)} style={filter === "ready" ? { boxShadow: `inset 3px 0 0 ${BAND_EDGE[bandOf(r)]}` } : undefined} className={`align-top transition-colors hover:bg-canvas ${ri % 2 ? "ui-row-alt" : ""}`}>
                     <td data-nav-stop className="py-3 pl-4 pr-1"><input className="cursor-pointer accent-primary" type="checkbox" aria-label={`Select ${r.paper.id}`} checked={selected.includes(r.paper.dbId)} {...pick.box(r.paper.dbId)} /></td>
                     <td className="whitespace-nowrap px-3 py-3 font-semibold text-ink-muted">
                       <div className="flex items-start gap-1">
@@ -627,7 +621,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                     })}
                     <td data-nav-stop className="min-w-[170px] px-3 py-2.5">
                       {r.reviewers.length === 0 && declinedShown(r).length === 0 ? <span className="text-xs font-semibold text-ink-muted">0 assigned</span> : (
-                        <Lines r={r} cell={(x) => (<><span title={`${x.r.name} — ${REVIEWER_STATE[x.state].label}`} style={{ color: REVIEWER_STATE[x.state].color, boxShadow: `0 0 0 2px #FFFFFF, 0 0 0 3px ${REVIEWER_STATE[x.state].color}` }} className="ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[9.5px] font-bold">{initials(x.r.name)}</span><ReviewerHover info={infoOf(x)}><span className="flex min-w-0 flex-col"><span className="flex min-w-0 items-center gap-1"><span className="max-w-[130px] truncate text-[13px] font-semibold leading-tight text-navy">{x.r.name}</span>{!r.decided && !x.r.review && <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); setRemoveError(""); setRemoveFor({ row: r, x }); }} aria-label={`Remove ${x.r.name}`} title="Take this reviewer off the paper" className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded text-ink-faint hover:bg-danger-soft hover:text-danger-ink disabled:cursor-not-allowed disabled:opacity-50"><X size={11} aria-hidden="true" /></button>}</span><span className="max-w-[150px] truncate text-[10.5px] leading-tight text-ink-faint">{x.r.email}</span></span></ReviewerHover></>)} />
+                        <Lines r={r} cell={(x) => (<><span className="relative inline-flex shrink-0"><span title={`${x.r.name} — ${REVIEWER_STATE[x.state].label}`} style={{ color: REVIEWER_STATE[x.state].color, boxShadow: `0 0 0 2px #FFFFFF, 0 0 0 3px ${REVIEWER_STATE[x.state].color}` }} className="ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[9.5px] font-bold">{initials(x.r.name)}</span>{!r.decided && !x.r.review && <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); setRemoveError(""); setRemoveFor({ row: r, x }); }} aria-label={`Remove ${x.r.name}`} title="Take this reviewer off the paper" className="absolute -right-1.5 -top-1.5 inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full border border-white bg-ink-faint text-white shadow-sm transition-colors hover:bg-danger-ink focus-visible:bg-danger-ink disabled:cursor-not-allowed disabled:opacity-50"><X size={9} strokeWidth={3.5} aria-hidden="true" /></button>}</span><ReviewerHover info={infoOf(x)}><span className="flex min-w-0 flex-col"><span className="flex min-w-0 items-center gap-1"><span className="max-w-[130px] truncate text-[13px] font-semibold leading-tight text-navy">{x.r.name}</span></span><span className="max-w-[150px] truncate text-[10.5px] leading-tight text-ink-faint">{x.r.email}</span></span></ReviewerHover></>)} />
                       )}
                     {assignHint(r)}</td>
                     <td className="px-3 py-2.5"><Lines r={r} cell={(x) => <span title={REVIEWER_STATE[x.state].label} style={{ color: REVIEWER_STATE[x.state].color, background: `color-mix(in srgb, ${REVIEWER_STATE[x.state].color} 7%, white)` }} className="rounded-full px-2 py-0.5 text-[11px] font-bold">{REVIEWER_STATE[x.state].word}</span>} /></td>

@@ -81,7 +81,7 @@ export function AssignReviewerPopover({ row, candidates, maxLoad, deadline, anch
                   </label>
                   <span className="ml-auto inline-flex gap-1.5">
                     <button type="button" onClick={() => setPicking(null)} className="h-8 cursor-pointer rounded-lg px-2.5 text-[12px] font-semibold text-ink-muted hover:bg-white">Cancel</button>
-                    <button type="button" disabled={!due || busy} onClick={() => onAssign(rev, due)} className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-primary px-3 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"><Check size={13} aria-hidden="true" /> Assign</button>
+                    <button type="button" disabled={!due || busy} onClick={() => { onAssign(rev, due); setPicking(null); }} className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-primary px-3 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"><Check size={13} aria-hidden="true" /> Assign</button>
                   </span>
                 </div>
               )}
