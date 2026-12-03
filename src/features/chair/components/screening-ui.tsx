@@ -215,19 +215,21 @@ export function DueLine({ deadline }: { deadline: string | undefined }) {
 }
 
 /** `compact`: the list tables show just the paper-plane icon (the title says what it does) so the column stays narrow. */
-export function EmailCell({ enabled, sentAt, deadline, onSend, disabledHint, compact = false }: { enabled: boolean; sentAt: string | null; deadline?: string; onSend: () => void; disabledHint: string; compact?: boolean }) {
+export function EmailCell({ enabled, sentAt, deadline, onSend, disabledHint, compact = false }: { enabled: boolean; sentAt: string | null; deadline?: string; onSend: (kind?: "last") => void; disabledHint: string; compact?: boolean }) {
   if (sentAt) {
     return (
       <div className="flex flex-col items-center gap-1">
         <span style={{ color: "var(--success-ink)" }} className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-bold"><Check size={13} strokeWidth={3} aria-hidden="true" /> Sent · {sentAt}</span>
         <DueLine deadline={deadline} />
-        {enabled && <button type="button" onClick={onSend} style={{ color: isOverdue(deadline) ? "var(--danger-ink)" : "var(--primary)" }} className="cursor-pointer text-[11px] font-semibold hover:underline">Send again</button>}
+        {enabled && (isOverdue(deadline)
+          ? <button type="button" onClick={() => onSend("last")} title="The deadline has passed: send the author the last chance email (you can send it as many times as you need)" className="cursor-pointer rounded-md bg-danger-soft px-2 py-0.5 text-[11px] font-bold text-danger-ink hover:underline">Send last chance</button>
+          : <button type="button" onClick={() => onSend()} style={{ color: "var(--primary)" }} className="cursor-pointer text-[11px] font-semibold hover:underline">Send again</button>)}
       </div>
     );
   }
   return (
     <div className="flex flex-col items-center gap-1">
-      <button type="button" onClick={onSend} disabled={!enabled} aria-label="Send Email" title={enabled ? "Write the email to the author" : disabledHint} style={enabled ? { background: "var(--primary)", color: "#FFFFFF" } : { background: "var(--muted)", color: "var(--ink-faint)" }} className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-xs font-bold enabled:hover:bg-primary-hover disabled:cursor-not-allowed ${compact ? "w-8" : "px-3"}`}><Send size={12} aria-hidden="true" /> {!compact && <span>Send Email</span>}</button>
+      <button type="button" onClick={() => onSend()} disabled={!enabled} aria-label="Send Email" title={enabled ? "Write the email to the author" : disabledHint} style={enabled ? { background: "var(--primary)", color: "#FFFFFF" } : { background: "var(--muted)", color: "var(--ink-faint)" }} className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-xs font-bold enabled:hover:bg-primary-hover disabled:cursor-not-allowed ${compact ? "w-8" : "px-3"}`}><Send size={12} aria-hidden="true" /> {!compact && <span>Send Email</span>}</button>
     </div>
   );
 }

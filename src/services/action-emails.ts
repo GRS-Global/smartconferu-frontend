@@ -17,7 +17,7 @@ export async function sendActionEmails(event: ActionEmail, data: Record<string, 
   // The ones it does not send by itself are asked for here: a screening decision, and a reminder or a message to a reviewer.
   if (DATA_SOURCE === "api") {
     if (event === "screening_notified") {
-      const { submissionId, version, stage, coAuthors, kind } = data as { submissionId: string; version: number; stage: "correction" | "revision" | "reject"; coAuthors?: boolean; kind?: "main" | "reminder" | "last" };
+      const { submissionId, version, stage, coAuthors, kind } = data as { submissionId: string; version: number; stage: "correction" | "revision" | "reject"; coAuthors?: boolean; kind?: "main" | "reminder" | "last" | "final" };
       try { await api(`/submissions/${submissionId}/screening/${version}/notify`, { method: "POST", body: { stage, kind: kind ?? "main", coAuthors: Boolean(coAuthors) } }); return null; }
       catch (e) { return `Saved, but the email to the authors wasn't sent: ${e instanceof Error ? e.message : "something went wrong"}`; }
     }

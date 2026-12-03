@@ -17,7 +17,8 @@ import { ConferenceShell } from "@/features/workspace/components/conference-shel
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { sendActionEmails } from "@/services/action-emails";
 import { getChairService } from "@/services/chair";
-import { DEFAULT_SCREENING_REMINDERS, type ChairPaper, type ScreeningFile, type ScreeningRecord } from "@/types/chair";
+import { plagiarismContextOf, type PlagiarismDraftContext } from "../plagiarism-notice";
+import { DEFAULT_SCREENING_REMINDERS, type ChairPaper, type ScreeningFile, type ScreeningRecord, type ScreeningReminder } from "@/types/chair";
 import { ScreeningTimelineStrip } from "./screening-timeline-strip";
 import { CHECK_DECISIONS, EMAILED, fromIsoDay, inDays, isOverdue, MAX_REPORT_FILES, PLAG_DECISIONS, PLAG_REJECT_PROBLEM, PLAG_REVISION_PROBLEM, plagDecisionOf, reportFilesOf, toIsoDay, todayLabel, withOutcome, type DecisionMeta } from "../screening";
 import { checkDecisionOf, inPeerReview, screeningStageOf } from "../stage";
@@ -64,7 +65,7 @@ const REPORT_OPTIONS: Array<[string, string]> = [["all", "All"], ["missing", "No
 
 export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const router = useRouter();
-  const { state, retry, reload } = useChairConference(slug, { files: true, settings: true });
+  const { state, retry, reload } = useChairConference(slug, { files: true, settings: true, info: true });
   const [f, setFiltersState] = useState(FILTERS0);
   const [frozen, setFrozen] = useState<string[] | null>(null);
   const idSort = useIdSort();
@@ -74,6 +75,9 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [local, setLocal] = useState<Record<string, ScreeningRecord>>({});
   const [draft, setDraft] = useState<string | null>(null);
+  const [draftKind, setDraftKind] = useState<"main" | "last">("main"); // "Send last chance" opens the email on its last-chance version
+  // "Time to revise" as just saved in the timeline: the emails' default due date follows it at once (the page data catches up when the editor is closed).
+  const [timeline, setTimeline] = useState<{ days: number; reminder: ScreeningReminder } | null>(null);
   const [reportOf, setReportOf] = useState<{ paper: ChairPaper; n: number } | null>(null);
   const [bulk, setBulk] = useState<{ decision: DecisionMeta; total: number; todo: string[]; notes: string[] } | null>(null);
   const [busy, setBusy] = useState<{ label: string; hint: string } | null>(null);
@@ -440,7 +444,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
             </td>
             <td className="text-center">
               {editable
-                ? <EmailCell compact enabled={EMAILED.includes(v.decision)} sentAt={v.sentAt} deadline={v.deadline} disabledHint="Set the decision to Revision or Reject first" onSend={() => { setError(""); setDraft(p.dbId); }} />
+                ? <EmailCell compact enabled={EMAILED.includes(v.decision)} sentAt={v.sentAt} deadline={v.deadline} disabledHint="Set the decision to Revision or Reject first" onSend={(k) => { setError(""); setDraftKind(k ?? "main"); setDraft(p.dbId); }} />
                 : v.sentAt
                   ? <div className="flex flex-col items-center gap-1"><span className="text-xs text-ink-faint">Sent · {v.sentAt}</span>{latest && <DueLine deadline={v.deadline} />}</div>
                   : <span className="text-xs text-ink-faint">—</span>}
@@ -455,7 +459,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const draftView = draftRow ? latestOf(draftRow) : null;
   return shell(
     <div className="px-8 pb-4 pt-2">
-      {state.settings && <ScreeningTimelineStrip slug={slug} stage="plagiarism" reminders={state.settings.screeningReminders ?? DEFAULT_SCREENING_REMINDERS} setup={{ initialCheck: data.screening.initialCheck, plagiarism: data.screening.plagiarism, scopeCheck: data.screening.scopeCheck, criteria: data.criteria }} onSaved={reload} />}
+      {state.settings && <ScreeningTimelineStrip onTimelineSaved={setTimeline} slug={slug} stage="plagiarism" reminders={state.settings.screeningReminders ?? DEFAULT_SCREENING_REMINDERS} setup={{ initialCheck: data.screening.initialCheck, plagiarism: data.screening.plagiarism, scopeCheck: data.screening.scopeCheck, criteria: data.criteria }} onSaved={reload} />}
       <ScreeningSearchParam onSearch={(id) => { setFiltersState({ ...FILTERS0, id }); setFrozen(null); setSelected([]); }} />
       <Toolbar
         filtersOn={filtersOn} onClear={clearFilters} moved={movedCount} onRefresh={() => setFrozen(null)}
@@ -510,15 +514,15 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
         </tbody>
       </TableFrame>
       <Dialog open={draftRow !== undefined} onClose={() => { if (!busy) setDraft(null); }} title={`Email the Author — Plagiarism Check ${draftView?.decision === "reject" ? "Rejection" : "Revision"}`} description={draftRow ? `${draftRow.p.id} · V${draftRow.count} · ${draftRow.p.title}` : undefined} size="xl">
-        {draftRow && draftView && <SendDialog key={draftRow.p.dbId} paper={draftRow.p} n={draftRow.count} reject={draftView.decision === "reject"} hasReport={draftView.reports.length > 0} reportFiles={draftView.reports} defaultDue={inDays(criteria.revisionDays)} slug={slug} acronym={conference.acronym} confName={conference.name} sent={Boolean(draftView.sentAt)} onClose={() => setDraft(null)} onSend={(input) => void send(draftRow.p, draftRow.count, input)} busy={busy !== null} error={error} />}
+        {draftRow && draftView && <SendDialog key={`${draftRow.p.dbId}-${draftKind}`} savedDue={toIsoDay(draftView.deadline ?? "")} plag={plagiarismContextOf(recOf(draftRow.p, draftRow.count)?.report, criteria, state.info)} startKind={draftKind} reminder={timeline?.reminder ?? (state.settings?.screeningReminders ?? DEFAULT_SCREENING_REMINDERS).plagiarism} paper={draftRow.p} n={draftRow.count} reject={draftView.decision === "reject"} hasReport={draftView.reports.length > 0} reportFiles={draftView.reports} defaultDue={inDays(timeline?.days ?? criteria.revisionDays)} slug={slug} acronym={conference.acronym} confName={conference.name} sent={Boolean(draftView.sentAt)} onClose={() => setDraft(null)} onSend={(input) => void send(draftRow.p, draftRow.count, input)} busy={busy !== null} error={error} />}
       </Dialog>
       {reportOf && <InitialReportModal paper={reportOf.paper} n={reportOf.n} rec={recOf(reportOf.paper, reportOf.n)} criteria={criteria} onClose={() => setReportOf(null)} />}
-      {bulk && <BulkConfirmModal key={bulk.decision.key} emailable={EMAILED.includes(bulk.decision.key)} defaultDue={toIsoDay(inDays(criteria.revisionDays))} decision={bulk.decision} total={bulk.total} change={bulk.todo.length} notes={bulk.notes} onConfirm={(o) => void applyBulk(o)} onClose={() => setBulk(null)} />}
+      {bulk && <BulkConfirmModal key={bulk.decision.key} emailable={EMAILED.includes(bulk.decision.key)} defaultDue={toIsoDay(inDays(timeline?.days ?? criteria.revisionDays))} decision={bulk.decision} total={bulk.total} change={bulk.todo.length} notes={bulk.notes} onConfirm={(o) => void applyBulk(o)} onClose={() => setBulk(null)} />}
       <LoadingOverlay open={busy !== null} label={busy?.label} hint={busy?.hint} />
     </div>,
   );
 }
 
-export function SendDialog({ paper, n, reject, hasReport, reportFiles, defaultDue, slug, acronym, confName, sent, onClose, onSend, busy, error }: { paper: ChairPaper; n: number; reject: boolean; hasReport: boolean; reportFiles: string[]; defaultDue: string; slug: string; acronym: string; confName: string; sent: boolean; onClose: () => void; onSend: (input: ScreeningSendInput) => void; busy: boolean; error: string }) {
-  return <ScreeningEmailForm stage="plag" slug={slug} paperDbId={paper.dbId} paperId={paper.id} n={n} title={paper.title} acronym={acronym} confName={confName} authors={paper.authors} reject={reject} problems={[reject ? PLAG_REJECT_PROBLEM : PLAG_REVISION_PROBLEM]} hasReport={hasReport} reportFiles={reportFiles} defaultDue={defaultDue} sent={sent} note="" onClose={onClose} onSend={onSend} busy={busy} error={error} />;
+export function SendDialog({ paper, n, reject, hasReport, reportFiles, defaultDue, slug, acronym, confName, sent, startKind, reminder, savedDue, plag, onClose, onSend, busy, error }: { paper: ChairPaper; n: number; reject: boolean; hasReport: boolean; reportFiles: string[]; defaultDue: string; slug: string; acronym: string; confName: string; sent: boolean; startKind?: "main" | "reminder" | "last"; reminder?: ScreeningReminder; savedDue?: string; plag?: PlagiarismDraftContext; onClose: () => void; onSend: (input: ScreeningSendInput) => void; busy: boolean; error: string }) {
+  return <ScreeningEmailForm startKind={startKind} reminder={reminder} savedDue={savedDue} plag={plag} stage="plag" slug={slug} paperDbId={paper.dbId} paperId={paper.id} n={n} title={paper.title} acronym={acronym} confName={confName} authors={paper.authors} reject={reject} problems={[reject ? PLAG_REJECT_PROBLEM : PLAG_REVISION_PROBLEM]} hasReport={hasReport} reportFiles={reportFiles} defaultDue={defaultDue} sent={sent} note="" onClose={onClose} onSend={onSend} busy={busy} error={error} />;
 }

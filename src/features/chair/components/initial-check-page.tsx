@@ -14,7 +14,7 @@ import { ConferenceShell } from "@/features/workspace/components/conference-shel
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { sendActionEmails } from "@/services/action-emails";
 import { getChairService } from "@/services/chair";
-import { DEFAULT_SCREENING_REMINDERS, type ChairPaper, type ScreeningCheck, type ScreeningFile, type ScreeningRecord } from "@/types/chair";
+import { DEFAULT_SCREENING_REMINDERS, type ChairPaper, type ScreeningCheck, type ScreeningFile, type ScreeningRecord, type ScreeningReminder } from "@/types/chair";
 import { ScreeningTimelineStrip } from "./screening-timeline-strip";
 import { CHECK_DECISIONS, COLUMN_OPTIONS, EMAILED, evaluateCheck, type CheckItem, checkOf, columnOk, fromIsoDay, inDays, isOverdue, lengthState, pageRange, toIsoDay, todayLabel, withCheckPatch, withOutcome, type DecisionMeta } from "../screening";
 import { checkDecisionOf, inPeerReview, screeningStageOf } from "../stage";
@@ -39,8 +39,8 @@ const FILTERS0 = { id: "", title: "", submitted: "all", editable: "all", english
 const key = (p: ChairPaper, n: number) => `${p.dbId}:${n}`;
 const numericId = (a: ChairPaper, b: ChairPaper) => a.id.localeCompare(b.id, undefined, { numeric: true });
 
-export function SendDialog({ paper, n, check, problems, defaultDue, slug, acronym, confName, items, sent, onClose, onSend, busy, error }: { paper: ChairPaper; n: number; check: ScreeningCheck & { decision: string }; problems: string[]; defaultDue: string; slug: string; acronym: string; confName: string; items: CheckItem[]; sent: boolean; onClose: () => void; onSend: (input: ScreeningSendInput) => void; busy: boolean; error: string }) {
-  return <ScreeningEmailForm stage="initial" slug={slug} paperDbId={paper.dbId} paperId={paper.id} n={n} title={paper.title} acronym={acronym} confName={confName} items={items} authors={paper.authors} reject={check.decision === "reject"} problems={problems} hasReport={false} reportFiles={[]} defaultDue={defaultDue} sent={sent} note={check.comment ?? ""} onClose={onClose} onSend={onSend} busy={busy} error={error} />;
+export function SendDialog({ paper, n, check, problems, defaultDue, slug, acronym, confName, items, sent, startKind, reminder, savedDue, onClose, onSend, busy, error }: { paper: ChairPaper; n: number; check: ScreeningCheck & { decision: string }; problems: string[]; defaultDue: string; slug: string; acronym: string; confName: string; items: CheckItem[]; sent: boolean; startKind?: "main" | "reminder" | "last"; reminder?: ScreeningReminder; savedDue?: string; onClose: () => void; onSend: (input: ScreeningSendInput) => void; busy: boolean; error: string }) {
+  return <ScreeningEmailForm startKind={startKind} reminder={reminder} savedDue={savedDue} stage="initial" slug={slug} paperDbId={paper.dbId} paperId={paper.id} n={n} title={paper.title} acronym={acronym} confName={confName} items={items} authors={paper.authors} reject={check.decision === "reject"} problems={problems} hasReport={false} reportFiles={[]} defaultDue={defaultDue} sent={sent} note={check.comment ?? ""} onClose={onClose} onSend={onSend} busy={busy} error={error} />;
 }
 
 /** Confirm before sending a paper that is already in (or through) the plagiarism check back to the initial check. */
@@ -73,6 +73,9 @@ export function InitialCheckPage({ slug }: { slug: string }) {
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [local, setLocal] = useState<Record<string, ScreeningRecord>>({});
   const [draft, setDraft] = useState<{ paper: ChairPaper; n: number } | null>(null);
+  const [draftKind, setDraftKind] = useState<"main" | "last">("main"); // "Send last chance" opens the email on its last-chance version
+  // "Time to correct" as just saved in the timeline: the emails' default due date follows it at once (the page data catches up when the editor is closed).
+  const [timeline, setTimeline] = useState<{ days: number; reminder: ScreeningReminder } | null>(null);
   const [reopen, setReopen] = useState<{ paper: ChairPaper; n: number; decision: string } | null>(null);
   const [bulk, setBulk] = useState<{ decision: DecisionMeta; total: number; todo: string[]; notes: string[] } | null>(null);
   const [busy, setBusy] = useState<{ label: string; hint: string } | null>(null);
@@ -312,7 +315,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
         )}
         <td className="text-center">
           {latest && !locked
-            ? <EmailCell compact enabled={emailable} sentAt={v.sentAt} deadline={v.deadline} disabledHint="Set the decision to Revision or Reject first" onSend={() => { setError(""); setDraft({ paper: p, n }); }} />
+            ? <EmailCell compact enabled={emailable} sentAt={v.sentAt} deadline={v.deadline} disabledHint="Set the decision to Revision or Reject first" onSend={(k) => { setError(""); setDraftKind(k ?? "main"); setDraft({ paper: p, n }); }} />
             : v.sentAt
               ? <div className="flex flex-col items-center gap-1"><span className="text-xs text-ink-faint">Sent · {v.sentAt}</span>{latest && <DueLine deadline={v.deadline} />}</div>
               : <span className="text-xs text-ink-faint">—</span>}
@@ -325,7 +328,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
   const draftView = draftRow ? latestOf(draftRow) : null;
   return shell(
     <div className="px-8 pb-4 pt-2">
-      {state.settings && <ScreeningTimelineStrip slug={slug} stage="initialCheck" reminders={state.settings.screeningReminders ?? DEFAULT_SCREENING_REMINDERS} setup={{ initialCheck: data.screening.initialCheck, plagiarism: data.screening.plagiarism, scopeCheck: data.screening.scopeCheck, criteria: data.criteria }} onSaved={reload} />}
+      {state.settings && <ScreeningTimelineStrip onTimelineSaved={setTimeline} slug={slug} stage="initialCheck" reminders={state.settings.screeningReminders ?? DEFAULT_SCREENING_REMINDERS} setup={{ initialCheck: data.screening.initialCheck, plagiarism: data.screening.plagiarism, scopeCheck: data.screening.scopeCheck, criteria: data.criteria }} onSaved={reload} />}
       <ScreeningSearchParam onSearch={(id) => { setFiltersState({ ...FILTERS0, id }); setFrozen(null); setSelected([]); }} />
       <Toolbar
         filtersOn={filtersOn} onClear={clearFilters} moved={movedCount} onRefresh={() => setFrozen(null)}
@@ -367,10 +370,10 @@ export function InitialCheckPage({ slug }: { slug: string }) {
         </tbody>
       </TableFrame>
       <Dialog open={draft !== null} onClose={() => { if (!busy) setDraft(null); }} title={`Email the Author — Initial Check ${draftView?.check.decision === "reject" ? "Rejection" : "Revision"}`} description={draft && draftRow ? `${draft.paper.id} · V${draftRow.count} · ${draft.paper.title}` : undefined} size="xl">
-        {draft && draftRow && draftView ? <SendDialog key={draft.paper.dbId} paper={draftRow.p} n={draftRow.count} check={draftView.check} problems={draftView.failing.filter((i) => i.problem).map((i) => i.problem)} defaultDue={inDays(criteria.correctionDays)} slug={slug} acronym={conference.acronym} confName={conference.name} items={evaluateCheck(draftView.check, criteria)} sent={Boolean(draftView.sentAt)} onClose={() => setDraft(null)} onSend={(input) => void send(input)} busy={busy !== null} error={error} /> : null}
+        {draft && draftRow && draftView ? <SendDialog key={`${draft.paper.dbId}-${draftKind}`} savedDue={toIsoDay(draftView.deadline ?? "")} startKind={draftKind} reminder={timeline?.reminder ?? (state.settings?.screeningReminders ?? DEFAULT_SCREENING_REMINDERS).initialCheck} paper={draftRow.p} n={draftRow.count} check={draftView.check} problems={draftView.failing.filter((i) => i.problem).map((i) => i.problem)} defaultDue={inDays(timeline?.days ?? criteria.correctionDays)} slug={slug} acronym={conference.acronym} confName={conference.name} items={evaluateCheck(draftView.check, criteria)} sent={Boolean(draftView.sentAt)} onClose={() => setDraft(null)} onSend={(input) => void send(input)} busy={busy !== null} error={error} /> : null}
       </Dialog>
       {reopen && <ReopenModal paper={reopen.paper} n={reopen.n} rec={recOf(reopen.paper, reopen.n)} decision={reopen.decision} onClose={() => setReopen(null)} onConfirm={() => { const r = reopen; setReopen(null); decide(r.paper, r.n, r.decision, true); }} />}
-      {bulk && <BulkConfirmModal key={bulk.decision.key} emailable={EMAILED.includes(bulk.decision.key)} defaultDue={toIsoDay(inDays(criteria.correctionDays))} decision={bulk.decision} total={bulk.total} change={bulk.todo.length} notes={bulk.notes} onConfirm={(o) => void applyBulk(o)} onClose={() => setBulk(null)} />}
+      {bulk && <BulkConfirmModal key={bulk.decision.key} emailable={EMAILED.includes(bulk.decision.key)} defaultDue={toIsoDay(inDays(timeline?.days ?? criteria.correctionDays))} decision={bulk.decision} total={bulk.total} change={bulk.todo.length} notes={bulk.notes} onConfirm={(o) => void applyBulk(o)} onClose={() => setBulk(null)} />}
       <LoadingOverlay open={busy !== null} label={busy?.label} hint={busy?.hint} />
     </div>,
   );

@@ -12,8 +12,9 @@ import { HeroButton, HeroChip, PageHero } from "@/features/workspace/components/
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { sendActionEmails } from "@/services/action-emails";
 import { getChairService } from "@/services/chair";
-import type { ChairPaper, ScreeningFile, ScreeningRecord } from "@/types/chair";
-import { CHECK_DECISIONS, EMAILED, MAX_REPORT_FILES, PLAG_DECISIONS, PLAG_REJECT_PROBLEM, PLAG_REVISION_PROBLEM, inDays, plagDecisionOf, reportFilesOf, todayLabel, withOutcome } from "../screening";
+import { plagiarismContextOf } from "../plagiarism-notice";
+import { DEFAULT_SCREENING_REMINDERS, type ChairPaper, type ScreeningFile, type ScreeningRecord } from "@/types/chair";
+import { CHECK_DECISIONS, EMAILED, MAX_REPORT_FILES, PLAG_DECISIONS, PLAG_REJECT_PROBLEM, PLAG_REVISION_PROBLEM, inDays, plagDecisionOf, toIsoDay, reportFilesOf, todayLabel, withOutcome } from "../screening";
 import { checkDecisionOf, inPeerReview, screeningStageOf } from "../stage";
 import { useChairConference } from "../use-chair-conference";
 import { useScreeningSave } from "../use-screening-save";
@@ -33,8 +34,9 @@ import {
 
 export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paperLabel: string }) {
   const router = useRouter();
-  const { state, retry, reload } = useChairConference(slug, { files: true });
+  const { state, retry, reload } = useChairConference(slug, { files: true, settings: true, info: true });
   const [draft, setDraft] = useState(false);
+  const [draftKind, setDraftKind] = useState<"main" | "last">("main");
   const [busy, setBusy] = useState<{ label: string; hint: string } | null>(null);
   const [error, setError] = useState("");
   const [toast, setToast] = useState<ScreeningToastData | null>(null);
@@ -282,7 +284,7 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
           <SectionCard title="Email to the author">
             {!v.waiting && EMAILED.includes(v.decision) ? (
               <>
-                <div className="flex justify-center"><EmailCell enabled={editable} sentAt={v.sentAt} deadline={v.deadline} disabledHint="Set the decision to Revision or Reject first" onSend={() => { setError(""); setDraft(true); }} /></div>
+                <div className="flex justify-center"><EmailCell enabled={editable} sentAt={v.sentAt} deadline={v.deadline} disabledHint="Set the decision to Revision or Reject first" onSend={(k) => { setError(""); setDraftKind(k ?? "main"); setDraft(true); }} /></div>
                 {rec?.outcome && ((rec.outcome.reasons?.length ?? 0) > 0 || rec.outcome.note || rec.outcome.emailedAt) && <SentNote title={rec.outcome.emailedAt ? `Emailed ${rec.outcome.emailedAt}${rec.outcome.deadline ? ` · due ${rec.outcome.deadline}` : ""}` : "Not emailed yet"} reasons={rec.outcome.reasons} note={rec.outcome.note} />}
                 {v.has && <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-ink-muted"><Paperclip size={12} aria-hidden="true" /> The {v.files.length} report file{v.files.length === 1 ? "" : "s"} can be attached to the email.</p>}
               </>
@@ -301,7 +303,7 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
       </div>
 
       <Dialog open={draft} onClose={() => { if (!busy) setDraft(false); }} title={`Email the Author — Plagiarism Check ${reject ? "Rejection" : "Revision"}`} description={`${paper.id} · V${n} · ${paper.title}`} size="xl">
-        {draft && <SendDialog key={paper.dbId} paper={paper} n={n} reject={reject} hasReport={v.has} reportFiles={v.files} defaultDue={inDays(criteria.revisionDays)} slug={slug} acronym={conference.acronym} confName={conference.name} sent={Boolean(v.sentAt)} onClose={() => setDraft(false)} onSend={(input) => void send(input)} busy={busy !== null} error={error} />}
+        {draft && <SendDialog key={`${paper.dbId}-${draftKind}`} savedDue={toIsoDay(v.deadline ?? "")} plag={plagiarismContextOf(rec?.report, criteria, state.info)} startKind={draftKind} reminder={(state.settings?.screeningReminders ?? DEFAULT_SCREENING_REMINDERS).plagiarism} paper={paper} n={n} reject={reject} hasReport={v.has} reportFiles={v.files} defaultDue={inDays(criteria.revisionDays)} slug={slug} acronym={conference.acronym} confName={conference.name} sent={Boolean(v.sentAt)} onClose={() => setDraft(false)} onSend={(input) => void send(input)} busy={busy !== null} error={error} />}
       </Dialog>
       <LoadingOverlay open={busy !== null} label={busy?.label} hint={busy?.hint} />
     </div>,

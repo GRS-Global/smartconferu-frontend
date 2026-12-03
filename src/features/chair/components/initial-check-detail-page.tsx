@@ -13,8 +13,8 @@ import { HeroButton, HeroChip, PageHero } from "@/features/workspace/components/
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { sendActionEmails } from "@/services/action-emails";
 import { getChairService } from "@/services/chair";
-import type { ChairPaper, ScreeningFile } from "@/types/chair";
-import { CHECK_DECISIONS, COLUMN_OPTIONS, EMAILED, checkOf, columnOk, evaluateCheck, inDays, lengthState, pageRange, todayLabel, withCheckPatch, withOutcome } from "../screening";
+import { DEFAULT_SCREENING_REMINDERS, type ChairPaper, type ScreeningFile } from "@/types/chair";
+import { CHECK_DECISIONS, COLUMN_OPTIONS, EMAILED, checkOf, columnOk, evaluateCheck, inDays, lengthState, toIsoDay, pageRange, todayLabel, withCheckPatch, withOutcome } from "../screening";
 import { checkDecisionOf, inPeerReview, screeningStageOf } from "../stage";
 import { useChairConference } from "../use-chair-conference";
 import { useScreeningSave } from "../use-screening-save";
@@ -37,6 +37,7 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
   const router = useRouter();
   const { state, retry, reload } = useChairConference(slug, { files: true, settings: true });
   const [draft, setDraft] = useState(false);
+  const [draftKind, setDraftKind] = useState<"main" | "last">("main");
   const [reopen, setReopen] = useState<string | null>(null);
   const [busy, setBusy] = useState<{ label: string; hint: string } | null>(null);
   const [error, setError] = useState("");
@@ -265,7 +266,7 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
           <SectionCard title="Email to the author">
             {EMAILED.includes(check.decision) ? (
               <>
-                <div className="flex justify-center"><EmailCell enabled={!locked} sentAt={sentAt} deadline={deadline} disabledHint="Set the decision to Revision or Reject first" onSend={() => { setError(""); setDraft(true); }} /></div>
+                <div className="flex justify-center"><EmailCell enabled={!locked} sentAt={sentAt} deadline={deadline} disabledHint="Set the decision to Revision or Reject first" onSend={(k) => { setError(""); setDraftKind(k ?? "main"); setDraft(true); }} /></div>
                 {rec?.correction && <SentNote title={`Correction emailed ${rec.correction.emailedAt || rec.correction.at}${rec.correction.deadline ? ` · due ${rec.correction.deadline}` : ""}`} reasons={rec.correction.reasons} note={rec.correction.note} />}
                 {!sentAt && problems.length > 0 && (
                   <div style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="mt-3 rounded-lg px-3.5 py-2.5 text-xs">
@@ -291,7 +292,7 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
       </div>
 
       <Dialog open={draft} onClose={() => { if (!busy) setDraft(false); }} title={`Email the Author — Initial Check ${check.decision === "reject" ? "Rejection" : "Revision"}`} description={`${paper.id} · V${n} · ${paper.title}`} size="xl">
-        {draft && <SendDialog key={paper.dbId} paper={paper} n={n} check={check} problems={problems} defaultDue={inDays(criteria.correctionDays)} slug={slug} acronym={conference.acronym} confName={conference.name} items={evaluateCheck(check, criteria)} sent={Boolean(sentAt)} onClose={() => setDraft(false)} onSend={(input) => void send(input)} busy={busy !== null} error={error} />}
+        {draft && <SendDialog key={`${paper.dbId}-${draftKind}`} savedDue={toIsoDay(deadline ?? "")} startKind={draftKind} reminder={(state.settings?.screeningReminders ?? DEFAULT_SCREENING_REMINDERS).initialCheck} paper={paper} n={n} check={check} problems={problems} defaultDue={inDays(criteria.correctionDays)} slug={slug} acronym={conference.acronym} confName={conference.name} items={evaluateCheck(check, criteria)} sent={Boolean(sentAt)} onClose={() => setDraft(false)} onSend={(input) => void send(input)} busy={busy !== null} error={error} />}
       </Dialog>
       {reopen && <ReopenModal paper={paper} n={n} rec={rec} decision={reopen} onClose={() => setReopen(null)} onConfirm={() => { const d = reopen; setReopen(null); decide(d, true); }} />}
       <LoadingOverlay open={busy !== null} label={busy?.label} hint={busy?.hint} />

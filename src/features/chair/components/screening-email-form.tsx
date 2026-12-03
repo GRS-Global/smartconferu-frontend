@@ -5,9 +5,10 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { frameEmailHtml } from "@/lib/email-frame";
 import { getChairService } from "@/services/chair";
-import type { ChairAuthor, ChairEmailLog } from "@/types/chair";
+import type { ChairAuthor, ChairEmailLog, ScreeningReminder } from "@/types/chair";
 import { fromIsoDay, toIsoDay, type CheckItem } from "../screening";
-import { composeScreeningDraft, EMAIL_KINDS, SCREENING_EMAIL_KEYS, type EmailKind } from "../screening-email";
+import { composeScreeningDraft, EMAIL_KINDS, plagiarismStepOf, SCREENING_EMAIL_KEYS, serverKindOf, type EmailKind } from "../screening-email";
+import { composePlagiarismDraft, type PlagiarismDraftContext } from "../plagiarism-notice";
 
 /* The email the author gets for a screening decision (the prototype's EmailDraftModal): it opens as a ready draft with the paper's ID and title,
    what to fix, the due date and the report, and the chair can edit the subject and the message (or look at it as the author will). The email type
@@ -15,7 +16,7 @@ import { composeScreeningDraft, EMAIL_KINDS, SCREENING_EMAIL_KEYS, type EmailKin
    Above the draft: what the authors of this paper were already sent. The email server sends exactly this subject and message; the greeting's
    first name is filled in for each author. */
 
-export interface ScreeningSendInput { note: string; deadline: string; share: boolean; co: boolean; kind: EmailKind; subject: string; body: string }
+export interface ScreeningSendInput { note: string; deadline: string; share: boolean; co: boolean; kind: "main" | "reminder" | "last" | "final"; subject: string; body: string }
 
 export interface ScreeningEmailFormProps {
   stage: "initial" | "plag";
@@ -37,6 +38,14 @@ export interface ScreeningEmailFormProps {
   reportFiles: string[];
   /** The due date as people read it ("Nov 20, 2026"). */
   defaultDue: string;
+  /** Open on this email (the chair pressed "Send last chance"); the main email otherwise. */
+  startKind?: EmailKind;
+  /** The timeline's reminders (Revision / Correction timeline): shown with the dates they will go out on. */
+  reminder?: ScreeningReminder;
+  /** The deadline the author was already given (ISO day, "" when none yet): the automatic reminders count back from it. */
+  savedDue?: string;
+  /** Plagiarism Check: the report's figures, the conference's limits and details: the main email is then the standard similarity / AI email. */
+  plag?: PlagiarismDraftContext;
   /** The main email of this request has already gone out (so a reminder or a last chance can follow). */
   sent: boolean;
   /** The chair's note saved with the decision, kept as it is. */
@@ -103,12 +112,82 @@ function History({ logs, label, keys }: { logs: ChairEmailLog[]; label: string; 
   );
 }
 
+/** The date `n` days before an ISO day, as an ISO day ("" when there is no due date). */
+const daysBefore = (iso: string, n: number) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y) return "";
+  const t = new Date(y, m - 1, d); t.setDate(t.getDate() - n);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+};
+
+/**
+ * What goes out after this email, without the chair doing anything: the reminders that are ON in the timeline, each with its date
+ * (the due date minus its days, so it moves when the due date does), and the Last chance, which is always the chair's own to send.
+ */
+function RemindersPanel({ reminder, due, stage }: { reminder: ScreeningReminder; due: string; stage: "initial" | "plag" }) {
+  const today = new Date(); const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const row = (title: string, on: boolean, days: number) => {
+    const iso = due ? daysBefore(due, days) : "";
+    const past = Boolean(iso) && iso < todayIso;
+    return (
+      <li className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+        <span className={`inline-flex h-4 min-w-[26px] items-center justify-center rounded-full px-1.5 text-[10px] font-extrabold ${on ? "bg-success-soft text-success-ink" : "bg-danger-soft text-danger-ink"}`}>{on ? "ON" : "OFF"}</span>
+        <span className="font-bold text-ink">{title}</span>
+        {on ? <span className="text-ink-soft">{iso ? <b className="text-navy">{fromIsoDay(iso)}</b> : "the day after the due date is set"} · {days === 0 ? "on the last day" : `${days} day${days === 1 ? "" : "s"} before the deadline`}{past ? <span className="ml-1 font-semibold text-warning-ink">(that day has passed, so it will not be sent)</span> : null}</span> : <span className="text-ink-faint">switched off in the timeline</span>}
+      </li>
+    );
+  };
+  return (
+    <div className="rounded-lg border border-line px-3 py-2.5">
+      <div className="mb-1.5 text-xs font-bold text-ink-soft">Reminders after this email <span className="font-normal text-ink-faint">— they follow the {stage === "plag" ? "Revision" : "Correction"} timeline and move with the due date</span></div>
+      <ul className="space-y-1.5">
+        {row("Reminder 1", reminder.reminder1Enabled, reminder.reminder1Days)}
+        {row("Reminder 2", reminder.reminder2Enabled, reminder.reminder2Days)}
+        <li className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+          <span className="inline-flex h-4 min-w-[26px] items-center justify-center rounded-full bg-primary-soft px-1.5 text-[10px] font-extrabold text-primary">ALWAYS</span>
+          <span className="font-bold text-ink">Last chance</span>
+          <span className="text-ink-soft">you send it by hand once the deadline has passed (Send last chance), as many times as you need</span>
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+/** Reminder 1 / Reminder 2: no text to write and nothing to send here; says when the email goes out by itself, to whom, and when it does not. */
+function AutoReminderCard({ kind, reminder, due, stage, slug, preview }: { kind: 1 | 2; reminder: ScreeningReminder; due: string; stage: "initial" | "plag"; slug: string; preview?: { subject: string; body: string } }) {
+  const on = kind === 1 ? reminder.reminder1Enabled : reminder.reminder2Enabled;
+  const days = kind === 1 ? reminder.reminder1Days : reminder.reminder2Days;
+  const iso = due ? daysBefore(due, days) : "";
+  const what = stage === "plag" ? "revised" : "corrected";
+  return (
+    <div className="space-y-2.5 rounded-xl border border-primary-soft-border bg-primary-soft px-4 py-3.5 text-[13px] text-ink-soft">
+      <div className="flex items-center gap-2 text-sm font-bold text-navy">Reminder {kind} goes out by itself <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${on ? "bg-success-soft text-success-ink" : "bg-danger-soft text-danger-ink"}`}>{on ? "ON" : "OFF"}</span></div>
+      {on ? (
+        <>
+          <p><b className="text-navy">When:</b> {iso ? <b className="text-navy">{fromIsoDay(iso)}</b> : "once a due date is set"} · {days === 0 ? "on the last day" : `${days} day${days === 1 ? "" : "s"} before the deadline`}. It goes at 8:00 in the author&apos;s own time zone, and follows the &ldquo;New Version Due By&rdquo; date, so it moves when that date moves.</p>
+          <p><b className="text-navy">Only if needed:</b> it is sent only if the author has not sent the {what} version by then. If the {what} paper arrives earlier, nothing is sent.</p>
+        </>
+      ) : (
+        <p>It is switched off in the {stage === "plag" ? "Revision" : "Correction"} timeline, so nothing is sent. Switch it on there.</p>
+      )}
+      <p><b className="text-navy">Text:</b> the {kind === 1 ? "“Reminder”" : "“Reminder 2 (last day)”"} email in <a href={`/chair/${encodeURIComponent(slug)}/settings/email-templates?template=${stage === "plag" ? "screeningRevision" : "screeningCorrection"}${kind === 1 ? "Reminder" : "LastChance"}&back=${encodeURIComponent(typeof window === "undefined" ? "" : window.location.pathname)}&backLabel=${encodeURIComponent(stage === "plag" ? "Plagiarism Check" : "Initial Check")}`} className="font-semibold text-primary hover:underline">Email Templates</a>. Nothing to write or send now.</p>
+      {preview && (
+        <div className="rounded-lg border border-line bg-white px-3.5 py-3">
+          <div className="text-[11px] font-bold uppercase tracking-wide text-ink-faint">This is the email the author gets</div>
+          <div className="mt-1 text-xs font-bold text-navy">{preview.subject}</div>
+          <pre className="mt-2 max-h-[300px] overflow-y-auto whitespace-pre-wrap font-sans text-xs leading-relaxed text-ink">{preview.body}</pre>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const primaries = p.authors.filter((a) => a.corresponding && a.email);
   const to = primaries.length ? primaries : p.authors.filter((a) => a.email).slice(0, 1);
   const coAuthors = p.authors.filter((a) => a.email && !to.includes(a));
   const greet = firstOf(to[0]?.name ?? "");
-  const [kind, setKind] = useState<EmailKind>("main");
+  const [kind, setKind] = useState<EmailKind>(p.startKind === "reminder" && p.reminder?.reminder1Enabled === false ? "main" : p.startKind === "reminder2" && p.reminder?.reminder2Enabled === false ? "main" : p.startKind ?? "main");
   const [due, setDue] = useState(toIsoDay(p.defaultDue));
   // The report always goes with a Plagiarism Check email when one was added (attached, and shown on the author's page).
   const share = p.hasReport;
@@ -116,11 +195,11 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const [edited, setEdited] = useState(false);
   const [preview, setPreview] = useState(false);
   const [history, setHistory] = useState<ChairEmailLog[] | null>(null);
-  const compose = (k: EmailKind, dueIso: string, shareReport: boolean) => composeScreeningDraft({
+  const compose = (k: EmailKind, dueIso: string, shareReport: boolean) => (p.plag && p.stage === "plag" && !p.reject ? composePlagiarismDraft({ acronym: p.acronym, paperId: p.paperId, dueIso, confName: p.confName, ctx: p.plag, step: plagiarismStepOf(k) }) : composeScreeningDraft({
     reject: p.reject, kind: k, greet, paperId: p.paperId, n: p.n, title: p.title, acronym: p.acronym, problems: p.problems,
     due: p.reject || !dueIso ? "" : fromIsoDay(dueIso), reportFiles: shareReport ? p.reportFiles : [],
-  });
-  const first = compose("main", due, p.hasReport);
+  }));
+  const first = compose(p.startKind ?? "main", due, p.hasReport);
   const [subject, setSubject] = useState(first.subject);
   const [body, setBody] = useState(first.body);
 
@@ -141,6 +220,9 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
 
   const count = to.length + (co && !p.reject ? coAuthors.length : 0);
   const k = p.reject ? "main" : kind;
+  // Once the main email has gone, the reminders follow the deadline it gave; before that, the date being chosen now.
+  const remindDue = p.sent && p.savedDue ? p.savedDue : due;
+  const auto = !p.reject && (kind === "reminder" || kind === "reminder2"); // Reminder 1 / 2 go out by themselves (the timeline), nothing to write or send here
   const label = p.stage === "initial" ? "Initial check" : "Plagiarism check";
   const previewDoc = () => {
     const framed = frameEmailHtml(paragraphs(body), { conferenceName: p.confName, conferenceAcronym: p.acronym, title: subject.replace(/^\[[^\]]*\]\s*/, "") });
@@ -150,7 +232,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const send = () => {
     const mine = `Dear ${greet},`;
     const text = body.startsWith(mine) ? `Dear {{first_name}},${body.slice(mine.length)}` : body;
-    p.onSend({ note: p.note, deadline: p.reject ? "" : fromIsoDay(due), share: p.stage === "plag" && p.hasReport, co: co && !p.reject, kind: k, subject: subject.trim(), body: text });
+    p.onSend({ note: p.note, deadline: p.reject ? "" : fromIsoDay(due), share: p.stage === "plag" && p.hasReport, co: co && !p.reject, kind: serverKindOf(k), subject: subject.trim(), body: text });
   };
   return (
     <>
@@ -159,15 +241,15 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
           <div>
             <div className="mb-1.5 text-xs font-bold text-ink-soft">Email type</div>
             <div role="radiogroup" aria-label="Email type" className="inline-flex max-w-full gap-0.5 rounded-lg border border-line bg-canvas p-0.5">
-              {EMAIL_KINDS.map((o) => {
-                const locked = o.key !== "main" && !p.sent;
+              {EMAIL_KINDS.filter((o) => !((o.key === "reminder" && p.reminder?.reminder1Enabled === false) || (o.key === "reminder2" && p.reminder?.reminder2Enabled === false))).map((o) => {
                 const on = kind === o.key;
-                return <button key={o.key} type="button" role="radio" aria-checked={on} disabled={locked} onClick={() => changeKind(o.key)} title={locked ? "Send the main email first" : o.hint} className={`h-8 rounded-md px-3.5 text-xs font-semibold ${on ? "bg-primary text-white" : locked ? "cursor-not-allowed text-ink-faint" : "cursor-pointer text-ink-soft hover:brightness-95"}`}>{o.label}</button>;
+                return <button key={o.key} type="button" role="radio" aria-checked={on} onClick={() => changeKind(o.key)} title={o.hint} className={`h-8 rounded-md px-3.5 text-xs font-semibold ${on ? "bg-primary text-white" : "cursor-pointer text-ink-soft hover:brightness-95"}`}>{o.label}</button>;
               })}
             </div>
-            <span className="mt-1 block text-[11px] text-ink-faint">{p.sent ? EMAIL_KINDS.find((o) => o.key === kind)?.hint : "Reminder and Last chance unlock after the main email is sent."}</span>
+            <span className="mt-1 block text-[11px] text-ink-faint">{EMAIL_KINDS.find((o) => o.key === kind)?.hint}{!p.sent && kind !== "main" ? <span className="ml-1 font-semibold text-warning-ink">· The main email has not been sent for this paper yet; a reminder normally follows it.</span> : null}</span>
           </div>
         )}
+        {!p.reject && p.reminder && <RemindersPanel reminder={p.reminder} due={remindDue} stage={p.stage} />}
         <div className="space-y-1.5 rounded-lg bg-canvas px-3 py-2 text-xs text-ink-soft">
           {to.length === 0 && <div className="font-semibold text-danger-ink">No author of this paper has an email address on file.</div>}
           {to.map((a) => <div key={a.email}><b>To:</b> {a.name} &lt;{a.email}&gt; <span className="text-ink-faint">· corresponding author{to.length > 1 ? " · gets their own email" : ""}</span></div>)}
@@ -180,6 +262,8 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
           {co && !p.reject && coAuthors.map((a) => <div key={a.email} className="pl-6"><span className="font-semibold text-ink">{a.name}</span> <span>&lt;{a.email}&gt;</span></div>)}
         </div>
 
+        {auto && p.reminder && <AutoReminderCard kind={kind === "reminder" ? 1 : 2} reminder={p.reminder} due={remindDue} stage={p.stage} slug={p.slug} preview={p.plag && p.stage === "plag" ? composePlagiarismDraft({ acronym: p.acronym, paperId: p.paperId, dueIso: remindDue, confName: p.confName, ctx: p.plag, step: plagiarismStepOf(kind) }) : undefined} />}
+        {!auto && <>
         {history && <History logs={history} label={label} keys={SCREENING_EMAIL_KEYS[p.stage]} />}
 
         <div className={`grid gap-3 ${p.reject ? "" : "sm:grid-cols-[1fr_200px]"}`}>
@@ -224,13 +308,14 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
             <textarea value={body} onChange={(e) => { setBody(e.target.value); setEdited(true); }} rows={13} maxLength={20000} aria-label="Message" className={`${FIELD} resize-y px-4 py-3 leading-relaxed`} />
           )}
         </div>
+        </>}
       </div>
       {p.error && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{p.error}</p>}
       <div className="mt-5 flex justify-end gap-2">
-        <Button variant="outline" onClick={p.onClose} disabled={p.busy}>Cancel</Button>
-        <Button disabled={p.busy || to.length === 0 || !subject.trim() || !body.trim() || (!p.reject && !due)} onClick={send}>
+        <Button variant="outline" onClick={p.onClose} disabled={p.busy}>{auto ? "Close" : "Cancel"}</Button>
+        {!auto && <Button disabled={p.busy || to.length === 0 || !subject.trim() || !body.trim() || (!p.reject && !due)} onClick={send}>
           <Send size={14} aria-hidden="true" /> {p.busy ? "Sending…" : count > 1 ? `Send ${count} emails` : k === "main" ? "Send to author" : k === "last" ? "Send last chance" : "Send reminder"}
-        </Button>
+        </Button>}
       </div>
     </>
   );
