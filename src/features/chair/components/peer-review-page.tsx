@@ -413,7 +413,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
             const chips = (x.chips ?? []).map((c) => ({ ...c, n: list.filter(c.test).length })).filter((c) => c.n > 0);
             const Icon = ICONS[x.key];
             return (
-              <div key={x.key} style={{ border: `1px solid ${on ? "var(--primary)" : "var(--border)"}`, background: on ? "var(--primary-soft)" : "#FFFFFF", boxShadow: on ? "0 0 0 3px rgba(124,58,237,0.12)" : "var(--shadow-card)" }} className="flex min-h-[118px] flex-col gap-3 rounded-2xl p-4 transition-colors">
+              <div key={x.key} onClick={(e) => { if (!(e.target as HTMLElement).closest("[data-chip]")) setFilter(x.key); }} style={{ border: `1px solid ${on ? "var(--primary)" : "var(--border)"}`, background: on ? "var(--primary-soft)" : "#FFFFFF", boxShadow: on ? "0 0 0 3px rgba(124,58,237,0.12)" : "var(--shadow-card)" }} className="flex min-h-[118px] cursor-pointer flex-col gap-3 rounded-2xl p-4 transition-colors hover:border-primary">
                 <button type="button" onClick={() => setFilter(x.key)} aria-pressed={filter === x.key} className="group text-left">
                   <div className={`flex items-center gap-1.5 text-xs font-semibold ${on ? "text-primary" : "text-ink-muted"}`}><Icon size={13} aria-hidden="true" /> {x.label}</div>
                   <div className="mt-2 text-[26px] font-extrabold leading-none tabular-nums text-navy transition-colors group-hover:text-primary"><AnimatedNumber value={list.length} /></div>
@@ -423,7 +423,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                     {chips.map((c) => {
                       const t = TONES[c.tone]; const chipOn = filter === c.filter;
                       return (
-                        <button key={c.filter} type="button" aria-pressed={chipOn} onClick={() => setFilter(chipOn ? x.key : c.filter)} title={chipOn ? "Show the whole bucket again" : "Show only these papers"} style={{ color: t.color, background: chipOn ? "#FFFFFF" : t.bg, border: `1px solid ${chipOn ? t.color : t.border}` }} className="inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-bold hover:brightness-95">
+                        <button key={c.filter} data-chip type="button" aria-pressed={chipOn} onClick={() => setFilter(chipOn ? x.key : c.filter)} title={chipOn ? "Show the whole bucket again" : "Show only these papers"} style={{ color: t.color, background: chipOn ? "#FFFFFF" : t.bg, border: `1px solid ${chipOn ? t.color : t.border}` }} className="inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-bold hover:brightness-95">
                           <span className="tabular-nums">{c.n}</span> {c.text}{chipOn && <X size={11} aria-hidden="true" />}
                         </button>
                       );
