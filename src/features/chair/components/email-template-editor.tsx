@@ -32,6 +32,8 @@ const GROUPS: Array<[string, string[]]> = [
   ["Conference & dates", ["conference_name", "conference_acronym", "deadline", "registration_deadline", "camera_ready_deadline"]],
   ["Decision & registration", ["decision", "chair_note", "reviews_for_author", "registration_type"]],
 ];
+/** What the chair's own emails (Email Communication › Send Email, and the custom emails kept here) fill for each person. */
+const CUSTOM_FIELDS = ["first_name", "last_name", "paper_title", "submission_id", "track", "presentation_type", "submission_link", "conference_name", "conference_acronym", "deadline"];
 const TOKEN = /{{\s*(\w+)\s*}}/g;
 
 /** The message is edited as HTML (the chair's own, but never trusted): scripts, frames, event handlers and javascript: links are removed. */
@@ -85,7 +87,12 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
     setEdit({ ...edit, body: clean(el.innerHTML) });
   };
   const used = useMemo(() => [...new Set([...edit.subject.matchAll(TOKEN), ...edit.body.matchAll(TOKEN)].map((m) => m[1]))], [edit.subject, edit.body]);
-  const inEmail = useMemo(() => [...new Set([...edit.fields, ...used])], [edit.fields, used]);
+  // An email that declares what it fills (own backend) offers exactly those fields; any other field typed in its text goes out empty.
+  // The chair's own emails (Send Email) fill a fixed set; an email the system does not send yet declares none ([]).
+  const declared = edit.custom ? CUSTOM_FIELDS : edit.def?.fields ?? null;
+  const notSent = Boolean(declared && declared.length === 0);
+  const inEmail = useMemo(() => declared ? declared : [...new Set([...edit.fields, ...used])], [declared, edit.fields, used]);
+  const emptyFields = useMemo(() => declared && !notSent ? used.filter((f) => !declared.includes(f) && !(edit.def?.alsoFilled ?? []).includes(f)) : [], [declared, notSent, used, edit.def]);
   const preview = useMemo(() => (mode === "preview" ? emailPreviewDoc(edit.subject, edit.body, conferenceName, acronym) : ""), [mode, edit.subject, edit.body, conferenceName, acronym]);
   // "Reset to default" is only for an email whose text differs from the platform's (the prototype's isEdited).
   const edited = Boolean(edit.def && (edit.subject !== edit.def.subject || edit.body.trim() !== edit.def.body.trim()));
@@ -169,9 +176,11 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
           </div>
           <div style={CARD} className="rounded-2xl bg-white p-4">
             <div className="flex items-center gap-1.5 text-xs font-bold text-navy"><Tag size={13} aria-hidden="true" className="text-primary" /> Merge fields</div>
-            <p className="mt-1 text-xs leading-relaxed text-ink-faint">Click one to insert it — each gets swapped for the real value when the email actually goes out.</p>
-            {inEmail.length > 0 && <div className="mt-3"><div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-ink-faint">This email</div><div className="flex flex-wrap gap-1.5">{inEmail.map(field)}</div></div>}
-            {GROUPS.map(([name, list]) => { const rest = list.filter((f) => !inEmail.includes(f)); return rest.length ? <div key={name} className="mt-3"><div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-ink-faint">{name}</div><div className="flex flex-wrap gap-1.5">{rest.map(field)}</div></div> : null; })}
+            <p className="mt-1 text-xs leading-relaxed text-ink-faint">Click one to insert it — each gets swapped for the real value when the email actually goes out.{declared && !notSent ? " These are all the fields this email has a value for." : ""}</p>
+            {notSent && <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-xs font-semibold text-ink-soft">The system does not send this email yet, so it has no merge fields to fill. Fields you type in it will not be replaced.</p>}
+            {inEmail.length > 0 &&<div className="mt-3"><div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-ink-faint">This email</div><div className="flex flex-wrap gap-1.5">{inEmail.map(field)}</div></div>}
+            {emptyFields.length > 0 && <p role="alert" className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-ink">This email has no value for {emptyFields.map((f) => `{{${f}}}`).join(", ")}: {emptyFields.length === 1 ? "it goes" : "they go"} out empty. Take {emptyFields.length === 1 ? "it" : "them"} out of the text.</p>}
+            {!declared && GROUPS.map(([name, list]) => { const rest = list.filter((f) => !inEmail.includes(f)); return rest.length ? <div key={name} className="mt-3"><div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-ink-faint">{name}</div><div className="flex flex-wrap gap-1.5">{rest.map(field)}</div></div> : null; })}
           </div>
         </aside>
       </div>

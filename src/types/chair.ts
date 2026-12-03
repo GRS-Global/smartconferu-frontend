@@ -265,7 +265,7 @@ export interface ChairEmailLog {
 }
 
 /** One of the platform's emails (`email_templates`): what it is, when it goes out and its default text. */
-export interface PlatformTemplate { key: string; module: string; role: string; label: string; sendType: string; trigger: string; recipients: string; subject: string; body: string }
+export interface PlatformTemplate { key: string; module: string; role: string; label: string; sendType: string; trigger: string; recipients: string; subject: string; body: string; /** The merge fields this email really fills (own backend); absent = not declared, the editor offers its general list. */ fields?: string[]; alsoFilled?: string[] }
 /** The conference's own copy of an email (`conference_email_templates`); a custom email has a key like "custom:<id>". */
 export interface ConferenceTemplate { key: string; label: string; enabled: boolean; subject: string; body: string; custom: boolean }
 export interface EmailTemplates { platform: PlatformTemplate[]; mine: Record<string, ConferenceTemplate> }
