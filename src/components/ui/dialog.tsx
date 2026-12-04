@@ -9,8 +9,11 @@ interface DialogProps {
   onClose: () => void;
   title: string;
   description?: string;
-  /** sm is the default; md fits short forms, lg the profile forms, xl (768px) the long lists. */
-  size?: "sm" | "md" | "lg" | "xl";
+  /**
+   * sm is the default; md fits short forms, lg the profile forms, xl (768px) the long lists. compose is a large two-pane window (up to 1200px
+   * wide and the screen's height less a margin): the title bar stays put and the content fills the rest, scrolling inside itself.
+   */
+  size?: "sm" | "md" | "lg" | "xl" | "compose";
   /** A 44px icon tile beside the title, as on the prototype's profile dialogs. */
   icon?: LucideIcon;
   children: ReactNode;
@@ -41,9 +44,24 @@ export function Dialog({ open, onClose, title, description, size = "sm", icon: I
       onClick={(e) => { if (e.target === ref.current) onClose(); }}
       aria-labelledby={`${uid}-title`}
       aria-describedby={description ? `${uid}-desc` : undefined}
-      className={cn("m-auto w-full rounded-2xl border-0 bg-white p-0 shadow-pop outline-none backdrop:bg-slate-900/50", size === "xl" ? "max-w-3xl" : size === "lg" ? "max-w-2xl" : size === "md" ? "max-w-md" : "max-w-sm")}
+      className={cn("m-auto w-full rounded-2xl border-0 bg-white p-0 shadow-pop outline-none backdrop:bg-slate-900/50", size === "compose" ? "max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-[1200px] overflow-hidden" : size === "xl" ? "max-w-3xl" : size === "lg" ? "max-w-2xl" : size === "md" ? "max-w-md" : "max-w-sm")}
     >
-      {open && (
+      {open && size === "compose" && (
+        // The window is as tall as the screen allows (at most 900px); only the content below the title bar scrolls.
+        <div className="flex h-[min(900px,calc(100dvh-1.5rem))] flex-col">
+          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-5 py-3.5 sm:px-6">
+            <div className="min-w-0 flex-1">
+              <h2 id={`${uid}-title`} className="truncate text-base font-extrabold text-navy">{title}</h2>
+              {description && <p id={`${uid}-desc`} className="mt-0.5 truncate text-[13px] text-ink-muted" title={description}>{description}</p>}
+            </div>
+            <button type="button" onClick={onClose} aria-label="Close" className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-canvas hover:text-ink-soft">
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="min-h-0 flex-1">{children}</div>
+        </div>
+      )}
+      {open && size !== "compose" && (
         <div className="max-h-[85vh] overflow-y-auto p-5">
           <div className="mb-4 flex items-start justify-between gap-3">
             {Icon && <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-white text-primary shadow-sm"><Icon size={20} strokeWidth={1.9} /></span>}

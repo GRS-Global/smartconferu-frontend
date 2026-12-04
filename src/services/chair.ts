@@ -9,6 +9,24 @@ import { apiChairService } from "./api/chair";
 /** One uploaded iThenticate report after it was read: its new name, where it is kept, which report it is and its percentage. */
 export interface ReportReading { originalName: string; name: string; path: string; kind: "similarity" | "ai" | "unknown"; percent: number | null; display: string; paraphrased: number | null; paraphrasedDisplay: string; note: string }
 
+/**
+ * Which version of an email with versions: a Plagiarism Check revision (similarity / ai / both / other) or the first
+ * Initial Check correction email (several / editable / english / scope / layout / pages / other).
+ */
+export type PlagiarismEmailVersion = string;
+/** A screening email as the server would send it now. Plagiarism revisions also say which versions there are, which one is shown and which one the report suggests. */
+export interface ScreeningEmailPreview {
+  subject: string; html: string; text: string; off: boolean;
+  /** The template (or version of it) the words come from, e.g. "screeningRevision__ai": what "Change the wording" opens. */
+  templateKey?: string;
+  versions?: Array<{ id: PlagiarismEmailVersion; label: string; hint: string }>;
+  version?: PlagiarismEmailVersion;
+  suggestedVersion?: PlagiarismEmailVersion;
+  figures?: { similarity: number | null; ai: number | null; similarityLimit: number; aiLimit: number };
+  /** Why the suggested version fits, in a line (Initial Check: which checks failed). */
+  suggestionNote?: string;
+}
+
 export interface ChairService {
   /** Every submitted paper of a conference (by its slug) as its chair sees it, the conference's decision types and its screening
    *  steps. Row Level Security returns them only to the conference's chairs. */
@@ -40,7 +58,7 @@ export interface ChairService {
   /** Own backend: reads the percentages of reports already stored with the paper (uploaded before they were read, or a reading that failed); nothing is stored again. */
   readStoredReports?(paperDbId: string, paths: string[]): Promise<ReportReading[]>;
   /** Own backend: the screening email exactly as the server would send it now (the conference's template, the saved decision, the due date being chosen); nothing is sent. `off`: the conference turned that email off. */
-  previewScreeningEmail?(paperDbId: string, version: number, input: { stage: "correction" | "revision" | "reject"; kind: "main" | "reminder" | "last" | "final"; deadline?: string }): Promise<{ subject: string; html: string; text: string; off: boolean }>;
+  previewScreeningEmail?(paperDbId: string, version: number, input: { stage: "correction" | "revision" | "reject"; kind: "main" | "reminder" | "last" | "final"; deadline?: string; emailVersion?: PlagiarismEmailVersion }): Promise<ScreeningEmailPreview>;
   /** A short-lived link to open a stored file. */
   fileUrl(storagePath: string, download?: string): Promise<string>;
   /** The chair corrects a review the reviewer has sent (`chair_edit_review`; the reviewer gets a bell notification from the database). */

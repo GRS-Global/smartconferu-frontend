@@ -329,7 +329,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
     if (!download) { const path = file.storagePath; viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: `${p.id} · V${n} · ${file.name}`, name: file.name }); return; }
     try { const url = await (await getChairService()).fileUrl(file.storagePath, file.name); saveAs(url, paperFileName(conference.acronym || conference.name, p.id, n, file.name)); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
   };
-  const send = async (p: ChairPaper, n: number, { note, deadline, share, co, kind, subject, body, skipFiles }: ScreeningSendInput) => {
+  const send = async (p: ChairPaper, n: number, { note, deadline, share, co, kind, subject, body, skipFiles, emailVersion }: ScreeningSendInput) => {
     const v = view(p, n);
     setBusy({ label: "Sending the email to the author…", hint: "The author is emailed and notified, with the plagiarism report. Please don't close or refresh the page." }); setError("");
     try {
@@ -338,7 +338,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
       const rec: ScreeningRecord = { ...(v.rec ?? {}) };
       rec.outcome = { ...(rec.outcome ?? { kind: v.decision }), reasons: [reject ? PLAG_REJECT_PROBLEM : PLAG_REVISION_PROBLEM], note, deadline, shareReport: share, emailedAt: todayLabel() };
       await persist(p, n, rec, true);
-      const mail = await sendActionEmails("screening_notified", { submissionId: p.dbId, version: n, stage: reject ? "reject" : "revision", coAuthors: co, kind, subject, body, skipFiles });
+      const mail = await sendActionEmails("screening_notified", { submissionId: p.dbId, version: n, stage: reject ? "reject" : "revision", coAuthors: co, kind, subject, body, skipFiles, emailVersion });
       setToast({ title: "Email sent", text: mail ?? `The author of ${p.id} was emailed${share ? " with the plagiarism report" : ""}${co ? ", plus the co-authors" : ""}.` });
       setDraft(null);
     } catch (err) { setError(err instanceof Error ? err.message : "Something went wrong."); } finally { setBusy(null); }
@@ -513,7 +513,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
           )}
         </tbody>
       </TableFrame>
-      <Dialog open={draftRow !== undefined} onClose={() => { if (!busy) setDraft(null); }} title={`Email the Author — Plagiarism Check ${draftView?.decision === "reject" ? "Rejection" : "Revision"}`} description={draftRow ? `${draftRow.p.id} · V${draftRow.count} · ${draftRow.p.title}` : undefined} size="xl">
+      <Dialog open={draftRow !== undefined} onClose={() => { if (!busy) setDraft(null); }} title={`Email the Author — Plagiarism Check ${draftView?.decision === "reject" ? "Rejection" : "Revision"}`} description={draftRow ? `${draftRow.p.id} · V${draftRow.count} · ${draftRow.p.title}` : undefined} size="compose">
         {draftRow && draftView && <SendDialog key={`${draftRow.p.dbId}-${draftKind}`} savedDue={toIsoDay(draftView.deadline ?? "")} plag={plagiarismContextOf(recOf(draftRow.p, draftRow.count)?.report, criteria, state.info)} startKind={draftKind} reminder={timeline?.reminder ?? (state.settings?.screeningReminders ?? DEFAULT_SCREENING_REMINDERS).plagiarism} paper={draftRow.p} n={draftRow.count} reject={draftView.decision === "reject"} hasReport={draftView.reports.length > 0} reportFiles={draftView.reports} defaultDue={inDays(timeline?.days ?? criteria.revisionDays)} slug={slug} acronym={conference.acronym} confName={conference.name} sent={Boolean(draftView.sentAt)} onClose={() => setDraft(null)} onSend={(input) => void send(draftRow.p, draftRow.count, input)} busy={busy !== null} error={error} />}
       </Dialog>
       {reportOf && <InitialReportModal paper={reportOf.paper} n={reportOf.n} rec={recOf(reportOf.paper, reportOf.n)} criteria={criteria} onClose={() => setReportOf(null)} />}

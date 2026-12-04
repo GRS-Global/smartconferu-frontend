@@ -50,7 +50,11 @@ function clean(html: string): string {
   return doc.body.innerHTML;
 }
 
-export interface EditingEmail { /** Bumped by "Reset to default" so the (uncontrolled) editor reopens with the default text. */ rev?: number; key: string; label: string; custom: boolean; isNew: boolean; subject: string; body: string; enabled: boolean; hasCopy: boolean; fields: string[]; def: PlatformTemplate | null }
+export interface EditingEmail { /** Bumped by "Reset to default" so the (uncontrolled) editor reopens with the default text. */ rev?: number; key: string; label: string; custom: boolean; isNew: boolean; subject: string; body: string; enabled: boolean; hasCopy: boolean; fields: string[]; def: PlatformTemplate | null;
+  /** An email whose wording depends on the case: its versions, which one is shown (`key`, `subject`, `body`, `def` are that one's), and the On/Off it opened with. */
+  versions?: EmailVersionDraft[]; active?: number; startEnabled?: boolean }
+/** One version of an email being edited: its words now and when it opened, its default, and whether the conference has its own copy. */
+export interface EmailVersionDraft { key: string; label: string; hint: string; subject: string; body: string; start: { subject: string; body: string }; def: PlatformTemplate; hasCopy: boolean }
 
 function Tool({ label, onRun, children }: { label: string; onRun: () => void; children: React.ReactNode }) {
   return <button type="button" aria-label={label} title={label} onMouseDown={(e) => e.preventDefault()} onClick={onRun} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-ink hover:bg-white hover:text-primary">{children}</button>;
@@ -66,7 +70,16 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
   const [start, setStart] = useState({ at: openedAs, value: snap(edit) });
   // Another email opened, or "Reset to default" put the default text back: that is the new starting point.
   if (start.at !== openedAs) setStart({ at: openedAs, value: snap(edit) });
-  const changed = edit.isNew || snap(edit) !== start.value;
+  // With versions, "changed" is any version's words (or the On/Off) differing from when the email opened.
+  const versionChanged = (v: EmailVersionDraft, i: number) => (i === edit.active ? edit.subject !== v.start.subject || edit.body.trim() !== v.start.body.trim() : v.subject !== v.start.subject || v.body.trim() !== v.start.body.trim());
+  const changed = edit.versions ? edit.enabled !== edit.startEnabled || edit.versions.some(versionChanged) : edit.isNew || snap(edit) !== start.value;
+  /** Shows another version: the one being left keeps its edits. */
+  const showVersion = (i: number) => {
+    if (!edit.versions || i === edit.active) return;
+    const versions = edit.versions.map((v, j) => (j === edit.active ? { ...v, subject: edit.subject, body: edit.body } : v));
+    const v = versions[i];
+    setEdit({ ...edit, versions, active: i, key: v.key, subject: v.subject, body: v.body, def: v.def, hasCopy: v.hasCopy });
+  };
   const box = useRef<HTMLDivElement>(null);
   // The editor is not a controlled input: its content is set once when this email opens and read back on every change.
   const editing = mode === "edit";
@@ -118,13 +131,30 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
         <div className="flex shrink-0 items-center gap-4">
           <label className="flex items-center gap-2 text-xs font-semibold text-ink-muted">{edit.enabled ? "Enabled" : "Disabled"}<Switch label="This email is sent" checked={edit.enabled} onChange={(v) => setEdit({ ...edit, enabled: v })} /></label>
           {/* Only an email that was changed has something to go back to (the prototype's isEdited). */}
-          {!edit.custom && edited && <button type="button" disabled={busy} onClick={onReset} title="Put back the platform's subject and message for this email" className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-primary hover:underline disabled:opacity-50"><Undo2 size={13} aria-hidden="true" /> Reset to default</button>}
+          {!edit.custom && edited && <button type="button" disabled={busy} onClick={onReset} title={edit.versions ? "Put back the platform's subject and message for this version" : "Put back the platform's subject and message for this email"} className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-primary hover:underline disabled:opacity-50"><Undo2 size={13} aria-hidden="true" /> {edit.versions ? "Reset this version" : "Reset to default"}</button>}
           {edit.custom && !edit.isNew && <button type="button" disabled={busy} onClick={onDelete} className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-danger-ink hover:underline disabled:opacity-50"><Trash2 size={13} aria-hidden="true" /> Delete</button>}
         </div>
       </div>
 
       <div className="mt-5 grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(280px,3fr)]">
         <section style={CARD} className="min-w-0 rounded-2xl bg-white p-5">
+          {edit.versions && (
+            <div className="mb-4 rounded-xl border border-[var(--primary-soft-border)] bg-primary-soft px-4 py-3">
+              <p className="text-xs font-semibold text-navy">This email has {edit.versions.length} versions. The system sends the one that fits the paper’s {edit.key.startsWith("screeningCorrection") ? "initial check" : "plagiarism report"}; the chair can pick another when sending.</p>
+              <div role="tablist" aria-label="Version" className="mt-2.5 flex flex-wrap gap-1.5">
+                {edit.versions.map((v, i) => {
+                  const on = i === edit.active;
+                  return (
+                    <button key={v.key} type="button" role="tab" aria-selected={on} onClick={() => showVersion(i)} className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-colors ${on ? "bg-primary text-white" : "border border-line bg-white text-ink-soft hover:border-primary hover:text-primary"}`}>
+                      {v.label}
+                      {versionChanged(v, i) && <span aria-label="edited, not saved" title="Edited, not saved yet" className={`h-1.5 w-1.5 rounded-full ${on ? "bg-white" : "bg-primary"}`} />}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-[11.5px] text-ink-muted">{edit.versions[edit.active ?? 0]?.hint}</p>
+            </div>
+          )}
           <div role="tablist" aria-label="Message" className="mb-4 inline-flex gap-1 rounded-xl border border-line p-1">
             {(["edit", "preview"] as const).map((k) => <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => setMode(k)} className={`h-7 cursor-pointer rounded-lg px-4 text-xs font-bold ${mode === k ? "bg-muted text-navy" : "text-ink-muted hover:text-navy"}`}>{k === "edit" ? "Edit" : "Preview"}</button>)}
           </div>
@@ -166,7 +196,7 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
               {!edit.custom && info("Sent when", edit.def?.trigger ?? "")}
               {!edit.custom && info("Main recipient", (edit.def?.recipients ?? "").split(" · ")[0])}
               {!edit.custom && info("Also sent to", (edit.def?.recipients ?? "").split(" · ").slice(1).join(" · "))}
-              {!edit.custom && info("Contains", EMAIL_SUMMARIES[edit.key] ?? "")}
+              {!edit.custom && info("Contains", EMAIL_SUMMARIES[edit.key.split("__")[0]] ?? "")}
               {edit.custom && info("Sent when", "The chair sends it from Send Email")}
             </div>
           </div>

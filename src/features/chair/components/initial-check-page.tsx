@@ -369,7 +369,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
           ))}
         </tbody>
       </TableFrame>
-      <Dialog open={draft !== null} onClose={() => { if (!busy) setDraft(null); }} title={`Email the Author — Initial Check ${draftView?.check.decision === "reject" ? "Rejection" : "Revision"}`} description={draft && draftRow ? `${draft.paper.id} · V${draftRow.count} · ${draft.paper.title}` : undefined} size="xl">
+      <Dialog open={draft !== null} onClose={() => { if (!busy) setDraft(null); }} title={`Email the Author — Initial Check ${draftView?.check.decision === "reject" ? "Rejection" : "Revision"}`} description={draft && draftRow ? `${draft.paper.id} · V${draftRow.count} · ${draft.paper.title}` : undefined} size="compose">
         {draft && draftRow && draftView ? <SendDialog key={`${draft.paper.dbId}-${draftKind}`} savedDue={toIsoDay(draftView.deadline ?? "")} startKind={draftKind} reminder={timeline?.reminder ?? (state.settings?.screeningReminders ?? DEFAULT_SCREENING_REMINDERS).initialCheck} paper={draftRow.p} n={draftRow.count} check={draftView.check} problems={draftView.failing.filter((i) => i.problem).map((i) => i.problem)} defaultDue={inDays(timeline?.days ?? criteria.correctionDays)} slug={slug} acronym={conference.acronym} confName={conference.name} items={evaluateCheck(draftView.check, criteria)} sent={Boolean(draftView.sentAt)} onClose={() => setDraft(null)} onSend={(input) => void send(input)} busy={busy !== null} error={error} /> : null}
       </Dialog>
       {reopen && <ReopenModal paper={reopen.paper} n={reopen.n} rec={recOf(reopen.paper, reopen.n)} decision={reopen.decision} onClose={() => setReopen(null)} onConfirm={() => { const r = reopen; setReopen(null); decide(r.paper, r.n, r.decision, true); }} />}
