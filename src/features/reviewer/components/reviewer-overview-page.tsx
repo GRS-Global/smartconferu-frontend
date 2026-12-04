@@ -19,6 +19,7 @@ import { REVIEW_STATUS_ORDER, reviewRows, reviewerNumbers, type ReviewRow, type 
 import { useReviewerWorkspace } from "../use-reviewer-workspace";
 import { AssignmentDialogs, type Respond } from "./assignment-dialogs";
 import { ReviewCard, ReviewsTable } from "./review-parts";
+import { showPaperId } from "@/lib/paper-id";
 
 /* Reviewer · conference Dashboard (the prototype's ReviewerHome) — built around the reviewer's questions: what do I do next and by
    when, how much is left, which paper. So: the conference in one line (details and "Add to calendar" beside it); "Your next step" —
@@ -52,7 +53,7 @@ function NextStep({ nextRow, awaitingCount, total, sent, onOpen }: { nextRow: Re
     const late = nextRow.status.key === "overdue";
     tone = late ? "danger" : d != null && d <= 7 ? "warning" : "primary";
     Icon = late ? AlarmClock : nextRow.paper.draft ? PenLine : Eye;
-    title = `${nextRow.paper.id} · ${late ? `was due ${fmtDue(nextRow.paper.due)}` : `due ${fmtDue(nextRow.paper.due)}`}`;
+    title = `${showPaperId(nextRow.paper.id)} · ${late ? `was due ${fmtDue(nextRow.paper.due)}` : `due ${fmtDue(nextRow.paper.due)}`}`;
     sub = [late && d != null ? `${-d} day${d === -1 ? "" : "s"} late` : d === 0 ? "due today" : d != null ? `in ${d} day${d === 1 ? "" : "s"}` : "", nextRow.paper.draft ? "draft saved" : "not started"].filter(Boolean).join(" · ");
     action = { label: nextRow.paper.draft ? "Continue review" : late ? "Review now" : "Start review", onClick: () => onOpen(nextRow.paper) };
   } else if (total > 0) {
@@ -102,7 +103,7 @@ function PendingCard({ paper, onOpen, onAccept, onDecline }: { paper: ReviewerPa
     <div className="flex flex-wrap items-start gap-4 rounded-xl border-[1.5px] border-primary-soft-border bg-white p-4">
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-semibold text-ink-faint">{paper.id}</span>
+          <span className="text-[11px] font-semibold text-ink-faint">{showPaperId(paper.id)}</span>
           <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[10.5px] font-bold text-warning-ink">Waiting for your response</span>
           {paper.track && <span className="text-[11px] text-ink-faint">{paper.track}</span>}
         </div>
@@ -164,13 +165,13 @@ export function ReviewerOverviewPage({ slug }: { slug: string }) {
   // The reviewer's calendar: each paper still to review on its own deadline (with a reminder two days before), and the conference days.
   const addAll = () => downloadIcs(
     [
-      ...rows.filter((r) => !r.paper.review).map((r) => ({ title: `Review ${r.paper.id} due (${conference.acronym})`, date: r.paper.due, location: "", description: r.paper.title, remindDays: 2 })),
+      ...rows.filter((r) => !r.paper.review).map((r) => ({ title: `Review ${showPaperId(r.paper.id)} due (${conference.acronym})`, date: r.paper.due, location: "", description: r.paper.title, remindDays: 2 })),
       ...(conference.startDate ? [{ title: conference.acronym, date: conference.startDate, endDate: conference.endDate, location: place, description: conference.name }] : []),
     ].filter((e) => e.date),
     `${conference.acronym.replace(/\s+/g, "-")}-my-review-dates.ics`,
   );
   const done = (paper: ReviewerPaper, result: "accepted" | "declined") => {
-    setToast(result === "accepted" ? { title: "Paper accepted", text: `${paper.id} is now in your review list below.` } : { title: "Paper declined", text: `The chair has been told so they can reassign ${paper.id}.` });
+    setToast(result === "accepted" ? { title: "Paper accepted", text: `${showPaperId(paper.id)} is now in your review list below.` } : { title: "Paper declined", text: `The chair has been told so they can reassign ${showPaperId(paper.id)}.` });
     reload();
   };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { paperNo } from "@/lib/paper-id";
+import { paperNo, showPaperId } from "@/lib/paper-id";
 import { Check, ChevronDown, ChevronsUpDown, ChevronUp, Pencil, Plus, Search, ThumbsUp, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useCallback, useState, type ReactNode } from "react";
@@ -144,7 +144,7 @@ function AssignDialog({ rev, rows, data, deadline, load, maxLoad, onClose, onAss
           return (
             <li key={r.paper.dbId} className={`${block ? "opacity-55" : ""} ${on ? "bg-primary-soft" : ""}`}>
               <label className={`flex items-start gap-3 px-4 py-2.5 ${off ? "cursor-not-allowed" : "cursor-pointer hover:bg-canvas"}`} title={block ?? (off ? "Reached the maximum papers per reviewer" : undefined)}>
-                <input type="checkbox" checked={on} disabled={off} aria-label={`Select ${r.paper.id}`} onChange={() => setPicked((l) => (l.includes(r.paper.dbId) ? l.filter((x) => x !== r.paper.dbId) : [...l, r.paper.dbId]))} className="mt-1" />
+                <input type="checkbox" checked={on} disabled={off} aria-label={`Select ${showPaperId(r.paper.id)}`} onChange={() => setPicked((l) => (l.includes(r.paper.dbId) ? l.filter((x) => x !== r.paper.dbId) : [...l, r.paper.dbId]))} className="mt-1" />
                 <span className="w-[72px] shrink-0 pt-0.5 text-xs font-semibold text-ink-muted">{paperNo(r.paper.id)}</span>
                 <span className="min-w-0 flex-1"><span className="line-clamp-2 block text-[13px] font-semibold leading-snug text-navy">{r.paper.title}</span><span className="mt-1 flex flex-wrap items-center gap-2">{r.paper.track && <span className="rounded bg-muted px-1.5 py-0.5 text-[10.5px] font-bold text-ink-soft">{r.paper.track}</span>}{block && <span className={`text-[11px] font-semibold ${block.startsWith("Conflict") ? "text-danger-ink" : "text-ink-faint"}`}>{block}</span>}</span></span>
                 <span className={`shrink-0 whitespace-nowrap pt-0.5 text-[11px] font-bold tabular-nums ${block ? "text-ink-faint" : needs ? "text-warning-ink" : "text-success-ink"}`}>{r.reviewers.length} of {r.target} reviewers</span>
@@ -306,7 +306,7 @@ export function ReviewersPage({ slug }: { slug: string }) {
                         {r.papers.length === 0 ? <span className="text-xs text-ink-faint">No papers yet</span> : (
                           <button type="button" aria-expanded={isOpen} onClick={() => setOpen((l) => (l.includes(r.rev.memberId) ? l.filter((x) => x !== r.rev.memberId) : [...l, r.rev.memberId]))} title={isOpen ? "Hide their papers" : "Show their papers"} className={`-ml-1.5 flex items-center gap-1.5 rounded-xl border py-1 pl-1.5 pr-2 text-left transition-colors hover:border-primary hover:bg-primary-soft ${isOpen ? "border-primary bg-primary-soft" : "border-transparent"}`}>
                             <span className="flex max-w-[290px] flex-wrap items-center gap-1">
-                              {r.papers.slice(0, 3).map(({ row, state: st }) => <span key={row.paper.dbId} title={`${row.paper.title} — ${REVIEWER_STATE[st].word}`} className={`inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-bold tabular-nums ${st === "overdue" ? "border-danger bg-danger-soft text-danger-ink" : "border-line bg-white text-ink"}`}><span aria-hidden="true" style={{ background: REVIEWER_STATE[st].color }} className="h-1.5 w-1.5 shrink-0 rounded-full" />{row.paper.id}</span>)}
+                              {r.papers.slice(0, 3).map(({ row, state: st }) => <span key={row.paper.dbId} title={`${row.paper.title} — ${REVIEWER_STATE[st].word}`} className={`inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-bold tabular-nums ${st === "overdue" ? "border-danger bg-danger-soft text-danger-ink" : "border-line bg-white text-ink"}`}><span aria-hidden="true" style={{ background: REVIEWER_STATE[st].color }} className="h-1.5 w-1.5 shrink-0 rounded-full" />{showPaperId(row.paper.id)}</span>)}
                               {r.papers.length > 3 && <span className="text-[11px] font-bold text-ink-muted">+{r.papers.length - 3} more</span>}
                             </span>
                             <ChevronDown size={13} aria-hidden="true" className={`shrink-0 text-primary transition-transform ${isOpen ? "rotate-180" : ""}`} />

@@ -39,6 +39,7 @@ import { chairPaperHref } from "@/lib/routes";
 import { useCanonicalPath } from "@/lib/use-canonical-path";
 import { RegistrationCard, type RegistrationValues } from "./registration-card";
 import { STICKY_SIDE_LG } from "@/components/layout/sticky-side";
+import { showPaperId, paperNo } from "@/lib/paper-id";
 
 /* A paper's page as its chair sees it (the prototype's SubmissionDetailPage, chair layout): the paper, "Reviewers & Scores" with each
    reviewer's progress and review (and the switch that shares their comments with the authors), and "Record decision" with the note to
@@ -62,7 +63,7 @@ function Card({ title, icon: Icon, children, aside }: { title: string; icon: typ
 
 function ConfirmDecision({ detail, type, note, onClose, onConfirm, busy, error }: { detail: ChairPaperDetail; type: DecisionType | null; note: string; onClose: () => void; onConfirm: () => void; busy: boolean; error: string }) {
   return (
-    <Dialog open={Boolean(type)} onClose={onClose} title={`Record "${type?.label ?? ""}"?`} description={`${detail.paper.id} · ${detail.paper.title}`} size="md">
+    <Dialog open={Boolean(type)} onClose={onClose} title={`Record "${type?.label ?? ""}"?`} description={`${showPaperId(detail.paper.id)} · ${detail.paper.title}`} size="md">
       <p className="text-sm text-ink-soft">The decision is saved for you only. The authors are told when you press <b>Notify authors</b>.</p>
       {note.trim() && <p className="mt-3 rounded-lg bg-canvas p-3 text-[12.5px] text-ink-soft">{note.trim()}</p>}
       {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{error}</p>}
@@ -126,7 +127,7 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
   const record = async () => {
     if (!pick) return;
     const svc = await getChairService();
-    if (await run(() => svc.recordDecision(paper.dbId, pick.id, text), { title: "Decision recorded", text: `${paper.id} is marked "${pick.label}". The authors haven't been told yet.` })) { setConfirm(false); setPick(null); }
+    if (await run(() => svc.recordDecision(paper.dbId, pick.id, text), { title: "Decision recorded", text: `${showPaperId(paper.id)} is marked "${pick.label}". The authors haven't been told yet.` })) { setConfirm(false); setPick(null); }
   };
   const startRound = async () => {
     const svc = await getChairService();
@@ -141,12 +142,12 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
   };
   const saveRegistration = async (values: RegistrationValues) => {
     const svc = await getChairService();
-    return run(() => svc.saveRegistration(paper.dbId, values), { title: "Registration saved", text: `${paper.id}: ${attendanceLabel(values.attendance)}. No email was sent.` });
+    return run(() => svc.saveRegistration(paper.dbId, values), { title: "Registration saved", text: `${showPaperId(paper.id)}: ${attendanceLabel(values.attendance)}. No email was sent.` });
   };
   const notify = async () => {
     const svc = await getChairService();
     let mail: string | null = null;
-    const ok = await run(async () => { await svc.notifyDecision(paper.dbId, text); mail = await sendActionEmails("decision_notified", { submissionId: paper.dbId }); }, { title: "Authors notified", text: `The decision on ${paper.id} was sent to its authors.` });
+    const ok = await run(async () => { await svc.notifyDecision(paper.dbId, text); mail = await sendActionEmails("decision_notified", { submissionId: paper.dbId }); }, { title: "Authors notified", text: `The decision on ${showPaperId(paper.id)} was sent to its authors.` });
     if (ok && mail) setToast({ title: "Authors notified", text: mail });
   };
   const valuesOf = (r: ChairReviewer | undefined): ReviewValues => {
@@ -186,10 +187,10 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
     let notice: string | null = null;
     const needMail = (m: string | null) => { if (m) throw new Error(m); };
     const toasts = {
-      remind: { title: "Reminder sent", text: `${r.name} · ${paper.id} · review reminder emailed.` },
+      remind: { title: "Reminder sent", text: `${r.name} · ${showPaperId(paper.id)} · review reminder emailed.` },
       extend: { title: "Deadline extended", text: `${r.name}'s review is now due ${new Date(`${input.date}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" })}. They are emailed.` },
       message: { title: "Message sent", text: `${r.name} was emailed your message.` },
-      remove: { title: "Reviewer removed", text: `${r.name} no longer reviews ${paper.id}.${r.awaitingInvite ? "" : " They are emailed."}` },
+      remove: { title: "Reviewer removed", text: `${r.name} no longer reviews ${showPaperId(paper.id)}.${r.awaitingInvite ? "" : " They are emailed."}` },
     }[type];
     const ok = await run(async () => {
       if (type === "remind") needMail(await sendActionEmails("reviewer_reminder", { ...base, note: input.text }));
@@ -202,14 +203,14 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
   const askFix = async (input: { issue: string; fixBy: string }) => {
     const svc = await getChairService();
     let notice: string | null = null;
-    const ok = await run(async () => { await svc.requestFix(paper.dbId, input.issue, input.fixBy); notice = await sendActionEmails("fix_requested", { submissionId: paper.dbId }); }, { title: "Fix requested", text: `The authors of ${paper.id} are emailed what to fix and by when.` });
+    const ok = await run(async () => { await svc.requestFix(paper.dbId, input.issue, input.fixBy); notice = await sendActionEmails("fix_requested", { submissionId: paper.dbId }); }, { title: "Fix requested", text: `The authors of ${showPaperId(paper.id)} are emailed what to fix and by when.` });
     if (ok) { setFixOpen(false); if (notice) setToast({ title: "Fix requested", text: notice }); }
   };
   const rejectType = data.decisionTypes.find((t) => t.outcome === "reject");
   const deskReject = async (reason: string) => {
     if (!rejectType) { setError("This conference has no Reject decision type yet."); return; }
     const svc = await getChairService();
-    if (await run(() => svc.recordDecision(paper.dbId, rejectType.id, reason), { title: `${paper.id} · desk rejected`, text: "A Reject decision was recorded with your reason. The authors are told when you press Notify authors." })) { setNote(reason); setDlg(null); }
+    if (await run(() => svc.recordDecision(paper.dbId, rejectType.id, reason), { title: `${showPaperId(paper.id)} · desk rejected`, text: "A Reject decision was recorded with your reason. The authors are told when you press Notify authors." })) { setNote(reason); setDlg(null); }
   };
   const share = async (r: ChairReviewer, shared: boolean) => {
     if (!r.review) return;
@@ -237,7 +238,7 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
     try {
       const { names, count, mail } = await addReviewersToPaper(conference.id, paper.dbId, picks, due);
       setAdd(null);
-      setToast({ title: names.length > 1 ? `${names.length} reviewers assigned` : "Reviewer assigned", text: `${names.join(", ")} · ${paper.id}.${count === 0 ? " Already on the paper." : ""}${mail ? ` ${mail}` : ""}` });
+      setToast({ title: names.length > 1 ? `${names.length} reviewers assigned` : "Reviewer assigned", text: `${names.join(", ")} · ${showPaperId(paper.id)}.${count === 0 ? " Already on the paper." : ""}${mail ? ` ${mail}` : ""}` });
       reload();
     } catch (e) { setAdd((a) => (a ? { ...a, error: e instanceof Error ? e.message : "Something went wrong." } : a)); } finally { setBusy(false); }
   };
@@ -275,7 +276,7 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
   const confBase = `/chair/${encodeURIComponent(conference.id)}`;
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active={isReview ? "peer-review/list" : "submissions/list"} screening={data.screening}>
-      <PageHeader title={paper.id} breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, ...(isReview ? [{ label: "Peer Review", href: `${confBase}/peer-review` }] : [{ label: conference.acronym, href: confBase }]), { label: paper.id }]} />
+      <PageHeader title={showPaperId(paper.id)} breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, ...(isReview ? [{ label: "Peer Review", href: `${confBase}/peer-review` }] : [{ label: conference.acronym, href: confBase }]), { label: showPaperId(paper.id) }]} />
       <div className="hd-page space-y-6 p-8">
         {isReview && at >= 0 && (
           <div style={{ border: "1px solid var(--border)" }} className="flex flex-wrap items-center gap-3 rounded-xl bg-white px-3 py-2">
@@ -299,8 +300,8 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
           footer={isReview ? undefined : <PaperTimeline detail={detail} outcomeType={outcomeType} slug={conference.id} />}
           chips={isReview
             // Review page: only what bears on the decision; the dates live on the details page.
-            ? <><HeroChip icon={Hash}>{paper.id}</HeroChip>{paper.track && <HeroChip icon={Tag}>{paper.track}</HeroChip>}{paper.withdrawn && <HeroChip tone="danger">Withdrawn {paper.withdrawnAt}</HeroChip>}</>
-            : <><HeroChip tone="var(--primary)">{conference.acronym}</HeroChip><HeroChip icon={Hash}>{paper.id}</HeroChip>{paper.track && <HeroChip icon={Tag}>{paper.track}</HeroChip>}<HeroChip>Submitted {paper.submittedAt || "—"}</HeroChip>{paper.lastUpdate && <HeroChip>Last updated {paper.lastUpdate}</HeroChip>}{paper.withdrawn && <HeroChip tone="danger">Withdrawn {paper.withdrawnAt}</HeroChip>}</>}
+            ? <><HeroChip icon={Hash}>{paperNo(paper.id)}</HeroChip>{paper.track && <HeroChip icon={Tag}>{paper.track}</HeroChip>}{paper.withdrawn && <HeroChip tone="danger">Withdrawn {paper.withdrawnAt}</HeroChip>}</>
+            : <><HeroChip tone="var(--primary)">{conference.acronym}</HeroChip><HeroChip icon={Hash}>{paperNo(paper.id)}</HeroChip>{paper.track && <HeroChip icon={Tag}>{paper.track}</HeroChip>}<HeroChip>Submitted {paper.submittedAt || "—"}</HeroChip>{paper.lastUpdate && <HeroChip>Last updated {paper.lastUpdate}</HeroChip>}{paper.withdrawn && <HeroChip tone="danger">Withdrawn {paper.withdrawnAt}</HeroChip>}</>}
           actions={isReview
             ? <><HeroLink icon={FileText} href={base}>Paper details</HeroLink><HeroButton icon={Eye} onClick={() => void viewSubmission()} title="Open the paper in a new tab">View submission</HeroButton><HeroButton icon={Download} primary disabled={busy} onClick={() => void downloadFiles()} title="Download the files as one ZIP">Download</HeroButton></>
             : <><HeroLink icon={Users} href={`${base}/review`}>Peer Review</HeroLink>{!paper.withdrawn && <HeroButton icon={Mail} onClick={() => setEmailOpen(true)} title="Write to this paper's authors">Email authors</HeroButton>}<HeroButton icon={Eye} onClick={() => void viewSubmission()} title="Open the paper in a new tab">View submission</HeroButton><HeroButton icon={Download} primary disabled={busy} onClick={() => void downloadFiles()} title="Download the files as one ZIP">Download</HeroButton>{!paper.withdrawn && <HeroButton icon={Pencil} onClick={() => setManage("details")} title="Change the title, abstract and keywords">Edit</HeroButton>}</>}
@@ -334,12 +335,12 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
         )}
       </div>
       <ConfirmDecision detail={detail} type={confirm ? pick : null} note={text} onClose={() => setConfirm(false)} onConfirm={record} busy={busy} error={error} />
-      <ReviewDialog form={detail.form} open={dlg?.kind === "edit" || dlg?.kind === "own"} title={dlg?.kind === "edit" ? (dlg.reviewer.byChair ? "Edit my review" : `Edit ${dlg.reviewer.name}’s review`) : mine?.review ? "Edit my review" : "Review this paper"} description={`${paper.id} · ${paper.title}`} initial={dlg?.kind === "edit" ? valuesOf(dlg.reviewer) : valuesOf(mine)} confirm={dlg?.kind === "edit" && !dlg.reviewer.byChair ? "Save changes" : "Save review"} onClose={closeDlg} onSave={(v) => void saveReviewDlg(v)} busy={busy} error={error} />
-      <ReviewerActionDialog action={rdlg} paperLabel={paper.id} onClose={closeReviewerDlg} onConfirm={(i) => void reviewerAction(i)} busy={busy} error={error} />
-      <FixRequestDialog open={fixOpen} paperLabel={paper.id} onClose={closeReviewerDlg} onConfirm={(i) => void askFix(i)} busy={busy} error={error} />
-      <DeskRejectDialog open={dlg?.kind === "desk"} paperLabel={paper.id} onClose={closeDlg} onConfirm={(r) => void deskReject(r)} busy={busy} error={error} />
+      <ReviewDialog form={detail.form} open={dlg?.kind === "edit" || dlg?.kind === "own"} title={dlg?.kind === "edit" ? (dlg.reviewer.byChair ? "Edit my review" : `Edit ${dlg.reviewer.name}’s review`) : mine?.review ? "Edit my review" : "Review this paper"} description={`${showPaperId(paper.id)} · ${paper.title}`} initial={dlg?.kind === "edit" ? valuesOf(dlg.reviewer) : valuesOf(mine)} confirm={dlg?.kind === "edit" && !dlg.reviewer.byChair ? "Save changes" : "Save review"} onClose={closeDlg} onSave={(v) => void saveReviewDlg(v)} busy={busy} error={error} />
+      <ReviewerActionDialog action={rdlg} paperLabel={showPaperId(paper.id)} onClose={closeReviewerDlg} onConfirm={(i) => void reviewerAction(i)} busy={busy} error={error} />
+      <FixRequestDialog open={fixOpen} paperLabel={showPaperId(paper.id)} onClose={closeReviewerDlg} onConfirm={(i) => void askFix(i)} busy={busy} error={error} />
+      <DeskRejectDialog open={dlg?.kind === "desk"} paperLabel={showPaperId(paper.id)} onClose={closeDlg} onConfirm={(r) => void deskReject(r)} busy={busy} error={error} />
       <Dialog open={add !== null} onClose={() => { if (!busy) setAdd(null); }} title="Add reviewers" size="lg">
-        {add && <AddReviewersModal paperLabel={`${paper.id} · ${paper.title}`} candidates={add.candidates} poolEmails={add.poolEmails} acronym={conference.acronym} maxLoad={add.maxLoad} deadline={add.deadline} busy={busy} error={add.error} onAdd={(picks, due) => void addReviewers(picks, due)} onClose={() => setAdd(null)} />}
+        {add && <AddReviewersModal paperLabel={`${showPaperId(paper.id)} · ${paper.title}`} candidates={add.candidates} poolEmails={add.poolEmails} acronym={conference.acronym} maxLoad={add.maxLoad} deadline={add.deadline} busy={busy} error={add.error} onAdd={(picks, due) => void addReviewers(picks, due)} onClose={() => setAdd(null)} />}
       </Dialog>
       <EditDetailsDialog asChair paper={asAuthor} open={manage === "details"} onClose={() => setManage(null)} onSaved={saved} onSessionEnded={retry} />
       <EditAuthorsDialog asChair paper={asAuthor} open={manage === "authors"} onClose={() => setManage(null)} onSaved={saved} onSessionEnded={retry} />

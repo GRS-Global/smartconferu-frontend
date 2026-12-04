@@ -15,6 +15,7 @@ import { REVIEW_STATUS_ORDER, reviewRows, reviewerNumbers } from "../status";
 import { useReviewerWorkspace } from "../use-reviewer-workspace";
 import { AssignmentDialogs, type Respond } from "./assignment-dialogs";
 import { FILTERS, ReviewCard, ReviewerFilterStrip, ReviewsTable, type FilterKey } from "./review-parts";
+import { showPaperId } from "@/lib/paper-id";
 
 /** My Reviews: every paper assigned to this reviewer in one conference, as cards or a table (the prototype's MyReviewsPage). */
 export function MyReviewsPage({ slug }: { slug: string }) {
@@ -50,7 +51,7 @@ export function MyReviewsPage({ slug }: { slug: string }) {
     if (d.external) openPrototypePage(d.href); else router.push(d.href);
   };
   const done = (paper: ReviewerPaper, result: "accepted" | "declined") => {
-    setToast(result === "accepted" ? { title: "Paper accepted", text: `${paper.id} is now in your review list below.` } : { title: "Paper declined", text: `The chair has been told so they can reassign ${paper.id}.` });
+    setToast(result === "accepted" ? { title: "Paper accepted", text: `${showPaperId(paper.id)} is now in your review list below.` } : { title: "Paper declined", text: `The chair has been told so they can reassign ${showPaperId(paper.id)}.` });
     reload();
   };
 

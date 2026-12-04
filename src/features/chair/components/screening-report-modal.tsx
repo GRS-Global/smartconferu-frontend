@@ -4,6 +4,7 @@ import type { ChairPaper, ScreeningCriteria } from "@/types/chair";
 import { checkDecisionOf } from "../stage";
 import { plagDecisionOf } from "../screening";
 import { Btn, InitialCheckSection, PlagiarismSection, ScreeningModal } from "./screening-ui";
+import { showPaperId } from "@/lib/paper-id";
 
 /* Peer Review › the Initial check / Plagiarism cells' "View report" (the prototype's ScreeningReportModal): both steps in one place, each under its
    own heading with its own decision, so "Check Cleared" and "Hold" are never read as one status. Shows the newest version's record. */
@@ -20,7 +21,7 @@ export function ScreeningReportModal({ paper, n, criteria, screening, onClose }:
     },
   ].filter((s): s is { key: string; title: string; body: React.ReactElement } => Boolean(s));
   return (
-    <ScreeningModal title={`Screening Report — V${n}`} subtitle={`${paper.id} · ${paper.title}`} onClose={onClose} width={580} footer={<Btn onClick={onClose}>Close</Btn>}>
+    <ScreeningModal title={`Screening Report — V${n}`} subtitle={`${showPaperId(paper.id)} · ${paper.title}`} onClose={onClose} width={580} footer={<Btn onClick={onClose}>Close</Btn>}>
       <div className="space-y-5">
         {sections.map((s, i) => (
           <section key={s.key}>

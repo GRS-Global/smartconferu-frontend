@@ -11,6 +11,7 @@ import type { ChairService, ReportReading } from "../chair";
 import { ServiceError } from "../errors";
 import { EMPTY_HYBRID_DATES, hybridDetails, readHybridDates, type HybridDates } from "@/lib/hybrid-dates";
 import { isValidEmail } from "@/lib/email";
+import { setPaperIdFormat } from "@/lib/paper-id";
 
 /* The Chair workspace through the own backend: the conference (details, settings, reviewer pool, logo, archive and deletion, the overview the workspace frame reads)
    and its papers (the paper page, reviewers and reviews, screening, decisions, "Ask author to fix", tracks, deleting). Still answering "not available yet": the license requests. Every `:conferenceId` in a path may be the conference's slug. Backend/src/modules/conferences + reviews + submissions. */
@@ -271,6 +272,8 @@ const implemented: Partial<ChairService> = {
     const counts = [p.startNumber, p.maxSubmissions, p.maxPerAuthor];
     if (counts.some((n) => n !== null && (!Number.isInteger(n) || n < 1))) throw new ServiceError("Couldn't save that. The numbers must be whole numbers of 1 or more.");
     await mergeSetting(slug, "submissionPolicy", p);
+    // Keep the ids on screen in step with the chair's choice (numeric / prefixed) without a reload.
+    void getConference(slug).then((c) => setPaperIdFormat(c.acronym, p.idFormat)).catch(() => undefined);
   },
   async saveReviewPolicy(slug, p) { await mergeSetting(slug, "reviewPolicy", p); },
   async saveReviewLimits(slug, l) {

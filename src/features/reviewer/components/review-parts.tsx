@@ -1,6 +1,6 @@
 "use client";
 
-import { paperNo } from "@/lib/paper-id";
+import { paperNo, showPaperId } from "@/lib/paper-id";
 import { CalendarCheck, Check, ChevronDown, ChevronRight, ChevronsUpDown, ChevronUp, Clock, Lock, Star, Tag, type LucideIcon } from "lucide-react";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { CertificateBadge } from "@/features/dashboard/components/certificate-badge";
@@ -34,7 +34,7 @@ export function BlindNote({ compact = false }: { compact?: boolean }) {
 export function PaperCertificate({ row }: { row: ReviewRow }) {
   const sent = Boolean(row.paper.review);
   const certificate = sent
-    ? { issued: false, count: 0, title: "Certificate not available yet", reason: `Certificates of Appreciation are not issued by this app yet. Your review of ${row.paper.id} is on record.` }
+    ? { issued: false, count: 0, title: "Certificate not available yet", reason: `Certificates of Appreciation are not issued by this app yet. Your review of ${showPaperId(row.paper.id)} is on record.` }
     : row.paper.response === "pending"
       ? { issued: false, count: 0, title: "No certificate yet", reason: "Accept this paper and send your review to get a Certificate of Appreciation." }
       : row.status.key === "closed"
@@ -63,7 +63,7 @@ export function ReviewCard({ row, index, onOpen }: { row: ReviewRow; index: numb
   const { paper, status, step } = row;
   const Icon = status.icon;
   return (
-    <div {...activate(() => onOpen(paper))} aria-label={`${paper.id}: ${paper.title}`} style={{ ...CARD, borderLeft: `3px solid ${step.tone}`, ["--edge" as string]: step.tone, ...rise(index + 4) }} className="hd-rise hd-card group w-full cursor-pointer flex-col rounded-2xl bg-white text-left flex">
+    <div {...activate(() => onOpen(paper))} aria-label={`${showPaperId(paper.id)}: ${paper.title}`} style={{ ...CARD, borderLeft: `3px solid ${step.tone}`, ["--edge" as string]: step.tone, ...rise(index + 4) }} className="hd-rise hd-card group w-full cursor-pointer flex-col rounded-2xl bg-white text-left flex">
       <div style={{ background: status.bg, borderBottom: `1px solid ${status.border}`, color: status.color }} className="flex items-center gap-2.5 rounded-tl-xl rounded-tr-2xl py-2.5 pl-6 pr-5">
         <span style={{ background: "#FFFFFF", border: `1px solid ${status.border}` }} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"><Icon size={15} strokeWidth={2.4} aria-hidden="true" /></span>
         <span className="text-[13px] font-extrabold uppercase tracking-wide">{status.label}</span>
