@@ -140,7 +140,7 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
         <section style={CARD} className="min-w-0 rounded-2xl bg-white p-5">
           {edit.versions && (
             <div className="mb-4 rounded-xl border border-[var(--primary-soft-border)] bg-primary-soft px-4 py-3">
-              <p className="text-xs font-semibold text-navy">This email has {edit.versions.length} versions. The system sends the one that fits the paper’s plagiarism report.</p>
+              <p className="text-xs font-semibold text-navy">This email has {edit.versions.length} versions. The system sends the one that fits the paper’s {edit.key.startsWith("screeningCorrection") ? "initial check" : "plagiarism report"}; the chair can pick another when sending.</p>
               <div role="tablist" aria-label="Version" className="mt-2.5 flex flex-wrap gap-1.5">
                 {edit.versions.map((v, i) => {
                   const on = i === edit.active;

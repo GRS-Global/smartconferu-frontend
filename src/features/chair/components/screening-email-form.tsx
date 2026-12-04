@@ -158,16 +158,18 @@ function NextSteps({ reminder, due, current }: { reminder: ScreeningReminder; du
   );
 }
 
-/** Why the report suggests a version: its figures against the conference's limits. */
-function suggestionReason(f: ScreeningEmailPreview["figures"]): string {
+/** Why a version is suggested: the server's line (Initial Check), else the report's figures against the conference's limits. */
+function suggestionReason(f: ScreeningEmailPreview["figures"], note?: string): string {
+  if (note) return note;
   if (!f || (f.similarity == null && f.ai == null)) return "No figures could be read from the attached report.";
   const part = (name: string, v: number | null, limit: number) => (v == null ? `${name} not read` : `${name} ${v}% (limit ${limit}%)`);
   return `Report: ${part("similarity", f.similarity, f.similarityLimit)}, ${part("AI content", f.ai, f.aiLimit)}.`;
 }
 const noFigures = (f: ScreeningEmailPreview["figures"]) => Boolean(f) && f!.similarity == null && f!.ai == null;
 
-/** Plagiarism revision emails: the reason, i.e. which version goes to the author. The report's suggestion is picked first; the chair can choose another. */
-function ReasonPicker({ versions, shown, suggested, figures, busy, onPick }: { versions: NonNullable<ScreeningEmailPreview["versions"]>; shown: PlagiarismEmailVersion; suggested?: PlagiarismEmailVersion; figures: ScreeningEmailPreview["figures"]; busy: boolean; onPick: (v: PlagiarismEmailVersion) => void }) {
+/** Emails with versions (Plagiarism Check revision, Initial Check correction): the reason, i.e. which version goes to the author. The one
+ *  that fits the check is picked first; the chair can choose another. */
+function ReasonPicker({ versions, shown, suggested, figures, note, fromLabel, busy, onPick }: { versions: NonNullable<ScreeningEmailPreview["versions"]>; shown: PlagiarismEmailVersion; suggested?: PlagiarismEmailVersion; figures: ScreeningEmailPreview["figures"]; note?: string; fromLabel: string; busy: boolean; onPick: (v: PlagiarismEmailVersion) => void }) {
   return (
     <div>
       <SideTitle>Reason</SideTitle>
@@ -178,13 +180,13 @@ function ReasonPicker({ versions, shown, suggested, figures, busy, onPick }: { v
             <button key={v.id} type="button" role="radio" aria-checked={on} disabled={busy} title={v.hint} onClick={() => onPick(v.id)} className={`grid w-full cursor-pointer grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg border bg-white px-3 py-2 text-left text-[13px] font-semibold transition-colors disabled:cursor-wait ${on ? "border-primary text-navy shadow-[inset_0_0_0_1px_var(--primary)]" : "border-line text-ink-soft hover:border-primary"}`}>
               <span aria-hidden="true" className={`block h-4 w-4 rounded-full border-2 ${on ? "border-[5px] border-primary" : "border-line"}`} />
               <span className="truncate">{v.label}</span>
-              {v.id === suggested ? <span className="whitespace-nowrap rounded-full bg-success-soft px-2 py-0.5 text-[10.5px] font-bold text-success-ink">From report</span> : <span />}
+              {v.id === suggested ? <span className="whitespace-nowrap rounded-full bg-success-soft px-2 py-0.5 text-[10.5px] font-bold text-success-ink">{fromLabel}</span> : <span />}
             </button>
           );
         })}
       </div>
-      <p className={`mt-2 rounded-lg px-2.5 py-2 text-[11.5px] leading-relaxed ${noFigures(figures) ? "bg-warning-soft font-semibold text-warning-ink" : "text-ink-muted"}`}>
-        {suggestionReason(figures)}
+      <p className={`mt-2 rounded-lg px-2.5 py-2 text-[11.5px] leading-relaxed ${!note && noFigures(figures) ? "bg-warning-soft font-semibold text-warning-ink" : "text-ink-muted"}`}>
+        {suggestionReason(figures, note)}
         {suggested && shown !== suggested ? " You picked another reason; its reminders will use it too." : ""}
       </p>
     </div>
@@ -398,7 +400,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
             </div>
           )}
 
-          {!auto && server?.versions && server.version && <ReasonPicker versions={server.versions} shown={server.version} suggested={server.suggestedVersion} figures={server.figures} busy={serverState === "loading"} onPick={setPick} />}
+          {!auto && server?.versions && server.version && <ReasonPicker versions={server.versions} shown={server.version} suggested={server.suggestedVersion} figures={server.figures} note={server.suggestionNote} fromLabel={p.stage === "plag" ? "From report" : "From check"} busy={serverState === "loading"} onPick={setPick} />}
 
           {!p.reject && !auto && (
             <div>

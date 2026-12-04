@@ -9,8 +9,11 @@ import { apiChairService } from "./api/chair";
 /** One uploaded iThenticate report after it was read: its new name, where it is kept, which report it is and its percentage. */
 export interface ReportReading { originalName: string; name: string; path: string; kind: "similarity" | "ai" | "unknown"; percent: number | null; display: string; paraphrased: number | null; paraphrasedDisplay: string; note: string }
 
-/** Which version of a Plagiarism Check revision email: similarity / AI content / both too high, or another reason. */
-export type PlagiarismEmailVersion = "similarity" | "ai" | "both" | "other";
+/**
+ * Which version of an email with versions: a Plagiarism Check revision (similarity / ai / both / other) or the first
+ * Initial Check correction email (several / editable / english / scope / layout / pages / other).
+ */
+export type PlagiarismEmailVersion = string;
 /** A screening email as the server would send it now. Plagiarism revisions also say which versions there are, which one is shown and which one the report suggests. */
 export interface ScreeningEmailPreview {
   subject: string; html: string; text: string; off: boolean;
@@ -20,6 +23,8 @@ export interface ScreeningEmailPreview {
   version?: PlagiarismEmailVersion;
   suggestedVersion?: PlagiarismEmailVersion;
   figures?: { similarity: number | null; ai: number | null; similarityLimit: number; aiLimit: number };
+  /** Why the suggested version fits, in a line (Initial Check: which checks failed). */
+  suggestionNote?: string;
 }
 
 export interface ChairService {
