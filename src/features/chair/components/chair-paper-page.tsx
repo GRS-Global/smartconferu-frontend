@@ -33,7 +33,7 @@ import type { AssignCandidate } from "./assign-reviewer-popover";
 import { ReviewBody } from "./chair-review-view";
 import { ReviewRoundsPanel } from "./review-rounds-panel";
 import { FilesCard, ManageCard, NoteCard, PaperCard, PaperTimeline, toAuthorPaper } from "./chair-paper-details";
-import { EditAuthorsDialog, EditDetailsDialog, UpdateFilesDialog, WithdrawDialog } from "@/features/author/components/paper-dialogs";
+import { EditAuthorsDialog, EditDetailsDialog, UpdateFilesDialog, WithdrawDialog, RestoreDialog } from "@/features/author/components/paper-dialogs";
 import { EmailAuthorsDialog } from "./email-authors-dialog";
 import { chairPaperHref } from "@/lib/routes";
 import { useCanonicalPath } from "@/lib/use-canonical-path";
@@ -90,7 +90,7 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
   const [fixOpen, setFixOpen] = useState(false);
   // "Add reviewer": the committee and what each member carries now, loaded when the dialog opens.
   // Manage submission: which author dialog is open (they change the paper for its authors), and the Email authors dialog.
-  const [manage, setManage] = useState<null | "details" | "authors" | "withdraw" | "files-paper" | "files-supporting">(null);
+  const [manage, setManage] = useState<null | "details" | "authors" | "withdraw" | "restore" | "files-paper" | "files-supporting">(null);
   const [emailOpen, setEmailOpen] = useState(false);
   const [add, setAdd] = useState<null | { candidates: AssignCandidate[]; poolEmails: string[]; maxLoad: number | null; deadline: string; error: string }>(null);
   const closeToast = useCallback(() => setToast(null), []);
@@ -319,7 +319,7 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
             </div>
             <div className={`space-y-6 ${STICKY_SIDE_LG}`}>
             <RegistrationCard key={`${paper.dbId}-${paper.registration?.updatedAt ?? "new"}`} paper={paper} busy={busy} onSave={saveRegistration} />
-            <ManageCard detail={detail} onDetails={() => setManage("details")} onAuthors={() => setManage("authors")} onFiles={() => setManage("files-paper")} onWithdraw={() => setManage("withdraw")} />
+            <ManageCard detail={detail} onDetails={() => setManage("details")} onAuthors={() => setManage("authors")} onFiles={() => setManage("files-paper")} onWithdraw={() => setManage("withdraw")} onRestore={() => setManage("restore")} />
             <Card title="Paper actions" icon={Pencil}>
               {detail.fixRequest && <div className="mb-2 rounded-lg bg-warning-soft px-3 py-2 text-[11px] font-semibold leading-relaxed text-warning-ink">Fix requested {detail.fixRequest.at}{detail.fixRequest.fixBy ? ` · due ${new Date(`${detail.fixRequest.fixBy}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" })}` : ""}</div>}
               <div className="space-y-1">
@@ -343,6 +343,7 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
       </Dialog>
       <EditDetailsDialog asChair paper={asAuthor} open={manage === "details"} onClose={() => setManage(null)} onSaved={saved} onSessionEnded={retry} />
       <EditAuthorsDialog asChair paper={asAuthor} open={manage === "authors"} onClose={() => setManage(null)} onSaved={saved} onSessionEnded={retry} />
+      <RestoreDialog asChair paper={asAuthor} open={manage === "restore"} onClose={() => setManage(null)} onSaved={saved} onSessionEnded={retry} />
       <WithdrawDialog asChair paper={asAuthor} open={manage === "withdraw"} onClose={() => setManage(null)} onSaved={saved} onSessionEnded={retry} />
       <UpdateFilesDialog asChair paper={asAuthor} open={manage === "files-paper" || manage === "files-supporting"} initialTab={manage === "files-supporting" ? "supporting" : "paper"} onOpenFile={openFile} onClose={() => setManage(null)} onSaved={saved} onSessionEnded={retry} />
       {emailOpen && <EmailAuthorsDialog open paper={paper} conferenceName={conference.name} acronym={conference.acronym} conferenceSlug={conference.id} onClose={() => setEmailOpen(false)} onSent={(count) => { setEmailOpen(false); setToast({ title: `Email sent to ${count} author${count === 1 ? "" : "s"}`, text: "Every email is listed in Email Logs." }); }} />}

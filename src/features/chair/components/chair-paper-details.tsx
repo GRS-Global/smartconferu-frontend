@@ -1,7 +1,7 @@
 "use client";
 
 import { viewPdf } from "@/components/ui/pdf-popup";
-import { AlignLeft, Check, ChevronRight, Download, Eye, FilePlus, FileText, FileUp, MessageSquare, Paperclip, Pencil, Tag, UserPlus, Users, XCircle } from "lucide-react";
+import { AlignLeft, Check, ChevronRight, Download, Eye, FilePlus, FileText, FileUp, MessageSquare, Paperclip, Pencil, RotateCcw, Tag, UserPlus, Users, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { chairPaperHref } from "@/lib/routes";
@@ -149,7 +149,7 @@ function ActionRow({ icon: Icon, title, subtitle, onClick, disabled }: { icon: t
 }
 
 /** Manage submission: the chair changes the paper for its authors (the changes are shared with them straight away). */
-export function ManageCard({ detail, onDetails, onAuthors, onFiles, onWithdraw }: { detail: ChairPaperDetail; onDetails: () => void; onAuthors: () => void; onFiles: () => void; onWithdraw: () => void }) {
+export function ManageCard({ detail, onDetails, onAuthors, onFiles, onWithdraw, onRestore }: { detail: ChairPaperDetail; onDetails: () => void; onAuthors: () => void; onFiles: () => void; onWithdraw: () => void; onRestore?: (() => void) | null }) {
   const { paper } = detail;
   const lead = paper.authors.filter((a) => a.corresponding).map((a) => a.name).join(", ") || "—";
   const closed = paper.withdrawn;
@@ -161,10 +161,16 @@ export function ManageCard({ detail, onDetails, onAuthors, onFiles, onWithdraw }
         <ActionRow icon={UserPlus} title="Update / add authors" subtitle={`${paper.authors.length} author${paper.authors.length === 1 ? "" : "s"} · ${lead} corresponding`} onClick={onAuthors} disabled={closed} />
         <ActionRow icon={FileUp} title="Update files" subtitle="New paper version or supporting docs" onClick={onFiles} disabled={closed} />
       </div>
+      {closed && onRestore && (
+        <div className="border-t border-muted p-5">
+          <button type="button" onClick={onRestore} className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-[var(--primary-soft-border)] bg-white py-2.5 text-sm font-bold text-primary transition-colors hover:bg-primary-soft"><RotateCcw size={14} aria-hidden="true" /> Bring this paper back</button>
+          <p className="mt-1.5 text-center text-[10.5px] text-ink-faint">Withdrawn {paper.withdrawnBy === "chair" ? "by a chair" : "by the author"}. It becomes a normal submission again; its reviewers must be assigned again.</p>
+        </div>
+      )}
       {!closed && (
         <div className="border-t border-muted p-5">
           <button type="button" onClick={onWithdraw} className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-danger-soft bg-white py-2.5 text-sm font-bold text-danger-ink transition-colors hover:bg-danger-soft"><XCircle size={14} aria-hidden="true" /> Withdraw for the authors</button>
-          <p className="mt-1.5 text-center text-[10.5px] text-ink-faint">Only when the authors ask. The authors are emailed. This can&apos;t be undone.</p>
+          <p className="mt-1.5 text-center text-[10.5px] text-ink-faint">Only when the authors ask. The authors are emailed. You can bring the paper back later.</p>
         </div>
       )}
     </div>

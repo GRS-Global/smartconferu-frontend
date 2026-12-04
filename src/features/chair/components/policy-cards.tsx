@@ -78,7 +78,7 @@ export function PeriodCard({ initial, busy, onSave, slug }: { initial: Submissio
         <div className="grid gap-3 sm:grid-cols-2">
           <Tile title="Allow Submission Updates" help="Authors may revise their submission until the submission deadline." checked={p.allowUpdates} onChange={(v) => setP({ ...p, allowUpdates: v })} />
           <Tile title="Allow Multiple Submissions per Author" help="When off, each author may submit only one paper." checked={p.allowMultiple} onChange={(v) => setP({ ...p, allowMultiple: v })} />
-          <Tile title="Allow Edits After Acceptance" help="Authors may modify accepted submissions, e.g. to correct metadata." checked={p.editAfterAccept} onChange={(v) => setP({ ...p, editAfterAccept: v })} />
+          {/* "Allow Edits After Acceptance" (editAfterAccept) is hidden for now; the setting and the backend rule stay. */}
         </div>
       </div>
     </PolicyCard>

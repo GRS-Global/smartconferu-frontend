@@ -304,6 +304,33 @@ export function WithdrawDialog(props: CommonProps) {
   );
 }
 
+/* ---------------- bring a withdrawn paper back (a chair) ---------------- */
+
+export function RestoreDialog(props: CommonProps) {
+  return (
+    <Dialog open={props.open} onClose={props.onClose} title="Bring this paper back?" size="md">
+      <RestoreForm paper={props.paper} onClose={props.onClose} onSaved={props.onSaved} onSessionEnded={props.onSessionEnded} />
+    </Dialog>
+  );
+}
+
+function RestoreForm({ paper, onClose, onSaved, onSessionEnded }: Omit<CommonProps, "open">) {
+  const { saving, error, run } = useSave(onClose, onSaved, onSessionEnded);
+  return (
+    <>
+      <p className="text-sm leading-relaxed text-ink-soft">&quot;{paper.title}&quot; will be a submitted paper again, and its authors are told. The reviewers who were taken off it when it was withdrawn are not brought back: assign them again from Peer Review.</p>
+      <Error_ message={error} />
+      <Actions
+        onCancel={onClose} saving={saving} saveLabel="Bring paper back"
+        onSave={() => run(async () => {
+          await (await getAuthorSubmissionService()).restore(paper.dbId);
+          return { notice: "The paper is back. Its authors are told." };
+        })}
+      />
+    </>
+  );
+}
+
 /* ---------------- files: a new version, or a supporting document ---------------- */
 
 const ACCEPT = ".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";

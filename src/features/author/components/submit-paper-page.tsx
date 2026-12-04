@@ -166,6 +166,7 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
   const [toast, setToast] = useState<FlowToastData | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const errorBox = useRef<HTMLParagraphElement | null>(null);
   const [over, setOver] = useState(false);
   const [showGuide, setShowGuide] = useState(true);
   // Auto-fill from the PDF: while it runs the form is locked (so nothing typed is overwritten a second later).
@@ -175,6 +176,9 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
   const [fillNote, setFillNote] = useState<{ tone: "ok" | "warn"; text: string } | null>(null);
   const [hints, setHints] = useState<Record<number, string>>({}); // how a worked-out country was found, per author row
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  // A refusal from the server (e.g. "one paper per author") shows below the form: bring it into view. The page-wide ScrollToError is told to
+  // leave it alone (data-no-scroll-error): it takes the message for a field message and jumps to the first input of the form (the file picker, at the top).
+  useEffect(() => { if (error) errorBox.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [error]);
   const rowsRef = useRef<Row[]>([]); // the author rows as they are now, for the auto-fill that lands a few seconds after the file was picked
   useEffect(() => { rowsRef.current = rows; }, [rows]);
   useEffect(() => {
@@ -513,7 +517,7 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
 
         </div>
 
-        {error && <p role="alert" className="rounded-xl border border-danger bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">{error}</p>}
+        {error && <p ref={errorBox} tabIndex={-1} role="alert" data-no-scroll-error className="scroll-mt-24 rounded-xl border border-danger bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">{error}</p>}
         {hasRichText(info.guidelines) && (
           <section style={CARD} className="overflow-hidden rounded-2xl bg-white">
             <div className="flex items-center gap-3 bg-primary-soft/60 px-5 py-3.5">
@@ -525,7 +529,7 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
           </section>
         )}
         <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-3 shadow-[0_8px_24px_rgba(15,23,42,0.10)]">
-          <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold", filling ? "text-primary" : "text-ink-muted")}>{filling && <Spinner size={15} tone="current" />}{filling ? "Smart Fill is filling in your form — hold on a moment" : `${done} of ${required.length} required fields answered${tried && !canSubmit ? ` · still to do: ${required.filter(([, ok]) => !ok).map(([l]) => l).join(", ") || "check the authors"}` : ""}`}</span>
+          <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold", filling ? "text-primary" : "text-ink-muted")}>{filling && <Spinner size={15} tone="current" />}{error && !sending ? <TriangleAlert size={15} aria-hidden="true" className="shrink-0 text-danger-ink" /> : null}{error && !sending ? <span role="status" className="text-danger-ink">{error}</span> : filling ? "Smart Fill is filling in your form — hold on a moment" : `${done} of ${required.length} required fields answered${tried && !canSubmit ? ` · still to do: ${required.filter(([, ok]) => !ok).map(([l]) => l).join(", ") || "check the authors"}` : ""}`}</span>
           <Button disabled={sending || filling || info.closed} title={info.closed ? `Submissions to ${info.acronym} are closed` : undefined} onClick={() => void send()}>{sending ? <Spinner size={15} tone="current" /> : <Check size={15} aria-hidden="true" />} {sending ? "Submitting…" : "Submit paper"}</Button>
         </div>
       </div>

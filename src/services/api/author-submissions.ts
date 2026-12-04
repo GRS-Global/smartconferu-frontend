@@ -317,6 +317,7 @@ const implemented: AuthorSubmissionService = {
   },
 
   async withdraw(paperDbId) { await api(`/submissions/${paperDbId}/withdraw`, { method: "POST" }); },
+  async restore(paperDbId) { await api(`/submissions/${paperDbId}/restore`, { method: "POST" }); },
 
   async paperByLabel(labelText) {
     if (!/^([A-Za-z0-9]{1,40})-(\d{1,9})$/.test(labelText)) return null;

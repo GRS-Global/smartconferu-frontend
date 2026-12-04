@@ -23,6 +23,8 @@ export interface AuthorSubmissionService {
   saveAuthors(paperDbId: string, authors: AuthorInput[]): Promise<void>;
   /** Withdraws the paper. Final: it leaves review and can't be undone. */
   withdraw(paperDbId: string): Promise<void>;
+  /** A chair brings a withdrawn paper back (own backend only). The paper is submitted again; its review assignments were removed on withdrawal, so reviewers are assigned again. */
+  restore(paperDbId: string): Promise<void>;
   /** Uploads a file to the paper: a new version of the paper (it goes back to the organisers' initial check) or a supporting document.
    *  Only PDF or Word files up to 25 MB; the database and storage decide who may add files. */
   uploadFile(paperDbId: string, file: File, as: "version" | "supporting", autoCheck?: import("@/types/chair").AutoCheck | null): Promise<void>;
