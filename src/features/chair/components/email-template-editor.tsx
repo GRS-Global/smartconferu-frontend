@@ -1,7 +1,7 @@
 "use client";
 
 import { EMAIL_SUMMARIES } from "../email-summaries";
-import { Bold, ChevronLeft, GitBranch, Italic, Link2, List, ListOrdered, Mail, Tag, Trash2, Underline, Undo2 } from "lucide-react";
+import { Bold, ChevronLeft, Italic, Link2, List, ListOrdered, Mail, Tag, Trash2, Underline, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,6 @@ import { INPUT_CLASS } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import type { PlatformTemplate } from "@/types/chair";
 import { emailPreviewDoc } from "../email-preview";
-import { conditionProblem, conditionsUsed } from "@/lib/email-conditions";
 import { STICKY_SIDE_XL } from "@/components/layout/sticky-side";
 
 /* Email Templates › editing one email, as a page of its own (the prototype's template editor): "Back to <where you came from>" and "All email templates",
@@ -36,8 +35,6 @@ const GROUPS: Array<[string, string[]]> = [
 /** What the chair's own emails (Email Communication › Send Email, and the custom emails kept here) fill for each person. */
 const CUSTOM_FIELDS = ["first_name", "last_name", "paper_title", "submission_id", "track", "presentation_type", "submission_link", "conference_name", "conference_acronym", "deadline"];
 const TOKEN = /{{\s*(\w+)\s*}}/g;
-/** `{{else}}` looks like a field to TOKEN but is part of an {{#if …}}. */
-const fieldsIn = (text: string) => [...text.matchAll(TOKEN)].map((m) => m[1]).filter((f) => f !== "else");
 
 /** The message is edited as HTML (the chair's own, but never trusted): scripts, frames, event handlers and javascript: links are removed. */
 function clean(html: string): string {
@@ -53,7 +50,11 @@ function clean(html: string): string {
   return doc.body.innerHTML;
 }
 
-export interface EditingEmail { /** Bumped by "Reset to default" so the (uncontrolled) editor reopens with the default text. */ rev?: number; key: string; label: string; custom: boolean; isNew: boolean; subject: string; body: string; enabled: boolean; hasCopy: boolean; fields: string[]; def: PlatformTemplate | null }
+export interface EditingEmail { /** Bumped by "Reset to default" so the (uncontrolled) editor reopens with the default text. */ rev?: number; key: string; label: string; custom: boolean; isNew: boolean; subject: string; body: string; enabled: boolean; hasCopy: boolean; fields: string[]; def: PlatformTemplate | null;
+  /** An email whose wording depends on the case: its versions, which one is shown (`key`, `subject`, `body`, `def` are that one's), and the On/Off it opened with. */
+  versions?: EmailVersionDraft[]; active?: number; startEnabled?: boolean }
+/** One version of an email being edited: its words now and when it opened, its default, and whether the conference has its own copy. */
+export interface EmailVersionDraft { key: string; label: string; hint: string; subject: string; body: string; start: { subject: string; body: string }; def: PlatformTemplate; hasCopy: boolean }
 
 function Tool({ label, onRun, children }: { label: string; onRun: () => void; children: React.ReactNode }) {
   return <button type="button" aria-label={label} title={label} onMouseDown={(e) => e.preventDefault()} onClick={onRun} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-ink hover:bg-white hover:text-primary">{children}</button>;
@@ -64,16 +65,21 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
   back: { href: string; label: string } | null; busy: boolean; error: string; onSave: () => void; onReset: () => void; onDelete: () => void; onClose: () => void;
 }) {
   const [mode, setMode] = useState<"edit" | "preview">("edit");
-  const conditions = useMemo(() => (edit.custom ? [] : edit.def?.conditions ?? []), [edit.custom, edit.def]);
-  const scenarios = edit.custom ? [] : edit.def?.scenarios ?? [];
-  const [scenario, setScenario] = useState(0);
-  const shownCase = scenarios[Math.min(scenario, scenarios.length - 1)];
   const snap = (e: EditingEmail) => JSON.stringify([e.label, e.subject, e.body.trim(), e.enabled]);
   const openedAs = `${edit.key}#${edit.rev ?? 0}`;
   const [start, setStart] = useState({ at: openedAs, value: snap(edit) });
   // Another email opened, or "Reset to default" put the default text back: that is the new starting point.
   if (start.at !== openedAs) setStart({ at: openedAs, value: snap(edit) });
-  const changed = edit.isNew || snap(edit) !== start.value;
+  // With versions, "changed" is any version's words (or the On/Off) differing from when the email opened.
+  const versionChanged = (v: EmailVersionDraft, i: number) => (i === edit.active ? edit.subject !== v.start.subject || edit.body.trim() !== v.start.body.trim() : v.subject !== v.start.subject || v.body.trim() !== v.start.body.trim());
+  const changed = edit.versions ? edit.enabled !== edit.startEnabled || edit.versions.some(versionChanged) : edit.isNew || snap(edit) !== start.value;
+  /** Shows another version: the one being left keeps its edits. */
+  const showVersion = (i: number) => {
+    if (!edit.versions || i === edit.active) return;
+    const versions = edit.versions.map((v, j) => (j === edit.active ? { ...v, subject: edit.subject, body: edit.body } : v));
+    const v = versions[i];
+    setEdit({ ...edit, versions, active: i, key: v.key, subject: v.subject, body: v.body, def: v.def, hasCopy: v.hasCopy });
+  };
   const box = useRef<HTMLDivElement>(null);
   // The editor is not a controlled input: its content is set once when this email opens and read back on every change.
   const editing = mode === "edit";
@@ -93,39 +99,14 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
     document.execCommand("insertText", false, token);
     setEdit({ ...edit, body: clean(el.innerHTML) });
   };
-  /** Wraps the selected text in {{#if name}} … {{/if}} (its formatting kept), or puts an empty part at the caret. */
-  const insertCondition = (name: string) => {
-    const el = box.current; if (!el) return;
-    el.focus();
-    const sel = window.getSelection();
-    if (!sel) return;
-    if (sel.rangeCount === 0 || !el.contains(sel.anchorNode)) { const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); sel.removeAllRanges(); sel.addRange(r); }
-    const range = sel.getRangeAt(0);
-    if (range.collapsed) {
-      document.execCommand("insertText", false, `{{#if ${name}}}Text sent only in this case{{/if}}`);
-    } else {
-      const end = range.cloneRange(); end.collapse(false); end.insertNode(document.createTextNode("{{/if}}"));
-      const start = range.cloneRange(); start.collapse(true); start.insertNode(document.createTextNode(`{{#if ${name}}}`));
-      sel.removeAllRanges();
-    }
-    setEdit({ ...edit, body: clean(el.innerHTML) });
-  };
-  const used = useMemo(() => [...new Set([...fieldsIn(edit.subject), ...fieldsIn(edit.body)])], [edit.subject, edit.body]);
-  // The {{#if …}} parts must be well formed (the server refuses them otherwise).
-  const problem = useMemo(() => conditionProblem(edit.subject) ?? conditionProblem(edit.body), [edit.subject, edit.body]);
+  const used = useMemo(() => [...new Set([...edit.subject.matchAll(TOKEN), ...edit.body.matchAll(TOKEN)].map((m) => m[1]))], [edit.subject, edit.body]);
   // An email that declares what it fills (own backend) offers exactly those fields; any other field typed in its text goes out empty.
   // The chair's own emails (Send Email) fill a fixed set; an email the system does not send yet declares none ([]).
   const declared = edit.custom ? CUSTOM_FIELDS : edit.def?.fields ?? null;
   const notSent = Boolean(declared && declared.length === 0);
   const inEmail = useMemo(() => declared ? declared : [...new Set([...edit.fields, ...used])], [declared, edit.fields, used]);
   const emptyFields = useMemo(() => declared && !notSent ? used.filter((f) => !declared.includes(f) && !(edit.def?.alsoFilled ?? []).includes(f)) : [], [declared, notSent, used, edit.def]);
-  // An {{#if …}} on a name this email has neither as a condition nor as a field is never on.
-  const unknownConditions = useMemo(() => {
-    const known = new Set([...conditions.map((c) => c.name), ...(declared ?? []), ...(edit.def?.alsoFilled ?? [])]);
-    return declared ? conditionsUsed(`${edit.subject} ${edit.body}`).filter((c) => !known.has(c)) : [];
-  }, [conditions, declared, edit.def, edit.subject, edit.body]);
-  const previewCase = useMemo(() => (shownCase ? { on: shownCase.on, all: conditions.map((c) => c.name) } : undefined), [shownCase, conditions]);
-  const preview = useMemo(() => (mode === "preview" ? emailPreviewDoc(edit.subject, edit.body, conferenceName, acronym, { preview: previewCase }) : ""), [mode, edit.subject, edit.body, conferenceName, acronym, previewCase]);
+  const preview = useMemo(() => (mode === "preview" ? emailPreviewDoc(edit.subject, edit.body, conferenceName, acronym) : ""), [mode, edit.subject, edit.body, conferenceName, acronym]);
   // "Reset to default" is only for an email whose text differs from the platform's (the prototype's isEdited).
   const edited = Boolean(edit.def && (edit.subject !== edit.def.subject || edit.body.trim() !== edit.def.body.trim()));
   const tone = ROLE_TONE[edit.custom ? "custom" : edit.def?.role ?? "chair"] ?? ROLE_TONE.chair;
@@ -150,13 +131,30 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
         <div className="flex shrink-0 items-center gap-4">
           <label className="flex items-center gap-2 text-xs font-semibold text-ink-muted">{edit.enabled ? "Enabled" : "Disabled"}<Switch label="This email is sent" checked={edit.enabled} onChange={(v) => setEdit({ ...edit, enabled: v })} /></label>
           {/* Only an email that was changed has something to go back to (the prototype's isEdited). */}
-          {!edit.custom && edited && <button type="button" disabled={busy} onClick={onReset} title="Put back the platform's subject and message for this email" className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-primary hover:underline disabled:opacity-50"><Undo2 size={13} aria-hidden="true" /> Reset to default</button>}
+          {!edit.custom && edited && <button type="button" disabled={busy} onClick={onReset} title={edit.versions ? "Put back the platform's subject and message for this version" : "Put back the platform's subject and message for this email"} className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-primary hover:underline disabled:opacity-50"><Undo2 size={13} aria-hidden="true" /> {edit.versions ? "Reset this version" : "Reset to default"}</button>}
           {edit.custom && !edit.isNew && <button type="button" disabled={busy} onClick={onDelete} className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-danger-ink hover:underline disabled:opacity-50"><Trash2 size={13} aria-hidden="true" /> Delete</button>}
         </div>
       </div>
 
       <div className="mt-5 grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(280px,3fr)]">
         <section style={CARD} className="min-w-0 rounded-2xl bg-white p-5">
+          {edit.versions && (
+            <div className="mb-4 rounded-xl border border-[var(--primary-soft-border)] bg-primary-soft px-4 py-3">
+              <p className="text-xs font-semibold text-navy">This email has {edit.versions.length} versions. The system sends the one that fits the paper’s plagiarism report.</p>
+              <div role="tablist" aria-label="Version" className="mt-2.5 flex flex-wrap gap-1.5">
+                {edit.versions.map((v, i) => {
+                  const on = i === edit.active;
+                  return (
+                    <button key={v.key} type="button" role="tab" aria-selected={on} onClick={() => showVersion(i)} className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-colors ${on ? "bg-primary text-white" : "border border-line bg-white text-ink-soft hover:border-primary hover:text-primary"}`}>
+                      {v.label}
+                      {versionChanged(v, i) && <span aria-label="edited, not saved" title="Edited, not saved yet" className={`h-1.5 w-1.5 rounded-full ${on ? "bg-white" : "bg-primary"}`} />}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-[11.5px] text-ink-muted">{edit.versions[edit.active ?? 0]?.hint}</p>
+            </div>
+          )}
           <div role="tablist" aria-label="Message" className="mb-4 inline-flex gap-1 rounded-xl border border-line p-1">
             {(["edit", "preview"] as const).map((k) => <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => setMode(k)} className={`h-7 cursor-pointer rounded-lg px-4 text-xs font-bold ${mode === k ? "bg-muted text-navy" : "text-ink-muted hover:text-navy"}`}>{k === "edit" ? "Edit" : "Preview"}</button>)}
           </div>
@@ -179,26 +177,11 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
                 <div ref={box} role="textbox" aria-multiline="true" aria-label="Body" contentEditable suppressContentEditableWarning onInput={() => setEdit({ ...edit, body: clean(box.current?.innerHTML ?? "") })} className="min-h-[168px] space-y-3 px-4 py-3.5 text-sm leading-[1.5] text-ink outline-none [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6" />
               </div>
             </>
-          ) : (
-            <>
-              {scenarios.length > 0 && (
-                <div className="mb-3 flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold text-ink-muted">Preview as</span>
-                  <div role="radiogroup" aria-label="Preview as" className="inline-flex flex-wrap gap-1 rounded-xl border border-line p-1">
-                    {scenarios.map((c, i) => <button key={c.label} type="button" role="radio" aria-checked={shownCase === c} onClick={() => setScenario(i)} className={`h-7 cursor-pointer rounded-lg px-3 text-xs font-bold ${shownCase === c ? "bg-primary text-white" : "text-ink-muted hover:text-navy"}`}>{c.label}</button>)}
-                  </div>
-                  <span className="text-[11px] text-ink-faint">Shows the parts this case sends.</span>
-                </div>
-              )}
-              <iframe title="Email preview" sandbox="" srcDoc={preview} className="block h-[460px] w-full rounded-xl border border-line bg-canvas" />
-            </>
-          )}
-          {problem && <p role="alert" className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-ink">{problem} Fix it before saving: the email can&rsquo;t go out like this.</p>}
-          {unknownConditions.length > 0 && <p role="alert" className="mt-3 rounded-lg bg-warning-soft px-3 py-2 text-xs font-semibold text-warning-ink">This email has no condition called {unknownConditions.map((c) => `“${c}”`).join(", ")}: {unknownConditions.length === 1 ? "that part is" : "those parts are"} never sent. Pick one under “Show a part only when…”.</p>}
+          ) : <iframe title="Email preview" sandbox="" srcDoc={preview} className="block h-[460px] w-full rounded-xl border border-line bg-canvas" />}
           {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{error}</p>}
           <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
             <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
-            <Button onClick={onSave} disabled={busy || !changed || Boolean(problem)} title={problem ?? (changed ? undefined : "No changes to save")}>{busy ? "Saving…" : "Save"}</Button>
+            <Button onClick={onSave} disabled={busy || !changed} title={changed ? undefined : "No changes to save"}>{busy ? "Saving…" : "Save"}</Button>
           </div>
         </section>
 
@@ -213,7 +196,7 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
               {!edit.custom && info("Sent when", edit.def?.trigger ?? "")}
               {!edit.custom && info("Main recipient", (edit.def?.recipients ?? "").split(" · ")[0])}
               {!edit.custom && info("Also sent to", (edit.def?.recipients ?? "").split(" · ").slice(1).join(" · "))}
-              {!edit.custom && info("Contains", EMAIL_SUMMARIES[edit.key] ?? "")}
+              {!edit.custom && info("Contains", EMAIL_SUMMARIES[edit.key.split("__")[0]] ?? "")}
               {edit.custom && info("Sent when", "The chair sends it from Send Email")}
             </div>
           </div>
@@ -221,22 +204,6 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
             <div className="text-xs font-bold text-navy">Header</div>
             <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">Every email is sent in a plain frame (the conference name, the title and your message), shown in the Preview tab.</p>
           </div>
-          {conditions.length > 0 && (
-            <div style={CARD} className="rounded-2xl bg-white p-4">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-navy"><GitBranch size={13} aria-hidden="true" className="text-primary" /> Show a part only when…</div>
-              <p className="mt-1 text-xs leading-relaxed text-ink-faint">This email words some parts differently for each case. Select text in the message and click a case to send it only then; <code className="text-[11px]">{"{{else}}"}</code> before <code className="text-[11px]">{"{{/if}}"}</code> gives the text for the other cases. Use Preview to see each case.</p>
-              <ul className="mt-3 space-y-1.5">
-                {conditions.map((c) => (
-                  <li key={c.name}>
-                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => insertCondition(c.name)} disabled={mode !== "edit"} className="w-full cursor-pointer rounded-lg border border-line px-2.5 py-1.5 text-left hover:border-[var(--primary-soft-border)] hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-50">
-                      <span className="block text-[11.5px] font-semibold text-ink">{c.label}</span>
-                      <code className="text-[10.5px] text-primary">{`{{#if ${c.name}}} … {{/if}}`}</code>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
           <div style={CARD} className="rounded-2xl bg-white p-4">
             <div className="flex items-center gap-1.5 text-xs font-bold text-navy"><Tag size={13} aria-hidden="true" className="text-primary" /> Merge fields</div>
             <p className="mt-1 text-xs leading-relaxed text-ink-faint">Click one to insert it — each gets swapped for the real value when the email actually goes out.{declared && !notSent ? " These are all the fields this email has a value for." : ""}</p>

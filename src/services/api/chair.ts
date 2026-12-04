@@ -29,7 +29,7 @@ interface LicenseRow { id: string; requestedDate: string; reason: string | null;
 const toLicense = (r: LicenseRow): LicenseRequest => ({ id: r.id, requestedDate: r.requestedDate, reason: r.reason ?? "", status: r.status, decisionReason: r.decisionReason ?? "", newExpiry: r.newExpiry ?? "", createdAt: r.createdAt });
 
 interface TemplatesResponse {
-  templates: Array<{ key: string; module: string | null; role: string | null; label: string; sendType: string | null; triggerText: string | null; recipients: string | null; subject: string; body: string; fields?: string[] | null; alsoFilled?: string[]; conditions?: Array<{ name: string; label: string }>; scenarios?: Array<{ label: string; on: string[] }>; enabled: boolean; customized: boolean; defaultSubject: string; defaultBody: string }>;
+  templates: Array<{ key: string; module: string | null; role: string | null; label: string; sendType: string | null; triggerText: string | null; recipients: string | null; subject: string; body: string; fields?: string[] | null; alsoFilled?: string[]; versions?: Array<{ key: string; label: string; hint: string }>; enabled: boolean; customized: boolean; defaultSubject: string; defaultBody: string }>;
   customEmails: Array<{ key: string; name: string; enabled: boolean; subject: string; body: string }>;
 }
 interface EmailLogPage { data: Array<{ id: string; event: string; templateKey: string; templateLabel: string | null; submissionId: string | null; toEmail: string; toName: string | null; recipientType: string | null; subject: string; body: string | null; status: string; error: string | null; createdAt: string }>; nextCursor: string | null }
@@ -528,7 +528,7 @@ const implemented: Partial<ChairService> = {
   },
   async previewScreeningEmail(paperDbId, version, input) {
     needUuid(paperDbId);
-    return api(`/submissions/${paperDbId}/screening/${version}/preview`, { method: "POST", body: { stage: input.stage, kind: input.kind, ...(input.deadline ? { deadline: input.deadline } : {}) } });
+    return api(`/submissions/${paperDbId}/screening/${version}/preview`, { method: "POST", body: { stage: input.stage, kind: input.kind, ...(input.deadline ? { deadline: input.deadline } : {}), ...(input.emailVersion ? { version: input.emailVersion } : {}) } });
   },
   async readStoredReports(paperDbId, paths) {
     needUuid(paperDbId);
@@ -562,7 +562,7 @@ const implemented: Partial<ChairService> = {
   /* ---- emails: the conference's templates, its Email Logs (Backend/src/modules/communications) */
   async loadEmailTemplates(slug) {
     const r = await api<TemplatesResponse>(`/conferences/${slug}/email-templates`);
-    const platform = r.templates.map((t) => ({ key: t.key, module: t.module ?? "", role: t.role ?? "", label: t.label, sendType: t.sendType ?? "", trigger: t.triggerText ?? "", recipients: t.recipients ?? "", subject: t.defaultSubject, body: t.defaultBody, ...(t.fields ? { fields: t.fields, alsoFilled: t.alsoFilled ?? [] } : {}), conditions: t.conditions ?? [], scenarios: t.scenarios ?? [] }));
+    const platform = r.templates.map((t) => ({ key: t.key, module: t.module ?? "", role: t.role ?? "", label: t.label, sendType: t.sendType ?? "", trigger: t.triggerText ?? "", recipients: t.recipients ?? "", subject: t.defaultSubject, body: t.defaultBody, ...(t.fields ? { fields: t.fields, alsoFilled: t.alsoFilled ?? [] } : {}), ...(t.versions?.length ? { versions: t.versions } : {}) }));
     const mine: Record<string, ConferenceTemplate> = {};
     // A copy exists once the chair changed the text or switched the email off; the backend answers every email with its effective text.
     for (const t of r.templates) if (t.customized || !t.enabled) mine[t.key] = { key: t.key, label: t.label, enabled: t.enabled, subject: t.subject, body: t.body, custom: false };

@@ -135,13 +135,13 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
     if (!download) { const path = f.storagePath; viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: `${paper.id} · V${vn} · ${f.name}`, name: f.name }); return; }
     try { const url = await (await getChairService()).fileUrl(f.storagePath, f.name); saveAs(url, paperFileName(conference.acronym || conference.name, paper.id, vn, f.name)); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
   };
-  const send = async ({ note, deadline, share, co, kind, subject, body, skipFiles }: ScreeningSendInput) => {
+  const send = async ({ note, deadline, share, co, kind, subject, body, skipFiles, emailVersion }: ScreeningSendInput) => {
     setBusy({ label: "Sending the email to the author…", hint: "The author is emailed and notified, with the plagiarism report. Please don't close or refresh the page." }); setError("");
     try {
       const out: ScreeningRecord = { ...(rec ?? {}) };
       out.outcome = { ...(out.outcome ?? { kind: v.decision }), reasons: [reject ? PLAG_REJECT_PROBLEM : PLAG_REVISION_PROBLEM], note, deadline, shareReport: share, emailedAt: todayLabel() };
       await persist(paper, n, out, true);
-      const mail = await sendActionEmails("screening_notified", { submissionId: paper.dbId, version: n, stage: reject ? "reject" : "revision", coAuthors: co, kind, subject, body, skipFiles });
+      const mail = await sendActionEmails("screening_notified", { submissionId: paper.dbId, version: n, stage: reject ? "reject" : "revision", coAuthors: co, kind, subject, body, skipFiles, emailVersion });
       setToast({ title: "Email sent", text: mail ?? `The author of ${paper.id} was emailed${share ? " with the plagiarism report" : ""}${co ? ", plus the co-authors" : ""}.` });
       setDraft(false);
     } catch (err) { setError(err instanceof Error ? err.message : "Something went wrong."); } finally { setBusy(null); }
@@ -302,7 +302,7 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
         </div>
       </div>
 
-      <Dialog open={draft} onClose={() => { if (!busy) setDraft(false); }} title={`Email the Author — Plagiarism Check ${reject ? "Rejection" : "Revision"}`} description={`${paper.id} · V${n} · ${paper.title}`} size="xl">
+      <Dialog open={draft} onClose={() => { if (!busy) setDraft(false); }} title={`Email the Author — Plagiarism Check ${reject ? "Rejection" : "Revision"}`} description={`${paper.id} · V${n} · ${paper.title}`} size="compose">
         {draft && <SendDialog key={`${paper.dbId}-${draftKind}`} savedDue={toIsoDay(v.deadline ?? "")} plag={plagiarismContextOf(rec?.report, criteria, state.info)} startKind={draftKind} reminder={(state.settings?.screeningReminders ?? DEFAULT_SCREENING_REMINDERS).plagiarism} paper={paper} n={n} reject={reject} hasReport={v.has} reportFiles={v.files} defaultDue={inDays(criteria.revisionDays)} slug={slug} acronym={conference.acronym} confName={conference.name} sent={Boolean(v.sentAt)} onClose={() => setDraft(false)} onSend={(input) => void send(input)} busy={busy !== null} error={error} />}
       </Dialog>
       <LoadingOverlay open={busy !== null} label={busy?.label} hint={busy?.hint} />

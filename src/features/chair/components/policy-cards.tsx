@@ -178,8 +178,6 @@ function EmailRow({ rowId, e, slug, conferenceName, acronym, backLabel, backHref
   const tone = ROLE_TONE[e.role ?? "chair"];
   const t = e.key && templates ? (templates.mine[e.key] ?? templates.platform.find((x) => x.key === e.key) ?? null) : null;
   const plat = e.key && templates ? templates.platform.find((x) => x.key === e.key) : undefined;
-  // An email that words its parts by case is shown in its first case (e.g. "Similarity only"), not with every case left out.
-  const firstCase = plat?.scenarios?.[0] ? { on: plat.scenarios[0].on, all: (plat.conditions ?? []).map((c) => c.name) } : undefined;
   const to = e.role === "reviewer" && recipient ? recipient : e.to;
   const edit = e.key ? `/chair/${encodeURIComponent(slug)}/settings/email-templates?template=${encodeURIComponent(e.key)}&back=${encodeURIComponent(backHref ?? path)}&backLabel=${encodeURIComponent(backLabel)}` : href;
   const toggle = () => { if (!open) onNeedTemplates(); setOpen(!open); };
@@ -214,9 +212,9 @@ function EmailRow({ rowId, e, slug, conferenceName, acronym, backLabel, backHref
                 <div className="flex gap-2"><span className="w-16 shrink-0 font-bold text-ink-faint">From:</span><span className="min-w-0 break-words font-medium text-navy">{plat?.module === "account" ? "Smartconferu <no-reply@smartconferu.com>" : `${acronym || "Smartconferu"} Secretariat <notifications@smartconferu.com>`}</span></div>
                 <div className="flex gap-2"><span className="w-16 shrink-0 font-bold text-ink-faint">To:</span><span className="min-w-0 break-words font-medium text-navy">{to}</span></div>
                 {e.also && <div className="flex gap-2"><span className="w-16 shrink-0 font-bold text-ink-faint">Also to:</span><span className="min-w-0 break-words font-medium text-navy">{e.also}</span></div>}
-                <div className="flex gap-2 border-t border-line pt-1.5"><span className="w-16 shrink-0 font-bold text-ink-faint">Subject:</span><span className="font-bold text-primary">{emailSubject(t.subject, conferenceName, acronym, firstCase)}</span></div>
+                <div className="flex gap-2 border-t border-line pt-1.5"><span className="w-16 shrink-0 font-bold text-ink-faint">Subject:</span><span className="font-bold text-primary">{emailSubject(t.subject, conferenceName, acronym)}</span></div>
               </div>
-              <iframe title={`${e.name} preview`} sandbox="" srcDoc={emailPreviewDoc(t.subject, t.body, conferenceName, acronym, { title: e.name, soft: true, preview: firstCase })} className="block h-72 w-full bg-canvas" />
+              <iframe title={`${e.name} preview`} sandbox="" srcDoc={emailPreviewDoc(t.subject, t.body, conferenceName, acronym, { title: e.name, soft: true })} className="block h-72 w-full bg-canvas" />
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-muted px-4 py-2 text-[11px] font-medium text-ink-muted"><span className="flex items-center gap-1.5"><Send size={12} aria-hidden="true" className="text-primary" /> {EMAIL_SEND_DESC[plat?.sendType ?? ""] ?? e.when}</span><span className="text-[10.5px] italic text-ink-faint">Edit in Settings › Email Templates</span></div>
             </>
           )}
