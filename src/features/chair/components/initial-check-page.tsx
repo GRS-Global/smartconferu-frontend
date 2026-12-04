@@ -21,7 +21,6 @@ import { checkDecisionOf, inPeerReview, screeningStageOf } from "../stage";
 import { useChairConference } from "../use-chair-conference";
 import { InlineScreeningSettings } from "./submission-settings-page";
 import { ScreeningSearchParam } from "./screening-search-param";
-import { chairPaperHref } from "@/lib/routes";
 import { showPaperId } from "@/lib/paper-id";
 import {
   AutoStatus, BulkBar, Btn, CARD, CELL_INPUT, CELL_INPUT_ST, CellHint, DecisionChip, DecisionSelect, DecisionWarning, EMAIL_OPTIONS, EmailCell, FilterSelect, FilterText, IdCell, IdSortLabel, LoadingOverlay, LockNote, MovedNote, PlainText,
@@ -279,7 +278,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
       >
         <td className="text-center">{latest && !locked && <SelectBox label={`Select ${showPaperId(p.id)}`} checked={isSel} {...pick.box(p.dbId)} />}</td>
         <td><IdCell paper={p} n={n} latest={latest} count={count} open={open.has(p.dbId)} onToggle={() => toggleRow(p.dbId)} onOpenCheck={() => router.push(checkHref(p))} /></td>
-        <td><TitleCell paper={p} latest={latest} onOpenDetails={() => router.push(chairPaperHref(slug, p.id))} onOpenPdf={() => void openFile(p, n, false)} onDownload={() => void openFile(p, n, true)} onOpenCheck={latest ? () => router.push(checkHref(p)) : null} /></td>
+        <td><TitleCell paper={p} latest={latest} detailsTitle="Open this paper's initial check details" onOpenDetails={() => router.push(checkHref(p))}onOpenPdf={() => void openFile(p, n, false)} onDownload={() => void openFile(p, n, true)} /></td>
         <td><SubmittedCell at={v.uploadedAt} n={n} />{latest && <AutoStatus auto={v.auto} doubleBlind={doubleBlind} />}</td>
         {latest && !locked ? (
           <>
