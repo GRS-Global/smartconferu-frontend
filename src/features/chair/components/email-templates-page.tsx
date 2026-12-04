@@ -37,7 +37,7 @@ const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " 
 
 interface Editing { rev?: number; key: string; label: string; custom: boolean; isNew: boolean; subject: string; body: string; enabled: boolean; hasCopy: boolean; fields: string[]; def: PlatformTemplate | null;
   /** An email whose wording depends on the case: its versions (tabs), the one shown, and the On/Off it opened with. */
-  versions?: EmailVersionDraft[]; active?: number; startEnabled?: boolean }
+  versions?: EmailVersionDraft[]; active?: number; startEnabled?: boolean; startLabel?: string }
 
 /** The tabs, cards, rail and dialogs. `authorOnly` shows only the author-facing emails (Email Communication › Email Templates). */
 export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, templates, reload, authorOnly = false, openKey, back }: { slug: string; conferenceName: string; conferenceAcronym: string; templates: EmailTemplates; reload: () => void; authorOnly?: boolean; /** Where "Back to …" leads (the page whose "Edit template" opened this). */ back?: { href: string; label: string } | null; /** A template to open in its editor at once (from "Edit template" on the review settings). */ openKey?: string }) {
@@ -80,7 +80,8 @@ export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, te
     });
     const active = Math.max(0, versions?.findIndex((v) => v.key === versionKey) ?? 0);
     const shown = versions?.[active];
-    setEdit({ key: shown?.key ?? t.key, label: t.label, custom: false, isNew: false, subject: shown?.subject ?? c.subject, body: shown?.body ?? c.body, enabled: c.enabled, hasCopy: shown?.hasCopy ?? Boolean(templates.mine[t.key]), fields: tokensOf(t.subject, t.body), def: shown?.def ?? t, ...(versions ? { versions, active, startEnabled: c.enabled } : {}) });
+    const heading = templates.mine[t.key]?.label?.trim() || t.label;
+    setEdit({ key: shown?.key ?? t.key, label: heading, custom: false, isNew: false, subject: shown?.subject ?? c.subject, body: shown?.body ?? c.body, enabled: c.enabled, hasCopy: shown?.hasCopy ?? Boolean(templates.mine[t.key]), fields: tokensOf(t.subject, t.body), def: shown?.def ?? t, ...(versions ? { versions, active, startEnabled: c.enabled, startLabel: heading } : {}) });
     setError("");
   };
   const opened = useRef("");
@@ -102,17 +103,17 @@ export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, te
   const saveVersions = async (e: Editing & { versions: EmailVersionDraft[] }) => {
     const all = e.versions.map((v, i) => (i === e.active ? { ...v, subject: e.subject, body: e.body } : v));
     if (all.some((v) => !v.subject.trim())) { setError("Every version needs a subject."); return; }
-    const changed = all.filter((v, i) => i === 0 ? v.subject !== v.start.subject || v.body !== v.start.body || e.enabled !== e.startEnabled : v.subject !== v.start.subject || v.body !== v.start.body);
+    const changed = all.filter((v, i) => i === 0 ? v.subject !== v.start.subject || v.body !== v.start.body || e.enabled !== e.startEnabled || e.label !== e.startLabel : v.subject !== v.start.subject || v.body !== v.start.body);
     const names = changed.map((v) => `“${v.label}”`).join(", ");
     const ok = await run(() => getChairService().then(async (s) => { for (const v of changed) await s.saveEmailTemplate(slug, { key: v.key, label: e.label, enabled: e.enabled, subject: v.subject.trim(), body: v.body, custom: false }); }), { title: "Email saved", text: `${e.label}: ${names} saved for this conference.` });
-    if (ok) setEdit((cur) => cur?.versions ? { ...cur, startEnabled: cur.enabled, versions: cur.versions.map((v, i) => { const now = i === cur.active ? { ...v, subject: cur.subject, body: cur.body } : v; return changed.some((c) => c.key === v.key) ? { ...now, start: { subject: now.subject, body: now.body }, hasCopy: true } : now; }), hasCopy: cur.hasCopy || changed.some((c) => c.key === cur.key) } : cur);
+    if (ok) setEdit((cur) => cur?.versions ? { ...cur, startEnabled: cur.enabled, startLabel: cur.label, versions: cur.versions.map((v, i) => { const now = i === cur.active ? { ...v, subject: cur.subject, body: cur.body } : v; return changed.some((c) => c.key === v.key) ? { ...now, start: { subject: now.subject, body: now.body }, hasCopy: true } : now; }), hasCopy: cur.hasCopy || changed.some((c) => c.key === cur.key) } : cur);
   };
   const save = async () => {
     if (!edit) return;
     if (edit.versions) { await saveVersions(edit as Editing & { versions: EmailVersionDraft[] }); return; }
     if (edit.custom && !edit.label.trim()) { setError("Give this email a name."); return; }
     if (!edit.subject.trim()) { setError("The email needs a subject."); return; }
-    if (await run(() => getChairService().then((s) => s.saveEmailTemplate(slug, { key: edit.key, label: edit.custom ? edit.label.trim() : edit.label, enabled: edit.enabled, subject: edit.subject.trim(), body: edit.body, custom: edit.custom })), { title: "Email saved", text: `${edit.label || "The email"} was saved for this conference.` })) setEdit((e) => (e ? { ...e, hasCopy: true, isNew: false } : e));
+    if (await run(() => getChairService().then((s) => s.saveEmailTemplate(slug, { key: edit.key, label: edit.label.trim() || (edit.custom ? "" : edit.def?.label ?? ""), enabled: edit.enabled, subject: edit.subject.trim(), body: edit.body, custom: edit.custom })), { title: "Email saved", text: `${edit.label || "The email"} was saved for this conference.` })) setEdit((e) => (e ? { ...e, hasCopy: true, isNew: false } : e));
   };
   const reset = async () => {
     if (!edit || edit.custom) return;

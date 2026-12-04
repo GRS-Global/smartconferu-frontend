@@ -52,7 +52,7 @@ function clean(html: string): string {
 
 export interface EditingEmail { /** Bumped by "Reset to default" so the (uncontrolled) editor reopens with the default text. */ rev?: number; key: string; label: string; custom: boolean; isNew: boolean; subject: string; body: string; enabled: boolean; hasCopy: boolean; fields: string[]; def: PlatformTemplate | null;
   /** An email whose wording depends on the case: its versions, which one is shown (`key`, `subject`, `body`, `def` are that one's), and the On/Off it opened with. */
-  versions?: EmailVersionDraft[]; active?: number; startEnabled?: boolean }
+  versions?: EmailVersionDraft[]; active?: number; startEnabled?: boolean; startLabel?: string }
 /** One version of an email being edited: its words now and when it opened, its default, and whether the conference has its own copy. */
 export interface EmailVersionDraft { key: string; label: string; hint: string; subject: string; body: string; start: { subject: string; body: string }; def: PlatformTemplate; hasCopy: boolean }
 
@@ -72,7 +72,7 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
   if (start.at !== openedAs) setStart({ at: openedAs, value: snap(edit) });
   // With versions, "changed" is any version's words (or the On/Off) differing from when the email opened.
   const versionChanged = (v: EmailVersionDraft, i: number) => (i === edit.active ? edit.subject !== v.start.subject || edit.body.trim() !== v.start.body.trim() : v.subject !== v.start.subject || v.body.trim() !== v.start.body.trim());
-  const changed = edit.versions ? edit.enabled !== edit.startEnabled || edit.versions.some(versionChanged) : edit.isNew || snap(edit) !== start.value;
+  const changed = edit.versions ? edit.enabled !== edit.startEnabled || edit.label !== edit.startLabel || edit.versions.some(versionChanged) : edit.isNew || snap(edit) !== start.value;
   /** Shows another version: the one being left keeps its edits. */
   const showVersion = (i: number) => {
     if (!edit.versions || i === edit.active) return;
@@ -106,7 +106,7 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
   const notSent = Boolean(declared && declared.length === 0);
   const inEmail = useMemo(() => declared ? declared : [...new Set([...edit.fields, ...used])], [declared, edit.fields, used]);
   const emptyFields = useMemo(() => declared && !notSent ? used.filter((f) => !declared.includes(f) && !(edit.def?.alsoFilled ?? []).includes(f)) : [], [declared, notSent, used, edit.def]);
-  const preview = useMemo(() => (mode === "preview" ? emailPreviewDoc(edit.subject, edit.body, conferenceName, acronym) : ""), [mode, edit.subject, edit.body, conferenceName, acronym]);
+  const preview = useMemo(() => (mode === "preview" ? emailPreviewDoc(edit.subject, edit.body, conferenceName, acronym, edit.custom ? {} : { title: edit.label.trim() || edit.def?.label }) : ""), [mode, edit.subject, edit.body, edit.custom, edit.label, edit.def?.label, conferenceName, acronym]);
   // "Reset to default" is only for an email whose text differs from the platform's (the prototype's isEdited).
   const edited = Boolean(edit.def && (edit.subject !== edit.def.subject || edit.body.trim() !== edit.def.body.trim()));
   const tone = ROLE_TONE[edit.custom ? "custom" : edit.def?.role ?? "chair"] ?? ROLE_TONE.chair;
@@ -160,6 +160,12 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
           </div>
           {mode === "edit" ? (
             <>
+              {!edit.custom && (
+                <>
+                  <label htmlFor="et-heading" className="mb-1.5 block text-xs font-semibold text-ink-muted">Heading in the email <span className="font-normal text-ink-faint">— the large title the author sees at the top{edit.versions ? " (all versions)" : ""}</span></label>
+                  <input id="et-heading" value={edit.label} maxLength={200} placeholder={edit.def?.label ?? ""} onChange={(e) => setEdit({ ...edit, label: e.target.value })} className={`${INPUT_CLASS} mb-4`} />
+                </>
+              )}
               <label htmlFor="et-subject" className="mb-1.5 block text-xs font-semibold text-ink-muted">Subject</label>
               <input id="et-subject" value={edit.subject} maxLength={300} onChange={(e) => setEdit({ ...edit, subject: e.target.value })} className={INPUT_CLASS} />
               <div className="mb-1.5 mt-4 text-xs font-semibold text-ink-muted">Body</div>
