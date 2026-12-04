@@ -22,6 +22,7 @@ import { useChairConference } from "../use-chair-conference";
 import { InlineScreeningSettings } from "./submission-settings-page";
 import { ScreeningSearchParam } from "./screening-search-param";
 import { chairPaperHref } from "@/lib/routes";
+import { showPaperId } from "@/lib/paper-id";
 import {
   AutoStatus, BulkBar, Btn, CARD, CELL_INPUT, CELL_INPUT_ST, CellHint, DecisionChip, DecisionSelect, DecisionWarning, EMAIL_OPTIONS, EmailCell, FilterSelect, FilterText, IdCell, IdSortLabel, LoadingOverlay, LockNote, MovedNote, PlainText,
   BulkConfirmModal, RED_ST, ScreeningSettingsButton, ScreeningModal, ScreeningToast, SelectBox, SubmittedCell, SUBMITTED_OPTIONS, SCOPE_FILTER, scopeMatch, SummaryChip, TableFrame, Th, TitleCell, Toolbar, YES_NO, YesNoSwitch, YesNoText, decisionInfo, isControl, submittedBucket, yesNo, DueLine, type ScreeningToastData,
@@ -48,7 +49,7 @@ export function ReopenModal({ paper, n, rec, decision, onConfirm, onClose }: { p
   const was = rec?.outcome?.kind === "clear" ? "already plagiarism clear" : rec?.outcome?.kind === "revision" ? "already marked for plagiarism revision" : "already has a plagiarism report";
   const to = CHECK_DECISIONS.find((d) => d.key === decision)?.label ?? decision;
   return (
-    <ScreeningModal title={`Change ${paper.id} V${n} to ${to}?`} subtitle={paper.title} onClose={onClose} width={520} footer={<><Btn onClick={onClose}>Cancel</Btn><Btn primary onClick={onConfirm}>Yes, change to {to}</Btn></>}>
+    <ScreeningModal title={`Change ${showPaperId(paper.id)} V${n} to ${to}?`} subtitle={paper.title} onClose={onClose} width={520} footer={<><Btn onClick={onClose}>Cancel</Btn><Btn primary onClick={onConfirm}>Yes, change to {to}</Btn></>}>
       <p className="text-sm text-ink">This paper is <b>{was}</b>. Sending it back to the initial check will:</p>
       <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-ink-soft">
         <li>Reset its plagiarism decision to No Decision (the report files are kept).</li>
@@ -178,9 +179,9 @@ export function InitialCheckPage({ slug }: { slug: string }) {
     freeze();
     const base = confirmed ? withOutcome(rec, "pending") : rec;
     void persist(p, n, withCheckPatch(base, fileOf(p, n)?.auto ?? null, criteria, { decision }));
-    if (decision === "passed") setToast({ title: `${p.id} cleared the initial check`, text: data.screening.plagiarism ? "It's now in Plagiarism check." : "Reviewers can now be assigned." });
-    if (decision === "revision") setToast({ title: "Decision saved", text: `Send the email so the author of ${p.id} knows what to fix.` });
-    if (decision === "reject") setToast({ title: "Decision saved", text: `Send the email to tell the author of ${p.id}.` });
+    if (decision === "passed") setToast({ title: `${showPaperId(p.id)} cleared the initial check`, text: data.screening.plagiarism ? "It's now in Plagiarism check." : "Reviewers can now be assigned." });
+    if (decision === "revision") setToast({ title: "Decision saved", text: `Send the email so the author of ${showPaperId(p.id)} knows what to fix.` });
+    if (decision === "reject") setToast({ title: "Decision saved", text: `Send the email to tell the author of ${showPaperId(p.id)}.` });
   };
 
   // Bulk: work out what would happen, show it, then apply.
@@ -245,7 +246,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
       if (v.check.decision === "revision") rec.correction = { reasons: problems, note, deadline, at, by: "Conference Chair", emailedAt: at };
       await persist(x.p, x.count, rec, true);
       const mail = await sendActionEmails("screening_notified", { submissionId: x.p.dbId, version: x.count, stage: v.check.decision === "reject" ? "reject" : "correction", coAuthors: co, kind, subject, body });
-      setToast({ title: "Email sent", text: mail ?? `The author of ${x.p.id} was emailed and notified${co ? ", plus the co-authors" : ""}.` });
+      setToast({ title: "Email sent", text: mail ?? `The author of ${showPaperId(x.p.id)} was emailed and notified${co ? ", plus the co-authors" : ""}.` });
       setDraft(null);
     } catch (err) { setError(err instanceof Error ? err.message : "Something went wrong."); } finally { setBusy(null); }
   };
@@ -253,7 +254,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
   const openFile = async (p: ChairPaper, n: number, download: boolean) => {
     const file = fileOf(p, n);
     if (!file?.storagePath) { setToast({ title: "No file to open", text: "This version's file isn't stored here." }); return; }
-    if (!download) { const path = file.storagePath; viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: `${p.id} · V${n} · ${file.name}`, name: file.name }); return; }
+    if (!download) { const path = file.storagePath; viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: `${showPaperId(p.id)} · V${n} · ${file.name}`, name: file.name }); return; }
     try { const url = await (await getChairService()).fileUrl(file.storagePath, file.name); saveAs(url, paperFileName(conference.acronym || conference.name, p.id, n, file.name)); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
   };
   const checkHref = (p: ChairPaper) => `/chair/${e}/initial-check/${encodeURIComponent(p.id)}`;
@@ -276,7 +277,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
         style={{ background: !latest ? "var(--canvas)" : isSel ? "var(--primary-soft)" : isMoved(p) ? "#FFFBEB" : "#FFFFFF", cursor: latest && count > 1 ? "pointer" : "default" }}
         className="[&>td]:border-b [&>td]:border-line [&>td]:px-3 [&>td]:py-4 [&>td]:align-middle hover:[&>td]:bg-[#FAFAFF]"
       >
-        <td className="text-center">{latest && !locked && <SelectBox label={`Select ${p.id}`} checked={isSel} {...pick.box(p.dbId)} />}</td>
+        <td className="text-center">{latest && !locked && <SelectBox label={`Select ${showPaperId(p.id)}`} checked={isSel} {...pick.box(p.dbId)} />}</td>
         <td><IdCell paper={p} n={n} latest={latest} count={count} open={open.has(p.dbId)} onToggle={() => toggleRow(p.dbId)} onOpenCheck={() => router.push(checkHref(p))} /></td>
         <td><TitleCell paper={p} latest={latest} onOpenDetails={() => router.push(chairPaperHref(slug, p.id))} onOpenPdf={() => void openFile(p, n, false)} onDownload={() => void openFile(p, n, true)} onOpenCheck={latest ? () => router.push(checkHref(p)) : null} /></td>
         <td><SubmittedCell at={v.uploadedAt} n={n} />{latest && <AutoStatus auto={v.auto} doubleBlind={doubleBlind} />}</td>
@@ -284,20 +285,20 @@ export function InitialCheckPage({ slug }: { slug: string }) {
           <>
             <td className="text-center"><YesNoSwitch label="PDF Editable" on={!!check.editable} onChange={(x) => edit(p, n, { editable: x })} /></td>
             <td className="text-center"><YesNoSwitch label="English" on={!!check.english} onChange={(x) => edit(p, n, { english: x })} /></td>
-            {scopeOn && <td className="text-center"><YesNoSwitch label={`Scope for ${p.id}`} on={check.scope ?? null} onChange={(x) => edit(p, n, { scope: x })} /></td>}
+            {scopeOn && <td className="text-center"><YesNoSwitch label={`Scope for ${showPaperId(p.id)}`} on={check.scope ?? null} onChange={(x) => edit(p, n, { scope: x })} /></td>}
             <td>
-              <select value={check.column} aria-label={`Layout for ${p.id}`} onChange={(ev) => edit(p, n, { column: ev.target.value as "single" | "double" })} title={colWrong ? `This conference requires ${criteria.column} column` : ""} style={{ ...CELL_INPUT_ST, ...(colWrong ? RED_ST : {}) }} className={`${CELL_INPUT} w-full cursor-pointer font-semibold`}>{COLUMN_OPTIONS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select>
+              <select value={check.column} aria-label={`Layout for ${showPaperId(p.id)}`} onChange={(ev) => edit(p, n, { column: ev.target.value as "single" | "double" })} title={colWrong ? `This conference requires ${criteria.column} column` : ""} style={{ ...CELL_INPUT_ST, ...(colWrong ? RED_ST : {}) }} className={`${CELL_INPUT} w-full cursor-pointer font-semibold`}>{COLUMN_OPTIONS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select>
               {colWrong && <CellHint bad>Needs {criteria.column}</CellHint>}
               
             </td>
             <td className="text-center">
-              <input type="number" min={1} inputMode="numeric" value={check.pages ?? ""} placeholder="—" aria-label={`Page count for ${p.id}`} onChange={(ev) => edit(p, n, { pages: ev.target.value })} title={`${check.column === "double" ? "Double" : "Single"} column: ${v.range.min}–${v.range.max} pages`} style={{ ...CELL_INPUT_ST, ...(lenWrong ? RED_ST : {}) }} className={`${CELL_INPUT} w-14 text-center font-semibold tabular-nums`} />
+              <input type="number" min={1} inputMode="numeric" value={check.pages ?? ""} placeholder="—" aria-label={`Page count for ${showPaperId(p.id)}`} onChange={(ev) => edit(p, n, { pages: ev.target.value })} title={`${check.column === "double" ? "Double" : "Single"} column: ${v.range.min}–${v.range.max} pages`} style={{ ...CELL_INPUT_ST, ...(lenWrong ? RED_ST : {}) }} className={`${CELL_INPUT} w-14 text-center font-semibold tabular-nums`} />
               {/* The range follows the Column cell: switch Single/Double and it changes. */}
               <CellHint bad={lenWrong}>{v.length === "short" ? "Too short · " : v.length === "long" ? "Too long · " : ""}{v.range.min}–{v.range.max}</CellHint>
               
             </td>
             <td>
-              <DecisionSelect label={`Decision for ${p.id}`} value={check.decision} options={CHECK_DECISIONS} onChange={(d) => decide(p, n, d)} />
+              <DecisionSelect label={`Decision for ${showPaperId(p.id)}`} value={check.decision} options={CHECK_DECISIONS} onChange={(d) => decide(p, n, d)} />
               {check.autoSet && <div title="The system decided this from the paper's own check. You can change it." className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-primary"><Sparkles size={11} aria-hidden="true" /> Set automatically</div>}
               <DecisionWarning decision={check.decision} failing={v.failing} lengthBlank={v.length === "blank"} />
               {isMoved(p) && <MovedNote />}
@@ -369,7 +370,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
           ))}
         </tbody>
       </TableFrame>
-      <Dialog open={draft !== null} onClose={() => { if (!busy) setDraft(null); }} title={`Email the Author — Initial Check ${draftView?.check.decision === "reject" ? "Rejection" : "Revision"}`} description={draft && draftRow ? `${draft.paper.id} · V${draftRow.count} · ${draft.paper.title}` : undefined} size="compose">
+      <Dialog open={draft !== null} onClose={() => { if (!busy) setDraft(null); }} title={`Email the Author — Initial Check ${draftView?.check.decision === "reject" ? "Rejection" : "Revision"}`} description={draft && draftRow ? `${showPaperId(draft.paper.id)} · V${draftRow.count} · ${draft.paper.title}` : undefined} size="compose">
         {draft && draftRow && draftView ? <SendDialog key={`${draft.paper.dbId}-${draftKind}`} savedDue={toIsoDay(draftView.deadline ?? "")} startKind={draftKind} reminder={timeline?.reminder ?? (state.settings?.screeningReminders ?? DEFAULT_SCREENING_REMINDERS).initialCheck} paper={draftRow.p} n={draftRow.count} check={draftView.check} problems={draftView.failing.filter((i) => i.problem).map((i) => i.problem)} defaultDue={inDays(timeline?.days ?? criteria.correctionDays)} slug={slug} acronym={conference.acronym} confName={conference.name} items={evaluateCheck(draftView.check, criteria)} sent={Boolean(draftView.sentAt)} onClose={() => setDraft(null)} onSend={(input) => void send(input)} busy={busy !== null} error={error} /> : null}
       </Dialog>
       {reopen && <ReopenModal paper={reopen.paper} n={reopen.n} rec={recOf(reopen.paper, reopen.n)} decision={reopen.decision} onClose={() => setReopen(null)} onConfirm={() => { const r = reopen; setReopen(null); decide(r.paper, r.n, r.decision, true); }} />}

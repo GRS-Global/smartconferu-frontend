@@ -1,6 +1,6 @@
 "use client";
 
-import { paperNo } from "@/lib/paper-id";
+import { paperNo, showPaperId } from "@/lib/paper-id";
 import { Bell, Check, ChevronDown, ChevronRight, Download, ChevronsUpDown, ChevronUp, Clock, FileCheck, FileText, Info, Mail, Send, Sparkles, UserMinus, UserPlus, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -230,7 +230,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
     try {
       await (await getChairService()).recordDecision(r.paper.dbId, type.id, "");
       keep([r.paper.dbId]);
-      setToast({ title: `${r.paper.id} · ${type.label}`, text: type.outcome === "no_decision" ? "The decision was taken back." : "Decision recorded. The authors aren't emailed yet — use Notify authors." });
+      setToast({ title: `${showPaperId(r.paper.id)} · ${type.label}`, text: type.outcome === "no_decision" ? "The decision was taken back." : "Decision recorded. The authors aren't emailed yet — use Notify authors." });
       reload();
     } catch (e) { setToast({ title: "Couldn't record the decision", text: e instanceof Error ? e.message : "Something went wrong." }); } finally { setBusy(false); }
   };
@@ -239,7 +239,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
     const svc = await getChairService();
     let sent = 0; let problem = "";
     for (const r of unsent) {
-      try { await svc.notifyDecision(r.paper.dbId, (notes[r.paper.dbId] ?? "").trim()); sent += 1; const mail = await sendActionEmails("decision_notified", { submissionId: r.paper.dbId }); if (mail) problem = mail; } catch (e) { problem = `${r.paper.id}: ${e instanceof Error ? e.message : "failed"}`; }
+      try { await svc.notifyDecision(r.paper.dbId, (notes[r.paper.dbId] ?? "").trim()); sent += 1; const mail = await sendActionEmails("decision_notified", { submissionId: r.paper.dbId }); if (mail) problem = mail; } catch (e) { problem = `${showPaperId(r.paper.id)}: ${e instanceof Error ? e.message : "failed"}`; }
     }
     setBusy(false); setNotifyOpen(false); setNotes({});
     setToast({ title: `${sent} author group${sent === 1 ? "" : "s"} notified`, text: problem || "Decisions and shared reviewer comments sent." });
@@ -263,7 +263,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
       // The popover stays open so the chair can add the next reviewer; it closes by itself once the paper has all the reviewers the conference wants.
       if (r.reviewers.length + 1 >= r.target) setAssignFor(null);
       keep([r.paper.dbId]);
-      setToast({ title: "Reviewer assigned", text: `${rev.name} · ${r.paper.id} · review due ${day(due)}. They're emailed to accept the paper.${mail ? ` ${mail}` : ""}` });
+      setToast({ title: "Reviewer assigned", text: `${rev.name} · ${showPaperId(r.paper.id)} · review due ${day(due)}. They're emailed to accept the paper.${mail ? ` ${mail}` : ""}` });
       reload();
     } catch (e) { setToast({ title: "Couldn't assign the reviewer", text: e instanceof Error ? e.message : "Something went wrong." }); } finally { setBusy(false); }
   };
@@ -273,7 +273,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
       const { names, count, mail } = await addReviewersToPaper(slug, r.paper.dbId, picks, due);
       setAddFor(null);
       keep([r.paper.dbId]);
-      setToast({ title: names.length > 1 ? `${names.length} reviewers assigned` : "Reviewer assigned", text: `${names.join(", ")} · ${r.paper.id} · review due ${day(due)}.${count === 0 ? " Already on the paper." : ""}${mail ? ` ${mail}` : ""}` });
+      setToast({ title: names.length > 1 ? `${names.length} reviewers assigned` : "Reviewer assigned", text: `${names.join(", ")} · ${showPaperId(r.paper.id)} · review due ${day(due)}.${count === 0 ? " Already on the paper." : ""}${mail ? ` ${mail}` : ""}` });
       reload();
     } catch (e) { setAddError(e instanceof Error ? e.message : "Something went wrong."); } finally { setBusy(false); }
   };
@@ -337,7 +337,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
       // A reviewer who never got the paper (committee invitation still open) has nothing to be told.
       const mail = x.state === "invite" ? null : await sendActionEmails("reviewer_removed", { submissionId: row.paper.dbId, reviewerId: x.r.reviewerId, reviewed: false });
       setRemoveFor(null);
-      setToast({ title: "Reviewer removed", text: `${x.r.name} no longer reviews ${row.paper.id}.${x.state === "invite" ? "" : mail ? ` ${mail}` : " They are emailed."} The paper is open for another reviewer.` });
+      setToast({ title: "Reviewer removed", text: `${x.r.name} no longer reviews ${showPaperId(row.paper.id)}.${x.state === "invite" ? "" : mail ? ` ${mail}` : " They are emailed."} The paper is open for another reviewer.` });
       reload();
     } catch (e) { setRemoveError(e instanceof Error ? e.message : "Something went wrong."); } finally { setBusy(false); }
   };
@@ -574,11 +574,11 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                 return (
                   <Fragment key={r.paper.dbId}>
                   <tr {...pick.row(r.paper.dbId)} style={filter === "ready" ? { boxShadow: `inset 3px 0 0 ${BAND_EDGE[bandOf(r)]}` } : undefined} className={`align-top transition-colors hover:bg-canvas ${ri % 2 ? "ui-row-alt" : ""}`}>
-                    <td data-nav-stop className="py-3 pl-4 pr-1"><input className="cursor-pointer accent-primary" type="checkbox" aria-label={`Select ${r.paper.id}`} checked={selected.includes(r.paper.dbId)} {...pick.box(r.paper.dbId)} /></td>
+                    <td data-nav-stop className="py-3 pl-4 pr-1"><input className="cursor-pointer accent-primary" type="checkbox" aria-label={`Select ${showPaperId(r.paper.id)}`} checked={selected.includes(r.paper.dbId)} {...pick.box(r.paper.dbId)} /></td>
                     <td className="whitespace-nowrap px-3 py-3 font-semibold text-ink-muted">
                       <div className="flex items-start gap-1">
                         {r.pastRounds.length > 0 && (
-                          <button type="button" onClick={() => toggleRounds(r.paper.dbId)} aria-expanded={openRounds.has(r.paper.dbId)} aria-label={`${openRounds.has(r.paper.dbId) ? "Hide" : "Show"} earlier review rounds of ${r.paper.id}`} className="-ml-1 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-primary-soft" style={openRounds.has(r.paper.dbId) ? { color: "var(--primary)" } : undefined}>
+                          <button type="button" onClick={() => toggleRounds(r.paper.dbId)} aria-expanded={openRounds.has(r.paper.dbId)} aria-label={`${openRounds.has(r.paper.dbId) ? "Hide" : "Show"} earlier review rounds of ${showPaperId(r.paper.id)}`} className="-ml-1 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-primary-soft" style={openRounds.has(r.paper.dbId) ? { color: "var(--primary)" } : undefined}>
                             {openRounds.has(r.paper.dbId) ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />}
                           </button>
                         )}
@@ -638,7 +638,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                     </td>
                     <td data-nav-stop style={STICKY_DECISION} className="px-3 py-3">
                       <div className="min-w-[132px]">
-                        <select value={value} disabled={!canDecide || busy} aria-label={`Decision for ${r.paper.id}`} title={canDecide ? undefined : reason} onChange={(e) => void decide(r, e.target.value)}
+                        <select value={value} disabled={!canDecide || busy} aria-label={`Decision for ${showPaperId(r.paper.id)}`} title={canDecide ? undefined : reason} onChange={(e) => void decide(r, e.target.value)}
                           style={{ color: `color-mix(in srgb, ${color} 78%, #000000)`, background: cur ? `${cur.color}1A` : "var(--muted)", border: `1.5px solid ${value === "pending" ? "var(--border)" : "transparent"}` }}
                           className="h-8 w-full cursor-pointer rounded-md pl-2 pr-6 text-xs font-bold outline-none disabled:cursor-not-allowed disabled:opacity-60">
                           <option value="pending">No Decision</option>
@@ -683,7 +683,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
         <ul className="max-h-[46vh] divide-y divide-muted overflow-y-auto rounded-xl border border-line">
           {unsent.map((r) => (
             <li key={r.paper.dbId} className="px-4 py-2.5">
-              <div className="flex items-center gap-3"><div className="min-w-0 flex-1"><div className="text-[11px] font-bold text-ink-muted">{r.paper.id}</div><div className="truncate text-[13px] font-semibold text-navy">{r.paper.title}</div></div><span className="shrink-0 text-[11px] font-semibold text-ink-muted">{r.reviewers.filter((x) => x.r.review?.shared).length} comment(s) shared</span><span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-ink-soft">{typeOf(r)?.label ?? r.paper.outcome}</span></div>
+              <div className="flex items-center gap-3"><div className="min-w-0 flex-1"><div className="text-[11px] font-bold text-ink-muted">{showPaperId(r.paper.id)}</div><div className="truncate text-[13px] font-semibold text-navy">{r.paper.title}</div></div><span className="shrink-0 text-[11px] font-semibold text-ink-muted">{r.reviewers.filter((x) => x.r.review?.shared).length} comment(s) shared</span><span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-ink-soft">{typeOf(r)?.label ?? r.paper.outcome}</span></div>
               <label htmlFor={`notify-note-${r.paper.dbId}`} className="mt-2 block text-[11px] font-semibold text-ink-soft">Note to the authors <span className="font-normal text-ink-faint">(optional)</span></label>
               <textarea id={`notify-note-${r.paper.dbId}`} rows={2} maxLength={5000} value={notes[r.paper.dbId] ?? ""} disabled={busy} onChange={(e) => setNotes((cur) => ({ ...cur, [r.paper.dbId]: e.target.value }))} placeholder="Leave empty to send the note saved with the decision, if there is one" className="mt-1 w-full resize-y rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink outline-none focus:border-primary" />
             </li>
@@ -692,7 +692,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
         <div className="mt-5 flex justify-end gap-2"><Button variant="outline" onClick={() => { setNotifyOpen(false); setNotes({}); }} disabled={busy}>Cancel</Button><Button onClick={() => void notifyAll()} disabled={busy}><Send size={15} aria-hidden="true" /> {busy ? "Sending…" : `Send ${unsent.length} email${unsent.length === 1 ? "" : "s"}`}</Button></div>
       </Dialog>
       {assignFor && assignRow && <AssignReviewerPopover row={assignRow} candidates={candidatesFor(assignRow)} maxLoad={maxLoad} deadline={dueDefault} anchor={assignFor.rect} busy={busy} onAssign={(rev, due) => void assignOne(assignRow, rev, due)} onInvite={() => { setAddError(""); setAddFor(assignRow.paper.dbId); setAssignFor(null); }} onClose={() => setAssignFor(null)} />}
-      <Dialog open={removeFor !== null} onClose={() => { if (!busy) setRemoveFor(null); }} title={removeFor ? `Take ${removeFor.x.r.name} off ${removeFor.row.paper.id}?` : "Remove reviewer"} size="md">
+      <Dialog open={removeFor !== null} onClose={() => { if (!busy) setRemoveFor(null); }} title={removeFor ? `Take ${removeFor.x.r.name} off ${showPaperId(removeFor.row.paper.id)}?` : "Remove reviewer"} size="md">
         {removeFor && (
           <div>
             <p className="text-sm leading-relaxed text-ink-soft">
@@ -712,7 +712,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
       <Dialog open={addFor !== null} onClose={() => { if (!busy) setAddFor(null); }} title="Add reviewers" size="lg">
         {addFor && (() => {
           const row = all.find((x) => x.paper.dbId === addFor);
-          return row ? <AddReviewersModal key={addFor} paperLabel={`${row.paper.id} · ${row.paper.title}`} candidates={candidatesFor(row)} poolEmails={poolList.map((x) => x.email)} acronym={conference.acronym} maxLoad={maxLoad} deadline={dueDefault} busy={busy} error={addError} onAdd={(picks, due) => void addReviewers(row, picks, due)} onClose={() => setAddFor(null)} /> : null;
+          return row ? <AddReviewersModal key={addFor} paperLabel={`${showPaperId(row.paper.id)} · ${row.paper.title}`} candidates={candidatesFor(row)} poolEmails={poolList.map((x) => x.email)} acronym={conference.acronym} maxLoad={maxLoad} deadline={dueDefault} busy={busy} error={addError} onAdd={(picks, due) => void addReviewers(row, picks, due)} onClose={() => setAddFor(null)} /> : null;
         })()}
       </Dialog>
       {bulk === "auto" && <AutoAssignModal rows={selectedRows.filter((r) => r.canAssign && r.reviewers.length < r.target)} all={all} scope="selected" pool={poolList} maxLoad={maxLoad} defaultDeadline={dueDefault} busy={busy} onConfirm={(plan, due) => void bulkAuto(plan, due)} onClose={() => { if (!busy) setBulk(null); }} />}

@@ -25,6 +25,7 @@ import { checkDecisionOf, inPeerReview, screeningStageOf } from "../stage";
 import { useChairConference } from "../use-chair-conference";
 import { InlineScreeningSettings } from "./submission-settings-page";
 import { ScreeningSearchParam } from "./screening-search-param";
+import { showPaperId } from "@/lib/paper-id";
 import {
   BulkBar, BulkConfirmModal, CARD, DecisionChip, DecisionSelect, DecisionWarning, DueLine, EMAIL_OPTIONS, EmailCell, FilterSelect, FilterText, IdCell, IdSortLabel, InitialReportModal, LoadingOverlay, LockNote, MovedNote, ReportFigureSlots, ScreeningSettingsButton,
   ScreeningToast, SelectBox, SubmittedCell, SUBMITTED_OPTIONS, SummaryChip, TableFrame, Th, TitleCell, Toolbar, decisionInfo, isControl, submittedBucket, type ScreeningToastData,
@@ -180,9 +181,9 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const decide = (p: ChairPaper, n: number, kind: string) => {
     freeze();
     void persist(p, n, withOutcome(recOf(p, n), kind));
-    if (kind === "clear") setToast({ title: `${p.id} is plagiarism clear`, text: "Reviewers can now be assigned." });
-    if (kind === "revision") setToast({ title: "Decision saved", text: `Send the email so the author of ${p.id} can revise.` });
-    if (kind === "reject") setToast({ title: "Decision saved", text: `Send the email to tell the author of ${p.id}.` });
+    if (kind === "clear") setToast({ title: `${showPaperId(p.id)} is plagiarism clear`, text: "Reviewers can now be assigned." });
+    if (kind === "revision") setToast({ title: "Decision saved", text: `Send the email so the author of ${showPaperId(p.id)} can revise.` });
+    if (kind === "reject") setToast({ title: "Decision saved", text: `Send the email to tell the author of ${showPaperId(p.id)}.` });
   };
 
   // Bulk: work out what would happen, show it, then apply.
@@ -316,7 +317,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const viewReport = (p: ChairPaper, n: number, name: string) => {
     const path = recOf(p, n)?.paths?.[name];
     if (!path) { setToast({ title: "No stored file", text: "This report has no stored file to open." }); return; }
-    viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: `${p.id} · ${name}`, name });
+    viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: `${showPaperId(p.id)} · ${name}`, name });
   };
   const openReport = async (p: ChairPaper, n: number, name: string) => {
     const path = recOf(p, n)?.paths?.[name];
@@ -326,7 +327,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const openPaper = async (p: ChairPaper, n: number, download: boolean) => {
     const file = fileOf(p, n);
     if (!file?.storagePath) { setToast({ title: "No file to open", text: "This version's file isn't stored here." }); return; }
-    if (!download) { const path = file.storagePath; viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: `${p.id} · V${n} · ${file.name}`, name: file.name }); return; }
+    if (!download) { const path = file.storagePath; viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: `${showPaperId(p.id)} · V${n} · ${file.name}`, name: file.name }); return; }
     try { const url = await (await getChairService()).fileUrl(file.storagePath, file.name); saveAs(url, paperFileName(conference.acronym || conference.name, p.id, n, file.name)); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
   };
   const send = async (p: ChairPaper, n: number, { note, deadline, share, co, kind, subject, body, skipFiles, emailVersion }: ScreeningSendInput) => {
@@ -339,7 +340,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
       rec.outcome = { ...(rec.outcome ?? { kind: v.decision }), reasons: [reject ? PLAG_REJECT_PROBLEM : PLAG_REVISION_PROBLEM], note, deadline, shareReport: share, emailedAt: todayLabel() };
       await persist(p, n, rec, true);
       const mail = await sendActionEmails("screening_notified", { submissionId: p.dbId, version: n, stage: reject ? "reject" : "revision", coAuthors: co, kind, subject, body, skipFiles, emailVersion });
-      setToast({ title: "Email sent", text: mail ?? `The author of ${p.id} was emailed${share ? " with the plagiarism report" : ""}${co ? ", plus the co-authors" : ""}.` });
+      setToast({ title: "Email sent", text: mail ?? `The author of ${showPaperId(p.id)} was emailed${share ? " with the plagiarism report" : ""}${co ? ", plus the co-authors" : ""}.` });
       setDraft(null);
     } catch (err) { setError(err instanceof Error ? err.message : "Something went wrong."); } finally { setBusy(null); }
   };
@@ -390,7 +391,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
         style={{ background: !latest ? "var(--canvas)" : isSel ? "var(--primary-soft)" : isMoved(p) ? "#FFFBEB" : "#FFFFFF", cursor: latest && count > 1 ? "pointer" : "default" }}
         className="[&>td]:border-b [&>td]:border-line [&>td]:px-2 min-[1500px]:[&>td]:px-3 [&>td]:py-4 [&>td]:align-middle hover:[&>td]:bg-[#FAFAFF]"
       >
-        <td className="text-center">{latest && selectable(x) && <SelectBox label={`Select ${p.id}`} checked={isSel} {...pick.box(p.dbId)} />}</td>
+        <td className="text-center">{latest && selectable(x) && <SelectBox label={`Select ${showPaperId(p.id)}`} checked={isSel} {...pick.box(p.dbId)} />}</td>
         <td><IdCell numberOnly paper={p} n={n} latest={latest} count={count} open={open.has(p.dbId)} onToggle={() => toggleRow(p.dbId)} onOpenCheck={() => router.push(checkHref(p))} openTitle="Open this paper's plagiarism check" /></td>
         <td><TitleCell paper={p} latest={latest} detailsTitle="Open this paper's plagiarism check details" onOpenDetails={() => router.push(checkHref(p))} onOpenPdf={() => void openPaper(p, n, false)} onDownload={() => void openPaper(p, n, true)} /></td>
         <td><SubmittedCell at={v.uploadedAt} n={n} /></td>
@@ -416,7 +417,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
                 {working[p.dbId] && <span role="status" className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md bg-primary-soft px-2.5 text-xs font-semibold text-primary"><Spinner size={13} /> {working[p.dbId]}</span>}
                 {editable && !working[p.dbId] && v.reports.length < MAX_REPORT_FILES && (
                   <label style={{ border: "1.5px dashed var(--border-strong)" }} className="relative flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold text-ink-soft hover:border-primary hover:text-primary">
-                    <input type="file" accept=".pdf,application/pdf" multiple={MAX_REPORT_FILES - v.reports.length > 1} aria-label={`Upload report for ${p.id}`} className="sr-only" onChange={chooseFiles} />
+                    <input type="file" accept=".pdf,application/pdf" multiple={MAX_REPORT_FILES - v.reports.length > 1} aria-label={`Upload report for ${showPaperId(p.id)}`} className="sr-only" onChange={chooseFiles} />
                     <Upload size={13} aria-hidden="true" /> {v.reports.length ? "Add another file" : "Upload report"} <span className="font-normal text-ink-faint">({v.reports.length}/{MAX_REPORT_FILES})</span>
                   </label>
                 )}
@@ -435,7 +436,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
             <td>
               {editable ? (
                 <>
-                  <DecisionSelect label={`Decision for ${p.id}`} value={v.decision} options={PLAG_DECISIONS} onChange={(d) => decide(p, n, d)} />
+                  <DecisionSelect label={`Decision for ${showPaperId(p.id)}`} value={v.decision} options={PLAG_DECISIONS} onChange={(d) => decide(p, n, d)} />
                   {!v.has && v.decision === "pending" && <div className="mt-1 text-[11px] text-ink-faint">Upload the report first</div>}
                   <DecisionWarning decision={v.decision} noReport={!v.has} />
                   {isMoved(p) && <MovedNote />}
@@ -513,7 +514,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
           )}
         </tbody>
       </TableFrame>
-      <Dialog open={draftRow !== undefined} onClose={() => { if (!busy) setDraft(null); }} title={`Email the Author — Plagiarism Check ${draftView?.decision === "reject" ? "Rejection" : "Revision"}`} description={draftRow ? `${draftRow.p.id} · V${draftRow.count} · ${draftRow.p.title}` : undefined} size="compose">
+      <Dialog open={draftRow !== undefined} onClose={() => { if (!busy) setDraft(null); }} title={`Email the Author — Plagiarism Check ${draftView?.decision === "reject" ? "Rejection" : "Revision"}`} description={draftRow ? `${showPaperId(draftRow.p.id)} · V${draftRow.count} · ${draftRow.p.title}` : undefined} size="compose">
         {draftRow && draftView && <SendDialog key={`${draftRow.p.dbId}-${draftKind}`} savedDue={toIsoDay(draftView.deadline ?? "")} plag={plagiarismContextOf(recOf(draftRow.p, draftRow.count)?.report, criteria, state.info)} startKind={draftKind} reminder={timeline?.reminder ?? (state.settings?.screeningReminders ?? DEFAULT_SCREENING_REMINDERS).plagiarism} paper={draftRow.p} n={draftRow.count} reject={draftView.decision === "reject"} hasReport={draftView.reports.length > 0} reportFiles={draftView.reports} defaultDue={inDays(timeline?.days ?? criteria.revisionDays)} slug={slug} acronym={conference.acronym} confName={conference.name} sent={Boolean(draftView.sentAt)} onClose={() => setDraft(null)} onSend={(input) => void send(draftRow.p, draftRow.count, input)} busy={busy !== null} error={error} />}
       </Dialog>
       {reportOf && <InitialReportModal paper={reportOf.paper} n={reportOf.n} rec={recOf(reportOf.paper, reportOf.n)} criteria={criteria} onClose={() => setReportOf(null)} />}

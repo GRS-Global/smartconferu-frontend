@@ -23,6 +23,7 @@ import type { ScreeningSendInput } from "./screening-email-form";
 import { CheckRow, PaperNav, SectionCard, VersionActions } from "./screening-detail-ui";
 import { chairPaperHref } from "@/lib/routes";
 import { STICKY_SIDE_XL } from "@/components/layout/sticky-side";
+import { showPaperId, paperNo } from "@/lib/paper-id";
 import {
   Btn, CARD, CELL_INPUT, CELL_INPUT_ST, DecisionChip, DecisionSelect, DecisionWarning, EmailCell, LoadingOverlay, LockNote, MISSING_LABEL, PlainText, RED_ST, ScreeningSettingsButton, ScreeningToast, SentNote, YesNoSwitch, YesNoText, daysAgo,
   type ScreeningToastData,
@@ -102,9 +103,9 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
     // Taking a paper back from the plagiarism stage resets its plagiarism decision: ask first.
     if (!confirmed && checkDecisionOf(rec) === "passed" && decision !== "passed" && (rec?.outcome || rec?.report)) { setReopen(decision); return; }
     void persist(paper, n, withCheckPatch(confirmed ? withOutcome(rec, "pending") : rec, auto, criteria, { decision }));
-    if (decision === "passed") setToast({ title: `${paper.id} cleared the initial check`, text: data.screening.plagiarism ? "It's now in Plagiarism check." : "Reviewers can now be assigned." });
-    if (decision === "revision") setToast({ title: "Decision saved", text: `Send the email so the author of ${paper.id} knows what to fix.` });
-    if (decision === "reject") setToast({ title: "Decision saved", text: `Send the email to tell the author of ${paper.id}.` });
+    if (decision === "passed") setToast({ title: `${showPaperId(paper.id)} cleared the initial check`, text: data.screening.plagiarism ? "It's now in Plagiarism check." : "Reviewers can now be assigned." });
+    if (decision === "revision") setToast({ title: "Decision saved", text: `Send the email so the author of ${showPaperId(paper.id)} knows what to fix.` });
+    if (decision === "reject") setToast({ title: "Decision saved", text: `Send the email to tell the author of ${showPaperId(paper.id)}.` });
   };
   const send = async ({ note, deadline: dueLabel, co, kind, subject, body }: ScreeningSendInput) => {
     setBusy({ label: "Sending the email to the author…", hint: "The author is emailed and notified. Please don't close or refresh the page." }); setError("");
@@ -114,14 +115,14 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
       if (check.decision === "revision") nextRec.correction = { reasons: problems, note, deadline: dueLabel, at: at2, by: "Conference Chair", emailedAt: at2 };
       await persist(paper, n, nextRec, true);
       const mail = await sendActionEmails("screening_notified", { submissionId: paper.dbId, version: n, stage: check.decision === "reject" ? "reject" : "correction", coAuthors: co, kind, subject, body });
-      setToast({ title: "Email sent", text: mail ?? `The author of ${paper.id} was emailed and notified${co ? ", plus the co-authors" : ""}.` });
+      setToast({ title: "Email sent", text: mail ?? `The author of ${showPaperId(paper.id)} was emailed and notified${co ? ", plus the co-authors" : ""}.` });
       setDraft(false);
     } catch (err) { setError(err instanceof Error ? err.message : "Something went wrong."); } finally { setBusy(null); }
   };
   const openFile = async (vn: number, download: boolean) => {
     const f = fileOf(paper, vn);
     if (!f?.storagePath) { setToast({ title: "No file to open", text: "This version's file isn't stored here." }); return; }
-    if (!download) { const path = f.storagePath; viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: `${paper.id} · V${vn} · ${f.name}`, name: f.name }); return; }
+    if (!download) { const path = f.storagePath; viewPdf({ load: async () => (await getChairService()).fileUrl(path), title: `${showPaperId(paper.id)} · V${vn} · ${f.name}`, name: f.name }); return; }
     try { const url = await (await getChairService()).fileUrl(f.storagePath, f.name); saveAs(url, paperFileName(conference.acronym || conference.name, paper.id, vn, f.name)); } catch (err) { setToast({ title: "Couldn't open the file", text: err instanceof Error ? err.message : "Something went wrong." }); }
   };
 
@@ -142,7 +143,7 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
           badge={<span style={{ color: decisionMeta.color, background: decisionMeta.bg }} className="rounded-full px-3 py-1 text-xs font-bold">{decisionMeta.label}</span>}
           chips={(
             <>
-              <HeroChip icon={Hash}>{paper.id}</HeroChip>
+              <HeroChip icon={Hash}>{paperNo(paper.id)}</HeroChip>
               <HeroChip icon={ClipboardCheck} tone="var(--primary)">V{n}{n > 1 ? " · resubmitted" : ""}</HeroChip>
               {paper.track && <HeroChip icon={Tag}>{paper.track}</HeroChip>}
               <HeroChip icon={Calendar}>Uploaded {uploaded || "—"}{ago !== null ? ` · ${ago <= 0 ? "today" : ago === 1 ? "yesterday" : `${ago} days ago`}` : ""}</HeroChip>
@@ -291,7 +292,7 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
         </div>
       </div>
 
-      <Dialog open={draft} onClose={() => { if (!busy) setDraft(false); }} title={`Email the Author — Initial Check ${check.decision === "reject" ? "Rejection" : "Revision"}`} description={`${paper.id} · V${n} · ${paper.title}`} size="xl">
+      <Dialog open={draft} onClose={() => { if (!busy) setDraft(false); }} title={`Email the Author — Initial Check ${check.decision === "reject" ? "Rejection" : "Revision"}`} description={`${showPaperId(paper.id)} · V${n} · ${paper.title}`} size="xl">
         {draft && <SendDialog key={`${paper.dbId}-${draftKind}`} savedDue={toIsoDay(deadline ?? "")} startKind={draftKind} reminder={(state.settings?.screeningReminders ?? DEFAULT_SCREENING_REMINDERS).initialCheck} paper={paper} n={n} check={check} problems={problems} defaultDue={inDays(criteria.correctionDays)} slug={slug} acronym={conference.acronym} confName={conference.name} items={evaluateCheck(check, criteria)} sent={Boolean(sentAt)} onClose={() => setDraft(false)} onSend={(input) => void send(input)} busy={busy !== null} error={error} />}
       </Dialog>
       {reopen && <ReopenModal paper={paper} n={n} rec={rec} decision={reopen} onClose={() => setReopen(null)} onConfirm={() => { const d = reopen; setReopen(null); decide(d, true); }} />}

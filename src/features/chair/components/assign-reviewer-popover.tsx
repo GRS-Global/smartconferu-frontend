@@ -4,6 +4,7 @@ import { Check, Plus, Search, UserPlus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PoolReviewer } from "@/types/chair";
 import type { PrRow } from "../peer-review";
+import { showPaperId } from "@/lib/paper-id";
 
 /* Peer Review › "Assign" / "Find replacement" under a paper's reviewers (the prototype's AssignReviewerPopover): the committee with each person's
    current load, the ones who cannot take this paper greyed out (an author of it, or already at the limit), "+" on a reviewer to set the review
@@ -39,10 +40,10 @@ export function AssignReviewerPopover({ row, candidates, maxLoad, deadline, anch
   const below = anchor.bottom + 6 + 420 < window.innerHeight;
   const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
   return (
-    <div ref={ref} role="dialog" aria-label={`Assign a reviewer to ${row.paper.id}`} style={{ position: "fixed", left, width: W, ...(below ? { top: anchor.bottom + 6 } : { bottom: window.innerHeight - anchor.top + 6 }), border: "1px solid var(--border)", boxShadow: "0 16px 40px rgba(11,16,32,0.18)" }} className="z-50 overflow-hidden rounded-2xl bg-white">
+    <div ref={ref} role="dialog" aria-label={`Assign a reviewer to ${showPaperId(row.paper.id)}`} style={{ position: "fixed", left, width: W, ...(below ? { top: anchor.bottom + 6 } : { bottom: window.innerHeight - anchor.top + 6 }), border: "1px solid var(--border)", boxShadow: "0 16px 40px rgba(11,16,32,0.18)" }} className="z-50 overflow-hidden rounded-2xl bg-white">
       <div style={{ borderBottom: "1px solid var(--muted)" }} className="px-4 pb-3 pt-3.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-bold text-navy">Assign to {row.paper.id}</span>
+          <span className="text-sm font-bold text-navy">Assign to {showPaperId(row.paper.id)}</span>
           <span style={{ color: row.reviewers.length < row.target ? "#B45309" : "var(--success-ink)" }} className="text-xs font-bold">{row.reviewers.length} / {row.target} assigned</span>
         </div>
         <label style={{ border: "1px solid var(--border)" }} className="mt-2.5 flex h-8 items-center gap-2 rounded-lg px-2.5">

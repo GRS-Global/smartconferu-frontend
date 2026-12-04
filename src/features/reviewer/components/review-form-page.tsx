@@ -26,6 +26,7 @@ import { isFieldAnswered, type ReviewField } from "../form-schema";
 import { useReviewDetail } from "../use-review-detail";
 import { AssignmentDialogs, type Respond } from "./assignment-dialogs";
 import { EarlierRoundPanel } from "./earlier-round-panel";
+import { showPaperId } from "@/lib/paper-id";
 
 /* A paper's review page (the prototype's ReviewerReviewFormPage): the paper (a PDF reader with the paper's chat) beside the review form. The form is the
    peer-review rubric; the answers save as a draft in the database as the reviewer types (so they are there on any device) and are sent with
@@ -132,7 +133,7 @@ function PendingCard({ paper, onRespond }: { paper: ReviewerPaper; onRespond: (k
     <div style={{ border: "1.5px solid var(--primary-soft-border)" }} className="flex flex-wrap items-start gap-4 rounded-xl bg-white p-4">
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-semibold text-ink-faint">{paper.id}</span>
+          <span className="text-[11px] font-semibold text-ink-faint">{showPaperId(paper.id)}</span>
           <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[10.5px] font-bold text-warning-ink">Waiting for your response</span>
           {paper.track && <span className="text-[11px] text-ink-faint">{paper.track}</span>}
         </div>
@@ -211,7 +212,7 @@ function Workspace({ detail, conference, due, onChanged, onToast, onSessionEnded
       const { firstSubmit } = await (await getReviewerService()).saveReview(paper.assignmentId, paper.dbId, values, true);
       // The first time a review is sent the chair is told (the server rings their bell).
       const notice = firstSubmit ? await sendActionEmails("review_submitted", { submissionId: paper.dbId }) : null;
-      onToast({ title: submitted ? "Review updated" : "Review submitted", text: notice ?? `${paper.id} · the chair can see it with the paper's other reviews.` });
+      onToast({ title: submitted ? "Review updated" : "Review submitted", text: notice ?? `${showPaperId(paper.id)} · the chair can see it with the paper's other reviews.` });
       setBaseline(JSON.stringify(values));
       setSavedAt(null);
       onChanged();
@@ -237,7 +238,7 @@ function Workspace({ detail, conference, due, onChanged, onToast, onSessionEnded
 
   return (
     <>
-      <PaperSplit title={paper.id} blind file={file ? { name: file.name, storagePath: file.storagePath } : null} loadUrl={loadUrl} chat={awaitingResponse ? null : { id: paper.id, dbId: paper.dbId, title: paper.title, abstract: paper.abstract, keywords: paper.keywords, track: paper.track }}>
+      <PaperSplit title={showPaperId(paper.id)} blind file={file ? { name: file.name, storagePath: file.storagePath } : null} loadUrl={loadUrl} chat={awaitingResponse ? null : { id: paper.id, dbId: paper.dbId, title: paper.title, abstract: paper.abstract, keywords: paper.keywords, track: paper.track }}>
         {(open) => (
           <div>
             <PaperHeader paper={bannerPaper} acronym={conference.acronym} keywords={paper.keywords} compact={open} file={file ? { name: file.name } : null} onFile={(download) => { void openFile(download); }} />
@@ -377,8 +378,8 @@ export function ReviewFormPage({ slug, label }: { slug: string; label: string })
   return (
     <ConferenceShell role="reviewer" conference={conference} roles={roles} others={others} active="overview" foldMenu>
       <PageHeader
-        title={`Review — ${detail.paper.id}`}
-        breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: "Dashboard", href: `/reviewer/${encodeURIComponent(conference.id)}/overview` }, { label: detail.paper.id }]}
+        title={`Review — ${showPaperId(detail.paper.id)}`}
+        breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: "Dashboard", href: `/reviewer/${encodeURIComponent(conference.id)}/overview` }, { label: showPaperId(detail.paper.id) }]}
         actions={queue.length >= 2 && i >= 0 ? (
           <div className="flex items-center gap-1.5" aria-label="Paper navigation">
             {prev ? <Link href={`/reviewer/${encodeURIComponent(conference.id)}/review/${encodeURIComponent(prev.id)}`} title={`Previous: ${prev.id}`} className={nav}><ChevronLeft size={14} aria-hidden="true" /> Previous</Link> : <span aria-disabled="true" title="This is the first paper" className={off}><ChevronLeft size={14} aria-hidden="true" /> Previous</span>}

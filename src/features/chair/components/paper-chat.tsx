@@ -4,6 +4,7 @@ import { ArrowUp, BookOpen, MessageCircleQuestion, RotateCcw, Sparkles, X } from
 import { useEffect, useRef, useState } from "react";
 import { DATA_SOURCE } from "@/lib/config";
 import { askPaper, requestPaperIngest } from "@/services/paper-ai";
+import { showPaperId } from "@/lib/paper-id";
 
 /* "Ask about this paper" (the prototype's PaperChatPanel): reviewers and chairs ask questions and get short answers drawn from the paper itself (the AI
    endpoint `paper-chat`, through this app's /api/ai proxy to the prototype's server: only the stored digest and the few matching parts of the paper are
@@ -76,7 +77,7 @@ export function PaperChatPanel({ paper, onClose, onCount }: { paper: ChatPaper; 
         <span aria-hidden="true" style={{ background: "linear-gradient(135deg, var(--primary), var(--secondary))" }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"><Sparkles size={18} /></span>
         <div className="min-w-0 flex-1">
           <h2 className="text-[15px] font-extrabold text-navy">Ask about this paper</h2>
-          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] text-ink-muted"><span className="shrink-0 rounded-md bg-white px-1.5 py-0.5 font-bold text-primary" style={{ border: "1px solid var(--primary-soft-border)" }}>{paper.id}</span><span className="truncate">{paper.title}</span></p>
+          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] text-ink-muted"><span className="shrink-0 rounded-md bg-white px-1.5 py-0.5 font-bold text-primary" style={{ border: "1px solid var(--primary-soft-border)" }}>{showPaperId(paper.id)}</span><span className="truncate">{paper.title}</span></p>
         </div>
         {messages.length > 0 && <button type="button" onClick={() => { setMessages([]); CHATS.delete(key); }} disabled={busy} title="Start a new conversation" aria-label="Clear the conversation" className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted hover:bg-white disabled:opacity-40"><RotateCcw size={15} aria-hidden="true" /></button>}
         <button type="button" onClick={onClose} aria-label="Close" title="Close (Esc)" className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted hover:bg-white"><X size={17} aria-hidden="true" /></button>

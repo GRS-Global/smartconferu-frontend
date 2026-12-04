@@ -20,6 +20,7 @@ import { ColumnsPanel } from "./submissions-columns-panel";
 import { AssignReviewersDialog, ContactDialog, EditDecisionsDialog, EditTrackDialog } from "./submissions-bulk-dialogs";
 import { chairPaperHref } from "@/lib/routes";
 import { papersZipName, paperFileName, saveAs, zipPapers, type PaperToZip } from "@/lib/paper-files";
+import { showPaperId } from "@/lib/paper-id";
 
 /* The chair's Submissions page (the prototype's ChairSubmissionsPage + SubmissionsListPanel, chair role): the stage cards (which are
    also the filter), saved views, the Columns picker, the list of submitted papers with a search box or a dropdown under the column
@@ -361,11 +362,11 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
                   return (
                     <tr key={p.dbId} onClick={() => router.push(chairPaperHref(slug, p.id))} style={{ background: checked ? "var(--primary-soft)" : undefined, borderBottom: i < filtered.length - 1 ? "1px solid var(--muted)" : "none" }} className="cursor-pointer transition-colors">
                       <td onClick={(e) => e.stopPropagation()} className="py-3.5 pl-4 pr-1 align-top">
-                        <input type="checkbox" checked={checked} onChange={() => toggleOne(p.dbId)} aria-label={`Select submission ${p.id}`} style={{ accentColor: "var(--primary)" }} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
+                        <input type="checkbox" checked={checked} onChange={() => toggleOne(p.dbId)} aria-label={`Select submission ${showPaperId(p.id)}`} style={{ accentColor: "var(--primary)" }} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
                       </td>
                       {shownColumns.map((c) => <td key={c.key} className="px-3 py-3.5 align-top">{c.render(p, ctx)}</td>)}
                       <td onClick={(e) => e.stopPropagation()} className="px-3 py-3.5 text-right align-top">
-                        <button type="button" onClick={() => { setActionError(""); setConfirmDelete([p.dbId]); }} aria-label={`Delete submission ${p.id}`} className="text-ink-faint transition-colors hover:text-danger-ink"><Trash2 size={15} aria-hidden="true" /></button>
+                        <button type="button" onClick={() => { setActionError(""); setConfirmDelete([p.dbId]); }} aria-label={`Delete submission ${showPaperId(p.id)}`} className="text-ink-faint transition-colors hover:text-danger-ink"><Trash2 size={15} aria-hidden="true" /></button>
                       </td>
                     </tr>
                   );

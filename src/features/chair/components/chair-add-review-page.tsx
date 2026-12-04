@@ -21,6 +21,7 @@ import { ReviewFormBody } from "./review-form-preview";
 import { useChairPaper } from "../use-chair-paper";
 import { chairPaperHref } from "@/lib/routes";
 import { useCanonicalPath } from "@/lib/use-canonical-path";
+import { showPaperId } from "@/lib/paper-id";
 
 /* The chair's own review of a paper, on a page of its own (the prototype's ChairAddReviewPage, /submissions/:id/chair/review/add): the paper's header and
    abstract, a note that the review counts like any reviewer's (the average and Compare reviews, marked as the chair's; the authors see comments only if
@@ -79,7 +80,7 @@ function AddReview({ label, state }: { label: string; state: Extract<ReturnType<
       const svc = await getChairService();
       if (mine?.review) await svc.editReview(mine.review.id, values); else await svc.submitOwnReview(paper.dbId, values);
       writeDraft(label, null);
-      setPendingToast({ title: mine?.review ? "Your review is updated" : "Your review is submitted", text: `${paper.id} · it now counts in the average score and Compare reviews.` });
+      setPendingToast({ title: mine?.review ? "Your review is updated" : "Your review is submitted", text: `${showPaperId(paper.id)} · it now counts in the average score and Compare reviews.` });
       router.push(back);
     } catch (e) {
       setError(e instanceof AuthRequiredError ? "Your session ended — please sign in again." : e instanceof Error ? e.message : "Something went wrong.");
@@ -99,10 +100,10 @@ function AddReview({ label, state }: { label: string; state: Extract<ReturnType<
 
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="peer-review/list" screening={data.screening} foldMenu>
-      <PageHeader title={`${title} — ${paper.id}`} breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: "Submissions", href: confBase }, { label: paper.id, href: back }, { label: mine?.review ? "Your review" : "Add review" }]}
+      <PageHeader title={`${title} — ${showPaperId(paper.id)}`} breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: "Submissions", href: confBase }, { label: showPaperId(paper.id), href: back }, { label: mine?.review ? "Your review" : "Add review" }]}
         actions={<Link href={back} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:bg-canvas"><ChevronLeft size={14} aria-hidden="true" /> Back to review</Link>} />
       <div className="hd-page p-8">
-        <PaperSplit title={paper.id} file={paperFile ?? null} loadUrl={loadUrl} chat={{ id: paper.id, dbId: paper.dbId, title: paper.title, abstract: detail.abstract, keywords: detail.keywords, track: paper.track }}>
+        <PaperSplit title={showPaperId(paper.id)} file={paperFile ?? null} loadUrl={loadUrl} chat={{ id: paper.id, dbId: paper.dbId, title: paper.title, abstract: detail.abstract, keywords: detail.keywords, track: paper.track }}>
           {(open) => (
             <div>
               <PaperHeader paper={paper} acronym={conference.acronym} keywords={detail.keywords} compact={open} file={paperFile ?? null} onFile={(download) => void openFile(download)} />

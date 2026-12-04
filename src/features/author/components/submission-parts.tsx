@@ -82,7 +82,7 @@ export function IdTag({ id }: { id: string }) {
   return (
     <span style={{ background: "linear-gradient(#FFFFFF,#FFFFFF) padding-box, linear-gradient(90deg,#7C3AED 0%,#06B6D4 100%) border-box", border: "1.5px solid transparent" }} className="hd-id inline-flex items-center gap-0.5 rounded-lg py-0.5 pl-2 pr-2.5 shadow-[0_2px_8px_rgba(124,58,237,0.12)]">
       <Hash size={13} strokeWidth={3} aria-hidden="true" className="text-primary" />
-      <span className="text-[13px] font-extrabold tabular-nums text-navy" style={{ letterSpacing: "0.01em" }}>{id}</span>
+      <span className="text-[13px] font-extrabold tabular-nums text-navy" style={{ letterSpacing: "0.01em" }}>{paperNo(id)}</span>
     </span>
   );
 }

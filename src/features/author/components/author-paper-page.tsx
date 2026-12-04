@@ -25,6 +25,7 @@ import { StatusPill } from "./submission-parts";
 import { authorPaperHref } from "@/lib/routes";
 import { useCanonicalPath } from "@/lib/use-canonical-path";
 import { STICKY_SIDE_LG } from "@/components/layout/sticky-side";
+import { showPaperId, paperNo } from "@/lib/paper-id";
 
 /* A paper's own page, as its author sees it (the prototype's SubmissionDetailPage, author layout): the header with its status
    and the author's timeline, the presentation panel once accepted, the correction / revision request, keywords, abstract and
@@ -107,8 +108,8 @@ export function AuthorPaperPage({ label }: { label: string }) {
   return (
     <AuthorShell conference={conference} roles={roles} others={others} active={null}>
       <PageHeader
-        title={paper.id}
-        breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, ...(listDest ? [{ label: "My Submissions", href: listDest.href }] : [{ label: "My Submissions" }]), { label: paper.id }]}
+        title={showPaperId(paper.id)}
+        breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, ...(listDest ? [{ label: "My Submissions", href: listDest.href }] : [{ label: "My Submissions" }]), { label: showPaperId(paper.id) }]}
       />
       <div className="hd-page p-8">
         {notice && <div role="status" className="mb-4 flex items-start justify-between gap-3 rounded-lg bg-warning-soft px-3.5 py-2.5 text-sm font-medium text-warning-ink"><span>{notice}</span><button type="button" onClick={() => setNotice("")} className="shrink-0 text-xs font-bold underline">Dismiss</button></div>}
@@ -123,7 +124,7 @@ export function AuthorPaperPage({ label }: { label: string }) {
             chips={(
               <>
                 <HeroChip tone="var(--primary)">{conference.acronym}</HeroChip>
-                <HeroChip icon={Hash}>{paper.id}</HeroChip>
+                <HeroChip icon={Hash}>{paperNo(paper.id)}</HeroChip>
                 {paper.track && <HeroChip icon={Tag}>{paper.track}</HeroChip>}
                 <HeroChip icon={Calendar}>Submitted {paper.status === "draft" ? "not yet" : paper.submittedAt || "—"}</HeroChip>
                 <HeroChip icon={Clock}>Last updated {paper.lastUpdate || "—"}</HeroChip>

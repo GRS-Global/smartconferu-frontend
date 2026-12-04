@@ -1,6 +1,6 @@
 "use client";
 
-import { paperNo } from "@/lib/paper-id";
+import { paperNo, showPaperId } from "@/lib/paper-id";
 import { AlertTriangle, Bell, Calendar, Check, ChevronRight, Clock, CreditCard, FileCheck, FileText, Link2, Mail, Send, Settings, Star, Ticket, Users, XCircle, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -515,7 +515,7 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
                     const total = r?.reviewers.length ?? 0; const done = r?.reviewsIn ?? 0;
                     return (
                       <Link key={p.dbId} href={chairPaperHref(slug, p.id, "review")} className="block rounded-xl border border-line p-4 transition-all hover:border-primary hover:shadow-sm">
-                        <div className="flex items-start justify-between gap-3"><div className="min-w-0 flex-1"><div className="mb-0.5 text-[11px] font-semibold text-ink-faint">{p.id}</div><div className="mb-1 text-sm font-semibold leading-snug text-ink">{p.title}</div><div className="truncate text-xs text-ink-muted">{p.authors.map((a) => a.name).join(", ")}</div></div><StatusBadge status={statusKeyOf(p)} /></div>
+                        <div className="flex items-start justify-between gap-3"><div className="min-w-0 flex-1"><div className="mb-0.5 text-[11px] font-semibold text-ink-faint">{showPaperId(p.id)}</div><div className="mb-1 text-sm font-semibold leading-snug text-ink">{p.title}</div><div className="truncate text-xs text-ink-muted">{p.authors.map((a) => a.name).join(", ")}</div></div><StatusBadge status={statusKeyOf(p)} /></div>
                         {total > 0 && <div className="mt-2.5 flex items-center gap-2"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><div style={{ width: `${(done / total) * 100}%`, background: done >= total ? "var(--success)" : "var(--primary)" }} className="h-full" /></div><span className="shrink-0 text-[10px] font-bold text-ink-faint">{done}/{total} reviews</span></div>}
                       </Link>
                     );

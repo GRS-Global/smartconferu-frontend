@@ -3,6 +3,7 @@
 import { BookOpen, ChevronDown, Download, Eye, Tag, Users, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { monogram } from "@/features/author/format";
+import { showPaperId } from "@/lib/paper-id";
 
 /* Pieces of the review workspace shared by the chair's "Add your review" page and the reviewer's review page (the prototype's ReviewPaperHeader and
    ReviewAbstractCard): the paper's banner, the abstract, and the "Draft saved … ago" wording. */
@@ -49,7 +50,7 @@ export function PaperHeader({ paper, acronym, keywords, compact, file, onFile }:
         <div className={`flex items-start gap-4 px-6 ${compact ? "pb-4 pt-5" : "pb-5 pt-7"}`}>
           <span aria-hidden="true" className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-white text-lg font-extrabold text-primary shadow-sm">{monogram(acronym)}</span>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5"><span style={chip} className="rounded-full px-2 py-0.5 text-xs font-bold text-primary">{acronym}</span><span style={chip} className={chipCls}>{paper.id}</span>{paper.track && <span style={chip} className={chipCls}>{paper.track}</span>}{paper.presentationType && <span style={chip} className={chipCls}>{paper.presentationType}</span>}</div>
+            <div className="flex flex-wrap items-center gap-1.5"><span style={chip} className="rounded-full px-2 py-0.5 text-xs font-bold text-primary">{acronym}</span><span style={chip} className={chipCls}>{showPaperId(paper.id)}</span>{paper.track && <span style={chip} className={chipCls}>{paper.track}</span>}{paper.presentationType && <span style={chip} className={chipCls}>{paper.presentationType}</span>}</div>
             <h2 title={paper.title} className="mt-2.5 line-clamp-2 text-xl font-extrabold leading-snug tracking-tight text-navy">{paper.title}</h2>
             <dl className={`space-y-2.5 ${compact ? "mt-3" : "mt-4"}`}>
               {first && (

@@ -18,6 +18,7 @@ import { COUNTRIES } from "@/lib/country-codes";
 
 const STAR = <span className="text-danger-ink" aria-hidden="true"> *</span>;
 import { KeywordTags } from "@/components/ui/keyword-tags";
+import { showPaperId } from "@/lib/paper-id";
 
 /* The ways an author changes their paper (the prototype's EditPaperDetailsModal, EditAuthorsModal and the withdraw
    confirmation, src/author-journey.jsx). Each saves through the service (the database checks who may change the paper and
@@ -137,7 +138,7 @@ function DetailsForm({ paper, onClose, onSaved, onSessionEnded }: Omit<CommonPro
 
 export function EditDetailsDialog(props: CommonProps) {
   return (
-    <Dialog open={props.open} onClose={props.onClose} title="Update submission" description={`${props.paper.id} · title, abstract & keywords`} icon={Pencil} size="lg">
+    <Dialog open={props.open} onClose={props.onClose} title="Update submission" description={`${showPaperId(props.paper.id)} · title, abstract & keywords`} icon={Pencil} size="lg">
       <DetailsForm paper={props.paper} onClose={props.onClose} onSaved={props.onSaved} onSessionEnded={props.onSessionEnded} />
     </Dialog>
   );
@@ -468,7 +469,7 @@ function FilesForm({ paper, initialTab, onOpenFile, onClose, onSaved, onSessionE
 
 export function UpdateFilesDialog({ initialTab, onOpenFile, ...props }: CommonProps & { initialTab: "paper" | "supporting"; onOpenFile: OpenFile }) {
   return (
-    <Dialog open={props.open} onClose={props.onClose} title="Update files" description={props.asChair ? `${props.paper.id} · add the revised paper (or other documents) for the authors` : `${props.paper.id} · replace your paper or add other documents`} icon={FileUp} size="lg">
+    <Dialog open={props.open} onClose={props.onClose} title="Update files" description={props.asChair ? `${showPaperId(props.paper.id)} · add the revised paper (or other documents) for the authors` : `${showPaperId(props.paper.id)} · replace your paper or add other documents`} icon={FileUp} size="lg">
       <FilesForm paper={props.paper} initialTab={initialTab} onOpenFile={onOpenFile} onClose={props.onClose} onSaved={props.onSaved} onSessionEnded={props.onSessionEnded} />
     </Dialog>
   );

@@ -6,6 +6,7 @@ import { Modal } from "@/components/ui/modal";
 import type { PoolReviewer } from "@/types/chair";
 import { loadOf, planAutoAssign, plusDaysISO, rankReviewersFor, type PlanItem } from "../assign-rules";
 import type { PrRow } from "../peer-review";
+import { showPaperId } from "@/lib/paper-id";
 
 /* Peer Review › Auto-assign (the prototype's AutoAssignModal): fills each paper up to the target with the lightest-loaded reviewer who has no conflict and
    is under the limit, and shows the plan to check before anything is sent: totals, "who gets what", "Needs a look" first (an empty slot, or a pick
@@ -53,7 +54,7 @@ export function AutoAssignModal({ rows, all, scope, pool, maxLoad, defaultDeadli
     return (
       <div key={p.dbId} style={{ border: `1px solid ${filled ? "var(--border)" : "#FCD9A8"}` }} className="rounded-xl bg-white">
         <div style={{ borderBottom: "1px solid var(--muted)" }} className="flex items-center gap-2.5 px-3.5 py-2.5">
-          <span className="shrink-0 text-[11.5px] font-bold text-ink-muted">{p.id}</span>
+          <span className="shrink-0 text-[11.5px] font-bold text-ink-muted">{showPaperId(p.id)}</span>
           <span title={p.title} className="min-w-0 flex-1 truncate text-[13px] font-semibold text-navy">{p.title}</span>
           {x.row.reviewers.length > 0 && <span title={`Already reviewing: ${x.row.reviewers.map((r) => r.r.name).join(", ")}`} className="hidden shrink-0 text-[11px] text-ink-faint sm:inline">+{x.row.reviewers.length} already</span>}
           {filled
@@ -78,7 +79,7 @@ export function AutoAssignModal({ rows, all, scope, pool, maxLoad, defaultDeadli
               {options.length ? (
                 <label style={{ border: "1.5px dashed var(--border-strong)" }} className="flex h-9 items-center gap-2.5 rounded-lg px-3 transition-colors hover:border-primary">
                   <UserPlus size={14} aria-hidden="true" className="shrink-0 text-primary" />
-                  <select value="" onChange={(e) => e.target.value && addPick(p.dbId, e.target.value)} aria-label={`Pick a reviewer for ${p.id}`} className="min-w-0 flex-1 cursor-pointer bg-transparent text-[13px] font-semibold text-primary outline-none">
+                  <select value="" onChange={(e) => e.target.value && addPick(p.dbId, e.target.value)} aria-label={`Pick a reviewer for ${showPaperId(p.id)}`} className="min-w-0 flex-1 cursor-pointer bg-transparent text-[13px] font-semibold text-primary outline-none">
                     <option value="">Pick a reviewer — lightest load first</option>
                     {options.map((c) => <option key={c.rev.memberId} value={c.rev.memberId}>{c.rev.name} · {c.load} papers</option>)}
                   </select>

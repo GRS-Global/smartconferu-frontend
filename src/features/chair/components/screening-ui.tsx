@@ -1,6 +1,6 @@
 "use client";
 
-import { paperNo } from "@/lib/paper-id";
+import { paperNo, showPaperId } from "@/lib/paper-id";
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ArrowUpToLine, Check, CalendarClock, ChevronDown, ChevronRight, ClipboardCheck, Download, Eye, FileText, FilterX, Info, Lock, RefreshCw, Send, Settings2, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -99,7 +99,7 @@ export function IdCell({ paper, n, latest, count, open, onToggle, onOpenCheck, o
   return (
     <div className="flex items-start gap-1.5">
       {canOpen ? (
-        <button type="button" onClick={onToggle} aria-expanded={open} aria-label={`${open ? "Hide" : "Show"} earlier versions of ${paper.id}`} style={{ color: open ? "var(--primary)" : "var(--ink-muted)" }} className="-ml-1 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-primary-soft">
+        <button type="button" onClick={onToggle} aria-expanded={open} aria-label={`${open ? "Hide" : "Show"} earlier versions of ${showPaperId(paper.id)}`} style={{ color: open ? "var(--primary)" : "var(--ink-muted)" }} className="-ml-1 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-primary-soft">
           {open ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />}
         </button>
       ) : <span aria-hidden="true" style={{ color: "var(--ink-faint)" }} className={`w-6 shrink-0 text-center ${latest ? "" : "pt-0.5"}`}>{latest ? "" : "└"}</span>}
@@ -492,7 +492,7 @@ export function PlagiarismSection({ rec, criteria }: { rec: ScreeningRecord | un
 /** Plagiarism check › "Initial Check" column: what was recorded for that version. */
 export function InitialReportModal({ paper, n, rec, criteria, onClose }: { paper: ChairPaper; n: number; rec: ScreeningRecord | undefined; criteria: ScreeningCriteria; onClose: () => void }) {
   return (
-    <ScreeningModal title={`Initial Check Report — V${n}`} subtitle={`${paper.id} · ${paper.title}`} onClose={onClose} width={560} footer={<Btn onClick={onClose}>Close</Btn>}>
+    <ScreeningModal title={`Initial Check Report — V${n}`} subtitle={`${showPaperId(paper.id)} · ${paper.title}`} onClose={onClose} width={560} footer={<Btn onClick={onClose}>Close</Btn>}>
       <InitialCheckSection rec={rec} criteria={criteria} />
     </ScreeningModal>
   );
