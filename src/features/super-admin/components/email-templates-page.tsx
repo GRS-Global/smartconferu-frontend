@@ -5,7 +5,8 @@
    sent as HTML (the prototype's emailText.js). */
 import { useMemo, useState } from "react";
 import { Mail, Search, Send } from "lucide-react";
-import { emailPreviewDoc, emailSubject } from "@/features/chair/email-preview";
+import { emailPreviewDoc, emailSubject, type PreviewCase } from "@/features/chair/email-preview";
+import { conditionProblem } from "@/lib/email-conditions";
 import { useAdmin } from "../session";
 import { loadEmailTemplates, saveEmailTemplate, testEmailTemplate, type EmailTemplate } from "../services";
 import { useData } from "../use-data";
@@ -25,27 +26,38 @@ const textToHtml = (text: string) =>
     .filter(Boolean)
     .map((p) => `<p>${escapeHtml(p).replace(/\n/g, "<br>")}</p>`)
     .join("");
-const varsOf = (...texts: string[]) => [...new Set(texts.join(" ").match(/{{\s*\w+\s*}}/g)?.map((v) => v.replace(/[{}\s]/g, "")) ?? [])];
+const varsOf = (...texts: string[]) => [...new Set(texts.join(" ").match(/{{\s*\w+\s*}}/g)?.map((v) => v.replace(/[{}\s]/g, "")).filter((v) => v !== "else") ?? [])];
 // How each email goes out (the prototype's EMAIL_SEND_TYPES), and its badge colour.
 const SEND_TYPES: Record<string, [string, Tone]> = { auto: ["Automatic", "primary"], chair: ["Chair action", "secondary"], scheduled: ["Scheduled reminder", "warning"], bulk: ["Bulk / manual", "neutral"] };
 const MODULE_LABEL = (m: string | null) => (m ? m.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase()) : "Other");
 
+/** Formatting plain text can't keep (lists, bold, links) or {{#if …}} parts: such an email is edited as its HTML, so nothing is lost on save. */
+const isRich = (html: string) => /<(ul|ol|li|b|strong|i|em|u|a)\b|{{\s*#if\b/i.test(html);
+
 function TemplateEditor({ template, onSaved }: { template: EmailTemplate; onSaved: (t: EmailTemplate, toast: string) => void }) {
   const { me } = useAdmin();
-  const initial = { subject: template.subject, body: htmlToText(template.body) };
+  const rich = isRich(template.body);
+  const toHtml = (text: string) => (rich ? text.trim() : textToHtml(text));
+  const initial = { subject: template.subject, body: rich ? template.body : htmlToText(template.body) };
   const [subject, setSubject] = useState(initial.subject);
   const [body, setBody] = useState(initial.body);
   const [busy, setBusy] = useState<"save" | "test" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const dirty = subject !== initial.subject || body !== initial.body;
   const vars = varsOf(template.subject, template.body);
-  const preview = emailPreviewDoc(subject, textToHtml(body), "International Conference X 2027", "ICX 2027");
+  // An email that words its parts by case ({{#if …}}) is previewed in the case picked here.
+  const scenarios = template.scenarios ?? [];
+  const [scenario, setScenario] = useState(0);
+  const shown = scenarios[Math.min(scenario, scenarios.length - 1)];
+  const previewCase: PreviewCase | undefined = shown ? { on: shown.on, all: (template.conditions ?? []).map((c) => c.name) } : undefined;
+  const preview = emailPreviewDoc(subject, toHtml(body), "International Conference X 2027", "ICX 2027", { preview: previewCase });
+  const problem = conditionProblem(subject) ?? conditionProblem(body);
 
   const save = async () => {
     setBusy("save");
     setError(null);
     try {
-      onSaved(await saveEmailTemplate(template.key, { subject: subject.trim(), body: textToHtml(body) }), `“${template.label}” saved`);
+      onSaved(await saveEmailTemplate(template.key, { subject: subject.trim(), body: toHtml(body) }), `“${template.label}” saved`);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -56,7 +68,7 @@ function TemplateEditor({ template, onSaved }: { template: EmailTemplate; onSave
     setBusy("test");
     setError(null);
     try {
-      await testEmailTemplate(template.key, { subject, body: textToHtml(body) });
+      await testEmailTemplate(template.key, { subject, body: toHtml(body) });
       onSaved(template, `Test sent to ${me.email}: “${emailSubject(subject, "International Conference X 2027", "ICX 2027")}”`);
     } catch (e) {
       setError(errorText(e));
@@ -88,8 +100,13 @@ function TemplateEditor({ template, onSaved }: { template: EmailTemplate; onSave
           </label>
           <label className="block">
             <span className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
-              Body
+              Body{rich ? " (HTML)" : ""}
             </span>
+            {rich && (
+              <span className="block text-[12px] mb-1.5" style={{ color: "var(--text-muted)" }}>
+                This email has formatting or parts sent only in some cases ({"{{#if …}} … {{/if}}"}), so it is edited as HTML and nothing is lost on save.
+              </span>
+            )}
             <textarea className="sa-input font-mono !text-[12.5px] leading-relaxed" rows={14} value={body} onChange={(e) => setBody(e.target.value)} />
           </label>
           {vars.length > 0 && (
@@ -109,9 +126,21 @@ function TemplateEditor({ template, onSaved }: { template: EmailTemplate; onSave
           <p className="text-[12px] font-semibold mb-1.5" style={{ color: "var(--text-muted)" }}>
             Preview with sample values
           </p>
+          {scenarios.length > 0 && (
+            <div role="radiogroup" aria-label="Preview as" className="flex flex-wrap gap-1.5 mb-2">
+              {scenarios.map((c, i) => (
+                <button key={c.label} type="button" role="radio" aria-checked={shown === c} onClick={() => setScenario(i)} className="rounded-md px-2.5 py-1 text-[12px] font-semibold" style={shown === c ? { background: "var(--primary)", color: "#FFFFFF" } : { background: "var(--muted)", color: "var(--text-soft)" }}>{c.label}</button>
+              ))}
+            </div>
+          )}
           <iframe title="Email preview" sandbox="" srcDoc={preview} className="w-full h-[460px] rounded-xl" style={{ border: "1px solid var(--border)", background: "#FFFFFF" }} />
         </div>
       </div>
+      {problem && (
+        <p role="alert" className="text-[13px] mt-4" style={{ color: "var(--danger-ink)" }}>
+          {problem} Fix it before saving.
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-[13px] mt-4" style={{ color: "var(--danger-ink)" }}>
           {error}
@@ -122,7 +151,7 @@ function TemplateEditor({ template, onSaved }: { template: EmailTemplate; onSave
           <Send size={15} />
           Send me a test
         </Button>
-        <Button disabled={!dirty || !subject.trim()} busy={busy === "save"} onClick={() => void save()}>
+        <Button disabled={!dirty || !subject.trim() || Boolean(problem)} busy={busy === "save"} onClick={() => void save()}>
           Save template
         </Button>
       </div>

@@ -383,6 +383,9 @@ export interface EmailTemplate {
   recipients: string | null;
   subject: string;
   body: string;
+  /** Conditions its {{#if …}} parts can test, and the cases a preview can show. */
+  conditions?: Array<{ name: string; label: string }>;
+  scenarios?: Array<{ label: string; on: string[] }>;
   updatedAt: string | null;
 }
 export const loadEmailTemplates = () => get<EmailTemplate[]>("/admin/email-templates");
