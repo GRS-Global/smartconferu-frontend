@@ -97,7 +97,7 @@ export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, te
   }, [openKey, templates]);
   const openCustom = (t: ConferenceTemplate) => { setEdit({ key: t.key, label: t.label, custom: true, isNew: false, subject: t.subject, body: t.body, enabled: t.enabled, hasCopy: true, fields: [], def: null }); setError(""); };
   const openNew = () => { setEdit({ key: `custom:${Date.now().toString(36)}`, label: "", custom: true, isNew: true, subject: "", body: "<p>Hi {{first_name}},</p><p></p>", enabled: true, hasCopy: false, fields: [], def: null }); setError(""); };
-  const toggle = (t: PlatformTemplate, on: boolean) => { const c = effective(t); void run(() => getChairService().then((s) => s.saveEmailTemplate(slug, { ...c, label: t.label, enabled: on })), { title: on ? "Email turned on" : "Email turned off", text: `${t.label} ${on ? "is sent" : "is not sent"} for this conference.` }); };
+  const toggle = (t: PlatformTemplate, on: boolean) => { const c = effective(t); void run(() => getChairService().then((s) => s.saveEmailTemplate(slug, { ...c, enabled: on })), { title: on ? "Email turned on" : "Email turned off", text: `${t.label} ${on ? "is sent" : "is not sent"} for this conference.` }); };
   const toggleCustom = (t: ConferenceTemplate, on: boolean) => { void run(() => getChairService().then((s) => s.saveEmailTemplate(slug, { ...t, enabled: on })), { title: on ? "Email turned on" : "Email turned off", text: `${t.label || "Untitled Email"} is ${on ? "available" : "hidden"} in Send Email.` }); };
   /** Saves every version that changed (and the On/Off with the email's own one). */
   const saveVersions = async (e: Editing & { versions: EmailVersionDraft[] }) => {
