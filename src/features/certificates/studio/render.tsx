@@ -87,7 +87,8 @@ export function StudioPage({ doc, values, serial, w, h, elementProps, editingId,
   const qrDataUrl = out?.qrDataUrl ?? hooked;
   return (
     <div style={{ position: "relative", width: w, height: h, background: backgroundCss(doc.background), overflow: "hidden" }}>
-      {doc.elements.map((el) => (
+      {/* An element drawn only under a condition (showWhen) is left out where its value is empty; the editor always shows it. */}
+      {doc.elements.filter((el) => elementProps || !el.showWhen || values[el.showWhen]).map((el) => (
         <div key={el.id} {...(elementProps?.(el) ?? {})} data-el={el.id} style={{ ...elementBoxStyle(el), ...(elementProps?.(el)?.style ?? {}) }}>
           <ElementBody el={el} values={values} qrDataUrl={qrDataUrl} serial={serial} editing={editingId === el.id ? editor?.(el) : undefined} out={out} />
         </div>

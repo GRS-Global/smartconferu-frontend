@@ -120,6 +120,7 @@ export function OrganiserTab({ slug, dbId, api, settings, pictures, onSettings, 
         organiserName: patch.organiserName !== undefined ? patch.organiserName : settings.organiserName,
         organiserLogoId: patch.organiserLogoId !== undefined ? patch.organiserLogoId : settings.organiserLogoId,
         participationFormOpen: settings.participationFormOpen,
+        taxRegistrationNo: settings.taxRegistrationNo,
       }));
       setSaved(true);
     } catch (e) {

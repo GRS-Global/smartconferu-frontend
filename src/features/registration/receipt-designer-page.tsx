@@ -11,7 +11,7 @@ import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import type { AssetRecord } from "@/services/assets";
 import { registrations } from "@/services/registrations";
 import type { ReceiptSignature, RegistrationSettings } from "@/types/registration";
-import { RECEIPT_FIELDS, RECEIPT_SLOTS, receiptValues, sampleReceipt } from "./receipt/receipt-fields";
+import { RECEIPT_CONDITIONS, RECEIPT_FIELDS, RECEIPT_SLOTS, receiptValues, sampleReceipt } from "./receipt/receipt-fields";
 import { downloadReceiptPdf } from "./receipt/receipt-pdf";
 import { RECEIPT_TEMPLATES } from "./receipt/receipt-templates";
 import { OrganiserTab, SignatureTab } from "./receipt-studio-tabs";
@@ -71,7 +71,7 @@ function Designer({ slug, dbId, design, receiptConference, initialSettings, init
     catch (e) { setSaveError(e instanceof Error ? e.message : "Couldn't put the design in use."); }
     finally { setUsing(false); }
   }, [slug, design.id]);
-  const back = useCallback(() => router.push(`/chair/${encodeURIComponent(slug)}/registration?tab=settings`), [router, slug]);
+  const back = useCallback(() => router.push(`/chair/${encodeURIComponent(slug)}/registration?tab=receipts`), [router, slug]);
 
   // The sample receipt: the conference's details, its organiser and the signature receipts print (the default one).
   const sample = useMemo(() => {
@@ -81,8 +81,10 @@ function Designer({ slug, dbId, design, receiptConference, initialSettings, init
       settings.organiserName || settings.organiserLogoId ? { name: settings.organiserName, logoId: settings.organiserLogoId } : null,
       receiptConference.currency ?? "USD",
       sig ? { id: sig.id, name: sig.name, designation: sig.designation, imageUrl: sig.imageUrl } : null,
+      true,
+      settings.taxRegistrationNo,
     );
-  }, [receiptConference, settings.organiserName, settings.organiserLogoId, signatures]);
+  }, [receiptConference, settings.organiserName, settings.organiserLogoId, settings.taxRegistrationNo, signatures]);
 
   const profile = useMemo<StudioProfile>(() => {
     const save = (patch: Parameters<typeof registrations.saveDesign>[2]): Promise<boolean> =>
@@ -103,6 +105,7 @@ function Designer({ slug, dbId, design, receiptConference, initialSettings, init
       fields: RECEIPT_FIELDS,
       unavailable: UNAVAILABLE,
       slots: RECEIPT_SLOTS,
+      conditions: RECEIPT_CONDITIONS,
       templates: RECEIPT_TEMPLATES,
       templateKey: design.templateKey,
       onTemplate: (key: string) => { void save({ templateKey: key }); },

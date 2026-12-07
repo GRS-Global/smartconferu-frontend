@@ -24,6 +24,9 @@ export interface StudioProfile {
   fields: Array<{ group: string; fields: Array<{ token: string; label: string }> }>;
   /** Asked for, but with no data behind them (shown so nobody looks for them). */
   unavailable?: Array<{ label: string; why: string }>;
+  /** Conditions an element can be drawn under (receipts: "Only when the payment has tax"): `key` is a value that is empty when the
+   *  condition is not met. */
+  conditions?: Array<{ key: string; label: string; note: string }>;
   /** Pictures decided when the page is drawn (the payment's signature, the logos). */
   slots: Array<{ src: string; label: string; note: string }>;
   templates: Array<{ key: string; name: string; blurb: string; build(paper: PaperSpec, orientation: Orientation): StudioDoc }>;

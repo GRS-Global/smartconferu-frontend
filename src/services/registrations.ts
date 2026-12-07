@@ -1,7 +1,7 @@
 import { api, apiBlob } from "@/lib/api-client";
 import { DATA_SOURCE } from "@/lib/config";
 import type {
-  ParticipationAnswers, ParticipationInput, ParticipationState, ReceiptData, ReceiptDesign, ReceiptSignature, RecordInput, RegistrationRecord, RegistrationSettings, SendReceiptsResult,
+  ImportResult, ParticipationAnswers, ParticipationInput, ParticipationState, ReceiptData, ReceiptDesign, ReceiptSignature, RecordInput, RegistrationRecord, RegistrationSettings, SendReceiptsResult,
 } from "@/types/registration";
 import { ServiceError } from "./errors";
 
@@ -110,6 +110,11 @@ export const registrations = {
   publicReceipt(token: string): Promise<ReceiptData> {
     needApi();
     return api<ReceiptData>(`/receipts/${e(token)}`, { auth: false });
+  },
+  /** A sheet's rows (cell text keyed by column). apply false: only check them; true: save all, or none while any has an error. */
+  importRows(slug: string, rows: Array<Record<string, string | number>>, apply: boolean): Promise<ImportResult> {
+    needApi();
+    return api<ImportResult>(`/conferences/${e(slug)}/registrations/import`, { method: "POST", body: { kind: "participants", rows, apply } });
   },
   sendReceipts(slug: string, ids: string[]): Promise<SendReceiptsResult> {
     needApi();
