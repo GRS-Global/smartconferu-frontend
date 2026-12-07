@@ -13,6 +13,8 @@ export interface StudioElement {
   id: string; type: ElementType; name: string;
   x: number; y: number; w: number; h: number; rotation: number; opacity: number;
   locked?: boolean; hidden?: boolean; groupId?: string;
+  /** Drawn only when this value is not empty (a receipt's tax block: `hasTax`). The editor always shows it. */
+  showWhen?: string;
   // text
   text?: string; font?: FontKey; size?: number; weight?: number; italic?: boolean; underline?: boolean; color?: string;
   align?: "left" | "center" | "right"; letterSpacing?: number; lineHeight?: number; autoFit?: boolean; upper?: boolean;
