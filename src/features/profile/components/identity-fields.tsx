@@ -6,7 +6,7 @@ import { COUNTRIES } from "@/lib/country-codes";
 import { useCityOptions, useStateOptions } from "@/lib/places";
 import { GENDER_OPTIONS } from "../fields";
 import type { IdentityForm } from "../use-identity-form";
-import { DepartmentPicker, InstitutionPicker } from "./institution-fields";
+import { DepartmentsPicker, InstitutionPicker } from "./institution-fields";
 import { PhoneField } from "./phone-field";
 import { PhotoField } from "./photo-field";
 
@@ -31,11 +31,11 @@ export function IdentityFields({ form, email, emailNote, idPrefix }: { form: Ide
         <input id={id("email")} type="email" value={email} readOnly aria-describedby={`${id("email")}-hint`} className={INPUT_CLASS} />
       </Field>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field label="Affiliation" htmlFor={id("institution")} required error={errorOf("affiliation")}>
-          <InstitutionPicker id={id("institution")} value={form.inst} onChange={form.setInst} placeholder="Search your institution" invalid={Boolean(errorOf("affiliation"))} describedBy={describedBy(id("institution"), errorOf("affiliation"))} />
+        <Field label="Institute" htmlFor={id("institution")} required error={errorOf("affiliation")}>
+          <InstitutionPicker id={id("institution")} value={form.inst} onChange={form.setInst} placeholder="Search your institute" invalid={Boolean(errorOf("affiliation"))} describedBy={describedBy(id("institution"), errorOf("affiliation"))} />
         </Field>
-        <Field label="Department" htmlFor={id("department")}>
-          <DepartmentPicker id={id("department")} institution={form.inst} value={form.department} onChange={form.setDepartment} />
+        <Field label="Departments" htmlFor={id("department")}>
+          <DepartmentsPicker id={id("department")} institution={form.inst} value={form.department} onChange={form.setDepartment} />
         </Field>
       </div>
       <Field label="Designation" htmlFor={id("designation")} required error={errorOf("designation")}>

@@ -6,25 +6,32 @@ import { Field, INPUT_CLASS } from "@/components/ui/field";
 import { normalizeInstitution } from "@/lib/institutions";
 import type { Affiliation, PastAffiliation } from "@/types/profile";
 import {
-  AFFILIATIONS_MAX, affiliationsPatch, newAffiliationId, profileAffiliations, resolveDepartment, resolveInstitutionValue, type InstitutionValue,
+  AFFILIATIONS_MAX, affiliationsPatch, departmentsOf, newAffiliationId, profileAffiliations, resolveDepartments, resolveInstitutionValue, type InstitutionValue,
 } from "../affiliations";
 import { AFFILIATION_TYPES, entryMonthIndex, findListName, PROFILE_MONTHS, PROFILE_OTHER } from "../entries";
 import { affiliationRelationshipLabel, pastAffiliationPeriod } from "../showcase/helpers";
 import { useSectionSave } from "../use-section-save";
 import { FieldError, ListMatch, MonthYearPicker, OtherBox, PendingNote, RadioChoice } from "./editor-parts";
 import type { EditorProps } from "./editor-types";
-import { DepartmentPicker, InstitutionPicker } from "./institution-fields";
+import { DepartmentsPicker, InstitutionPicker, keepDepartmentsOf } from "./institution-fields";
 import { SectionCard } from "./section-card";
 
-type Row = Affiliation & { inst: InstitutionValue };
+type Row = Affiliation & { inst: InstitutionValue; depts: string[] };
+
+/** A different institute picked: keep only the departments it also lists (typing an unlisted one keeps them). */
+const deptsAfter = (from: InstitutionValue, to: InstitutionValue, depts: string[]) => {
+  const a = resolveInstitutionValue(from).institutionId;
+  const b = resolveInstitutionValue(to).institutionId;
+  return a === b ? depts : keepDepartmentsOf(to, depts);
+};
 
 const blank = (primary: boolean): Row => ({
   id: newAffiliationId(), institution: "", institutionId: null, pending: false, department: "", location: "", startMonth: "", startYear: "",
-  relationship: "Full-time", primary, inst: { name: "", institutionId: null, pending: false },
+  relationship: "Full-time", primary, inst: { name: "", institutionId: null, pending: false }, depts: [],
 });
 
-interface PastDraft { inst: InstitutionValue; relationship: string; location: string; department: string; startMonth: string; startYear: string; endMonth: string; endYear: string }
-const blankPast = (): PastDraft => ({ inst: { name: "", institutionId: null, pending: false }, relationship: "Full-time", location: "", department: "", startMonth: "", startYear: "", endMonth: "", endYear: "" });
+interface PastDraft { inst: InstitutionValue; relationship: string; location: string; departments: string[]; startMonth: string; startYear: string; endMonth: string; endYear: string }
+const blankPast = (): PastDraft => ({ inst: { name: "", institutionId: null, pending: false }, relationship: "Full-time", location: "", departments: [], startMonth: "", startYear: "", endMonth: "", endYear: "" });
 
 /** Relationship: the list + "Other" (used straight away, marked pending). */
 function RelationshipField({ a, update }: { a: Row; update: (id: string, patch: Partial<Row>) => void }) {
@@ -60,7 +67,7 @@ function RelationshipField({ a, update }: { a: Row; update: (id: string, patch: 
 /** My Profile › Edit affiliations: every current institution (exactly one primary), "I no longer work here", and past affiliations. */
 export function AffiliationsEditor({ profile, save, onDone, onCancel }: EditorProps) {
   const before = profileAffiliations(profile);
-  const [list, setList] = useState<Row[]>(() => (before.length ? before : [{ ...blank(true), id: "aff-1" }]).map((a) => ({ ...a, inst: { name: a.institution, institutionId: a.institutionId, pending: a.pending } })));
+  const [list, setList] = useState<Row[]>(() => (before.length ? before : [{ ...blank(true), id: "aff-1" }]).map((a) => ({ ...a, inst: { name: a.institution, institutionId: a.institutionId, pending: a.pending }, depts: departmentsOf(a) })));
   const [ended, setEnded] = useState<Row[]>([]);
   const [past, setPast] = useState<PastAffiliation[]>(profile.pastAffiliations);
   const [pastDraft, setPastDraft] = useState<PastDraft | null>(null);
@@ -72,8 +79,9 @@ export function AffiliationsEditor({ profile, save, onDone, onCancel }: EditorPr
   const addPast = () => {
     if (!pastDraft || pastError) return;
     const r = resolveInstitutionValue(pastDraft.inst);
+    const d = resolveDepartments(r, pastDraft.departments);
     setPast((l) => [{
-      id: newAffiliationId(), institution: r.name, relationship: pastDraft.relationship, location: pastDraft.location.trim(), department: pastDraft.department.trim(),
+      id: newAffiliationId(), institution: r.name, relationship: pastDraft.relationship, location: pastDraft.location.trim(), department: d.department, departments: d.departments,
       startMonth: pastDraft.startMonth, startYear: pastDraft.startYear, endMonth: pastDraft.endMonth, endYear: pastDraft.endYear,
       ...(r.institutionId ? { institutionId: r.institutionId } : {}),
     } as PastAffiliation, ...l]);
@@ -100,18 +108,18 @@ export function AffiliationsEditor({ profile, save, onDone, onCancel }: EditorPr
   const submit = async () => {
     const resolved: Affiliation[] = list.map((a) => {
       const r = resolveInstitutionValue(a.inst);
-      const { inst: _inst, ...rest } = a;
+      const { inst: _inst, depts, ...rest } = a;
       void _inst;
       const listedType = findListName(AFFILIATION_TYPES, rest.relationship);
       const type = listedType ? { relationship: listedType, relationshipOther: false, relationshipPending: false } : { relationship: rest.relationship.trim() };
-      return { ...rest, ...type, institution: r.name, institutionId: r.institutionId, pending: r.pending, ...resolveDepartment(r, a.department), location: a.location.trim() };
+      return { ...rest, ...type, institution: r.name, institutionId: r.institutionId, pending: r.pending, ...resolveDepartments(r, depts), location: a.location.trim() };
     });
     const patch = affiliationsPatch(resolved);
     const now = new Date();
     const endMonth = PROFILE_MONTHS[now.getMonth()];
     const endYear = String(now.getFullYear());
     const pastAffiliations: PastAffiliation[] = [
-      ...ended.map((a) => ({ id: a.id, institution: a.institution, relationship: a.relationship || "Full-time", department: a.department || "", location: a.location || "", startMonth: a.startMonth, startYear: a.startYear, endMonth, endYear })),
+      ...ended.map((a) => ({ id: a.id, institution: a.institution, relationship: a.relationship || "Full-time", department: a.depts[0] ?? "", departments: a.depts, location: a.location || "", startMonth: a.startMonth, startYear: a.startYear, endMonth, endYear })),
       ...past,
     ];
     const oldPrimary = before[0]?.institution;
@@ -143,13 +151,13 @@ export function AffiliationsEditor({ profile, save, onDone, onCancel }: EditorPr
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2">
-                <Field className="sm:col-span-2" label="Institution / organization" htmlFor={`aff-inst-${a.id}`} required>
-                  <InstitutionPicker id={`aff-inst-${a.id}`} value={a.inst} onChange={(v) => update(a.id, { inst: v })} />
+                <Field className="sm:col-span-2" label="Institute" htmlFor={`aff-inst-${a.id}`} required>
+                  <InstitutionPicker id={`aff-inst-${a.id}`} value={a.inst} onChange={(v) => update(a.id, { inst: v, depts: deptsAfter(a.inst, v, a.depts) })} />
                 </Field>
                 <RelationshipField a={a} update={update} />
                 <MonthYearPicker label="Since" month={a.startMonth} year={a.startYear} onMonth={(v) => update(a.id, { startMonth: v })} onYear={(v) => update(a.id, { startYear: v })} />
-                <Field label="Department (optional)" htmlFor={`aff-dept-${a.id}`}>
-                  <DepartmentPicker id={`aff-dept-${a.id}`} institution={resolveInstitutionValue(a.inst)} value={a.department} onChange={(v) => update(a.id, { department: v })} />
+                <Field label="Departments (optional)" htmlFor={`aff-dept-${a.id}`}>
+                  <DepartmentsPicker id={`aff-dept-${a.id}`} institution={resolveInstitutionValue(a.inst)} value={a.depts} onChange={(v) => update(a.id, { depts: v })} placeholder="Pick or type your departments" />
                 </Field>
                 <Field label="Location" htmlFor={`aff-loc-${a.id}`}>
                   <input id={`aff-loc-${a.id}`} value={a.location} placeholder="e.g. New Delhi, India" onChange={(e) => update(a.id, { location: e.target.value })} className={INPUT_CLASS} />
@@ -193,8 +201,8 @@ export function AffiliationsEditor({ profile, save, onDone, onCancel }: EditorPr
           )}
           {pastDraft ? (
             <div className="grid grid-cols-1 gap-x-5 gap-y-3.5 rounded-xl border border-line px-4 py-4 sm:grid-cols-2">
-              <Field className="sm:col-span-2" label="Institution / organization" htmlFor="past-aff-inst" required>
-                <InstitutionPicker id="past-aff-inst" value={pastDraft.inst} onChange={(v) => setPastDraft((d) => d && ({ ...d, inst: v }))} />
+              <Field className="sm:col-span-2" label="Institute" htmlFor="past-aff-inst" required>
+                <InstitutionPicker id="past-aff-inst" value={pastDraft.inst} onChange={(v) => setPastDraft((d) => d && ({ ...d, inst: v, departments: deptsAfter(d.inst, v, d.departments) }))} />
               </Field>
               <Field label="Relationship" htmlFor="past-aff-rel">
                 <select id="past-aff-rel" value={pastDraft.relationship} onChange={(e) => setPastDraft((d) => d && ({ ...d, relationship: e.target.value }))} className={INPUT_CLASS}>
@@ -204,7 +212,7 @@ export function AffiliationsEditor({ profile, save, onDone, onCancel }: EditorPr
               <Field label="Location" htmlFor="past-aff-loc"><input id="past-aff-loc" value={pastDraft.location} placeholder="e.g. Singapore" onChange={(e) => setPastDraft((d) => d && ({ ...d, location: e.target.value }))} className={INPUT_CLASS} /></Field>
               <MonthYearPicker label="From" month={pastDraft.startMonth} year={pastDraft.startYear} onMonth={(v) => setPastDraft((d) => d && ({ ...d, startMonth: v }))} onYear={(v) => setPastDraft((d) => d && ({ ...d, startYear: v }))} />
               <MonthYearPicker label="To" month={pastDraft.endMonth} year={pastDraft.endYear} onMonth={(v) => setPastDraft((d) => d && ({ ...d, endMonth: v }))} onYear={(v) => setPastDraft((d) => d && ({ ...d, endYear: v }))} />
-              <Field className="sm:col-span-2" label="Department (optional)" htmlFor="past-aff-dept"><input id="past-aff-dept" value={pastDraft.department} placeholder="e.g. School of Computing" onChange={(e) => setPastDraft((d) => d && ({ ...d, department: e.target.value }))} className={INPUT_CLASS} /></Field>
+              <Field className="sm:col-span-2" label="Departments (optional)" htmlFor="past-aff-dept"><DepartmentsPicker id="past-aff-dept" institution={resolveInstitutionValue(pastDraft.inst)} value={pastDraft.departments} onChange={(v) => setPastDraft((d) => d && ({ ...d, departments: v }))} placeholder="Pick or type your departments" /></Field>
               {pastError && pastDraft.inst.name && <div className="sm:col-span-2"><FieldError text={pastError} /></div>}
               <div className="flex justify-end gap-2 sm:col-span-2">
                 <button type="button" onClick={() => setPastDraft(null)} className="h-9 rounded-lg px-3.5 text-sm font-semibold text-ink-muted hover:bg-canvas">Cancel</button>

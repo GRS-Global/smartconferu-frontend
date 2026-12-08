@@ -373,6 +373,8 @@ export interface Institution {
   name: string;
   aliases: string[];
   country: string | null;
+  city: string | null;
+  website: string | null;
   departments: string[];
   status: "active" | "retired";
   mergedInto: { id: string; name: string } | null;
@@ -380,12 +382,14 @@ export interface Institution {
   updatedAt: string;
 }
 export const loadInstitutions = () => get<Institution[]>("/admin/master-data/institutions");
-export const createInstitution = (v: { name: string; aliases: string[]; country: string | null; departments: string[] }) =>
+export const createInstitution = (v: { name: string; aliases: string[]; country: string | null; city: string | null; website: string | null; departments: string[] }) =>
   post<Institution>("/admin/master-data/institutions", v);
 export const updateInstitution = (
   id: string,
-  v: Partial<{ name: string; aliases: string[]; country: string | null; departments: string[]; status: "active" | "retired" }>,
+  v: Partial<{ name: string; aliases: string[]; country: string | null; city: string | null; website: string | null; departments: string[]; status: "active" | "retired" }>,
 ) => patch<Institution>(`/admin/master-data/institutions/${id}`, v);
+/** "Suggest with AI": the web's official name, place, website and other names for this name (saved; `refresh` asks again). */
+export const suggestInstitution = (name: string, refresh = false) => post<InstitutionLookup>("/admin/master-data/institutions/suggest", { name, ...(refresh ? { refresh } : {}) });
 export const mergeInstitution = (id: string, intoId: string) => post<Institution>(`/admin/master-data/institutions/${id}/merge`, { intoId });
 
 export interface SecondaryArea {
@@ -441,11 +445,36 @@ export interface ProfileRequest {
   createdAt: string;
   resolvedAt: string | null;
   requesters: { id: string; name: string; email: string | null }[];
+  /** Waiting institutions: spellings that look like the same place share this value. */
+  cluster: string;
+  /** Waiting institutions: an entry already on the list that looks like the same place. */
+  onList: { id: string; name: string; country: string | null } | null;
+  /** Waiting institutions: the saved AI lookup, if one was run. */
+  lookup: InstitutionLookup | null;
 }
+/** What "Look it up with AI" found on the web. */
+export interface InstitutionLookup {
+  found: boolean;
+  name: string;
+  city: string;
+  state: string;
+  country: string;
+  website: string;
+  aliases: string[];
+  typedMatches: string[];
+  confidence: "high" | "medium" | "low";
+  note: string;
+  sources: { title: string; url: string }[];
+  lookedUpAt: string;
+}
+export const lookupInstitution = (id: string, v: { alsoIds?: string[]; refresh?: boolean }) => post<InstitutionLookup>(`/admin/profile-requests/${id}/lookup`, v);
 export const loadProfileRequests = (kind: ProfileRequest["kind"], status: "pending" | "resolved" = "pending") => get<ProfileRequest[]>(`/admin/profile-requests${qs({ status, kind })}`);
 /** Adds the name to the master data (or, with `intoId`, links it to an entry already listed); the members who typed it are updated and told. */
-export const approveProfileRequest = (id: string, v: { name?: string; acronym?: string; url?: string; country?: string; group?: string; parentId?: string; intoId?: string }) => post<void>(`/admin/profile-requests/${id}/approve`, v);
-export const rejectProfileRequest = (id: string, reason: string) => post<void>(`/admin/profile-requests/${id}/reject`, { reason });
+export const approveProfileRequest = (
+  id: string,
+  v: { name?: string; acronym?: string; url?: string; country?: string; city?: string; website?: string; aliases?: string[]; alsoIds?: string[]; group?: string; parentId?: string; intoId?: string },
+) => post<void>(`/admin/profile-requests/${id}/approve`, v);
+export const rejectProfileRequest = (id: string, reason: string, alsoIds?: string[]) => post<void>(`/admin/profile-requests/${id}/reject`, { reason, ...(alsoIds?.length ? { alsoIds } : {}) });
 
 // ---------- Profile Verification: members asking for the green tick ----------
 

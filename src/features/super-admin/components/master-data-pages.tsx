@@ -5,7 +5,7 @@
    shipped logos (public/societies/<key>.*) are shown, else the acronym tile. A society's member
    count needs backend work. */
 import { useMemo, useState } from "react";
-import { Building2, GitMerge, Landmark, Network, Pencil, Plus, Power, RotateCcw, Upload } from "lucide-react";
+import { Building2, GitMerge, Landmark, Network, Pencil, Plus, Power, RefreshCw, RotateCcw, Sparkles, Upload } from "lucide-react";
 import { SOCIETIES } from "@/lib/societies";
 import {
   createInstitution,
@@ -15,10 +15,12 @@ import {
   loadResearchAreas,
   loadSocieties,
   mergeInstitution,
+  suggestInstitution,
   updateInstitution,
   updateResearchArea,
   updateSociety,
   type Institution,
+  type InstitutionLookup,
   type PrimaryArea,
   type SecondaryArea,
   type Society,
@@ -26,10 +28,10 @@ import {
 import { useData } from "../use-data";
 import { ProfileRequestsPanel, useProfileRequests } from "./profile-requests-section";
 import { useSearchParams } from "next/navigation";
+import { TagsInput } from "./tags-input";
 import { Badge, Button, Card, CardTitle, Pagination, usePaging, Drawer, errorText, ExtLink, Failed, Loading, PageTitle, SortTh, TextField, Toast, Toolbar, useSort } from "./ui";
 
 const LOGOS = new Map(SOCIETIES.map((s) => [s.id, s.logo]));
-const splitList = (text: string) => text.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 function DrawerFooter({ onCancel, onSave, label, busy, disabled }: { onCancel: () => void; onSave: () => void; label: string; busy: boolean; disabled?: boolean }) {
@@ -289,12 +291,33 @@ function InstitutionDrawer({ institution, all, onClose, onSaved }: { institution
   const isNew = institution === "new";
   const [form, setForm] = useState({
     name: isNew ? "" : institution.name,
-    aliases: isNew ? "" : institution.aliases.join(", "),
+    aliases: isNew ? ([] as string[]) : institution.aliases,
     country: isNew ? "" : (institution.country ?? ""),
+    city: isNew ? "" : (institution.city ?? ""),
+    website: isNew ? "" : (institution.website ?? ""),
     departments: isNew ? "" : institution.departments.join("\n"),
   });
   const { busy, error, save } = useSave();
-  const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k: Exclude<keyof typeof form, "aliases">) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const [ai, setAi] = useState<InstitutionLookup | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const askAi = async (refresh: boolean) => {
+    setAsking(true);
+    setAiError(null);
+    try {
+      setAi(await suggestInstitution(form.name.trim(), refresh));
+    } catch (e) {
+      setAiError(errorText(e));
+    } finally {
+      setAsking(false);
+    }
+  };
+  const aiSuggestions = ai?.found ? [...(norm(ai.name) !== norm(form.name) ? [ai.name] : []), ...ai.aliases].filter((a) => norm(a) !== norm(form.name)) : [];
+  const aiCity = ai?.found ? [ai.city, ai.state].filter(Boolean).join(", ") : "";
+  // What the AI can fill in that is still empty in the form.
+  const aiFill = ai?.found ? { city: form.city.trim() ? "" : aiCity, country: form.country.trim() ? "" : ai.country, website: form.website.trim() ? "" : ai.website } : null;
+  const canFill = Boolean(aiFill && (aiFill.city || aiFill.country || aiFill.website));
   // One per line; duplicates (by normalized name) are dropped, first spelling kept.
   const departments = form.departments
     .split("\n")
@@ -304,7 +327,7 @@ function InstitutionDrawer({ institution, all, onClose, onSaved }: { institution
   const clash = all.some((i) => (isNew || i.id !== institution.id) && norm(i.name) === norm(form.name));
   const submit = () =>
     void save(async () => {
-      const values = { name: form.name.trim(), aliases: splitList(form.aliases), country: form.country.trim() || null, departments };
+      const values = { name: form.name.trim(), aliases: form.aliases, country: form.country.trim() || null, city: form.city.trim() || null, website: form.website.trim() || null, departments };
       onSaved(isNew ? await createInstitution(values) : await updateInstitution(institution.id, values), isNew);
     });
   return (
@@ -312,13 +335,59 @@ function InstitutionDrawer({ institution, all, onClose, onSaved }: { institution
       open
       onClose={onClose}
       title={isNew ? "Add an institution" : `Edit ${institution.name}`}
-      subtitle="One official name, the short forms people type, and its verified departments."
+      subtitle="One official name, the other names people type, and its verified departments."
       footer={<DrawerFooter onCancel={onClose} onSave={submit} label={isNew ? "Add institution" : "Save changes"} busy={busy} disabled={!form.name.trim() || clash} />}
     >
       <TextField label="Official name" value={form.name} onChange={set("name")} placeholder="e.g. Indian Institute of Technology Bombay" required hint="Full name, no abbreviations; add the city only to tell campuses apart." />
       {clash && <FormError error="This institution is already in the list." />}
-      <TextField label="Short forms" value={form.aliases} onChange={set("aliases")} placeholder="IIT Bombay, IITB" hint="Comma-separated. Searching for any of them finds this institution." />
-      <TextField label="Country" value={form.country} onChange={set("country")} placeholder="e.g. India" />
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+          Not sure of its other names? Let the AI search the web.
+        </span>
+        <Button variant="soft" onClick={() => void askAi(Boolean(ai))} busy={asking} disabled={form.name.trim().length < 2}>
+          {ai ? <RefreshCw size={14} aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
+          {asking ? "Searching the web…" : ai ? "Suggest again" : "Suggest with AI"}
+        </Button>
+      </div>
+      {aiError && <FormError error={aiError} />}
+      {ai && !ai.found && (
+        <p className="mb-3 rounded-lg px-3 py-2 text-[12.5px]" style={{ background: "var(--muted)", color: "var(--text-muted)" }}>
+          The AI found no institution by this name.{ai.note ? ` ${ai.note}` : ""}
+        </p>
+      )}
+      {ai?.found && norm(ai.name) !== norm(form.name) && (
+        <p className="mb-3 rounded-lg px-3 py-2 text-[12.5px]" style={{ background: "var(--warning-soft)", color: "var(--text)" }}>
+          Its official name may be <b>{ai.name}</b>.{" "}
+          <button type="button" className="cursor-pointer font-semibold hover:underline" style={{ color: "var(--primary)" }} onClick={() => setForm((f) => ({ ...f, name: ai.name, aliases: f.aliases.some((a) => norm(a) === norm(f.name)) || !f.name.trim() ? f.aliases : [...f.aliases, f.name.trim()] }))}>
+            Use this name
+          </button>
+        </p>
+      )}
+      <TagsInput
+        label="Other names people use"
+        value={form.aliases}
+        onChange={(aliases) => setForm((f) => ({ ...f, aliases }))}
+        placeholder="e.g. IIT Bombay, then press Enter"
+        hint="Short forms, old names, other spellings. A member searching any of them finds this institution."
+        suggestions={aiSuggestions}
+        suggestionsLabel="Suggested by AI — click to add"
+      />
+      {canFill && aiFill && (
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-[12.5px]" style={{ background: "#FAFAFF", border: "1px dashed var(--border)" }}>
+          <span className="min-w-0" style={{ color: "var(--text)" }}>
+            <span style={{ color: "var(--text-muted)" }}>Suggested place and website: </span>
+            {[aiFill.city, aiFill.country, aiFill.website.replace(/^https?:\/\//, "")].filter(Boolean).join(" · ")}
+          </span>
+          <button type="button" className="shrink-0 cursor-pointer font-semibold hover:underline" style={{ color: "var(--primary)" }} onClick={() => setForm((f) => ({ ...f, city: f.city.trim() || aiCity, country: f.country.trim() || ai?.country || "", website: f.website.trim() || ai?.website || "" }))}>
+            Fill in
+          </button>
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-3">
+        <TextField label="City" value={form.city} onChange={set("city")} placeholder="e.g. Mumbai" />
+        <TextField label="Country" value={form.country} onChange={set("country")} placeholder="e.g. India" />
+      </div>
+      <TextField label="Website" value={form.website} onChange={set("website")} placeholder="https://" />
       <label className="block mb-4">
         <span className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
           Departments{" "}
@@ -383,7 +452,7 @@ export function InstitutionsPage() {
   const all = useMemo(() => data ?? [], [data]);
   const rows = useMemo(() => {
     const q = norm(query);
-    return all.filter((i) => (tab === "all" || i.status === tab) && (!q || [i.name, ...i.aliases, i.country ?? ""].some((f) => norm(f).includes(q)))).sort((a, b) => a.name.localeCompare(b.name));
+    return all.filter((i) => (tab === "all" || i.status === tab) && (!q || [i.name, ...i.aliases, i.country ?? "", i.city ?? ""].some((f) => norm(f).includes(q)))).sort((a, b) => a.name.localeCompare(b.name));
   }, [all, tab, query]);
   const { sorted, sort, toggle: sortBy } = useSort(rows, {
     institution: { get: (i) => i.name },
@@ -440,8 +509,8 @@ export function InstitutionsPage() {
             <thead>
               <tr>
                 {th("Institution", "institution", "!pl-6")}
-                {th("Short forms", "aliases")}
-                {th("Country", "country")}
+                {th("Other names", "aliases")}
+                {th("Where", "country")}
                 {th("Departments", "departments")}
                 {th("People", "people")}
                 {th("Status", "status")}
@@ -455,6 +524,11 @@ export function InstitutionsPage() {
                     <p className="font-semibold" style={{ color: "var(--text)" }}>
                       {i.name}
                     </p>
+                    {i.website && (
+                      <p className="text-[12px]">
+                        <ExtLink href={i.website} />
+                      </p>
+                    )}
                     {i.mergedInto && (
                       <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
                         Merged into {i.mergedInto.name}
@@ -462,10 +536,12 @@ export function InstitutionsPage() {
                     )}
                   </td>
                   <td>
-                    <div className="flex flex-wrap gap-1 max-w-[280px]">
+                    <div className="flex flex-wrap gap-1 max-w-[280px] min-w-0">
                       {i.aliases.slice(0, 4).map((a) => (
-                        <Badge key={a} tone="neutral">
-                          {a}
+                        <Badge key={a} tone="neutral" className="max-w-full min-w-0">
+                          <span className="truncate" title={a}>
+                            {a}
+                          </span>
                         </Badge>
                       ))}
                       {i.aliases.length > 4 && <Badge tone="neutral">+{i.aliases.length - 4}</Badge>}
@@ -476,7 +552,7 @@ export function InstitutionsPage() {
                       )}
                     </div>
                   </td>
-                  <td className="text-[13px]">{i.country ?? "—"}</td>
+                  <td className="text-[13px]">{[i.city, i.country].filter(Boolean).join(", ") || "—"}</td>
                   <td>
                     {i.departments.length ? (
                       <span title={i.departments.join("\n")}>

@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import type { Profile, ProfilePatch } from "@/types/profile";
-import { withPrimaryAffiliation, type InstitutionValue } from "./affiliations";
+import { departmentsOf, profileAffiliations, resolveInstitutionValue, withPrimaryAffiliation, type InstitutionValue } from "./affiliations";
+import { keepDepartmentsOf } from "./components/institution-fields";
 import type { PhotoValue } from "./components/photo-field";
 import { getProfileCompleteness } from "./completeness";
 import { initialsOf } from "./components/profile-avatar";
@@ -20,8 +21,13 @@ export function useIdentityForm(profile: Profile) {
     country: profile.country, state: profile.state, city: profile.city, gender: profile.gender, webPage: profile.webPage, phone: profile.phone,
     notifyChannels: profile.notifyChannels,
   });
-  const [inst, setInst] = useState<InstitutionValue>({ name: profile.affiliation, institutionId: profile.affiliationInstitutionId, pending: profile.affiliationPending });
-  const [department, setDepartment] = useState(profile.affiliationDepartment);
+  const [inst, setInstValue] = useState<InstitutionValue>({ name: profile.affiliation, institutionId: profile.affiliationInstitutionId, pending: profile.affiliationPending });
+  const [department, setDepartment] = useState<string[]>(() => departmentsOf(profileAffiliations(profile)[0]));
+  /** A different institute picked: keep only the departments it also lists. */
+  const setInst = (v: InstitutionValue) => {
+    if (resolveInstitutionValue(v).institutionId !== resolveInstitutionValue(inst).institutionId) setDepartment((d) => keepDepartmentsOf(v, d));
+    setInstValue(v);
+  };
   const [photo, setPhoto] = useState<PhotoValue>(() => photoValueOf(profile));
   const [touched, setTouched] = useState<Partial<Record<keyof FormValues, boolean>>>({});
 

@@ -1,5 +1,8 @@
 "use client";
 
+import { useId, useRef, useState } from "react";
+import { Check, X } from "lucide-react";
+import { cn } from "@/lib/cn";
 import { useMasterDataVersion } from "@/lib/master-data";
 import { Combobox, type ComboOption } from "@/components/ui/combobox";
 import { findDepartment, normalizeInstitution, institutionDepartments, normalizeDepartment, searchInstitutions, findInstitution } from "@/lib/institutions";
@@ -17,7 +20,7 @@ interface InstitutionPickerProps {
 }
 
 /** Search the approved institution list; a name that isn't in it is used as typed and saved as "pending". */
-export function InstitutionPicker({ id, ariaLabel, value, onChange, placeholder = "Search your institution, e.g. IIT", invalid, describedBy, inputClassName }: InstitutionPickerProps) {
+export function InstitutionPicker({ id, ariaLabel, value, onChange, placeholder = "Search your institute, e.g. IIT", invalid, describedBy, inputClassName }: InstitutionPickerProps) {
   useMasterDataVersion(); // render again when the Super Admin's lists arrive from the backend
   const typed = value.name.trim();
   // Typed by a short form ("GTU"): the list shows the full name, with the short form that matched next to the country.
@@ -47,30 +50,143 @@ export function InstitutionPicker({ id, ariaLabel, value, onChange, placeholder 
   );
 }
 
-interface DepartmentPickerProps {
+interface DepartmentsPickerProps {
   id: string;
   ariaLabel?: string;
   institution: InstitutionValue;
-  value: string;
-  onChange: (v: string) => void;
+  value: string[];
+  onChange: (v: string[]) => void;
   placeholder?: string;
-  inputClassName?: string;
+  /** Classes of the box around the tags (looks like the form's other boxes). */
+  boxClassName?: string;
 }
 
-/** The institution's approved departments, or any department typed (marked pending when saved). */
-export function DepartmentPicker({ id, ariaLabel, institution, value, onChange, placeholder = "Department (optional)", inputClassName }: DepartmentPickerProps) {
-  useMasterDataVersion(); // render again when the Super Admin's lists arrive from the backend
+/** The institute's departments are one level of the list: when the institute changes, keep only the ones it also lists. */
+export function keepDepartmentsOf(institution: InstitutionValue, departments: string[]): string[] {
   const inst = institution.institutionId ? institution : (() => { const f = findInstitution(institution.name); return f ? { ...institution, institutionId: f.id } : institution; })();
-  const typed = value.trim();
+  return departments.flatMap((d) => {
+    const listed = inst.institutionId ? findDepartment(inst.institutionId, d) : null;
+    return listed ? [listed] : [];
+  });
+}
+
+/** Several departments as tags: the institute's listed departments to tick (shown on click, narrowed by typing),
+ *  and any other one typed and added with Enter (used as typed, checked by our team). */
+export function DepartmentsPicker({ id, ariaLabel = "Departments", institution, value, onChange, placeholder = "Department (optional)", boxClassName }: DepartmentsPickerProps) {
+  useMasterDataVersion(); // render again when the Super Admin's lists arrive from the backend
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const listId = useId();
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const inst = institution.institutionId ? institution : (() => { const f = findInstitution(institution.name); return f ? { ...institution, institutionId: f.id } : institution; })();
+  const listed = institutionDepartments(inst.institutionId);
+  const typed = text.trim();
   const q = normalizeDepartment(typed);
-  const options: ComboOption<string>[] = institutionDepartments(inst.institutionId)
-    .filter((d) => !q || normalizeDepartment(d).includes(q) || d.toLowerCase().includes(typed.toLowerCase()))
-    .map((d) => ({ key: d, label: d, value: d }));
-  const exact = inst.institutionId ? findDepartment(inst.institutionId, typed) : null;
+  const chosen = new Set(value.map(normalizeDepartment));
+  const options = listed.filter((d) => !q || normalizeDepartment(d).includes(q) || d.toLowerCase().includes(typed.toLowerCase()));
+  const exact = typed ? listed.find((d) => normalizeDepartment(d) === q) : undefined;
+  const canAddTyped = Boolean(typed) && !exact && !chosen.has(q);
+  const shown = open && (options.length > 0 || canAddTyped);
+  const activeIndex = Math.min(active, Math.max(options.length - 1, 0));
+  const unlisted = value.filter((d) => !listed.some((l) => normalizeDepartment(l) === normalizeDepartment(d)));
+
+  const toggle = (d: string) => {
+    onChange(chosen.has(normalizeDepartment(d)) ? value.filter((x) => normalizeDepartment(x) !== normalizeDepartment(d)) : [...value, d]);
+    setText("");
+    inputRef.current?.focus();
+  };
+  const addTyped = () => {
+    if (!typed) return;
+    if (exact) {
+      if (!chosen.has(normalizeDepartment(exact))) onChange([...value, exact]);
+    } else if (!chosen.has(q)) onChange([...value, typed]);
+    setText("");
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setActive((i) => (i + 1) % Math.max(options.length, 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setOpen(true); setActive((i) => (i - 1 + options.length) % Math.max(options.length, 1)); }
+    else if (e.key === "Enter") {
+      e.preventDefault();
+      // The highlighted listed department, else the typed name as it is.
+      if (shown && options[activeIndex]) toggle(options[activeIndex]);
+      else addTyped();
+    } else if (e.key === "Backspace" && !text && value.length) onChange(value.slice(0, -1));
+    else if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); setOpen(false); }
+  };
+
   return (
     <div>
-      <Combobox id={id} ariaLabel={ariaLabel} text={value} onTextChange={onChange} options={options} onSelect={(o) => onChange(o.value)} placeholder={placeholder} inputClassName={inputClassName} />
-      {typed !== "" && !exact && inst.institutionId && <p className="mt-1 text-[11px] text-ink-muted">Not one of this institution&apos;s listed departments — it will be used as typed and checked by our team.</p>}
+      <div className="relative">
+        <div
+          className={cn("flex min-h-[46px] w-full cursor-text flex-wrap items-center gap-1.5 rounded-lg border-[1.5px] border-line bg-white px-2.5 py-1.5 text-sm focus-within:border-primary", boxClassName)}
+          onClick={() => { inputRef.current?.focus(); setOpen(true); }}
+        >
+          {value.map((d) => (
+            <span key={d} className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-full bg-primary-soft py-1 pl-2.5 pr-1.5 text-[12.5px] font-medium text-primary">
+              <span className="truncate" title={d}>{d}</span>
+              <button type="button" aria-label={`Remove ${d}`} className="shrink-0 rounded-full p-0.5 hover:bg-white/60" onMouseDown={(e) => e.preventDefault()} onClick={(e) => { e.stopPropagation(); onChange(value.filter((x) => x !== d)); }}>
+                <X size={12} aria-hidden="true" />
+              </button>
+            </span>
+          ))}
+          <input
+            ref={inputRef}
+            id={id}
+            aria-label={ariaLabel}
+            role="combobox"
+            aria-expanded={shown}
+            aria-controls={shown ? listId : undefined}
+            aria-activedescendant={shown && options[activeIndex] ? `${listId}-${activeIndex}` : undefined}
+            aria-autocomplete="list"
+            autoComplete="off"
+            value={text}
+            placeholder={value.length ? "Add another…" : placeholder}
+            onChange={(e) => { setText(e.target.value); setOpen(true); setActive(0); }}
+            onFocus={() => { if (closeTimer.current) clearTimeout(closeTimer.current); setOpen(true); }}
+            onBlur={() => { closeTimer.current = setTimeout(() => { setOpen(false); addTyped(); }, 120); }}
+            onKeyDown={onKeyDown}
+            className="min-w-[140px] flex-1 bg-transparent px-1 py-1 text-sm text-ink outline-none placeholder:text-slate-400"
+          />
+        </div>
+        {shown && (
+          <ul id={listId} role="listbox" aria-multiselectable="true" className="absolute left-0 right-0 top-full z-30 mt-1 max-h-60 overflow-y-auto rounded-xl border border-line bg-white p-1 shadow-pop">
+            {options.length > 0 && !typed && <li role="presentation" className="px-3 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-[0.04em] text-ink-muted">{inst.name ? `${inst.name}’s departments` : "Departments"}</li>}
+            {options.map((d, i) => {
+              const on = chosen.has(normalizeDepartment(d));
+              return (
+                <li
+                  key={d}
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={on}
+                  onMouseDown={(e) => { e.preventDefault(); toggle(d); }}
+                  onMouseEnter={() => setActive(i)}
+                  className={cn("flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[13px]", i === activeIndex ? "bg-primary-soft text-primary" : "text-ink-soft")}
+                >
+                  <span className={cn("flex h-4 w-4 shrink-0 items-center justify-center rounded border-[1.5px]", on ? "border-primary bg-primary text-white" : "border-line bg-white")} aria-hidden="true">
+                    {on && <Check size={11} strokeWidth={3} />}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-semibold">{d}</span>
+                </li>
+              );
+            })}
+            {canAddTyped && (
+              <li role="presentation" onMouseDown={(e) => { e.preventDefault(); addTyped(); }} className="cursor-pointer rounded-lg px-3 py-2 text-[13px] text-ink-soft hover:bg-primary-soft hover:text-primary">
+                Add “{typed}” <span className="text-[11px] text-ink-muted">— press Enter</span>
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
+      {unlisted.length > 0 && inst.institutionId && (
+        <p className="mt-1 text-[11px] text-ink-muted">
+          {unlisted.length === 1 ? `“${unlisted[0]}” is not one of this institute’s listed departments` : `${unlisted.length} are not on this institute’s list`} — used as typed and checked by our team.
+        </p>
+      )}
     </div>
   );
 }

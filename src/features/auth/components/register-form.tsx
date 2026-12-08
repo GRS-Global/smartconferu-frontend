@@ -11,7 +11,7 @@ import { PlaceInput } from "@/components/ui/place-input";
 import { PasswordField } from "@/components/ui/password-field";
 import { TriggeredEmailNote } from "@/components/ui/triggered-email-note";
 import { GENDER_OPTIONS } from "@/features/profile/fields";
-import { DepartmentPicker, InstitutionPicker } from "@/features/profile/components/institution-fields";
+import { DepartmentsPicker, InstitutionPicker } from "@/features/profile/components/institution-fields";
 import { PhoneField } from "@/features/profile/components/phone-field";
 import { PhotoField, type PhotoValue } from "@/features/profile/components/photo-field";
 import { initialsOf } from "@/features/profile/components/profile-avatar";
@@ -111,7 +111,7 @@ export function RegisterForm() {
           <CheckYourEmail email={confirmEmail} onChangeEmail={() => { form.resetConsent(); setConfirmEmail(""); }} />
         </div>
       ) : (
-        <div className="reg-card relative z-10 w-full max-w-[800px] overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <div className="reg-card relative z-10 w-full max-w-[800px] overflow-clip rounded-2xl bg-white shadow-2xl">
           <div className="shrink-0 border-b border-line px-8 pb-4 pt-7">
             <h1 className="mb-1 text-xl font-bold text-navy">Create Account</h1>
             <p className="text-sm text-ink-muted">
@@ -156,7 +156,7 @@ export function RegisterForm() {
               />
             </div>
 
-            <div className="shrink-0 border-t border-line px-8 pb-5 pt-4">
+            <div className="reg-foot shrink-0 border-t border-line bg-white px-8 pb-5 pt-4">
               <label className="mb-3 flex cursor-pointer items-center gap-2.5 text-sm text-ink">
                 {/* autoComplete off: a browser must not restore a ticked box on reload or Back — consent is given on this visit. */}
                 <input id="register-tos" type="checkbox" autoComplete="off" checked={form.agreeTos} onChange={(e) => form.setAgreeTos(e.target.checked)} disabled={disabled || busy} aria-invalid={(form.tosAttempted && !form.agreeTos) || undefined} aria-describedby={form.tosAttempted && !form.agreeTos ? "register-tos-error" : undefined} className="h-4 w-4 cursor-pointer rounded accent-[var(--primary)] outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2" />
@@ -230,10 +230,10 @@ function Fields({ form }: { form: Form }) {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div onBlur={touch("affiliation")}>
-          <InstitutionPicker id="register-institution" ariaLabel="Affiliation" value={form.inst} onChange={form.setInst} placeholder="Affiliation * (search your institution)" invalid={Boolean(errorOf("affiliation"))} inputClassName={REG_INPUT} />
+          <InstitutionPicker id="register-institution" ariaLabel="Institute" value={form.inst} onChange={form.setInst} placeholder="Institute *" invalid={Boolean(errorOf("affiliation"))} inputClassName={REG_INPUT} />
           {err("affiliation")}
         </div>
-        <DepartmentPicker id="register-department" ariaLabel="Department" institution={form.inst} value={form.department} onChange={form.setDepartment} placeholder="Department (optional)" inputClassName={REG_INPUT} />
+        <DepartmentsPicker id="register-department" ariaLabel="Departments" institution={form.inst} value={form.department} onChange={form.setDepartment} placeholder="Departments (optional)" />
       </div>
       <div>
         <input autoComplete="organization-title" aria-label="Designation" aria-required="true" placeholder="Designation * (e.g. Professor)" value={values.designation} onChange={(e) => set("designation", e.target.value)} onBlur={touch("designation")} aria-invalid={invalid("designation")} className={REG_INPUT} />
