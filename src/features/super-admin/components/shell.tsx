@@ -1,8 +1,8 @@
 "use client";
-/* The console frame, ported from the prototype's SuperAdminApp: the sidebar (same groups and order,
-   pending counts that turn red past the review promise, folding groups remembered per browser, the
-   review-promise strip), the header (menu, Ctrl K search, website home link, the "Waiting for you" bell,
-   profile menu) and the main column. Modules not in the launch are listed, disabled, "Coming soon". */
+/* The console frame: a dark sidebar (Dashboard; the approval queues with what waits, red once past the review promise; the platform's
+   conferences, users and activity; setup lists; and, together at the bottom, what is coming soon), the header (menu, Ctrl K search,
+   website home link, the notifications bell, account menu) and the main column. The admin's own account opens inside the console
+   (/super-admin/account), never in the user app. */
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -11,22 +11,18 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   BadgeCheck,
   Bell,
-  Building,
   Building2,
   CalendarPlus,
   ChevronDown,
   ChevronRight,
   ExternalLink,
   FileCheck2,
-  Flag,
   Hourglass,
   Landmark,
   LayoutDashboard,
   Library,
-  ListChecks,
   LogOut,
   Mail,
-  Megaphone,
   Menu,
   MonitorX,
   Network,
@@ -35,9 +31,9 @@ import {
   Settings,
   ShieldCheck,
   Trash2,
+  UserCog,
   UserRound,
   Users,
-  Wallet,
 } from "lucide-react";
 import { useAdmin } from "../session";
 import { get, post } from "../api";
@@ -54,101 +50,59 @@ interface NavLink {
   href: string;
   label: string;
   icon: Icon;
-  /** Not in the launch: shown, disabled, tagged "Coming soon". */
-  soon?: boolean;
   /** A queue: shows how many are waiting (red once one is past the promise). */
   queue?: QueueKey;
 }
-interface NavGroup {
-  key: string;
-  label: string;
-  icon: Icon;
-  links: NavLink[];
-}
 interface NavSection {
-  caption: string;
-  links?: NavLink[];
-  groups?: NavGroup[];
+  caption: string | null;
+  links: NavLink[];
 }
 
 /** The public website's home page. The user app's own pages do not open for a Super Admin account (they send it back to this console), so the header
  *  link goes to the website itself. */
 const WEBSITE_HOME = WEBSITE_URL ? `${WEBSITE_URL}/` : "/";
 
-/* Same order as the prototype's sidebar: everyday objects, approval queues (folding groups),
-   reference lists, settings, the console's own admin. */
 const NAV: NavSection[] = [
-  {
-    caption: "Overview",
-    links: [
-      { href: "/super-admin", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/super-admin/notifications", label: "Notifications", icon: Bell },
-      { href: "/super-admin/conferences", label: "Conferences", icon: Library },
-      { href: "/super-admin/billing", label: "Billing", icon: Wallet, soon: true },
-      { href: "/super-admin/users", label: "Users", icon: Users },
-    ],
-  },
-  { caption: "Communication", links: [{ href: "/super-admin/announcements", label: "Announcements", icon: Megaphone, soon: true }] },
+  { caption: null, links: [{ href: "/super-admin", label: "Dashboard", icon: LayoutDashboard }] },
   {
     caption: "Approvals",
-    groups: [
-      {
-        key: "conferences",
-        label: "Conferences",
-        icon: Library,
-        links: [
-          { href: "/super-admin/conference-requests", label: "Conference Requests", icon: CalendarPlus, queue: "requests" },
-          { href: "/super-admin/deletion-requests", label: "Deletion Requests", icon: Trash2, queue: "deletions" },
-          { href: "/super-admin/license-requests", label: "License Extensions", icon: Hourglass, queue: "licenses" },
-          { href: "/super-admin/cfp-review", label: "CFP Page Review", icon: FileCheck2, queue: "cfps" },
-        ],
-      },
-      {
-        key: "people",
-        label: "People",
-        icon: UserRound,
-        links: [
-          { href: "/super-admin/profile-verification", label: "Profile Verification", icon: BadgeCheck },
-          { href: "/super-admin/claim-reports", label: "Claim Reports", icon: Flag, soon: true },
-        ],
-      },
+    links: [
+      { href: "/super-admin/conference-requests", label: "Conference requests", icon: CalendarPlus, queue: "requests" },
+      { href: "/super-admin/license-requests", label: "License extensions", icon: Hourglass, queue: "licenses" },
+      { href: "/super-admin/cfp-review", label: "CFP page review", icon: FileCheck2, queue: "cfps" },
+      { href: "/super-admin/deletion-requests", label: "Deletion requests", icon: Trash2, queue: "deletions" },
+      { href: "/super-admin/profile-verification", label: "Profile verification", icon: BadgeCheck },
     ],
-    links: [{ href: "/super-admin/names", label: "Names & lists", icon: ListChecks, soon: true }],
   },
   {
-    caption: "Master data",
+    caption: "Platform",
+    links: [
+      { href: "/super-admin/conferences", label: "Conferences", icon: Library },
+      { href: "/super-admin/users", label: "Users", icon: Users },
+      { href: "/super-admin/admins", label: "Admins", icon: UserCog },
+      { href: "/super-admin/audit-log", label: "Activity log", icon: ScrollText },
+    ],
+  },
+  {
+    caption: "Setup",
     links: [
       { href: "/super-admin/societies", label: "Societies", icon: Landmark },
       { href: "/super-admin/institutions", label: "Institutions", icon: Building2 },
-      { href: "/super-admin/research-areas", label: "Research Areas", icon: Network },
-    ],
-  },
-  { caption: "Settings", links: [{ href: "/super-admin/email-templates", label: "Email Templates", icon: Mail }] },
-  {
-    caption: "Admin",
-    links: [
-      { href: "/super-admin/team", label: "Team & Roles", icon: ShieldCheck, soon: true },
-      { href: "/super-admin/audit-log", label: "Audit Log", icon: ScrollText },
+      { href: "/super-admin/research-areas", label: "Research areas", icon: Network },
+      { href: "/super-admin/email-templates", label: "Email templates", icon: Mail },
     ],
   },
 ];
+/** Not in the launch yet: listed together at the bottom of the menu, like the other logins. */
+const SOON = ["Billing & plans", "Announcements", "Claim reports", "Names & lists"];
 
 // Every page that exists, flat, for Ctrl K.
-const SEARCH_PAGES: SearchPage[] = NAV.flatMap((s) => [
-  ...(s.groups ?? []).flatMap((g) => g.links.map((l) => ({ ...l, caption: `${s.caption} · ${g.label}` }))),
-  ...(s.links ?? []).map((l) => ({ ...l, caption: s.caption })),
-])
-  .filter((l) => !l.soon)
-  .map(({ href, label, caption, icon }) => ({ href, label, caption, icon }));
+const SEARCH_PAGES: SearchPage[] = [
+  ...NAV.flatMap((s) => s.links.map(({ href, label, icon }) => ({ href, label, icon, caption: s.caption ?? "Overview" }))),
+  { href: "/super-admin/notifications", label: "Notifications", icon: Bell, caption: "Your account" },
+  { href: "/super-admin/account", label: "My admin account", icon: UserRound, caption: "Your account" },
+];
 
-const NAV_OPEN_KEY = "sa.navGroups"; // which approval groups the admin folded open / shut
-const readNavOpen = (): Record<string, boolean> => {
-  try {
-    return JSON.parse(window.localStorage.getItem(NAV_OPEN_KEY) ?? "{}") as Record<string, boolean>;
-  } catch {
-    return {};
-  }
-};
 const POLL_MS = 30_000;
 
 const isActive = (pathname: string, href: string) => (href === "/super-admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
@@ -206,22 +160,10 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const navOpen = navOpenAt === pathname;
   const setNavOpen = (open: boolean) => setNavOpenAt(open ? pathname : null);
   const [collapsed, setCollapsed] = useState(false);
-  // The console renders only in the browser (after the session check), so storage can be read up front.
-  const [groupsOpen, setGroupsOpen] = useState<Record<string, boolean>>(readNavOpen);
   const [searchOpen, setSearchOpen] = useState(false);
   // "Welcome back" right after signing in (the login page leaves a note), shown once.
   const [toast, setToast] = useState<string | null>(() => (peekWelcome() ? `Welcome back, ${name}` : null));
   useEffect(() => clearWelcome(), []);
-  const toggleGroup = (key: string, open: boolean) =>
-    setGroupsOpen((s) => {
-      const next = { ...s, [key]: open };
-      try {
-        window.localStorage.setItem(NAV_OPEN_KEY, JSON.stringify(next));
-      } catch {
-        /* storage off */
-      }
-      return next;
-    });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -239,123 +181,79 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const overdue = pending.filter(isLate);
   const countTitle = (n: number, l: number) => (l ? `${n} waiting · ${l} past the ${SLA_DAYS}-day promise` : `${n} waiting`);
 
-  const navLink = (l: NavLink, nested = false) => {
+  const navLink = (l: NavLink) => {
     const active = isActive(pathname, l.href);
     const n = count(l.queue);
     const lateN = late(l.queue);
-    const inner = (
-      <>
-        {nested ? <span className="sa-nav-dot" aria-hidden="true" /> : <l.icon size={18} strokeWidth={1.8} />}
-        <span className="truncate">{l.label}</span>
-        {l.soon && (
-          <span className="sa-sample-tag" style={{ background: "var(--muted)", color: "var(--text-muted)" }}>
-            Coming soon
-          </span>
-        )}
-        {n > 0 && (
-          <span className={`sa-count ${lateN ? "is-late" : ""}`} title={countTitle(n, lateN)}>
-            {n}
-          </span>
-        )}
-      </>
-    );
     return (
       <li key={l.href}>
-        {l.soon ? (
-          <span className={`sa-nav-link ${nested ? "is-nested" : ""}`} aria-disabled="true" title="Coming soon" style={{ opacity: 0.55, cursor: "not-allowed" }}>
-            {inner}
-          </span>
-        ) : (
-          <Link href={l.href} className={`sa-nav-link ${nested ? "is-nested" : ""} ${active ? "active" : ""}`} aria-current={active ? "page" : undefined}>
-            {inner}
-          </Link>
-        )}
+        <Link href={l.href} className={`sa-nav-link ${active ? "active" : ""}`} aria-current={active ? "page" : undefined}>
+          <l.icon size={18} strokeWidth={1.8} aria-hidden="true" />
+          <span className="truncate">{l.label}</span>
+          {n > 0 && (
+            <span className={`sa-count ${lateN ? "is-late" : ""}`} title={countTitle(n, lateN)}>
+              {n}
+            </span>
+          )}
+        </Link>
       </li>
     );
   };
 
   return (
     <div className="sa-root">
-      {navOpen && <div className="fixed inset-0 z-30 xl:hidden" style={{ background: "rgba(11,16,32,.35)" }} onClick={() => setNavOpen(false)} />}
+      {navOpen && <div className="fixed inset-0 z-30 xl:hidden" style={{ background: "rgba(11,16,32,.45)" }} onClick={() => setNavOpen(false)} />}
       <aside
-        className={`fixed top-0 left-0 z-40 h-screen w-[280px] bg-white border-r flex flex-col transition-transform duration-200 ${navOpen ? "translate-x-0" : "-translate-x-full"} ${collapsed ? "" : "xl:translate-x-0"}`}
-        style={{ borderColor: "var(--border)" }}
+        className={`fixed top-0 left-0 z-40 h-screen w-[264px] flex flex-col transition-transform duration-200 ${navOpen ? "translate-x-0" : "-translate-x-full"} ${collapsed ? "" : "xl:translate-x-0"}`}
+        style={{ background: "var(--side)" }}
         aria-label="Admin navigation"
       >
-        <div className="h-[72px] flex items-center gap-2 px-6 shrink-0">
-          <Image src="/smartconferu-lockup.png" alt="Smartconferu" width={127} height={32} className="h-8 w-auto" />
-          <span className="text-[10.5px] font-bold uppercase tracking-wider rounded-md px-1.5 py-0.5" style={{ background: "var(--primary-soft)", color: "var(--primary)" }}>
-            Admin
+        <Link href="/super-admin" className="h-[72px] flex items-center gap-2.5 px-5 shrink-0">
+          <Image src="/smartconferu-mark.png" alt="" width={34} height={34} className="h-[34px] w-[34px] rounded-[10px] bg-white p-1" />
+          <span className="flex flex-col leading-tight">
+            <span className="text-[15px] font-extrabold text-white">Smartconferu</span>
+            <span className="text-[11.5px]" style={{ color: "var(--side-faint)" }}>Super Admin console</span>
           </span>
-        </div>
-        <nav className="flex-1 overflow-y-auto px-4 pb-4" aria-label="Sections">
+        </Link>
+        <nav className="flex-1 overflow-y-auto px-3 pb-4" aria-label="Sections">
           {NAV.map((section) => {
-            const queues = section.groups ? [...section.groups.flatMap((g) => g.links), ...(section.links ?? [])].map((l) => l.queue) : [];
-            const sectionN = queues.reduce((s, q) => s + count(q), 0);
-            const sectionLate = queues.reduce((s, q) => s + late(q), 0);
+            const n = section.links.reduce((s, l) => s + count(l.queue), 0);
+            const lateN = section.links.reduce((s, l) => s + late(l.queue), 0);
             return (
-              <div key={section.caption}>
-                <p className="sa-caption flex items-center justify-between">
-                  <span>{section.caption}</span>
-                  {sectionN > 0 && (
-                    <span className={`sa-caption-count ${sectionLate ? "is-late" : ""}`} title={`${sectionN} waiting${sectionLate ? ` · ${sectionLate} late` : ""}`}>
-                      {sectionN}
-                    </span>
-                  )}
-                </p>
-                <ul className="flex flex-col gap-0.5">
-                  {(section.groups ?? []).map((g) => {
-                    const here = g.links.some((l) => isActive(pathname, l.href));
-                    const n = g.links.reduce((s, l) => s + count(l.queue), 0);
-                    const lateN = g.links.reduce((s, l) => s + late(l.queue), 0);
-                    // Open: the admin's own choice, else open when it holds this page or something late.
-                    const open = groupsOpen[g.key] ?? (here || lateN > 0 || g.key === "conferences");
-                    return (
-                      <li key={g.key}>
-                        <button type="button" onClick={() => toggleGroup(g.key, !open)} aria-expanded={open} className={`sa-nav-link sa-nav-group ${here && !open ? "has-active" : ""} cursor-pointer`}>
-                          <g.icon size={18} strokeWidth={1.8} />
-                          <span className="truncate">{g.label}</span>
-                          <span className="ml-auto flex items-center gap-1.5">
-                            {n > 0 && (
-                              <span className={`sa-count !ml-0 ${lateN ? "is-late" : ""}`} title={countTitle(n, lateN)}>
-                                {n}
-                              </span>
-                            )}
-                            <ChevronDown size={15} className="transition-transform shrink-0" style={{ transform: open ? "rotate(180deg)" : "none", color: "var(--text-faint)" }} />
-                          </span>
-                        </button>
-                        {open && <ul className="sa-nav-sub flex flex-col gap-0.5 mt-0.5 mb-1">{g.links.map((l) => navLink(l, true))}</ul>}
-                      </li>
-                    );
-                  })}
-                  {(section.links ?? []).map((l) => navLink(l))}
-                </ul>
+              <div key={section.caption ?? "top"}>
+                {section.caption ? (
+                  <p className="sa-caption flex items-center justify-between">
+                    <span>{section.caption}</span>
+                    {n > 0 && (
+                      <span className={`sa-caption-count ${lateN ? "is-late" : ""}`} title={countTitle(n, lateN)}>
+                        {n}
+                      </span>
+                    )}
+                  </p>
+                ) : (
+                  <div className="h-2" />
+                )}
+                <ul className="flex flex-col gap-0.5">{section.links.map(navLink)}</ul>
               </div>
             );
           })}
+          <div className="mt-5 pt-1" style={{ borderTop: "1px solid var(--side-line)" }}>
+            <p className="sa-caption !mt-3">Coming soon</p>
+            <ul className="flex flex-col">
+              {SOON.map((label) => (
+                <li key={label} className="sa-nav-soon" title="Coming soon">
+                  <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "#6D5FC4" }} aria-hidden="true" />
+                  <span className="truncate">{label}</span>
+                  <span className="sa-soon-pill">Soon</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </nav>
-        {/* The review promise, as one slim strip: green when everything's inside it. */}
-        <button
-          type="button"
-          onClick={() => overdue[0] && router.push(overdue[0].href)}
-          disabled={!overdue.length}
-          className="m-3 mt-0 rounded-xl px-3.5 py-2.5 flex items-center gap-2.5 text-left shrink-0 enabled:hover:brightness-95 cursor-pointer disabled:cursor-default"
-          style={{ background: overdue.length ? "var(--danger-soft)" : "var(--success-soft)" }}
-        >
-          <ShieldCheck size={18} className="shrink-0" style={{ color: overdue.length ? "var(--danger-ink)" : "var(--success-ink)" }} />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[12.5px] font-semibold" style={{ color: "var(--text)" }}>
-              {SLA_DAYS}-day review promise
-            </span>
-            <span className="block text-[11.5px]" style={{ color: overdue.length ? "var(--danger-ink)" : "var(--success-ink)" }}>
-              {overdue.length ? `${overdue.length} past the limit · review oldest` : "Everything is inside the limit"}
-            </span>
-          </span>
-          {overdue.length > 0 && <ChevronRight size={15} className="shrink-0" style={{ color: "var(--danger-ink)" }} />}
-        </button>
+        <AccountCard overdue={overdue.length} onOverdue={() => overdue[0] && router.push(overdue[0].href)} />
       </aside>
 
-      <div className={`transition-[margin] duration-200 ${collapsed ? "" : "xl:ml-[280px]"}`}>
+      <div className={`transition-[margin] duration-200 ${collapsed ? "" : "xl:ml-[264px]"}`}>
         <header className="sticky top-0 z-20 h-[72px] flex items-center justify-between gap-3 px-4 sm:px-6 bg-white/90 backdrop-blur" style={{ borderBottom: "1px solid var(--border)" }}>
           <div className="flex items-center gap-1">
             <button className="sa-icon-btn cursor-pointer" aria-label="Toggle navigation" onClick={() => (window.matchMedia("(min-width: 1280px)").matches ? setCollapsed((c) => !c) : setNavOpen(!navOpen))}>
@@ -396,6 +294,30 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
       {searchOpen && <SearchPalette onClose={() => setSearchOpen(false)} pages={SEARCH_PAGES} pending={pending} />}
       <StepUpHost />
       <Toast text={toast} onDone={() => setToast(null)} />
+    </div>
+  );
+}
+
+/** The bottom of the sidebar: who is signed in (opens their admin account), and a warning while something is past the review promise. */
+function AccountCard({ overdue, onOverdue }: { overdue: number; onOverdue: () => void }) {
+  const { name, photoUrl } = useAdmin();
+  return (
+    <div className="p-3 pt-0 shrink-0 flex flex-col gap-2">
+      {overdue > 0 && (
+        <button type="button" onClick={onOverdue} className="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold text-white cursor-pointer" style={{ background: "#7F1D1D" }}>
+          <ShieldCheck size={16} className="shrink-0" aria-hidden="true" />
+          <span className="flex-1">{overdue} past the {SLA_DAYS}-day promise</span>
+          <ChevronRight size={15} aria-hidden="true" />
+        </button>
+      )}
+      <Link href="/super-admin/account" className="flex items-center gap-2.5 rounded-xl p-2.5 transition-colors hover:brightness-125" style={{ background: "var(--side-raised)" }}>
+        <Avatar name={name} photoUrl={photoUrl} size={34} />
+        <span className="min-w-0 flex-1 flex flex-col leading-tight">
+          <span className="text-[13px] font-bold text-white truncate">{name}</span>
+          <span className="text-[11.5px]" style={{ color: "var(--side-faint)" }}>My admin account</span>
+        </span>
+        <Settings size={16} aria-hidden="true" style={{ color: "#C4BEEA" }} />
+      </Link>
     </div>
   );
 }
@@ -505,26 +427,20 @@ function NotificationsMenu() {
 }
 
 function ProfileMenu({ onToast }: { onToast: (text: string) => void }) {
-  const { me, name, signOut, signOutEverywhere, forgetDevice } = useAdmin();
+  const { me, name, photoUrl, signOut, signOutEverywhere, forgetDevice } = useAdmin();
   const [open, toggle, setOpen] = useDropdown();
   const until = open ? trustedUntil(me.email ?? "") : null; // read fresh each time the menu opens
   const item = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13.5px] cursor-pointer";
-  const soon = (Icon: Icon, label: string) => (
-    <span className={`${item} cursor-not-allowed`} style={{ color: "var(--text-soft)", opacity: 0.55 }} aria-disabled="true" title="Coming soon">
-      <Icon size={17} />
-      {label}
-    </span>
-  );
   return (
     <div className="relative">
       <button onClick={toggle} className="flex items-center gap-1.5 rounded-full cursor-pointer" aria-label="Account menu" aria-expanded={open}>
-        <Avatar name={name} size={38} />
+        <Avatar name={name} photoUrl={photoUrl} size={38} />
         <ChevronDown size={14} className="hidden sm:block" style={{ color: "var(--text-muted)" }} />
       </button>
       {open && (
         <div className="absolute right-0 top-12 w-[260px] bg-white rounded-xl p-2 sa-pop z-30" style={{ boxShadow: "var(--shadow-pop)" }} onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center gap-3 px-3 py-3 border-b mb-1" style={{ borderColor: "var(--border)" }}>
-            <Avatar name={name} size={42} />
+            <Avatar name={name} photoUrl={photoUrl} size={42} />
             <div className="min-w-0">
               <p className="font-semibold text-[14px]" style={{ color: "var(--text)" }}>
                 {name}
@@ -534,12 +450,14 @@ function ProfileMenu({ onToast }: { onToast: (text: string) => void }) {
               </p>
             </div>
           </div>
-          <a href="/profile" className={`${item} hover:bg-[var(--primary-soft)] hover:text-[var(--primary)]`} style={{ color: "var(--text-soft)" }}>
+          <Link href="/super-admin/account" onClick={() => setOpen(false)} className={`${item} hover:bg-[var(--primary-soft)] hover:text-[var(--primary)]`} style={{ color: "var(--text-soft)" }}>
             <UserRound size={17} />
-            My profile
-          </a>
-          {soon(Settings, "Admin settings")}
-          {soon(Building, "Team & roles")}
+            My admin account
+          </Link>
+          <Link href="/super-admin/notifications" onClick={() => setOpen(false)} className={`${item} hover:bg-[var(--primary-soft)] hover:text-[var(--primary)]`} style={{ color: "var(--text-soft)" }}>
+            <Bell size={17} />
+            Notifications
+          </Link>
           <div className="mt-1 pt-2 border-t" style={{ borderColor: "var(--border)" }}>
             <div className="flex items-start gap-3 px-3 py-2">
               <ShieldCheck size={17} className="shrink-0 mt-px" style={{ color: until ? "var(--success-ink)" : "var(--text-faint)" }} />

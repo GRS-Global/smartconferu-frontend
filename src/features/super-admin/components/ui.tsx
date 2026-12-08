@@ -2,7 +2,7 @@
 /* Super Admin building blocks, ported from the prototype (src/super-admin/ui.jsx, format.js):
    same class names (super-admin.css) and token colours, typed for this app. */
 import Link from "next/link";
-import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, ChevronRight, Loader2, Search, User, X, type LucideProps } from "lucide-react";
 import { ApiError } from "../api";
@@ -34,6 +34,14 @@ export const initials = (name: string) =>
     .join("")
     .toUpperCase();
 export const errorText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : "Something went wrong.");
+
+/** "Chrome on Windows" from a user agent, for the devices lists. */
+export function deviceOf(ua: string | null): { label: string; phone: boolean } {
+  if (!ua) return { label: "Unknown device", phone: false };
+  const browser = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Browser";
+  const os = /iPhone|iPad/.test(ua) ? "iPhone" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "";
+  return { label: os ? `${browser} on ${os}` : browser, phone: /iPhone|Android|Mobile/.test(ua) };
+}
 
 /** Days a request may wait before it counts as late (the prototype's review promise). */
 export const SLA_DAYS = 2;
@@ -90,7 +98,11 @@ export function Badge({ tone = "primary", solid = false, children, className = "
 }
 
 const AVATAR_TONES: Tone[] = ["primary", "accent", "secondary", "success", "warning"];
-export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
+export function Avatar({ name, size = 36, photoUrl }: { name: string; size?: number; photoUrl?: string }) {
+  if (photoUrl) {
+    // eslint-disable-next-line @next/next/no-img-element -- an uploaded profile picture served by the API
+    return <img src={photoUrl} alt="" width={size} height={size} className="rounded-full object-cover shrink-0" style={{ width: size, height: size }} />;
+  }
   const t = TONES[AVATAR_TONES[name.length % AVATAR_TONES.length]];
   const text = initials(name || "");
   return (
@@ -397,51 +409,44 @@ export function Toolbar<K extends string>({ tabs, tab, setTab, query, setQuery, 
 
 /* Header sorting (the prototype's sort.js): click a column to sort by it, again to flip. Each column
    says how to read its value and which way it sorts first (numbers and dates usually newest/largest first). */
-/* Paging: ten rows a page. The page goes back to 1 when what is listed changes (`resetKey`: tab, search, sort). */
-export const PAGE_SIZE = 10;
+/* Paging by scrolling: a list shows its first 25 rows and the next 25 load as you scroll near its end. Changing what is
+   listed (`resetKey`: tab, filters, search, sort) starts again from the first 25. */
+export const PAGE_SIZE = 25;
 export function usePaging<T>(rows: T[], resetKey: string) {
-  const [state, setState] = useState({ page: 1, key: resetKey });
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const page = state.key === resetKey ? Math.min(state.page, pages) : 1;
-  const setPage = (p: number) => setState({ page: Math.min(Math.max(p, 1), pages), key: resetKey });
-  return { page, pages, total: rows.length, rows: rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), setPage };
+  const [state, setState] = useState({ count: PAGE_SIZE, key: resetKey });
+  const count = state.key === resetKey ? state.count : PAGE_SIZE;
+  const more = useCallback(() => setState({ count: count + PAGE_SIZE, key: resetKey }), [count, resetKey]);
+  return { rows: rows.slice(0, count), total: rows.length, shown: Math.min(count, rows.length), hasMore: count < rows.length, more };
 }
 
-/** "Showing 11–20 of 48" with Previous / page numbers / Next. Nothing when everything fits on one page. */
-export function Pagination({ paging }: { paging: { page: number; pages: number; total: number; setPage: (p: number) => void } }) {
-  const { page, pages, total, setPage } = paging;
-  if (total <= PAGE_SIZE) return null;
-  const from = (page - 1) * PAGE_SIZE + 1;
-  const to = Math.min(page * PAGE_SIZE, total);
-  // 1 … 4 5 6 … 12: the first, the last and the neighbours of the current page.
-  const shown = Array.from({ length: pages }, (_, i) => i + 1).filter((p) => p === 1 || p === pages || Math.abs(p - page) <= 1);
-  const items: (number | "gap")[] = [];
-  shown.forEach((p, i) => { if (i > 0 && p - shown[i - 1] > 1) items.push("gap"); items.push(p); });
-  const btn = "inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2.5 text-[13px] font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-40";
+/** The end of a list: loads more rows when it scrolls into view (a button is there too, for keyboards), then says all are shown. */
+export function ScrollMore({ shown, total, hasMore, onMore, busy = false, noun = "rows" }: { shown: number; total?: number; hasMore: boolean; onMore: () => void; busy?: boolean; noun?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !hasMore || busy) return;
+    const io = new IntersectionObserver((entries) => { if (entries[0]?.isIntersecting) onMore(); }, { rootMargin: "320px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, busy, onMore, shown]);
+  if (shown === 0) return null;
   return (
-    <nav aria-label="Pagination" className="flex flex-col items-center justify-between gap-3 border-t px-6 py-4 sm:flex-row" style={{ borderColor: "var(--border)" }}>
-      <p className="text-[13px]" style={{ color: "var(--text-muted)" }}>
-        Showing {from}–{to} of {total}
-      </p>
-      <div className="flex items-center gap-1">
-        <button type="button" className={btn} style={{ color: "var(--text)" }} disabled={page === 1} onClick={() => setPage(page - 1)}>
-          Previous
+    <div ref={ref} className="flex items-center justify-center gap-3 px-6 py-4 text-[13px]" style={{ borderTop: "1px solid var(--border)", color: "var(--text-muted)" }}>
+      {hasMore ? (
+        <button type="button" onClick={onMore} disabled={busy} className="inline-flex items-center gap-2 font-semibold cursor-pointer disabled:cursor-default" style={{ color: "var(--primary)" }}>
+          <Loader2 size={14} className={busy ? "animate-spin" : ""} aria-hidden="true" />
+          {busy ? "Loading more…" : `Showing ${shown.toLocaleString("en-US")}${total !== undefined ? ` of ${total.toLocaleString("en-US")}` : ""} · load more`}
         </button>
-        {items.map((p, i) =>
-          p === "gap" ? (
-            <span key={`gap${i}`} className="px-1 text-[13px]" style={{ color: "var(--text-faint)" }} aria-hidden="true">…</span>
-          ) : (
-            <button key={p} type="button" aria-current={p === page ? "page" : undefined} className={btn} style={p === page ? { background: "var(--primary)", color: "#FFFFFF" } : { color: "var(--text)" }} onClick={() => setPage(p)}>
-              {p}
-            </button>
-          ),
-        )}
-        <button type="button" className={btn} style={{ color: "var(--text)" }} disabled={page === pages} onClick={() => setPage(page + 1)}>
-          Next
-        </button>
-      </div>
-    </nav>
+      ) : (
+        <span>{total !== undefined && total > PAGE_SIZE ? `All ${total.toLocaleString("en-US")} ${noun} shown` : `${shown.toLocaleString("en-US")} ${noun}`}</span>
+      )}
+    </div>
   );
+}
+
+/** The shared list ending for a usePaging list. */
+export function Pagination({ paging, noun }: { paging: ReturnType<typeof usePaging<unknown>>; noun?: string }) {
+  return <ScrollMore shown={paging.shown} total={paging.total} hasMore={paging.hasMore} onMore={paging.more} noun={noun} />;
 }
 
 export type SortSpec<T> = Record<string, { get: (row: T) => string | number | null; first?: "asc" | "desc" }>;
@@ -463,4 +468,70 @@ export function useSort<T>(rows: T[], spec: SortSpec<T>, initial: Sort<string> |
   }, [rows, sort]);
   const toggle = (key: string) => setSort((s) => (s?.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: spec[key]?.first ?? "asc" }));
   return { sorted, sort: sort ?? { key: "", dir: "asc" as const }, toggle };
+}
+
+/* ---------- lists: counts that filter, dropdown filters, little bars, CSV ---------- */
+
+export const fmtNum = (n: number) => n.toLocaleString("en-US");
+export const fmtMoney = (n: number, currency: string) => `${currency} ${n.toLocaleString("en-US", { maximumFractionDigits: n >= 1000 ? 0 : 2 })}`;
+
+/** A count above a list; clicking it filters the list (the active one has a violet border). */
+export function FilterTile({ label, n, note, active, onClick }: { label: string; n: ReactNode; note?: ReactNode; active: boolean; onClick: () => void }) {
+  return (
+    <button type="button" aria-pressed={active} onClick={onClick} className={`sa-tile ${active ? "active" : ""}`}>
+      <span className="text-[12.5px] font-semibold" style={{ color: "var(--text-muted)" }}>{label}</span>
+      <span className="text-[24px] font-extrabold leading-tight" style={{ color: "var(--text)" }}>{n}</span>
+      {note && <span className="text-[12px] truncate max-w-full" style={{ color: "var(--text-muted)" }}>{note}</span>}
+    </button>
+  );
+}
+
+/** A dropdown filter; violet while it narrows the list. The first option is "everything". */
+export function SelectFilter<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: [T, string][] }) {
+  return (
+    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)} className={`sa-select ${value !== options[0]?.[0] ? "on" : ""}`}>
+      {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+    </select>
+  );
+}
+
+/** A thin progress bar under a figure: amber below half, violet from half, green when done. */
+export function MiniMeter({ pct }: { pct: number }) {
+  const p = Math.max(0, Math.min(100, Math.round(pct)));
+  return (
+    <span className="sa-mini-meter block" aria-hidden="true">
+      <span style={{ width: `${p}%`, background: p >= 100 ? "#16A34A" : p >= 50 ? "#7C3AED" : "#F59E0B" }} />
+    </span>
+  );
+}
+
+/** "12 min ago", "Today, 08:10", "Yesterday", "3 days ago", else the date. */
+export function seenLabel(iso: string | null): string {
+  if (!iso) return "Never signed in";
+  const at = new Date(iso);
+  const mins = Math.floor((Date.now() - at.getTime()) / 60_000);
+  if (mins < 2) return "Just now";
+  if (mins < 60) return `${mins} min ago`;
+  const today = new Date();
+  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOf(today) - startOf(at)) / 86_400_000);
+  if (days === 0) return `Today, ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  return fmtDate(iso);
+}
+
+/** Downloads rows as a CSV file (opens in Excel). */
+export function downloadCsv(fileName: string, header: string[], rows: (string | number | null | undefined)[][]) {
+  const cell = (v: string | number | null | undefined) => {
+    const s = v == null ? "" : String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const text = [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\uFEFF" + text], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

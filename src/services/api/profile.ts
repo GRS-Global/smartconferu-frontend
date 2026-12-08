@@ -14,6 +14,7 @@ interface MeResponse {
   email: string | null;
   hasPassword?: boolean;
   isSuperAdmin?: boolean;
+  adminOnly?: boolean;
   firstName: string;
   lastName: string;
   designation: string | null;
@@ -151,7 +152,7 @@ function toProfile(row: ProfileRow, d: Data): Profile {
 const fromMe = (me: MeResponse): Profile => ({ ...toProfile({
   id: me.id, email: me.email ?? "", first_name: me.firstName, last_name: me.lastName, designation: me.designation,
   affiliation: me.affiliation, country: me.country, orcid_id: me.orcidId, photo_path: me.photoPath, created_at: me.createdAt,
-}, me.details ?? {}), hasPassword: me.hasPassword, isSuperAdmin: me.isSuperAdmin === true });
+}, me.details ?? {}), hasPassword: me.hasPassword, isSuperAdmin: me.isSuperAdmin === true, adminOnly: me.adminOnly === true });
 
 /** Adds where the member's "Verify my profile" request stands (kept by the server, apart from the profile JSON). A failure leaves it out. */
 async function withVerification(profile: Profile): Promise<Profile> {
