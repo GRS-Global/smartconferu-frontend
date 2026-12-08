@@ -3,7 +3,7 @@
 import { AlertTriangle, Check, ChevronDown, ChevronsUpDown, ChevronUp, Clock, Download, Eye, FileText, Layers, Mail, Pencil, PlusCircle, ShieldCheck, Tag, Ticket, Trash2, X, XCircle, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Dialog } from "@/components/ui/dialog";
@@ -40,6 +40,8 @@ const STAT_CARDS: Array<{ key: QuickKey; label: string; icon: LucideIcon; color:
   { key: "withdrawn", label: "Withdrawn", icon: XCircle, color: "var(--danger-ink)" },
 ];
 
+const DATE_MIN_YEAR = 2000;
+const DATE_MAX_YEAR = 2100;
 const dateValue = (text: string | null) => { const t = Date.parse(text || ""); return Number.isNaN(t) ? null : t; };
 const compareIds = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
 const SORT_FIRST_DIR: Record<string, "asc" | "desc"> = { id: "asc", updatedAt: "desc", reviewProgress: "desc", avgScore: "desc" };
@@ -67,6 +69,15 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
   const [quick, setQuick] = useState<QuickKey>("all");
   const [colFilters, setColFilters] = useState<Record<string, string>>({}); // column key → what the filter under its title is set to
   const [sort, setSort] = useState<{ key: string | null; dir: "asc" | "desc" }>({ key: null, dir: "asc" });
+  const [dateFrom, setDateFrom] = useState(""); // "Submitted between": both are yyyy-mm-dd from the date boxes, empty = no limit
+  const [dateTo, setDateTo] = useState("");
+  const dateToRef = useRef<HTMLInputElement>(null);
+  // Picking the "from" day opens the "to" calendar at once (only when "to" is still empty, and not while a year is still being typed).
+  const pickFrom = (v: string) => {
+    setDateFrom(v);
+    // Opened a moment later, after the "to" box has been redrawn with its new earliest day (min), so the calendar greys out the days before "from".
+    if (v && !dateTo && Number(v.slice(0, 4)) >= 1000) setTimeout(() => { try { dateToRef.current?.focus(); dateToRef.current?.showPicker(); } catch { /* the browser has no date calendar to open */ } }, 60);
+  };
   const [selected, setSelected] = useState<string[]>([]); // the papers ticked (database ids)
   const [visibleKeys, setVisibleKeys] = useState<string[]>(() => readColumns(slug));
   const [showColumns, setShowColumns] = useState(false);
@@ -119,8 +130,26 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
     if (fixedTests[key]) return fixedTests[key](p, value);
     return getters[key] ? getters[key](p) === value : true;
   });
-  const matched = inStage.filter(passes);
-  const filtersOn = Object.values(colFilters).some((v) => v && v !== "all" && v.trim());
+  const dayStart = (v: string) => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d).getTime(); };
+  const fromMs = dateFrom ? dayStart(dateFrom) : null;
+  const toMs = dateTo ? dayStart(dateTo) : null;
+  // While a typed day is still wrong (year outside 2000-2100, or "to" before "from") the range is not applied; the box is put right when it loses focus.
+  const outOfYears = (v: string) => { const y = Number(v.slice(0, 4)); return y < DATE_MIN_YEAR || y > DATE_MAX_YEAR; };
+  const rangeError = (dateFrom && outOfYears(dateFrom)) || (dateTo && outOfYears(dateTo)) || (fromMs !== null && toMs !== null && toMs < fromMs);
+  // A day that can't be used is put right when the box loses focus: a year outside 2000-2100 moves to the nearest, "to" before "from" becomes "from", "from" after "to" becomes "to".
+  const clampYear = (v: string) => (v && Number(v.slice(0, 4)) < DATE_MIN_YEAR ? `${DATE_MIN_YEAR}-01-01` : v && Number(v.slice(0, 4)) > DATE_MAX_YEAR ? `${DATE_MAX_YEAR}-12-31` : v);
+  // They work on the box's own value (not the state of this render): "from" loses focus the moment "to" opens, with its new day not yet in this render's state.
+  const settleFrom = (raw: string) => { const v = clampYear(raw); setDateFrom(v && dateTo && v > dateTo ? dateTo : v); };
+  const settleTo = (raw: string) => { const v = clampYear(raw); setDateTo(v && dateFrom && v < dateFrom ? dateFrom : v); };
+  const inRange = (p: ChairPaper) => {
+    if (rangeError || (fromMs === null && toMs === null)) return true;
+    const t = dateValue(p.submittedAt ?? null);
+    if (t === null) return false; // a paper with no submit date can't be placed in a range
+    const day = new Date(t); const d0 = new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
+    return (fromMs === null || d0 >= fromMs) && (toMs === null || d0 <= toMs);
+  };
+  const matched = inStage.filter((p) => passes(p) && inRange(p));
+  const filtersOn = Object.values(colFilters).some((v) => v && v !== "all" && v.trim()) || Boolean(dateFrom || dateTo);
   const sortedMatched = (() => {
     const get = sort.key ? SORTS[sort.key] : null;
     if (!get) return matched;
@@ -185,7 +214,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
       </th>
     );
   };
-  const clearAll = () => { setColFilters({}); setQuick("all"); };
+  const clearAll = () => { setColFilters({}); setQuick("all"); setDateFrom(""); setDateTo(""); };
   /* The ticked papers' files: one paper is saved as it is, several as one ZIP. Each is the paper's latest version, named "<conference>_Paper_<number>" (lib/paper-files.ts);
      a paper without a file yet is left out and said so. */
   const downloadPapers = async () => {
@@ -313,6 +342,12 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-h-9 flex-wrap items-center gap-2.5">
             <span className="text-xs text-ink-muted"><b className="text-navy">{filtered.length}</b> of {data.papers.length} paper{data.papers.length === 1 ? "" : "s"}{filtersOn || quick !== "all" ? " match" : ""}</span>
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft">Submitted from
+              <input type="date" value={dateFrom} onChange={(e) => pickFrom(e.target.value)} onBlur={(e) => settleFrom(e.target.value)} aria-label="Submitted from" min="2000-01-01" max={dateTo && !outOfYears(dateTo) ? dateTo : "2100-12-31"} className="h-8 rounded-lg border border-line bg-white px-2 text-xs text-navy" />
+            </label>
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft">to
+              <input ref={dateToRef} type="date" value={dateTo} onBlur={(e) => settleTo(e.target.value)} min={dateFrom && !outOfYears(dateFrom) ? dateFrom : "2000-01-01"} onChange={(e) => setDateTo(e.target.value)} aria-label="Submitted to" max="2100-12-31" className="h-8 rounded-lg border border-line bg-white px-2 text-xs text-navy" />
+            </label>
             {(filtersOn || quick !== "all") && <button type="button" onClick={clearAll} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:text-primary"><X size={13} aria-hidden="true" /> Clear filters</button>}
           </div>
           <div className="flex items-center gap-2">
