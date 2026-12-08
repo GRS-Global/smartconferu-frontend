@@ -10,18 +10,26 @@
   --secondary-soft: #FAE8FF;
   --accent: #06B6D4;
   --navy: #0B1020;
-  --canvas: #F8FAFC;
+  --canvas: #F4F5F9;
   --card: #FFFFFF;
-  --row-hover: #F9FBFD;
-  --table-row-alt: #F3F6FB;
-  --table-row-hover: #E8EEF7;
-  --muted: #F1F5F9;
-  --border: #E2E8F0;
-  --border-strong: #CBD5E1;
-  --text: #1E293B;
-  --text-soft: #475569;
-  --text-muted: #526077;
-  --text-faint: #5F6F86;
+  --row-hover: #FAFAFD;
+  --table-row-alt: #F7F7FB;
+  --table-row-hover: #F1F0F8;
+  --table-head: #F8F8FB;
+  --muted: #F1F2F6;
+  --border: #E6E8EF;
+  --border-strong: #D3D6E0;
+  --text: #111827;
+  --text-soft: #374151;
+  --text-muted: #5B6475;
+  --text-faint: #646C7C;
+  /* The dark sidebar. */
+  --side: #15122E;
+  --side-raised: #211D42;
+  --side-line: #2C2753;
+  --side-text: #D4D0EC;
+  --side-faint: #A9A3D1;
+  --side-chip: #3B3566;
   --on-dark: rgba(255,255,255,0.85);
   --on-dark-soft: rgba(255,255,255,0.6);
   --on-dark-faint: rgba(255,255,255,0.45);
@@ -65,19 +73,21 @@
 .sa-crumb{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-muted);margin-bottom:8px}
 .sa-crumb button:hover{color:var(--primary);text-decoration:underline}
 /* Sidebar: a quiet active state (tint + left bar) instead of a solid pill. */
-.sa-nav-link{position:relative;display:flex;align-items:center;gap:11px;width:100%;padding:8px 12px;border-radius:10px;font-size:13.5px;font-weight:500;color:var(--text-soft);transition:background .15s,color .15s}
-.sa-nav-link:hover{background:var(--canvas);color:var(--text)}
-.sa-nav-link.active{background:var(--primary-soft);color:var(--primary);font-weight:600}
-.sa-nav-link.active::before{content:"";position:absolute;left:-16px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--primary)}
-.sa-nav-link .sa-count{margin-left:auto;min-width:22px;height:20px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;background:var(--muted);color:var(--text-muted)}
-.sa-nav-link .sa-count.is-late{background:var(--danger-soft);color:var(--danger)}
-.sa-nav-link.active .sa-count{background:#FFFFFF;color:var(--primary)}
+.sa-nav-link{position:relative;display:flex;align-items:center;gap:11px;width:100%;padding:8px 11px;border-radius:9px;font-size:13.5px;font-weight:500;color:var(--side-text);transition:background .15s,color .15s}
+.sa-nav-link:hover{background:rgba(255,255,255,.07);color:#FFFFFF}
+.sa-nav-link:focus-visible{outline:2px solid #C4B5FD;outline-offset:1px}
+.sa-nav-link.active{background:var(--primary);color:#FFFFFF;font-weight:700}
+.sa-nav-link .sa-count{margin-left:auto;min-width:22px;height:20px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;background:var(--side-chip);color:#FFFFFF}
+.sa-nav-link .sa-count.is-late{background:#DC2626;color:#FFFFFF}
+.sa-nav-link.active .sa-count{background:rgba(255,255,255,.22);color:#FFFFFF}
+.sa-nav-soon{display:flex;align-items:center;gap:10px;padding:6px 11px;font-size:13px;color:var(--side-faint)}
+.sa-nav-soon .sa-soon-pill{margin-left:auto;font-size:10px;font-weight:700;border:1px solid #4A4380;border-radius:999px;padding:1px 7px;color:#C4BEEA}
 .sa-sample-tag{margin-left:auto;padding:1px 6px;border-radius:6px;font-size:10px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;background:var(--warning-soft);color:var(--warning);white-space:nowrap}
 .sa-nav-link .sa-sample-tag + .sa-count{margin-left:6px}
 .sa-nav-link.active .sa-count.is-late{color:var(--danger)}
-.sa-caption{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-faint);padding:0 12px;margin:20px 0 6px}
-.sa-caption-count{letter-spacing:0;font-size:11px;font-weight:700;min-width:22px;height:18px;padding:0 6px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:var(--muted);color:var(--text-muted)}
-.sa-caption-count.is-late{background:var(--danger-soft);color:var(--danger)}
+.sa-caption{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--side-faint);padding:0 11px;margin:20px 0 6px}
+.sa-caption-count{letter-spacing:0;font-size:11px;font-weight:800;min-width:22px;height:18px;padding:0 7px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:#F59E0B;color:#1F1300}
+.sa-caption-count.is-late{background:#DC2626;color:#FFFFFF}
 /* Approval groups: a folding header, then its queues indented on a thin guide line. */
 .sa-nav-group{font-weight:600;color:var(--text)}
 .sa-nav-group.has-active{background:var(--primary-soft);color:var(--primary)}
@@ -96,8 +106,8 @@
 .sa-btn{transition:filter .15s,box-shadow .15s}
 .sa-btn:hover:not(:disabled){filter:brightness(.95);box-shadow:0 6px 16px rgba(11,16,32,.10)}
 .sa-table{width:100%;font-size:13.5px;border-collapse:collapse}
-.sa-table th{font-size:13px;font-weight:600;color:var(--text);text-align:left;padding:12px 14px;border-bottom:1px solid var(--border);white-space:nowrap}
-.sa-table td{padding:14px;border-bottom:1px solid var(--border);color:var(--text-soft);vertical-align:middle}
+.sa-table th{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#4B5563;text-align:left;padding:11px 14px;background:var(--table-head);border-bottom:1px solid var(--border);white-space:nowrap}
+.sa-table td{padding:13px 14px;border-bottom:1px solid #EEF0F5;color:var(--text-soft);vertical-align:middle}
 .sa-table tbody tr:last-child td{border-bottom:0}
 .sa-table tbody tr.sa-clickable{cursor:pointer;transition:background .12s}
 .sa-table tbody tr.sa-clickable:hover{background:var(--row-hover)}
@@ -136,3 +146,29 @@
 .sa-bell-alert svg{animation:sa-bell-ring 3.2s ease-in-out infinite;transform-origin:50% 10%}
 .sa-badge-alert{animation:sa-badge-ping 1.6s ease-out infinite}
 @media (prefers-reduced-motion: reduce){.sa-auth-input,.sa-auth-btn,.sa-auth-btn .sa-arrow{transition:none}.sa-spin{animation-duration:2s}.sa-pop,.sa-rise{animation:none}.sa-bell-alert svg,.sa-badge-alert{animation:none}}
+/* Dashboard: attention cards, figures with trends, bars. */
+.sa-attn{display:flex;gap:12px;align-items:center;background:#FFFFFF;border:1px solid var(--border);border-radius:14px;padding:14px;text-align:left;transition:border-color .15s,box-shadow .15s}
+.sa-attn:hover{border-color:var(--primary-soft-border);box-shadow:0 8px 20px -10px rgba(124,58,237,.25)}
+.sa-attn-n{flex:0 0 auto;width:42px;height:42px;border-radius:11px;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center}
+.sa-trend-up{font-size:12px;font-weight:700;color:#15803D}
+.sa-trend-down{font-size:12px;font-weight:700;color:#B91C1C}
+.sa-trend-flat{font-size:12px;font-weight:600;color:var(--text-muted)}
+.sa-meter{height:8px;background:var(--muted);border-radius:999px;overflow:hidden}
+.sa-meter > span{display:block;height:100%;border-radius:999px}
+
+/* Part 2: the counts that filter a list, and the list's own little bars. */
+.sa-tile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:#FFFFFF;border:1px solid var(--border);border-radius:14px;padding:13px 16px;cursor:pointer;transition:border-color .15s,box-shadow .15s;min-width:0}
+.sa-tile:hover{border-color:var(--primary-soft-border)}
+.sa-tile.active{border:2px solid var(--primary);padding:12px 15px;box-shadow:0 8px 20px -12px rgba(124,58,237,.35)}
+.sa-tile:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.sa-select{border:1px solid var(--border);border-radius:0.6rem;padding:7px 30px 7px 11px;font-size:13px;font-weight:600;color:var(--text-soft);background:#FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235B6475' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;appearance:none;cursor:pointer;outline:none}
+.sa-select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(124,58,237,.12)}
+.sa-select.on{border-color:var(--primary);color:var(--primary-ink, #5B21B6);background-color:#F5F3FF}
+.sa-mini-meter{height:5px;width:84px;background:var(--muted);border-radius:999px;overflow:hidden;margin-top:5px}
+.sa-mini-meter > span{display:block;height:100%;border-radius:999px}
+.sa-mark{flex:0 0 auto;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800;letter-spacing:.02em}
+/* A table that always fits its card: fixed column widths, text wraps or ends in "…", never a sideways scrollbar. */
+.sa-table.sa-fit{table-layout:fixed}
+.sa-table.sa-fit th{white-space:normal;line-height:1.3}
+.sa-table.sa-fit td{overflow:hidden;overflow-wrap:anywhere}
+.sa-table.sa-fit td,.sa-table.sa-fit th{padding-left:10px;padding-right:10px}

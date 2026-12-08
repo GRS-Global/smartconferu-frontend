@@ -3,6 +3,7 @@
    console page (otherwise → /super-admin/login?next=…). Separate from the user app's Supabase session. */
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { publicFileUrl } from "@/lib/api-client";
 import { onSessionEnded } from "./api";
 import { forgetTrustedDevice, loadMe, resumeAdminSession, signOut as apiSignOut, signOutEverywhere as apiSignOutEverywhere, type Me } from "./services";
 import { forgetTrustHint } from "./trusted-device";
@@ -11,11 +12,15 @@ import { Loading } from "./components/ui";
 interface AdminSession {
   me: Me;
   name: string;
+  /** The admin's profile picture, or "" for initials. */
+  photoUrl: string;
   signOut: () => Promise<void>;
   /** Ends every session of this account (and every trusted device), then back to the sign-in. */
   signOutEverywhere: () => Promise<void>;
   /** "Forget this device": the emailed code is asked again next time. */
   forgetDevice: () => Promise<void>;
+  /** After the admin edits their own name or picture (My admin account). */
+  setMe: (me: Me) => void;
 }
 
 const Ctx = createContext<AdminSession | null>(null);
@@ -85,5 +90,5 @@ export function AdminSessionProvider({ children }: { children: ReactNode }) {
   }
   if (!me) return <Loading label="Checking your admin session…" />;
   const name = [me.firstName, me.lastName].filter(Boolean).join(" ") || me.email || "Super Admin";
-  return <Ctx.Provider value={{ me, name, signOut, signOutEverywhere, forgetDevice }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ me, name, photoUrl: publicFileUrl(me.photoPath), signOut, signOutEverywhere, forgetDevice, setMe }}>{children}</Ctx.Provider>;
 }

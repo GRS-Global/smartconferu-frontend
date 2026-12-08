@@ -3,10 +3,10 @@
    use the website's /login or /reset-password: the API emails super admins a link to /super-admin/reset-password. */
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Check, CircleAlert, Eye, EyeOff, KeyRound, Lock, Mail } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { ArrowLeft, ArrowRight, Check, CircleAlert, Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck } from "lucide-react";
 import { ApiError } from "../api";
-import { resetAdminPassword, sendAdminPasswordReset } from "../services";
+import { acceptAdminInvite, loadAdminInvite, resetAdminPassword, sendAdminPasswordReset, type AdminInvitePreview } from "../services";
 import { AccessBadge, AdminAuthShell, FieldError, Heading, Notice, SubmitButton } from "./login-page";
 import { emailProblem, isValidEmail } from "@/lib/email";
 
@@ -233,6 +233,129 @@ export function AdminResetPasswordPage() {
         <div className="mt-1">
           <SubmitButton busy={busy} busyLabel="Saving…">
             <KeyRound size={17} aria-hidden="true" /> Save new password
+          </SubmitButton>
+        </div>
+        <BackToSignIn />
+      </form>
+    </AdminAuthShell>
+  );
+}
+
+/* ---------- /super-admin/accept-invite?token=… ---------- */
+
+/** The emailed invitation to the console. A new person chooses their password here (that also confirms their email); someone who
+ *  already has an account just accepts, then signs in with their usual password. */
+export function AdminAcceptInvitePage() {
+  const params = useSearchParams();
+  const token = params.get("token") ?? "";
+  const [invite, setInvite] = useState<AdminInvitePreview | null>(null);
+  const [linkBad, setLinkBad] = useState(!token);
+  const [password, setPassword] = useState("");
+  const [password2, setPassword2] = useState("");
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!token) return;
+    loadAdminInvite(token)
+      .then(setInvite)
+      .catch((err: unknown) => (err instanceof ApiError && err.status !== 0 ? setLinkBad(true) : setProblem(err instanceof Error ? err.message : "Couldn't open the invitation.")));
+  }, [token]);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy || !invite) return;
+    if (invite.needsPassword) {
+      const local = password.length < MIN_LENGTH ? `Use at least ${MIN_LENGTH} characters.` : password.length > MAX_LENGTH ? `Use at most ${MAX_LENGTH} characters.` : password !== password2 ? "The two passwords don't match." : null;
+      if (local) {
+        setProblem(local);
+        return;
+      }
+    }
+    setBusy(true);
+    setProblem(null);
+    try {
+      const r = await acceptAdminInvite(token, invite.needsPassword ? password : undefined);
+      setDone(r.email);
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "AUTH_INVALID_LINK") setLinkBad(true);
+      else setProblem(err instanceof Error ? err.message : "Couldn't accept the invitation. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (linkBad) {
+    return (
+      <AdminAuthShell>
+        <div className="sa-rise">
+          <AccessBadge />
+          <Heading title="This invitation has expired">Invitation links work once and expire after 7 days. Ask the admin who invited you to send a new one.</Heading>
+          <Link href="/super-admin/login" className="sa-auth-btn">
+            Go to sign in <ArrowRight size={17} className="sa-arrow" aria-hidden="true" />
+          </Link>
+        </div>
+      </AdminAuthShell>
+    );
+  }
+
+  if (done) {
+    return (
+      <AdminAuthShell>
+        <div className="sa-rise" role="status">
+          <AccessBadge />
+          <Heading title="You're an admin now">
+            Sign in to the admin console with <b>{done}</b> and {invite?.needsPassword ? "the password you just chose" : "your usual password"}. Each sign-in also asks for a code we email you.
+          </Heading>
+          <Link href={`/super-admin/login?email=${encodeURIComponent(done)}`} className="sa-auth-btn">
+            <Check size={17} aria-hidden="true" /> Go to sign in
+          </Link>
+        </div>
+      </AdminAuthShell>
+    );
+  }
+
+  if (!invite) {
+    return (
+      <AdminAuthShell>
+        <div className="sa-rise">
+          <AccessBadge />
+          {problem ? (
+            <Notice tone="danger" icon={CircleAlert} role="alert">{problem}</Notice>
+          ) : (
+            <p className="text-[14px]" style={{ color: "var(--text-muted)" }}>Opening your invitation…</p>
+          )}
+        </div>
+      </AdminAuthShell>
+    );
+  }
+
+  return (
+    <AdminAuthShell>
+      <form onSubmit={submit} noValidate className="sa-rise" aria-describedby={problem ? "sa-invite-error" : undefined}>
+        <AccessBadge />
+        <Heading title={`Welcome, ${invite.name.split(" ")[0] || invite.name}`}>
+          {invite.invitedBy ?? "A Smartconferu admin"} invited you to the Smartconferu admin console as <b>{invite.email}</b>.{" "}
+          {invite.needsPassword
+            ? `Choose your password to accept. Use at least ${MIN_LENGTH} characters.`
+            : "Accept, then sign in with your usual email and password. Your Smartconferu account works as before."}
+        </Heading>
+        {problem && (
+          <Notice tone="danger" icon={CircleAlert} role="alert">
+            <span id="sa-invite-error">{problem}</span>
+          </Notice>
+        )}
+        {invite.needsPassword && (
+          <>
+            <PasswordInput id="sa-invite-password" label="Password" value={password} onChange={(v) => { setPassword(v); setProblem(null); }} show={show} onToggle={() => setShow((x) => !x)} invalid={!!problem} autoFocus />
+            <PasswordInput id="sa-invite-password2" label="Repeat password" value={password2} onChange={(v) => { setPassword2(v); setProblem(null); }} show={show} onToggle={() => setShow((x) => !x)} invalid={!!problem && password !== password2} />
+          </>
+        )}
+        <div className="mt-1">
+          <SubmitButton busy={busy} busyLabel="Accepting…">
+            <ShieldCheck size={17} aria-hidden="true" /> Accept the invitation
           </SubmitButton>
         </div>
         <BackToSignIn />
