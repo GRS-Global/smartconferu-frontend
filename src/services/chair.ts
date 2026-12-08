@@ -31,6 +31,10 @@ export interface ChairService {
   /** Every submitted paper of a conference (by its slug) as its chair sees it, the conference's decision types and its screening
    *  steps. Row Level Security returns them only to the conference's chairs. */
   loadConference(conferenceSlug: string): Promise<ChairConference>;
+  /** Only which screening steps the conference runs (what the sidebar needs), without the papers. Own backend only; other sources answer with `loadConference(...).screening`. */
+  loadScreeningSteps?(conferenceSlug: string): Promise<ChairConference["screening"]>;
+  /** Only the Call for Papers' state (what the setup checklist needs), without the papers. Own backend only; other sources answer with `loadConference(...).cfpStatus`. */
+  loadCfpStatus?(conferenceSlug: string): Promise<ChairConference["cfpStatus"]>;
   /** One paper (by its label, "ISBM-680") with its reviewers, their reviews, files and the decision note; null when there is no such paper
    *  the user can read. The conference is found from the paper (`paper.conferenceId` is its slug). */
   loadPaper(paperLabel: string): Promise<ChairPaperDetail | null>;

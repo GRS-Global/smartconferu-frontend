@@ -3,8 +3,9 @@ import type { AnalyticsData } from "../data";
 import { MapPinned, Trophy, FileText, CheckCircle2, LayoutList, Database } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
 import { legendText } from "../chart-theme";
+import { ZoomChart } from "../zoom-chart";
 import { AnalyticsCard, AnalyticsStatCard, AnalyticsEmptyState, SectionLabel, StatChip, MiniTile, FilteredTable } from "../components";
-import { CHART_COLORS, CHART_CATEGORICAL, TOOLTIP_STYLE, AXIS_STYLE } from "../chart-theme";
+import { CHART_COLORS, CHART_CATEGORICAL, TOOLTIP_STYLE, AXIS_STYLE, GRID } from "../chart-theme";
 
 function fmt(n: number | string | null | undefined) {
   return typeof n === "number" ? n.toLocaleString() : n;
@@ -60,7 +61,7 @@ export default function RegionTab({ data }: { data: AnalyticsData }) {
           <div style={{ height: Math.max(220, others.length * 24) }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={others} layout="vertical" margin={{ top: 4, right: 24, left: 8, bottom: 4 }}>
-                <CartesianGrid horizontal={false} stroke={CHART_COLORS.grid} />
+                <CartesianGrid horizontal={false} stroke={CHART_COLORS.grid} strokeDasharray="3 4" />
                 <XAxis type="number" {...AXIS_STYLE} />
                 <YAxis type="category" dataKey="region" {...AXIS_STYLE} width={100} />
                 <Tooltip {...TOOLTIP_STYLE} />
@@ -79,7 +80,7 @@ export default function RegionTab({ data }: { data: AnalyticsData }) {
           <div style={{ height: 260 }}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={pieData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={1.5}>
+                <Pie data={pieData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={1.5} cornerRadius={4}>
                   {pieData.map((entry, i) => (
                     <Cell key={entry.name} fill={CHART_CATEGORICAL[i % CHART_CATEGORICAL.length]} />
                   ))}
@@ -93,19 +94,19 @@ export default function RegionTab({ data }: { data: AnalyticsData }) {
       </div>
 
       <AnalyticsCard title="Submitted vs Accepted by Region">
-        <div style={{ height: 280 }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={submittedVsAccepted} margin={{ top: 8, right: 8, left: -20, bottom: 40 }}>
-              <CartesianGrid vertical={false} stroke={CHART_COLORS.grid} />
-              <XAxis dataKey="region" {...AXIS_STYLE} angle={-35} textAnchor="end" height={60} interval={0} />
+        <ZoomChart data={submittedVsAccepted} height={280} minPoints={8} overviewKey="Submitted">
+          {(v) => (
+            <BarChart data={v.data} margin={{ top: 8, right: 8, left: -20, bottom: 40 }} barCategoryGap="18%">
+              <CartesianGrid {...GRID} />
+              <XAxis dataKey="region" {...AXIS_STYLE} angle={-35} textAnchor="end" height={60} interval={v.xInterval} />
               <YAxis {...AXIS_STYLE} width={40} />
               <Tooltip {...TOOLTIP_STYLE} />
               <Legend formatter={legendText} wrapperStyle={{ fontSize: 12 }} />
-              <Bar dataKey="Submitted" fill={CHART_COLORS.primary} radius={[6, 6, 0, 0]} />
-              <Bar dataKey="Accepted" fill={CHART_COLORS.success} radius={[6, 6, 0, 0]} />
+              <Bar dataKey="Submitted" fill={CHART_COLORS.primary} radius={[6, 6, 0, 0]} maxBarSize={40} />
+              <Bar dataKey="Accepted" fill={CHART_COLORS.success} radius={[6, 6, 0, 0]} maxBarSize={40} />
             </BarChart>
-          </ResponsiveContainer>
-        </div>
+          )}
+        </ZoomChart>
       </AnalyticsCard>
 
       <SectionLabel icon={MapPinned}>Region Analytics</SectionLabel>

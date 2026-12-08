@@ -7,11 +7,11 @@ import {
 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from "recharts";
 import { AnalyticsCard, AnalyticsStatCard, AnalyticsTable, AnalyticsEmptyState, CountryFlag, SectionLabel, StatChip, SearchInput, FilteredTable } from "../components";
-import { CHART_COLORS, TOOLTIP_STYLE, AXIS_STYLE } from "../chart-theme";
+import { CHART_COLORS, TOOLTIP_STYLE, AXIS_STYLE, GRID } from "../chart-theme";
+import { ZoomChart } from "../zoom-chart";
 
 const SHOW_OPTIONS = [
   { id: "general", label: "General" },
-  { id: "rounds", label: "Rounds" },
   { id: "bycountry", label: "By Country" },
   { id: "byinstitution", label: "By Institution" },
   { id: "bydate", label: "By Date" },
@@ -21,7 +21,7 @@ const SHOW_OPTIONS = [
 
 const SECTION_KEY: Record<string, string> = {
   general: "general", decisions: "decisions",
-  rounds: "rounds", bycountry: "bycountry", byinstitution: "byinstitution", bydate: "bydate", keywords: "keywords",
+  bycountry: "bycountry", byinstitution: "byinstitution", bydate: "bydate", keywords: "keywords",
 };
 
 const DECISION_ICON: Record<string, LucideIcon> = {
@@ -96,11 +96,11 @@ export default function SubmissionsTab({ data }: { data: AnalyticsData }) {
               <div style={{ height: 150 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.authors.authorsPerSubmissionHistogram} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
-                    <CartesianGrid vertical={false} stroke={CHART_COLORS.grid} />
+                    <CartesianGrid {...GRID} />
                     <XAxis dataKey="bucket" {...AXIS_STYLE} />
                     <YAxis {...AXIS_STYLE} width={36} />
                     <Tooltip {...TOOLTIP_STYLE} />
-                    <Bar dataKey="papers" name="Papers" fill={CHART_COLORS.secondary} radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="papers" name="Papers" fill={CHART_COLORS.secondary} radius={[4, 4, 0, 0]} maxBarSize={56} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -127,6 +127,7 @@ export default function SubmissionsTab({ data }: { data: AnalyticsData }) {
                 { metric: "Acceptance Rate", all: `${s.acceptanceRate}%`, domestic: `${s.domesticAcceptRate}%`, international: `${s.internationalAcceptRate}%` },
               ]}
               initialCount={3}
+              sortable={false}
             />
           </AnalyticsCard>
         )}
@@ -204,7 +205,7 @@ export default function SubmissionsTab({ data }: { data: AnalyticsData }) {
             <div className="relative mx-auto" style={{ height: 190, width: 190 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={[{ name: "Accepted", value: s.accepted }, { name: "Rejected", value: s.rejected }]} dataKey="value" nameKey="name" innerRadius={60} outerRadius={90} paddingAngle={2} stroke="none">
+                  <Pie data={[{ name: "Accepted", value: s.accepted }, { name: "Rejected", value: s.rejected }]} dataKey="value" nameKey="name" innerRadius={60} outerRadius={90} paddingAngle={2} stroke="none" cornerRadius={4}>
                     <Cell fill={CHART_COLORS.success} />
                     <Cell fill={CHART_COLORS.danger} />
                   </Pie>
@@ -233,7 +234,7 @@ export default function SubmissionsTab({ data }: { data: AnalyticsData }) {
               <div className="relative mx-auto" style={{ height: 190, width: 190 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={[{ name: "Single Author", value: data.authors.singleAuthorPapers }, { name: "Multi Author", value: data.authors.multiAuthorPapers }]} dataKey="value" nameKey="name" innerRadius={60} outerRadius={90} paddingAngle={2} stroke="none">
+                    <Pie data={[{ name: "Single Author", value: data.authors.singleAuthorPapers }, { name: "Multi Author", value: data.authors.multiAuthorPapers }]} dataKey="value" nameKey="name" innerRadius={60} outerRadius={90} paddingAngle={2} stroke="none" cornerRadius={4}>
                       <Cell fill={CHART_COLORS.warning} />
                       <Cell fill={CHART_COLORS.secondary} />
                     </Pie>
@@ -259,13 +260,6 @@ export default function SubmissionsTab({ data }: { data: AnalyticsData }) {
           )}
         </div>
       </div>
-    ),
-
-    // A conference here has no CFP rounds (the database keeps none), so this is always the prototype's empty state.
-    rounds: (
-      <AnalyticsCard title="Rounds Analysis">
-        <AnalyticsEmptyState title="No round data" message="This conference doesn't define multiple CFP rounds." />
-      </AnalyticsCard>
     ),
 
     bycountry: (
@@ -413,21 +407,21 @@ function DailyView({ data, s }: { data: AnalyticsData; s: AnalyticsData["summary
           </div>
         ))}
       </div>
-      <div style={{ height: 280 }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data.submissionsPerDay} margin={{ top: 4, right: 4, left: -20, bottom: 20 }}>
-            <CartesianGrid vertical={false} stroke={CHART_COLORS.grid} />
-            <XAxis dataKey="date" {...AXIS_STYLE} interval={5} angle={-40} textAnchor="end" height={50} />
+      <ZoomChart data={data.submissionsPerDay} height={280} minPoints={14} overviewKey="count">
+        {(v) => (
+          <BarChart data={v.data} margin={{ top: 4, right: 4, left: -20, bottom: 20 }} barCategoryGap={v.data.length > 40 ? "8%" : "20%"}>
+            <CartesianGrid {...GRID} />
+            <XAxis dataKey="date" {...AXIS_STYLE} interval={v.xInterval} angle={-40} textAnchor="end" height={50} />
             <YAxis {...AXIS_STYLE} width={32} label={{ value: "Papers", angle: -90, position: "insideLeft", fontSize: 11, fill: CHART_COLORS.axisText }} />
             <Tooltip {...TOOLTIP_STYLE} />
-            <Bar dataKey="count" name="Papers" radius={[2, 2, 0, 0]}>
-              {data.submissionsPerDay.map((d, i) => (
+            <Bar dataKey="count" name="Papers" radius={[3, 3, 0, 0]} maxBarSize={44}>
+              {v.data.map((d, i) => (
                 <Cell key={i} fill={d.count === maxCount ? CHART_COLORS.warning : CHART_COLORS.primary} />
               ))}
             </Bar>
           </BarChart>
-        </ResponsiveContainer>
-      </div>
+        )}
+      </ZoomChart>
     </AnalyticsCard>
   );
 }

@@ -219,14 +219,24 @@ interface PaperReviews { assignments: BoardAssignment[]; pending: BoardPending[]
 const slugOfPaper = async (paperDbId: string) => (await api<PaperDto>(`/submissions/${paperDbId}`)).conferenceSlug;
 const needUuid = (...ids: string[]) => { if (ids.some((id) => !UUID.test(id))) throw new ServiceError("Couldn't do that. Reload the page and try again."); };
 
+/** The conference's `cfpStatus` as the chair pages know it. */
+const cfpStatusOf = (raw: string): ChairConference["cfpStatus"] => raw === "published" || raw === "closed" || raw === "draft" ? raw : raw === "in_review" ? "review" : raw === "rejected" ? "draft" : null;
+
 const implemented: Partial<ChairService> = {
+  async loadCfpStatus(slug) { return cfpStatusOf((await getConference(slug)).cfpStatus); },
+
+  async loadScreeningSteps(slug) {
+    const s = await api<Overview["screening"]>(`/conferences/${slug}/screening-settings`);
+    return { initialCheck: s.settings.initialCheck !== false, plagiarism: s.settings.plagiarism !== false, scopeCheck: s.settings.scopeCheck !== false };
+  },
+
   async loadConference(slug) {
     const o = await getOverview(slug);
     const decisionTypes: DecisionType[] = o.decisionTypes.map((t) => ({ id: t.id, label: t.label, color: t.color, outcome: t.outcome, description: t.description ?? "", authorLabel: t.authorLabel ?? "" }));
     const criteria: ScreeningCriteria = { ...DEFAULT_CRITERIA, ...o.screening.criteria };
     return {
       dbId: o.conferenceId,
-      cfpStatus: o.cfpStatus === "published" || o.cfpStatus === "closed" || o.cfpStatus === "draft" ? o.cfpStatus : o.cfpStatus === "in_review" ? "review" : o.cfpStatus === "rejected" ? "draft" : null,
+      cfpStatus: cfpStatusOf(o.cfpStatus),
       papers: o.papers.map((p) => toChairPaper(p, slug)).filter((p) => p.outcome !== undefined),
       decisionTypes, criteria,
       screening: { initialCheck: o.screening.settings.initialCheck !== false, plagiarism: o.screening.settings.plagiarism !== false, scopeCheck: o.screening.settings.scopeCheck !== false },

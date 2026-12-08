@@ -59,7 +59,7 @@ export default function InstitutionsTab({ data }: { data: AnalyticsData }) {
         <div style={{ height: Math.max(260, chartData.length * 30) }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 24, left: 8, bottom: 4 }}>
-              <CartesianGrid horizontal={false} stroke={CHART_COLORS.grid} />
+              <CartesianGrid horizontal={false} stroke={CHART_COLORS.grid} strokeDasharray="3 4" />
               <XAxis type="number" {...AXIS_STYLE} />
               <YAxis type="category" dataKey="name" {...AXIS_STYLE} width={170} />
               <Tooltip {...TOOLTIP_STYLE} />
@@ -90,7 +90,7 @@ export default function InstitutionsTab({ data }: { data: AnalyticsData }) {
             { key: "country", label: "Country", render: (r) => <span className="inline-flex items-center gap-1.5"><CountryFlag country={r.country} /> {r.country}</span> },
             { key: "submitted", label: "Submitted", align: "right", render: (r) => fmt(r.submitted) },
             { key: "accepted", label: "Accepted", align: "right", render: (r) => fmt(r.accepted) },
-            { key: "rate", label: "Accept %", align: "right", render: (r) => `${Math.round((r.accepted / r.submitted) * 1000) / 10}%` },
+            { key: "rate", label: "Accept %", align: "right", sortValue: (r) => (r.submitted ? r.accepted / r.submitted : 0), render: (r) => `${Math.round((r.accepted / r.submitted) * 1000) / 10}%` },
           ]}
         />
       </AnalyticsCard>

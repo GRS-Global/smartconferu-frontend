@@ -4,8 +4,9 @@ import type { Conference } from "@/types/conference";
 import { FileText, CheckCircle2, Users, Globe2, Sparkles, MapPin, Calendar, ChevronRight } from "lucide-react";
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { legendText } from "../chart-theme";
+import { ZoomChart } from "../zoom-chart";
 import { AnalyticsCard, AnalyticsStatCard, AnalyticsEmptyState } from "../components";
-import { CHART_COLORS, TOOLTIP_STYLE, AXIS_STYLE, STATUS_TONE, type Tone } from "../chart-theme";
+import { CHART_COLORS, TOOLTIP_STYLE, AXIS_STYLE, GRID, STATUS_TONE, type Tone } from "../chart-theme";
 
 export default function OverviewTab({ conference, data, onTabChange = () => {} }: { conference: Conference; data: AnalyticsData; onTabChange?: (tab: string) => void }) {
   const s = data.summary;
@@ -88,23 +89,23 @@ export default function OverviewTab({ conference, data, onTabChange = () => {} }
       <div className="grid sm:grid-cols-2 gap-5">
         <AnalyticsCard title="Submissions Over Time">
           {data.submissionsOverTime ? (
-            <div style={{ height: 220 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data.submissionsOverTime} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+            <ZoomChart data={data.submissionsOverTime} height={220} overviewKey="cumulative">
+              {(v) => (
+                <AreaChart data={v.data} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
                   <defs>
                     <linearGradient id="ovTimeFill" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor={CHART_COLORS.primary} stopOpacity={0.35} />
                       <stop offset="100%" stopColor={CHART_COLORS.primary} stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid vertical={false} stroke={CHART_COLORS.grid} />
-                  <XAxis dataKey="date" {...AXIS_STYLE} />
+                  <CartesianGrid {...GRID} />
+                  <XAxis dataKey="date" {...AXIS_STYLE} interval={v.xInterval} />
                   <YAxis {...AXIS_STYLE} width={40} />
                   <Tooltip {...TOOLTIP_STYLE} />
-                  <Area type="monotone" dataKey="cumulative" name="Submissions" stroke={CHART_COLORS.primary} strokeWidth={2.5} fill="url(#ovTimeFill)" />
+                  <Area type="monotone" dataKey="cumulative" name="Submissions" stroke={CHART_COLORS.primary} strokeWidth={2.5} fill="url(#ovTimeFill)" dot={v.dots ? { r: 3, fill: "#fff", strokeWidth: 2 } : false} activeDot={{ r: 5 }} />
                 </AreaChart>
-              </ResponsiveContainer>
-            </div>
+              )}
+            </ZoomChart>
           ) : (
             <AnalyticsEmptyState icon={Sparkles} title="Not enough data yet" message="Submission timing trends will appear here once this conference has more activity." />
           )}
@@ -118,13 +119,13 @@ export default function OverviewTab({ conference, data, onTabChange = () => {} }
                   { name: "Accepted", Domestic: s.domesticAccepted, International: s.internationalAccepted },
                   { name: "Rejected", Domestic: s.domesticRejected, International: s.internationalRejected },
                 ]} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke={CHART_COLORS.grid} />
+                  <CartesianGrid {...GRID} />
                   <XAxis dataKey="name" {...AXIS_STYLE} />
                   <YAxis {...AXIS_STYLE} width={40} />
                   <Tooltip {...TOOLTIP_STYLE} />
                   <Legend formatter={legendText} wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="Domestic" fill={CHART_COLORS.warning} radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="International" fill={CHART_COLORS.primary} radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="Domestic" fill={CHART_COLORS.warning} radius={[6, 6, 0, 0]} maxBarSize={56} />
+                  <Bar dataKey="International" fill={CHART_COLORS.primary} radius={[6, 6, 0, 0]} maxBarSize={56} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
