@@ -6,9 +6,10 @@
    3 · Decide — add it to the list, say it is one already listed, or reject. Every spelling approved is kept as another
        name for it, so members who type any of them later find the official one. */
 import { useMemo, useState } from "react";
-import { AlertTriangle, Check, ExternalLink, RefreshCw, Search, Sparkles, X } from "lucide-react";
+import { AlertTriangle, Check, ExternalLink, RefreshCw, Search, Sparkles } from "lucide-react";
 import { approveProfileRequest, lookupInstitution, loadInstitutions, rejectProfileRequest, type InstitutionLookup, type ProfileRequest } from "../services";
 import { useData } from "../use-data";
+import { TagsInput } from "./tags-input";
 import { Badge, Button, Drawer, errorText, ExtLink, TextField } from "./ui";
 
 type Mode = "add" | "link" | "reject";
@@ -88,50 +89,18 @@ function LookupCard({ found, onUse, used }: { found: InstitutionLookup; onUse: (
   );
 }
 
-/** Other names people use: chips to remove, a box to add one. The ticked spellings are always kept. */
-function NamesEditor({ kept, extra, setExtra }: { kept: string[]; extra: string[]; setExtra: (v: string[]) => void }) {
-  const [draft, setDraft] = useState("");
-  const add = () => {
-    const v = draft.trim();
-    if (v && ![...kept, ...extra].some((x) => lower(x) === lower(v))) setExtra([...extra, v]);
-    setDraft("");
-  };
+/** Other names people use: the ticked spellings are always kept; the AI's names are offered to add. */
+function NamesEditor({ kept, extra, setExtra, suggestions }: { kept: string[]; extra: string[]; setExtra: (v: string[]) => void; suggestions: string[] }) {
   return (
-    <div className="mb-4">
-      <span className="mb-1.5 block text-[13px] font-semibold" style={{ color: "var(--text)" }}>Other names people use</span>
-      <div className="flex flex-wrap gap-1.5 rounded-lg p-2" style={{ border: "1px solid var(--border)" }}>
-        {kept.map((n) => (
-          <span key={`k-${n}`} className="rounded-full px-2.5 py-1 text-[12.5px]" style={{ background: "var(--muted)", color: "var(--text)" }} title="A spelling members typed — always kept">
-            {n}
-          </span>
-        ))}
-        {extra.map((n) => (
-          <span key={`e-${n}`} className="inline-flex items-center gap-1 rounded-full py-1 pl-2.5 pr-1.5 text-[12.5px]" style={{ background: "var(--primary-soft)", color: "var(--primary)" }}>
-            {n}
-            <button type="button" aria-label={`Remove ${n}`} className="cursor-pointer rounded-full p-0.5 hover:bg-white/60" onClick={() => setExtra(extra.filter((x) => x !== n))}>
-              <X size={12} />
-            </button>
-          </span>
-        ))}
-        <input
-          className="min-w-[140px] flex-1 px-1 text-[13px] outline-none"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === ",") {
-              e.preventDefault();
-              add();
-            }
-          }}
-          onBlur={add}
-          placeholder="Add a name, then press Enter"
-          aria-label="Add another name"
-        />
-      </div>
-      <span className="mt-1 block text-[12px]" style={{ color: "var(--text-muted)" }}>
-        Members who type any of these will find the official name. The spellings you ticked above are always kept.
-      </span>
-    </div>
+    <TagsInput
+      label="Other names people use"
+      value={extra}
+      onChange={setExtra}
+      locked={kept}
+      hint="Members who type any of these will find the official name. The spellings you ticked above are always kept."
+      suggestions={suggestions}
+      suggestionsLabel="Suggested by AI — click to add"
+    />
   );
 }
 
@@ -165,6 +134,7 @@ export function InstitutionRequestDrawer({ group, onClose, onDone }: { group: Pr
   const already = onList ?? (lookupListed ? { id: lookupListed.id, name: lookupListed.name } : null);
 
   const kept = uniq(chosen.map((g) => g.name)).filter((n) => lower(n) !== lower(name));
+  const aiNames = lookup?.found ? lookup.aliases : [];
 
   const toggle = (id: string) => {
     const next = new Set(ticked);
@@ -327,7 +297,7 @@ export function InstitutionRequestDrawer({ group, onClose, onDone }: { group: Pr
               <TextField label="Country" value={country} onChange={setCountry} placeholder="e.g. India" />
             </div>
             <TextField label="Website" value={website} onChange={setWebsite} placeholder="https://" />
-            <NamesEditor kept={kept} extra={extra} setExtra={setExtra} />
+            <NamesEditor kept={kept} extra={extra} setExtra={setExtra} suggestions={aiNames.filter((x) => lower(x) !== lower(name))} />
           </>
         )}
         {mode === "link" && (
@@ -347,7 +317,7 @@ export function InstitutionRequestDrawer({ group, onClose, onDone }: { group: Pr
                 The members&apos; profiles will show the listed name, and the spellings become its other names.
               </span>
             </label>
-            <NamesEditor kept={uniq(chosen.map((g) => g.name))} extra={extra} setExtra={setExtra} />
+            <NamesEditor kept={uniq(chosen.map((g) => g.name))} extra={extra} setExtra={setExtra} suggestions={aiNames} />
           </>
         )}
         {mode === "reject" && (

@@ -388,6 +388,8 @@ export const updateInstitution = (
   id: string,
   v: Partial<{ name: string; aliases: string[]; country: string | null; city: string | null; website: string | null; departments: string[]; status: "active" | "retired" }>,
 ) => patch<Institution>(`/admin/master-data/institutions/${id}`, v);
+/** "Suggest with AI": the web's official name, place, website and other names for this name (saved; `refresh` asks again). */
+export const suggestInstitution = (name: string, refresh = false) => post<InstitutionLookup>("/admin/master-data/institutions/suggest", { name, ...(refresh ? { refresh } : {}) });
 export const mergeInstitution = (id: string, intoId: string) => post<Institution>(`/admin/master-data/institutions/${id}/merge`, { intoId });
 
 export interface SecondaryArea {
