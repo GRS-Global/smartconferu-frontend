@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { withPrimaryAffiliation, type InstitutionValue } from "@/features/profile/affiliations";
+import { resolveInstitutionValue, withPrimaryAffiliation, type InstitutionValue } from "@/features/profile/affiliations";
+import { keepDepartmentsOf } from "@/features/profile/components/institution-fields";
 import { validateProfileForm, type FormValues } from "@/features/profile/validation";
 import type { SignUpInput } from "@/services/auth";
 
@@ -30,8 +31,13 @@ const NO_AFFILIATIONS = {
 
 export function useRegisterForm() {
   const [values, setValues] = useState({ firstName: "", lastName: "", mainEmail: "", designation: "", country: "", state: "", city: "", gender: "", webPage: "", phone: "", notifyChannels: [] as string[] });
-  const [inst, setInst] = useState<InstitutionValue>({ name: "", institutionId: null, pending: false });
-  const [department, setDepartment] = useState("");
+  const [inst, setInstValue] = useState<InstitutionValue>({ name: "", institutionId: null, pending: false });
+  const [department, setDepartment] = useState<string[]>([]);
+  /** A different institute picked: keep only the departments it also lists. */
+  const setInst = (v: InstitutionValue) => {
+    if (resolveInstitutionValue(v).institutionId !== resolveInstitutionValue(inst).institutionId) setDepartment((d) => keepDepartmentsOf(v, d));
+    setInstValue(v);
+  };
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
   // Consent is explicit: the Terms start unticked, and Continue stays disabled until the person ticks them.

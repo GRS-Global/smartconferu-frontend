@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { BRAND_COLORS, BRAND_ICON_PATHS, BRAND_ICON_VIEWBOX } from "@/lib/brand-icons";
 import { cn } from "@/lib/cn";
 import type { Affiliation, PastAffiliation, Profile } from "@/types/profile";
+import { departmentsOf } from "../affiliations";
 import type { LinkField } from "../fields";
 import { affiliationPeriod, affiliationRelationshipLabel, entryDuration, orgMonogram, pastAffiliationPeriod } from "./helpers";
 
@@ -180,9 +181,9 @@ export function AffiliationTimelineRow({ a, current, last, showPrimary, owner }:
             <span className="shrink-0 pt-0.5 text-[11.5px] font-semibold text-ink-muted">Past</span>
           )}
         </div>
-        {a.department && (
+        {departmentsOf(a).length > 0 && (
           <div className={cn("mt-0.5 text-sm", current ? "text-[#334155]" : "text-ink-muted")}>
-            {a.department}
+            {departmentsOf(a).join(", ")}
             {owner && current && a.departmentPending && <span title="Our team is verifying this department" style={{ color: PENDING_AMBER }} className="ml-2 inline-flex items-center gap-1 text-xs font-semibold"><Clock size={12} strokeWidth={2.2} aria-hidden="true" /> Pending review</span>}
           </div>
         )}

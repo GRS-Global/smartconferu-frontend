@@ -318,7 +318,7 @@ export function ConferencesPage() {
       {bringBack && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center px-4" onKeyDown={(e) => e.key === "Escape" && setBringBack(null)}>
           <div className="absolute inset-0" style={{ background: "rgba(11,16,32,0.45)" }} onClick={() => setBringBack(null)} />
-          <div className="relative w-full max-w-[440px] bg-white rounded-2xl p-6 sa-pop" style={{ boxShadow: "var(--shadow-pop)" }} role="dialog" aria-modal="true" aria-labelledby="sa-bringback-title">
+          <div className="relative w-full max-w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white rounded-2xl p-6 sa-pop" style={{ boxShadow: "var(--shadow-pop)" }} role="dialog" aria-modal="true" aria-labelledby="sa-bringback-title">
             <span className="inline-flex w-11 h-11 rounded-xl items-center justify-center mb-4" style={{ background: "var(--success-soft)", color: "var(--success-ink)" }}>
               <RotateCcw size={22} />
             </span>
