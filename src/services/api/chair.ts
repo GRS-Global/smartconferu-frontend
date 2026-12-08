@@ -577,11 +577,11 @@ const implemented: Partial<ChairService> = {
     await api(`/conferences/${slug}/email-templates/${encodeURIComponent(t.key)}`, { method: "PUT", body: { enabled: t.enabled, subject: t.subject, body: t.body, ...(t.label?.trim() ? { label: t.label } : {}) } });
   },
   async deleteEmailTemplate(slug, key) { await api(`/conferences/${slug}/email-templates/${encodeURIComponent(key)}`, { method: "DELETE" }); },
-  async loadEmailLogs(slug) {
+  async loadEmailLogs(slug, maxPages = 3) {
     const out: ChairEmailLog[] = [];
     let cursor: string | null = null;
-    // The page reads the last 300; the backend sends 100 at a time.
-    for (let i = 0; i < 3; i += 1) {
+    // The backend sends 100 at a time; the caller says how many pages it wants (default: the latest 300).
+    for (let i = 0; i < maxPages; i += 1) {
       const page: EmailLogPage = await api<EmailLogPage>(`/conferences/${slug}/email-log`, { query: { limit: 100, cursor } });
       for (const l of page.data) out.push({ id: l.id, createdAt: l.createdAt, event: l.event, template: l.templateLabel || l.templateKey, templateKey: l.templateKey, ...(l.submissionId ? { submissionId: l.submissionId } : {}), toEmail: l.toEmail, toName: l.toName ?? "", recipientType: l.recipientType ?? "", subject: l.subject, body: l.body ?? "", status: l.status === "failed" ? "failed" : l.status === "sent" ? "sent" : "queued", error: l.error ?? "" });
       cursor = page.nextCursor;

@@ -294,10 +294,10 @@ export interface SubmissionPolicy {
 }
 export const DEFAULT_SUBMISSION_POLICY: SubmissionPolicy = { accepting: true, opensAt: "", allowUpdates: true, allowMultiple: true, editAfterAccept: false, idFormat: "numeric", startNumber: null, maxSubmissions: null, maxPerAuthor: null, guidelines: DEFAULT_SUBMISSION_GUIDELINES, tracksOn: true, typesOn: true };
 /** The Review settings toggles beyond the limits and the review mode (`conferences.settings.reviewPolicy`). `hiddenFields` are review-form field ids reviewers do not see. */
-export interface ReviewPolicy { unassignedAccess: boolean; abstractFirst: boolean; presenterRequired: boolean; shareResults: boolean; hiddenFields: string[];
+export interface ReviewPolicy { abstractFirst: boolean; presenterRequired: boolean; shareResults: boolean; hiddenFields: string[];
   /** After a Revision, the new version goes back to the reviewers of the earlier one by itself once it has cleared its checks (default off: the chair sends it; on: it goes by itself). */
   sameReviewersForRevision: boolean }
-export const DEFAULT_REVIEW_POLICY: ReviewPolicy = { unassignedAccess: false, abstractFirst: true, presenterRequired: true, shareResults: true, hiddenFields: [], sameReviewersForRevision: false };
+export const DEFAULT_REVIEW_POLICY: ReviewPolicy = { abstractFirst: true, presenterRequired: true, shareResults: true, hiddenFields: [], sameReviewersForRevision: false };
 /** The automatic reminders to authors who owe a corrected (Initial Check) or revised (Plagiarism Check) version: like the review reminders, N days before the
  *  deadline the chair gave and on its last day (0). The days the authors get are the screening criteria's correctionDays / revisionDays. */
 export interface ScreeningReminder { reminder1Enabled: boolean; reminder1Days: number; reminder2Enabled: boolean; reminder2Days: number }

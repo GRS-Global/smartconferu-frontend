@@ -72,7 +72,7 @@ export interface ChairService {
   /** Writes the conference's decision types back as a whole, in the given order (Settings › Decision): new ones (an id that is not a database id) are added, kept ones updated, missing ones deleted. The database refuses anyone who is not a chair of the conference. */
   saveDecisionTypes(conferenceSlug: string, types: DecisionType[]): Promise<void>;
   /** The emails sent for a conference, newest first (the last 300). Row Level Security returns them to the conference's chairs only; empty until migration 0003_email_log.sql is run. */
-  loadEmailLogs(conferenceSlug: string): Promise<ChairEmailLog[]>;
+  loadEmailLogs(conferenceSlug: string, maxPages?: number): Promise<ChairEmailLog[]>;
   /** What was done in the conference (Activity Logs). The database keeps no such log yet, so the real service answers an empty list. */
   loadActivityLogs(conferenceSlug: string): Promise<ChairActivityLog[]>;
   /** The platform's emails and this conference's own copies. Empty until migration 0005_email_templates.sql is run. */

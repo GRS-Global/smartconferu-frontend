@@ -188,12 +188,6 @@ export const SETTING_HELP: Record<string, SettingHelp> = {
     "what": "How a paper will be presented if accepted. Authors pick one when submitting, which helps you plan rooms and the programme.",
     "example": "Types “Oral Presentation”, “Poster”, “Workshop” → 40 orals need 4 parallel rooms; 25 posters need one hall."
   },
-  "nonChairsSeeUnassigned": {
-    "title": "Reviewer Access to Unassigned Submissions",
-    "what": "Whether reviewers can browse every submission, or only the ones assigned to them.",
-    "example": "On: a reviewer can browse all 250 papers and flag ones in their expertise. Off: they only see the 4 papers assigned to them — safer for blind review.",
-    "tip": "Keep it off for double-blind conferences to avoid conflicts of interest."
-  },
   "preSubmissionAbstracts": {
     "title": "Allow Abstract Pre-Submission",
     "what": "Lets authors register a paper with only its title and abstract first, then upload the full paper later.",

@@ -24,6 +24,9 @@ import { EmailTemplateEditor, type EmailVersionDraft } from "./email-template-ed
    merge fields and a sandboxed preview; the prototype's rich-text editor (CKEditor) is not ported. Reads "No email templates yet" until
    migration 0005_email_templates.sql is run. The same pane is the Templates tab of Email Communication (\`authorOnly\`). */
 
+/** Where the list was scrolled when an email was opened (closing the email scrolls back there). */
+let listScrollY: number | null = null;
+
 const CARD = { border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" } as const;
 const MODULES: Array<[string, string]> = [["account", "Account & security"], ["team", "Organization & team"], ["setup", "Conference setup"], ["submission", "Call for Papers & submission"], ["recruitment", "Reviewer recruitment"], ["reviewing", "Review assignment & reviewing"], ["decision", "Decision"], ["after", "Registration & camera-ready"]];
 const SEND_TYPES: Record<string, { label: string; cls: string }> = {
@@ -70,6 +73,7 @@ export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, te
   };
   /** Opens an email (on the version `versionKey`, when it has versions). */
   const openPlatform = (t: PlatformTemplate, versionKey?: string) => {
+    rememberScroll();
     const c = effective(t);
     const versions: EmailVersionDraft[] | undefined = t.versions?.map((v) => {
       const def = v.key === t.key ? t : templates.platform.find((x) => x.key === v.key) ?? t;
@@ -84,6 +88,16 @@ export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, te
     setEdit({ key: shown?.key ?? t.key, label: heading, custom: false, isNew: false, subject: shown?.subject ?? c.subject, body: shown?.body ?? c.body, enabled: c.enabled, hasCopy: shown?.hasCopy ?? Boolean(templates.mine[t.key]), fields: tokensOf(t.subject, t.body), def: shown?.def ?? t, ...(versions ? { versions, active, startEnabled: c.enabled, startLabel: heading } : {}) });
     setError("");
   };
+  // Closing an email goes back to the list where it was: the page is scrolled to the same place as before it was opened.
+  const wasEditing = useRef(false);
+  const rememberScroll = () => { if (!edit) listScrollY = window.scrollY; };
+  useEffect(() => {
+    if (edit) { wasEditing.current = true; return; }
+    if (!wasEditing.current) return;
+    wasEditing.current = false;
+    const y = listScrollY;
+    if (y != null) requestAnimationFrame(() => window.scrollTo({ top: y }));
+  }, [edit]);
   const opened = useRef("");
   useEffect(() => {
     if (!openKey || opened.current === openKey) return;
@@ -95,7 +109,7 @@ export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, te
     if (t) { openPlatform(t, openKey); requestAnimationFrame(() => document.getElementById(`et-${t.key}`)?.scrollIntoView({ block: "center" })); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openKey, templates]);
-  const openCustom = (t: ConferenceTemplate) => { setEdit({ key: t.key, label: t.label, custom: true, isNew: false, subject: t.subject, body: t.body, enabled: t.enabled, hasCopy: true, fields: [], def: null }); setError(""); };
+  const openCustom = (t: ConferenceTemplate) => { rememberScroll(); setEdit({ key: t.key, label: t.label, custom: true, isNew: false, subject: t.subject, body: t.body, enabled: t.enabled, hasCopy: true, fields: [], def: null }); setError(""); };
   const openNew = () => { setEdit({ key: `custom:${Date.now().toString(36)}`, label: "", custom: true, isNew: true, subject: "", body: "<p>Hi {{first_name}},</p><p></p>", enabled: true, hasCopy: false, fields: [], def: null }); setError(""); };
   const toggle = (t: PlatformTemplate, on: boolean) => { const c = effective(t); void run(() => getChairService().then((s) => s.saveEmailTemplate(slug, { ...c, enabled: on })), { title: on ? "Email turned on" : "Email turned off", text: `${t.label} ${on ? "is sent" : "is not sent"} for this conference.` }); };
   const toggleCustom = (t: ConferenceTemplate, on: boolean) => { void run(() => getChairService().then((s) => s.saveEmailTemplate(slug, { ...t, enabled: on })), { title: on ? "Email turned on" : "Email turned off", text: `${t.label || "Untitled Email"} is ${on ? "available" : "hidden"} in Send Email.` }); };
