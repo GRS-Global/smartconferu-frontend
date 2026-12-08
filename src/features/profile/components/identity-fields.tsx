@@ -31,8 +31,8 @@ export function IdentityFields({ form, email, emailNote, idPrefix }: { form: Ide
         <input id={id("email")} type="email" value={email} readOnly aria-describedby={`${id("email")}-hint`} className={INPUT_CLASS} />
       </Field>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field label="Affiliation" htmlFor={id("institution")} required error={errorOf("affiliation")}>
-          <InstitutionPicker id={id("institution")} value={form.inst} onChange={form.setInst} placeholder="Search your institution" invalid={Boolean(errorOf("affiliation"))} describedBy={describedBy(id("institution"), errorOf("affiliation"))} />
+        <Field label="Institute" htmlFor={id("institution")} required error={errorOf("affiliation")}>
+          <InstitutionPicker id={id("institution")} value={form.inst} onChange={form.setInst} placeholder="Search your institute" invalid={Boolean(errorOf("affiliation"))} describedBy={describedBy(id("institution"), errorOf("affiliation"))} />
         </Field>
         <Field label="Department" htmlFor={id("department")}>
           <DepartmentPicker id={id("department")} institution={form.inst} value={form.department} onChange={form.setDepartment} />

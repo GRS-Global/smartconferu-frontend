@@ -15,7 +15,7 @@ export type RegisterProblems = Partial<Record<RegisterKey, string>>;
 
 /** What is still needed, named the way the prototype's hint line names it. */
 export const REQUIRED_LABELS: Record<RegisterKey, string> = {
-  firstName: "first name", lastName: "last name", mainEmail: "email", affiliation: "affiliation", designation: "designation",
+  firstName: "first name", lastName: "last name", mainEmail: "email", affiliation: "institute", designation: "designation",
   country: "country", state: "state / region", city: "city", gender: "gender", webPage: "a valid website (or leave it empty)", phone: "a valid mobile number (or leave it empty)",
   password: "password", password2: "retyped password",
 };

@@ -146,7 +146,7 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
   const facts: Fact[] = [];
   if (profile.affiliation) {
     facts.push({
-      key: "org", icon: Building2, label: "Institution", wide: true,
+      key: "org", icon: Building2, label: "Institute", wide: true,
       value: (
         <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="font-semibold text-navy">{profile.affiliation}</span>

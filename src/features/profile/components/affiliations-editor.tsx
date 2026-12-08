@@ -143,7 +143,7 @@ export function AffiliationsEditor({ profile, save, onDone, onCancel }: EditorPr
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2">
-                <Field className="sm:col-span-2" label="Institution / organization" htmlFor={`aff-inst-${a.id}`} required>
+                <Field className="sm:col-span-2" label="Institute" htmlFor={`aff-inst-${a.id}`} required>
                   <InstitutionPicker id={`aff-inst-${a.id}`} value={a.inst} onChange={(v) => update(a.id, { inst: v })} />
                 </Field>
                 <RelationshipField a={a} update={update} />
@@ -193,7 +193,7 @@ export function AffiliationsEditor({ profile, save, onDone, onCancel }: EditorPr
           )}
           {pastDraft ? (
             <div className="grid grid-cols-1 gap-x-5 gap-y-3.5 rounded-xl border border-line px-4 py-4 sm:grid-cols-2">
-              <Field className="sm:col-span-2" label="Institution / organization" htmlFor="past-aff-inst" required>
+              <Field className="sm:col-span-2" label="Institute" htmlFor="past-aff-inst" required>
                 <InstitutionPicker id="past-aff-inst" value={pastDraft.inst} onChange={(v) => setPastDraft((d) => d && ({ ...d, inst: v }))} />
               </Field>
               <Field label="Relationship" htmlFor="past-aff-rel">

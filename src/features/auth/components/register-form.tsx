@@ -230,7 +230,7 @@ function Fields({ form }: { form: Form }) {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div onBlur={touch("affiliation")}>
-          <InstitutionPicker id="register-institution" ariaLabel="Affiliation" value={form.inst} onChange={form.setInst} placeholder="Affiliation * (search your institution)" invalid={Boolean(errorOf("affiliation"))} inputClassName={REG_INPUT} />
+          <InstitutionPicker id="register-institution" ariaLabel="Institute" value={form.inst} onChange={form.setInst} placeholder="Institute *" invalid={Boolean(errorOf("affiliation"))} inputClassName={REG_INPUT} />
           {err("affiliation")}
         </div>
         <DepartmentPicker id="register-department" ariaLabel="Department" institution={form.inst} value={form.department} onChange={form.setDepartment} placeholder="Department (optional)" inputClassName={REG_INPUT} />

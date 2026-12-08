@@ -171,7 +171,7 @@ export function AffiliationTimelineRow({ a, current, last, showPrimary, owner }:
             <span className="mr-2">{a.institution}</span>
             {showPrimary && <span className={`${pill} mr-1.5 bg-primary-soft font-bold text-primary`}>Primary</span>}
             {relationship && <span className={`${pill} mr-1.5 bg-muted text-ink-soft`}>{relationship}</span>}
-            {owner && current && a.pending && <span title="Our team is checking this institution's official name" style={{ color: PENDING_AMBER }} className="inline-flex items-center gap-1 align-middle text-xs font-semibold"><Clock size={12} strokeWidth={2.2} aria-hidden="true" /> Pending review</span>}
+            {owner && current && a.pending && <span title="Our team is checking this institute's official name" style={{ color: PENDING_AMBER }} className="inline-flex items-center gap-1 align-middle text-xs font-semibold"><Clock size={12} strokeWidth={2.2} aria-hidden="true" /> Pending review</span>}
             {owner && current && a.rejectReason && !a.pending && <span className="ml-1 text-xs font-semibold text-danger-ink">Not accepted: {a.rejectReason}</span>}
           </div>
           {current ? (

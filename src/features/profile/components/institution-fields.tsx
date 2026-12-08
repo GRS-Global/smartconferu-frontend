@@ -17,7 +17,7 @@ interface InstitutionPickerProps {
 }
 
 /** Search the approved institution list; a name that isn't in it is used as typed and saved as "pending". */
-export function InstitutionPicker({ id, ariaLabel, value, onChange, placeholder = "Search your institution, e.g. IIT", invalid, describedBy, inputClassName }: InstitutionPickerProps) {
+export function InstitutionPicker({ id, ariaLabel, value, onChange, placeholder = "Search your institute, e.g. IIT", invalid, describedBy, inputClassName }: InstitutionPickerProps) {
   useMasterDataVersion(); // render again when the Super Admin's lists arrive from the backend
   const typed = value.name.trim();
   // Typed by a short form ("GTU"): the list shows the full name, with the short form that matched next to the country.
@@ -70,7 +70,7 @@ export function DepartmentPicker({ id, ariaLabel, institution, value, onChange, 
   return (
     <div>
       <Combobox id={id} ariaLabel={ariaLabel} text={value} onTextChange={onChange} options={options} onSelect={(o) => onChange(o.value)} placeholder={placeholder} inputClassName={inputClassName} />
-      {typed !== "" && !exact && inst.institutionId && <p className="mt-1 text-[11px] text-ink-muted">Not one of this institution&apos;s listed departments — it will be used as typed and checked by our team.</p>}
+      {typed !== "" && !exact && inst.institutionId && <p className="mt-1 text-[11px] text-ink-muted">Not one of this institute&apos;s listed departments — it will be used as typed and checked by our team.</p>}
     </div>
   );
 }

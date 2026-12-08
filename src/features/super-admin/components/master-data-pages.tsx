@@ -291,6 +291,8 @@ function InstitutionDrawer({ institution, all, onClose, onSaved }: { institution
     name: isNew ? "" : institution.name,
     aliases: isNew ? "" : institution.aliases.join(", "),
     country: isNew ? "" : (institution.country ?? ""),
+    city: isNew ? "" : (institution.city ?? ""),
+    website: isNew ? "" : (institution.website ?? ""),
     departments: isNew ? "" : institution.departments.join("\n"),
   });
   const { busy, error, save } = useSave();
@@ -304,7 +306,7 @@ function InstitutionDrawer({ institution, all, onClose, onSaved }: { institution
   const clash = all.some((i) => (isNew || i.id !== institution.id) && norm(i.name) === norm(form.name));
   const submit = () =>
     void save(async () => {
-      const values = { name: form.name.trim(), aliases: splitList(form.aliases), country: form.country.trim() || null, departments };
+      const values = { name: form.name.trim(), aliases: splitList(form.aliases), country: form.country.trim() || null, city: form.city.trim() || null, website: form.website.trim() || null, departments };
       onSaved(isNew ? await createInstitution(values) : await updateInstitution(institution.id, values), isNew);
     });
   return (
@@ -312,13 +314,17 @@ function InstitutionDrawer({ institution, all, onClose, onSaved }: { institution
       open
       onClose={onClose}
       title={isNew ? "Add an institution" : `Edit ${institution.name}`}
-      subtitle="One official name, the short forms people type, and its verified departments."
+      subtitle="One official name, the other names people type, and its verified departments."
       footer={<DrawerFooter onCancel={onClose} onSave={submit} label={isNew ? "Add institution" : "Save changes"} busy={busy} disabled={!form.name.trim() || clash} />}
     >
       <TextField label="Official name" value={form.name} onChange={set("name")} placeholder="e.g. Indian Institute of Technology Bombay" required hint="Full name, no abbreviations; add the city only to tell campuses apart." />
       {clash && <FormError error="This institution is already in the list." />}
-      <TextField label="Short forms" value={form.aliases} onChange={set("aliases")} placeholder="IIT Bombay, IITB" hint="Comma-separated. Searching for any of them finds this institution." />
-      <TextField label="Country" value={form.country} onChange={set("country")} placeholder="e.g. India" />
+      <TextField label="Other names people use" value={form.aliases} onChange={set("aliases")} placeholder="IIT Bombay, IITB" hint="Comma-separated. Searching for any of them finds this institution." />
+      <div className="grid grid-cols-2 gap-3">
+        <TextField label="City" value={form.city} onChange={set("city")} placeholder="e.g. Mumbai" />
+        <TextField label="Country" value={form.country} onChange={set("country")} placeholder="e.g. India" />
+      </div>
+      <TextField label="Website" value={form.website} onChange={set("website")} placeholder="https://" />
       <label className="block mb-4">
         <span className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
           Departments{" "}
@@ -383,7 +389,7 @@ export function InstitutionsPage() {
   const all = useMemo(() => data ?? [], [data]);
   const rows = useMemo(() => {
     const q = norm(query);
-    return all.filter((i) => (tab === "all" || i.status === tab) && (!q || [i.name, ...i.aliases, i.country ?? ""].some((f) => norm(f).includes(q)))).sort((a, b) => a.name.localeCompare(b.name));
+    return all.filter((i) => (tab === "all" || i.status === tab) && (!q || [i.name, ...i.aliases, i.country ?? "", i.city ?? ""].some((f) => norm(f).includes(q)))).sort((a, b) => a.name.localeCompare(b.name));
   }, [all, tab, query]);
   const { sorted, sort, toggle: sortBy } = useSort(rows, {
     institution: { get: (i) => i.name },
@@ -440,8 +446,8 @@ export function InstitutionsPage() {
             <thead>
               <tr>
                 {th("Institution", "institution", "!pl-6")}
-                {th("Short forms", "aliases")}
-                {th("Country", "country")}
+                {th("Other names", "aliases")}
+                {th("Where", "country")}
                 {th("Departments", "departments")}
                 {th("People", "people")}
                 {th("Status", "status")}
@@ -455,6 +461,11 @@ export function InstitutionsPage() {
                     <p className="font-semibold" style={{ color: "var(--text)" }}>
                       {i.name}
                     </p>
+                    {i.website && (
+                      <p className="text-[12px]">
+                        <ExtLink href={i.website} />
+                      </p>
+                    )}
                     {i.mergedInto && (
                       <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
                         Merged into {i.mergedInto.name}
@@ -462,10 +473,12 @@ export function InstitutionsPage() {
                     )}
                   </td>
                   <td>
-                    <div className="flex flex-wrap gap-1 max-w-[280px]">
+                    <div className="flex flex-wrap gap-1 max-w-[280px] min-w-0">
                       {i.aliases.slice(0, 4).map((a) => (
-                        <Badge key={a} tone="neutral">
-                          {a}
+                        <Badge key={a} tone="neutral" className="max-w-full min-w-0">
+                          <span className="truncate" title={a}>
+                            {a}
+                          </span>
                         </Badge>
                       ))}
                       {i.aliases.length > 4 && <Badge tone="neutral">+{i.aliases.length - 4}</Badge>}
@@ -476,7 +489,7 @@ export function InstitutionsPage() {
                       )}
                     </div>
                   </td>
-                  <td className="text-[13px]">{i.country ?? "—"}</td>
+                  <td className="text-[13px]">{[i.city, i.country].filter(Boolean).join(", ") || "—"}</td>
                   <td>
                     {i.departments.length ? (
                       <span title={i.departments.join("\n")}>
