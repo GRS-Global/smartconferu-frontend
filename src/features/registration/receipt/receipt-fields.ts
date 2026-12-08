@@ -9,16 +9,25 @@ import type { ReceiptData } from "@/types/registration";
 export interface ReceiptField { token: string; label: string }
 export const RECEIPT_FIELDS: Array<{ group: string; fields: ReceiptField[] }> = [
   { group: "Receipt", fields: [
-    { token: "receiptNo", label: "Receipt no." },
+    { token: "receiptNo", label: "Receipt no. (0001)" },
     { token: "receiptDate", label: "Date (18-11-2026)" },
     { token: "receiptDateLong", label: "Date (18 November 2026)" },
-    { token: "amount", label: "Amount ($ 260/-)" },
-    { token: "amountPlain", label: "Amount (260.00)" },
+    { token: "amount", label: "Amount received ($ 306.80/-)" },
+    { token: "amountPlain", label: "Amount received (306.80)" },
     { token: "currency", label: "Currency (USD)" },
-    { token: "amountInWords", label: "Amount in words" },
+    { token: "amountInWords", label: "Amount received in words" },
     { token: "paymentMode", label: "Mode of payment" },
     { token: "referenceNo", label: "Reference no." },
     { token: "refLabel", label: "Reference label (ICTIS Ref. No)" },
+  ] },
+  { group: "Tax (give the tax block \"Only when the payment has tax\")", fields: [
+    { token: "fee", label: "Fee before tax ($ 260/-)" },
+    { token: "taxNames", label: "Tax names, one per line (GST 18%)" },
+    { token: "taxAmounts", label: "Tax amounts, one per line (46.80)" },
+    { token: "taxSummary", label: "Tax line (Fee $ 260 + GST 18% $ 46.80 · Tax Reg. No.)" },
+    { token: "taxLines", label: "Taxes on one line (GST 18%: $ 46.80)" },
+    { token: "taxTotal", label: "All taxes ($ 46.80/-)" },
+    { token: "taxRegNo", label: "Tax registration no." },
   ] },
   { group: "Payer", fields: [
     { token: "receivedFrom", label: "Received from (M/S)" },
@@ -51,6 +60,11 @@ export const RECEIPT_SLOTS: Array<{ src: string; label: string; note: string }> 
   { src: "slot:conferenceLogo", label: "Conference logo", note: "The conference's own logo." },
 ];
 
+/** The receipt-design conditions: a tax block is printed only on a receipt with tax. */
+export const RECEIPT_CONDITIONS = [
+  { key: "hasTax", label: "Only when the payment has tax", note: "Left out of receipts without tax, so they show no tax section." },
+];
+
 /** 18-11-2026 */
 export function receiptDate(iso: string): string {
   const [y, m, d] = iso.slice(0, 10).split("-");
@@ -64,6 +78,10 @@ export function receiptAmount(amount: number, currency: string): string {
     symbol = new Intl.NumberFormat("en", { style: "currency", currency, currencyDisplay: "narrowSymbol" }).formatToParts(0).find((p) => p.type === "currency")?.value ?? currency;
   } catch { /* an unknown code is written as it is */ }
   return `${symbol} ${plainAmount(amount, currency, true)}/-`;
+}
+/** "$ 46.80": the symbol and the amount with its cents, so tax lines line up. */
+function money(amount: number, currency: string): string {
+  return `${receiptAmount(amount, currency).split(" ")[0]} ${plainAmount(amount, currency)}`;
 }
 function plainAmount(amount: number, currency: string, trimWhole = false): string {
   return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: trimWhole && Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 }).format(amount);
@@ -91,16 +109,27 @@ export const receiptPictureUrls = (r: ReceiptData): ReceiptPictures => ({
 /** Everything a design's text and picture slots read, for one receipt. */
 export function receiptValues(r: ReceiptData): Record<string, string> {
   const pics = receiptPictureUrls(r);
+  const taxes = r.taxes ?? [];
   const place = [r.conference.city, r.conference.country].filter(Boolean).join(", ");
   const longDate = new Date(`${r.date.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   return {
-    receiptNo: String(r.receiptNo),
+    receiptNo: r.receiptNumber ?? String(r.receiptNo).padStart(4, "0"),
     receiptDate: receiptDate(r.date),
     receiptDateLong: longDate,
     amount: receiptAmount(r.amount, r.currency),
     amountPlain: plainAmount(r.amount, r.currency),
     currency: r.currency,
     amountInWords: r.amountInWords,
+    fee: receiptAmount(r.fee ?? r.amount, r.currency),
+    taxNames: taxes.map((t) => `${t.name} ${t.rate}%`).join("\n"),
+    taxAmounts: taxes.map((t) => plainAmount(t.amount, r.currency)).join("\n"),
+    taxLines: taxes.map((t) => `${t.name} ${t.rate}%: ${money(t.amount, r.currency)}`).join("  ·  "),
+    taxSummary: taxes.length
+      ? [`Fee ${money(r.fee ?? r.amount, r.currency)}`, ...taxes.map((t) => `${t.name} ${t.rate}% ${money(t.amount, r.currency)}`)].join(" + ") + (r.taxRegistrationNo ? `  ·  Tax Reg. No. ${r.taxRegistrationNo}` : "")
+      : "",
+    taxTotal: taxes.length ? receiptAmount(r.taxTotal, r.currency) : "",
+    taxRegNo: taxes.length && r.taxRegistrationNo ? r.taxRegistrationNo : "",
+    hasTax: taxes.length ? "yes" : "",
     paymentMode: r.methodLabel ?? "",
     referenceNo: r.reference ?? "",
     refLabel: `${r.conference.acronym.split(/\s+/)[0] || r.conference.acronym} Ref. No`,
@@ -125,17 +154,22 @@ export function receiptValues(r: ReceiptData): Record<string, string> {
 }
 
 /** Sample data for the template gallery and the studio, with the conference's own details. */
-export function sampleReceipt(conference: ReceiptData["conference"], organiser: ReceiptData["organiser"], currency: string, signature?: ReceiptData["signature"]): ReceiptData {
+export function sampleReceipt(conference: ReceiptData["conference"], organiser: ReceiptData["organiser"], currency: string, signature?: ReceiptData["signature"], withTax = true, taxRegistrationNo?: string | null): ReceiptData {
   return {
     participantId: "sample",
     design: null,
     category: "Author",
     attendance: "physical",
     receiptNo: 1597,
+    receiptNumber: "1597",
     date: new Date().toISOString().slice(0, 10),
-    amount: 260,
+    amount: withTax ? 306.8 : 260,
+    fee: 260,
+    taxes: withTax ? [{ name: "GST", rate: 18, amount: 46.8 }] : [],
+    taxTotal: withTax ? 46.8 : 0,
+    taxRegistrationNo: withTax ? taxRegistrationNo ?? "27AAJFG1234K1Z5" : null,
     currency,
-    amountInWords: "Two Hundred And Sixty",
+    amountInWords: withTax ? "Three Hundred And Six And Eighty Cents" : "Two Hundred And Sixty",
     method: "online",
     methodLabel: "Online Payment",
     reference: "20262786",

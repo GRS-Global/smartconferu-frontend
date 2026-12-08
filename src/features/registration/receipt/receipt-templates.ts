@@ -5,7 +5,7 @@ import type { Orientation } from "@/features/certificates/data";
 /* The built-in payment-receipt templates: starting layouts in the design studio (the same documents certificates use), so the chair
    can move, restyle, add or remove anything. Text uses the receipt fields ({{receiptNo}}, {{amount}}…, receipt-fields.ts) and pictures
    use slots (the payment's signature, the organiser and conference logos), filled in for each receipt. A receipt is for a conference
-   registration fee: no products, quantities or tax lines.
+   registration fee: no products or quantities. Each has a tax line ({{taxSummary}}) printed only on receipts with tax (showWhen "hasTax").
 
    Layouts are drawn on A5 landscape (1000 × 705 base pixels) in fractions of the page, so they follow any paper the chair picks. */
 
@@ -53,6 +53,11 @@ const doc = (paper: PaperSpec, orientation: Orientation, background: string, ele
 const INK = "#0F172A", MUTED = "#475569", FAINT = "#94A3B8";
 const SIG = "slot:signature", ORG_LOGO = "slot:organiserLogo", CONF_LOGO = "slot:conferenceLogo";
 
+/** The tax line: the fee, each tax and the tax number, printed only on a receipt with tax. */
+function tax(d: Pen, x: number, y: number, w: number, o: Partial<StudioElement> & { size?: number; lines?: number } = {}): StudioElement {
+  return { ...d.t("Tax", x, y, w, "{{taxSummary}}", { size: 11, color: MUTED, lines: 2, ...o }), showWhen: "hasTax" };
+}
+
 /** The signature block: the picture, "Authorized Signature" and the signatory, centred in a column. */
 function signature(d: Pen, x: number, y: number, w: number, ink = INK, font: FontKey = "sans"): StudioElement[] {
   const g = newId("g");
@@ -93,6 +98,7 @@ const classic: ReceiptTemplate = {
       d.t("Currency", 0.06, 0.703, 0.13, "{{currency}}", { size: 18, weight: 800, color: "#FFFFFF", align: "center" }),
       d.r("Amount box", 0.19, 0.69, 0.2, 0.065, { stroke: INK, strokeWidth: d.s(1.5) }),
       d.t("Amount", 0.19, 0.703, 0.2, "{{amount}}", { size: 18, weight: 800, align: "center" }),
+      tax(d, 0.41, 0.695, 0.53),
       d.r("Conference band", 0.045, 0.785, 0.91, 0.16, { fill: "#F4F5F7" }),
       d.p("Conference logo", CONF_LOGO, 0.06, 0.8, 0.1, 0.13),
       d.t("Conference abbreviation", 0.17, 0.82, 0.16, "{{conferenceAcronym}}", { size: 24, weight: 800, color: "#1E2B4A", autoFit: true }),
@@ -134,6 +140,7 @@ const modern: ReceiptTemplate = {
       d.t("Amount label", 0.075, 0.65, 0.55, "Amount received ({{currency}})", { size: 10, weight: 700, color: MUTED, upper: true, letterSpacing: d.s(1) }),
       d.t("Amount in words", 0.075, 0.69, 0.55, "{{amountInWords}} only", { size: 14 }),
       d.t("Amount", 0.6, 0.66, 0.33, "{{amount}}", { size: 30, weight: 800, color: A, align: "right", autoFit: true }),
+      tax(d, 0.075, 0.722, 0.55, { size: 10, lines: 1 }),
       d.p("Organiser logo", ORG_LOGO, 0.05, 0.82, 0.2, 0.1),
       d.t("Issued by", 0.26, 0.86, 0.4, "Issued by {{organiserName}}", { size: 12, color: MUTED }),
       ...signature(d, 0.74, 0.76, 0.2),
@@ -162,6 +169,7 @@ const minimal: ReceiptTemplate = {
         ];
       }),
       d.t("Amount", 0.06, 0.8, 0.5, "{{currency}} {{amount}}", { size: 28, weight: 800 }),
+      tax(d, 0.06, 0.74, 0.6, { lines: 1 }),
       ...signature(d, 0.72, 0.74, 0.22),
     ]);
   },
@@ -193,6 +201,7 @@ const corporate: ReceiptTemplate = {
       d.t("Total label", 0.07, 0.68, 0.3, "TOTAL RECEIVED", { size: 11, weight: 800, letterSpacing: d.s(1.5) }),
       d.t("Amount in words", 0.07, 0.72, 0.56, "{{amountInWords}} only", { size: 12, color: MUTED }),
       d.t("Amount", 0.35, 0.675, 0.28, "{{amount}}", { size: 26, weight: 800, align: "right", autoFit: true }),
+      tax(d, 0.07, 0.75, 0.56, { size: 10, lines: 1 }),
       ...signature(d, 0.72, 0.64, 0.23),
       d.r("Bottom rule", 0.05, 0.92, 0.9, 0.004, { fill: INK }),
       d.t("Footer", 0.05, 0.93, 0.9, "{{conferenceName}}", { size: 10, color: MUTED, align: "center" }),
@@ -214,6 +223,7 @@ const elegant: ReceiptTemplate = {
       d.r("Ornament", 0.46, 0.39, 0.08, 0.003, { fill: G }),
       d.t("Body", 0.1, 0.43, 0.8, "Received with thanks from {{receivedFrom}}\nthe sum of {{currency}} {{amountInWords}} ({{amount}})\nby {{paymentMode}}, reference {{referenceNo}}.", { size: 17, color: BROWN, align: "center", ...serif, lines: 3, lineHeight: 1.5 }),
       d.t("Paper", 0.1, 0.62, 0.8, "for {{registrationType}} registration · Paper {{paperId}}", { size: 13, italic: true, color: MUTED, align: "center", ...serif }),
+      tax(d, 0.1, 0.67, 0.8, { align: "center", italic: true, font: "serif" }),
       d.t("Receipt no", 0.08, 0.78, 0.3, "Receipt No. {{receiptNo}}", { size: 13, color: BROWN, ...serif }),
       d.t("Date", 0.08, 0.82, 0.3, "{{receiptDateLong}}", { size: 13, color: BROWN, ...serif }),
       d.t("Place", 0.08, 0.86, 0.3, "{{conferenceDates}} · {{conferencePlace}}", { size: 11, color: MUTED, ...serif }),
@@ -245,6 +255,7 @@ const boldBand: ReceiptTemplate = {
       d.t("Amount in words", 0.31, 0.4, 0.64, "The sum of {{currency}} {{amountInWords}} only", { size: 14, color: MUTED }),
       d.r("Rule", 0.31, 0.47, 0.64, 0.002, { fill: "#E2E8F0" }),
       d.t("Details", 0.31, 0.5, 0.64, "Paper {{paperId}}: {{paperTitle}}\nRegistration: {{registrationType}}\nMode of payment: {{paymentMode}}\n{{refLabel}}: {{referenceNo}}", { size: 13, lines: 4, lineHeight: 1.55 }),
+      tax(d, 0.31, 0.64, 0.4),
       ...signature(d, 0.72, 0.72, 0.23, INK),
     ]);
   },
@@ -265,6 +276,7 @@ const ticketStub: ReceiptTemplate = {
       d.t("Received from", 0.05, 0.33, 0.62, "Received with thanks from {{receivedFrom}}", { size: 15, weight: 600 }),
       d.t("Amount in words", 0.05, 0.39, 0.62, "the sum of {{currency}} {{amountInWords}} only.", { size: 14, color: MUTED }),
       d.t("Details", 0.05, 0.47, 0.62, "Paper {{paperId}}: {{paperTitle}}\nRegistration: {{registrationType}} · {{attendance}}\nMode of payment: {{paymentMode}}\n{{refLabel}}: {{referenceNo}}", { size: 13, lines: 4, lineHeight: 1.55 }),
+      tax(d, 0.05, 0.62, 0.62),
       d.p("Organiser logo", ORG_LOGO, 0.05, 0.78, 0.18, 0.1),
       d.t("Organiser name", 0.24, 0.82, 0.22, "{{organiserName}}", { size: 11, color: MUTED }),
       ...signature(d, 0.46, 0.72, 0.21),
@@ -309,6 +321,7 @@ const summary: ReceiptTemplate = {
       d.t("Total label", 0.05, 0.74, 0.3, "Total received", { size: 15, weight: 800 }),
       d.t("Total", 0.35, 0.73, 0.6, "{{amount}}", { size: 24, weight: 800, align: "right", color: A }),
       d.t("Amount in words", 0.05, 0.8, 0.55, "{{currency}} {{amountInWords}} only", { size: 12, color: MUTED }),
+      tax(d, 0.05, 0.845, 0.6, { size: 10 }),
       ...signature(d, 0.72, 0.79, 0.23),
     ]);
   },
@@ -328,6 +341,7 @@ const academic: ReceiptTemplate = {
       d.t("Title", 0.1, 0.37, 0.8, "OFFICIAL RECEIPT", { size: 24, weight: 700, color: N, align: "center", letterSpacing: d.s(4), ...display }),
       d.t("Body", 0.1, 0.46, 0.8, "Received with thanks from {{receivedFrom}} the sum of {{currency}} {{amountInWords}} ({{amount}}) towards the {{registrationType}} registration fee for paper {{paperId}}.", { size: 15, color: INK, align: "center", ...display, lines: 3, lineHeight: 1.55 }),
       d.t("Payment", 0.1, 0.62, 0.8, "Paid by {{paymentMode}} · {{refLabel}}: {{referenceNo}}", { size: 12, color: MUTED, align: "center", ...display }),
+      tax(d, 0.1, 0.67, 0.8, { align: "center", font: "display" }),
       d.t("Receipt no", 0.07, 0.8, 0.3, "Receipt No. {{receiptNo}}", { size: 13, color: N, weight: 700, ...display }),
       d.t("Date", 0.07, 0.84, 0.3, "Date: {{receiptDateLong}}", { size: 12, color: MUTED, ...display }),
       d.p("Organiser logo", ORG_LOGO, 0.4, 0.78, 0.2, 0.1),
@@ -354,6 +368,7 @@ const soft: ReceiptTemplate = {
       d.t("Amount", 0.09, 0.52, 0.36, "{{amount}}", { size: 28, weight: 800, autoFit: true }),
       d.r("Details card", 0.5, 0.45, 0.43, 0.2, { fill: "#F8FAFC", radius: d.s(16) }),
       d.t("Details", 0.52, 0.47, 0.39, "Receipt no. {{receiptNo}}\nDate {{receiptDate}}\n{{paymentMode}}\n{{refLabel}} {{referenceNo}}", { size: 12, lines: 4, lineHeight: 1.5 }),
+      tax(d, 0.07, 0.675, 0.86, { lines: 1 }),
       d.p("Organiser logo", ORG_LOGO, 0.07, 0.76, 0.2, 0.1),
       d.t("Organiser name", 0.28, 0.8, 0.3, "{{organiserName}}", { size: 11, color: MUTED }),
       ...signature(d, 0.68, 0.7, 0.24),

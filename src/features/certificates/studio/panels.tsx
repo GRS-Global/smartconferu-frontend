@@ -605,6 +605,19 @@ export function Properties({ ctx }: { ctx: StudioCtx }) {
         </div>
       )}
 
+      {ctx.profile?.conditions?.map((c) => {
+        const on = els.every((e) => e.showWhen === c.key);
+        return (
+          <div key={c.key}>
+            <h2 style={{ color: "var(--ink-faint)" }} className={sectionTitle}>WHEN TO PRINT</h2>
+            <label className="flex items-start gap-2 text-xs cursor-pointer" style={{ color: "var(--ink-soft)" }}>
+              <input type="checkbox" checked={on} onChange={() => ctx.patch(ids, { showWhen: on ? undefined : c.key })} className="mt-0.5 cursor-pointer" />
+              <span><b style={{ color: "var(--ink)" }}>{c.label}</b><br />{c.note}</span>
+            </label>
+          </div>
+        );
+      })}
+
       {one?.type === "text" && <TextProps el={one} ctx={ctx} />}
       {one?.type === "shape" && <ShapeProps el={one} ctx={ctx} />}
       {one?.type === "image" && <ImageProps el={one} ctx={ctx} />}

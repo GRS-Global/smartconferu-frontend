@@ -13,6 +13,14 @@ export const METHOD_LABELS: Record<PaymentMethod, string> = {
 };
 export const CATEGORY_LABELS: Record<RecordCategory, string> = { author: "Author", standard: "Standard", student: "Student" };
 
+/** A tax on a payment as the chair records it: any name (GST, VAT, Sales tax…) and its rate in percent. */
+export interface TaxValue { name: string; rate: number }
+/** A tax with its amount worked out on the fee. */
+export interface TaxLine extends TaxValue { amount: number }
+
+/** A receipt number as printed: 1 → "0001". */
+export const receiptNumber = (no: number): string => String(no).padStart(4, "0");
+
 export interface ParticipationSummary { mode: AttendanceMode; conferenceDate: string; submittedAt: string; updatedAt: string }
 
 /** One registration with its own payment (GET /conferences/{id}/participants). */
@@ -30,8 +38,15 @@ export interface RegistrationRecord {
   country: string | null;
   attendance: AttendanceMode | null;
   registered: boolean;
+  /** The day they registered (YYYY-MM-DD); null while not registered. */
+  registeredOn: string | null;
   payment: PaymentStatus;
+  /** The fee before tax. */
   amount: number | null;
+  /** Taxes on the fee (empty: no tax). */
+  taxes: TaxLine[];
+  /** What was received: the fee plus its taxes. */
+  total: number | null;
   /** Its own currency, else the conference's. */
   currency: string | null;
   method: PaymentMethod | null;
@@ -56,8 +71,13 @@ export interface RecordInput {
   country: string | null;
   attendance: AttendanceMode | null;
   registered: boolean;
+  /** null: kept as recorded, or today when Registered is first turned on. */
+  registeredOn: string | null;
   payment: PaymentStatus;
+  /** The fee before tax. */
   amount: number | null;
+  /** Paid only; empty: no tax. */
+  taxes: TaxValue[];
   currency: string | null;
   method: PaymentMethod | null;
   paidOn: string | null;
@@ -74,6 +94,8 @@ export interface RegistrationSettings {
   /** The receipt design in use (Registration Settings › Receipt designs); null while none was made. */
   activeDesignId: string | null;
   participationFormOpen: boolean;
+  /** GSTIN, VAT no.…: printed only on receipts that include tax. */
+  taxRegistrationNo: string | null;
   updatedAt: string | null;
 }
 
@@ -86,8 +108,18 @@ export interface ReceiptData {
   category: string;
   attendance: AttendanceMode | null;
   receiptNo: number;
+  /** As printed: "0001". */
+  receiptNumber: string;
   date: string;
+  /** What was received: the fee plus its taxes. */
   amount: number;
+  /** The fee before tax. */
+  fee: number;
+  /** Empty: no tax (the receipt shows no tax section). */
+  taxes: TaxLine[];
+  taxTotal: number;
+  /** Only when the receipt has taxes. */
+  taxRegistrationNo: string | null;
   currency: string;
   amountInWords: string;
   method: PaymentMethod | null;
@@ -183,4 +215,21 @@ export interface ReceiptDesign {
   updatedByName: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** One row of an import, as the server checked it. */
+export interface ImportRowResult {
+  row: number;
+  status: "new" | "update" | "unchanged" | "error";
+  key: string;
+  label: string;
+  changes: Array<{ field: string; from: string | null; to: string | null }>;
+  errors: string[];
+  warnings: string[];
+}
+export interface ImportResult {
+  kind: "papers" | "participants";
+  applied: boolean;
+  counts: { new: number; update: number; unchanged: number; error: number };
+  rows: ImportRowResult[];
 }
