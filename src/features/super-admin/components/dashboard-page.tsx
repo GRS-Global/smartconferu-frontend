@@ -1,390 +1,190 @@
 "use client";
-/* Dashboard (the prototype's DashboardPage), built around "what needs me today?": a greeting with the
-   one next action, chairs' deletion requests, five KPI tiles (each opens its list), the approval
-   queues (pending · oldest · late), what has waited longest, review health across the live
-   conferences, and recent activity. Claims ("Assigned to you"), licenses and the monthly activity
-   chart need backend work: their tiles say "coming soon" rather than show invented numbers. */
+/* Dashboard: what happened on the platform and what needs the admin. A greeting with the one next action and a period switch
+   (7 days, 30 days, a year); what needs attention (past the review promise, waiting for a decision, licenses ending, failed
+   emails); five key figures with their trend against the period before (live conferences, users, papers, reviews, fees
+   recorded); the monthly activity chart beside what has waited longest; where the live conferences are; licenses ending soon;
+   recent activity; and the platform's health (emails, AI helpers, sign-ins, accounts). The figures come from GET /admin/dashboard
+   in one call; the queues and conferences from the lists the console already loads. */
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  AlertTriangle,
-  ArrowRight,
-  CalendarClock,
-  CheckCircle2,
-  ChevronRight,
-  Inbox,
-  Library,
-  UserCheck,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { useState } from "react";
 import { useAdmin } from "../session";
 import { isLate, pendingFrom, QUEUE_INFO, QUEUE_KEYS } from "../pending";
-import {
-  loadActivity,
-  loadCfps,
-  loadConferencePapers,
-  loadConferences,
-  loadDeletionRequests,
-  loadLicenseRequests,
-  loadQueueState,
-} from "../services";
+import { loadActivity, loadCfps, loadConferences, loadDashboard, loadDeletionRequests, loadLicenseRequests, loadQueueState, type AdminConference, type PeriodCount } from "../services";
 import { useData } from "../use-data";
 import { activityText, activityTone } from "./activity";
+import { ActivityChart } from "./activity-chart";
 import { DeletionRequestsBanner } from "./deletion-banner";
 import { daysUntil } from "./more-queues";
-import { ActivityChart } from "./activity-chart";
-import { ReviewHealthCard } from "./review-card";
-import { CONF_STATUS } from "./conferences-page";
-import {
-  Avatar,
-  Badge,
-  Card,
-  CardTitle,
-  Failed,
-  fmtDate,
-  Loading,
-  SLA_DAYS,
-  TONES,
-  WaitingBadge,
-  waitingLabel,
-  type Icon,
-  type Tone,
-} from "./ui";
+import { Avatar, Badge, Card, CardTitle, Failed, fmtDate, fmtDateTime, Loading, SLA_DAYS, TONES, WaitingBadge, waitingLabel } from "./ui";
 
-const LICENSE_WINDOW_DAYS = 30;
-
+const PERIODS = [[7, "7 days"], [30, "30 days"], [365, "This year"]] as const;
 const greeting = () => {
   const h = new Date().getHours();
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 };
+const num = (n: number) => n.toLocaleString("en-US");
+const money = (n: number, currency: string) => `${currency} ${n >= 10_000 ? `${(n / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 })}k` : n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+
+/** "▲ 18% vs the 30 days before" (or a plain count when there is nothing to compare with). */
+function Trend({ c, noun, days }: { c: PeriodCount; noun: string; days: number }) {
+  const span = days === 365 ? "year" : `${days} days`;
+  if (c.before === 0) {
+    return <span className={c.now ? "sa-trend-up" : "sa-trend-flat"}>{c.now ? `▲ ${num(c.now)} ${noun} in ${days === 365 ? "a year" : `${days} days`}` : `No new ${noun} in ${span}`}</span>;
+  }
+  const pct = Math.round(((c.now - c.before) / c.before) * 100);
+  const cls = pct > 0 ? "sa-trend-up" : pct < 0 ? "sa-trend-down" : "sa-trend-flat";
+  return <span className={cls}>{pct > 0 ? "▲" : pct < 0 ? "▼" : "="} {Math.abs(pct)}% · {num(c.now)} {noun} vs {num(c.before)} the {span} before</span>;
+}
+
+type StageKey = "setup" | "open" | "review" | "now" | "over";
+const STAGES: { key: StageKey; label: string; color: string }[] = [
+  { key: "open", label: "Taking submissions", color: "#7C3AED" },
+  { key: "review", label: "Reviewing and deciding", color: "#8B5CF6" },
+  { key: "now", label: "Event happening now", color: "#F59E0B" },
+  { key: "over", label: "Event over", color: "#94A3B8" },
+  { key: "setup", label: "Setting up (no deadline yet)", color: "#C4B5FD" },
+];
+/** Where a live conference stands, from its dates. */
+function stageOf(c: AdminConference, today: string): StageKey {
+  if (c.endDate && c.endDate < today) return "over";
+  if (c.startDate && c.startDate <= today) return "now";
+  if (!c.submissionDeadline) return "setup";
+  return c.submissionDeadline.slice(0, 10) >= today ? "open" : "review";
+}
 
 export function DashboardPage() {
-  const router = useRouter();
   const { me, name } = useAdmin();
+  const [days, setDays] = useState<number>(30);
+  const figures = useData(() => loadDashboard(days), [days]);
   const { data, error, loading, reload } = useData(async () => {
-    const [conferences, deletions, licenses, cfps, activity] =
-      await Promise.all([
-        loadConferences(),
-        loadDeletionRequests(),
-        loadLicenseRequests("pending").catch(() => []),
-        loadCfps("in_review").catch(() => []),
-        loadActivity({ limit: 6 }),
-      ]);
-    const live = conferences.filter((c) => c.status === "active");
-    const papers = await Promise.all(
-      live.map((c) => loadConferencePapers(c.id).catch(() => [])),
-    );
-    // Who is on what, per queue ("Assigned to you").
+    const [conferences, deletions, licenses, cfps, activity] = await Promise.all([
+      loadConferences(),
+      loadDeletionRequests(),
+      loadLicenseRequests("pending").catch(() => []),
+      loadCfps("in_review").catch(() => []),
+      loadActivity({ limit: 6 }),
+    ]);
+    // Who is on what, per queue ("assigned to you").
     const claims = await Promise.all(
-      QUEUE_KEYS.map((k) =>
-        loadQueueState(k)
-          .then((st) => st.claims.map((c) => `${k}:${c.itemId}:${c.admin.id}`))
-          .catch(() => [] as string[]),
-      ),
+      QUEUE_KEYS.map((k) => loadQueueState(k).then((st) => st.claims.map((c) => `${k}:${c.itemId}:${c.admin.id}`)).catch(() => [] as string[])),
     );
-    return {
-      conferences,
-      deletions,
-      licenses,
-      cfps,
-      claims: new Set(claims.flat()),
-      activity: activity.data,
-      review: live.map((conference, i) => ({ conference, papers: papers[i] })),
-    };
+    return { conferences, deletions, licenses, cfps, claims: new Set(claims.flat()), activity: activity.data };
   });
   if (loading && !data) return <Loading />;
   if (error || !data) return <Failed error={error} onRetry={reload} />;
-  const { conferences, deletions, licenses, cfps, claims, activity, review } =
-    data;
+  const { conferences, deletions, licenses, cfps, claims, activity } = data;
+  const f = figures.data;
 
   const pending = pendingFrom(conferences, deletions, licenses, cfps);
   const late = pending.filter(isLate);
   const mine = pending.filter((p) => claims.has(`${p.queue}:${p.id}:${me.id}`));
-  const live = conferences.filter((c) => c.status === "active");
-  const expiring = live
-    .map((c) => ({ ...c, left: daysUntil(c.licenseExpiry) }))
-    .sort((a, b) => a.left - b.left);
-  const endingSoon = expiring.filter((c) => c.left <= LICENSE_WINDOW_DAYS);
-  const queueKeys = QUEUE_KEYS;
-  const queues = queueKeys
-    .map((key) => {
-      const items = pending.filter((p) => p.queue === key);
-      return {
-        key,
-        ...QUEUE_INFO[key],
-        pending: items.length,
-        oldest: items[0] ?? null,
-        late: items.filter(isLate).length,
-      };
-    })
-    .sort((a, b) => b.late - a.late || b.pending - a.pending);
+  const live = conferences.filter((c) => c.status === "active" && !c.suspended);
+  const waitingApproval = conferences.filter((c) => c.status === "pending_approval").length;
+  const expiring = live.map((c) => ({ ...c, left: daysUntil(c.licenseExpiry) })).sort((a, b) => a.left - b.left);
+  const endingWeek = expiring.filter((c) => c.left <= 7);
+  const today = new Date().toISOString().slice(0, 10);
+  const stageCount = Object.fromEntries(STAGES.map((s) => [s.key, 0])) as Record<StageKey, number>;
+  for (const c of live) stageCount[stageOf(c, today)] += 1;
+  const biggestStage = Math.max(1, ...Object.values(stageCount));
+  const topFee = f?.fees.byCurrency[0];
 
-  const kpis: {
-    label: string;
-    value: number | string;
-    sub: string;
-    icon: Icon;
-    tone: Tone;
-    href?: string;
-  }[] = [
-    {
-      label: "Waiting for a decision",
-      value: pending.length,
-      sub: `across ${queueKeys.length} queues`,
-      icon: Inbox,
-      tone: "primary",
-      href: pending[0]?.href,
-    },
-    {
-      label: `Past the ${SLA_DAYS}-day promise`,
-      value: late.length,
-      sub: late.length
-        ? `oldest ${waitingLabel(late[0].since)}`
-        : "all inside the limit",
-      icon: AlertTriangle,
-      tone: late.length ? "danger" : "success",
-      href: late[0]?.href,
-    },
-    {
-      label: "Assigned to you",
-      value: mine.length,
-      sub: mine.length ? "you're reviewing these" : "nothing claimed",
-      icon: UserCheck,
-      tone: "accent",
-      href: mine[0]?.href,
-    },
-    {
-      label: `Licenses ending in ${LICENSE_WINDOW_DAYS} days`,
-      value: endingSoon.length,
-      sub: endingSoon[0] ? `next: ${endingSoon[0].acronym}` : "none soon",
-      icon: CalendarClock,
-      tone: endingSoon.length ? "warning" : "neutral",
-      href: "/super-admin/conferences",
-    },
-    {
-      label: "Live conferences",
-      value: live.length,
-      sub: `${live.filter((c) => c.onTrial).length} on trial`,
-      icon: Library,
-      tone: "secondary",
-      href: "/super-admin/conferences",
-    },
+  const attention = [
+    { n: late.length, title: `Past the ${SLA_DAYS}-day promise`, note: late[0] ? `Oldest: ${late[0].acronym}, ${waitingLabel(late[0].since).toLowerCase()}` : "Every request is inside the limit", href: late[0]?.href, bg: late.length ? "#FEE2E2" : "#DCFCE7", fg: late.length ? "#B91C1C" : "#166534" },
+    { n: pending.length, title: "Waiting for a decision", note: `${QUEUE_KEYS.length} queues · ${mine.length} assigned to you`, href: pending[0]?.href, bg: "#FEF3C7", fg: "#92400E" },
+    { n: endingWeek.length, title: "Licenses end this week", note: endingWeek[0] ? `Next: ${endingWeek[0].acronym}` : "None in the next 7 days", href: "/super-admin/conferences", bg: "#EDE9FE", fg: "#5B21B6" },
+    { n: f?.emails.failed ?? 0, title: `Emails failed (${days === 365 ? "a year" : `${days} days`})`, note: f ? `${num(f.emails.sent)} sent · ${num(f.emails.waiting)} waiting` : "…", href: undefined, bg: f?.emails.failed ? "#FFEDD5" : "#F1F2F6", fg: f?.emails.failed ? "#9A3412" : "#374151" },
   ];
 
+  const kpis = [
+    { label: "Live conferences", value: num(live.length), trend: <span className="sa-trend-flat">{live.filter((c) => c.onTrial).length} on trial</span>, note: `${waitingApproval} waiting approval`, href: "/super-admin/conferences" },
+    { label: "Registered users", value: f ? num(f.users.total) : "…", trend: f ? <Trend c={f.users.joined} noun="new" days={days} /> : null, note: f ? `${num(f.users.signedIn)} signed in · ${num(f.users.verified)} verified` : "", href: "/super-admin/users" },
+    { label: "Papers submitted", value: f ? num(f.papers.total) : "…", trend: f ? <Trend c={f.papers.submitted} noun="papers" days={days} /> : null, note: f ? `${num(f.papers.withdrawn)} withdrawn · ${num(f.papers.drafts)} drafts` : "", href: "/super-admin/conferences" },
+    { label: "Reviews done", value: f ? num(f.reviews.total) : "…", trend: f ? <Trend c={f.reviews.submitted} noun="reviews" days={days} /> : null, note: f ? `${f.reviews.onTimePercent === null ? "No due dates yet" : `${f.reviews.onTimePercent}% on time`} · ${f.reviews.perPaper} per paper` : "", href: undefined },
+    { label: "Fees recorded", value: topFee ? money(topFee.total, topFee.currency) : f ? "None yet" : "…", trend: f ? <span className={f.fees.today ? "sa-trend-up" : "sa-trend-flat"}>{f.fees.today ? `▲ ${f.fees.today} today` : "None today"}</span> : null, note: f ? (f.fees.byCurrency.length > 1 ? `+ ${f.fees.byCurrency.slice(1).map((c) => money(c.total, c.currency)).join(" · ")}` : `${f.fees.byCurrency.reduce((s, c) => s + c.payments, 0)} payments · ${f.fees.conferences} conferences`) : "", href: undefined },
+  ];
+
+  const health = f
+    ? [
+        { label: "Emails sent", period: true, value: num(f.emails.sent), note: `${num(f.emails.failed)} failed · ${num(f.emails.waiting)} waiting` },
+        { label: "AI helpers", period: true, value: `USD ${f.ai.costUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, note: `${num(f.ai.requests)} requests · ${num(f.ai.failed)} failed` },
+        { label: "People signed in", period: true, value: num(f.users.signedIn), note: `${num(f.users.twoStepOn)} accounts use 2-step` },
+        { label: "Accounts", period: false, value: `${f.users.total ? Math.round((f.users.verified / f.users.total) * 100) : 0}% verified`, note: `${num(f.users.total - f.users.verified)} not verified · ${num(f.users.suspended)} suspended` },
+      ]
+    : [];
+
   return (
-    <div className="flex flex-col gap-6">
-      {/* Greeting + the one next action */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p
-            className="text-[13px] font-medium"
-            style={{ color: "var(--text-muted)" }}
-          >
-            {fmtDate(new Date().toISOString())}
-          </p>
-          <h1
-            className="text-[26px] font-bold tracking-tight leading-tight mt-0.5"
-            style={{ color: "var(--text)" }}
-          >
-            {greeting()}, {name.split(" ")[0]}
-          </h1>
-          <p className="text-[14px] mt-1" style={{ color: "var(--text-soft)" }}>
-            {pending.length ? (
-              <>
-                {pending.length} decision{pending.length === 1 ? "" : "s"}{" "}
-                waiting
-                {late.length > 0 && (
-                  <>
-                    {" "}
-                    ·{" "}
-                    <b style={{ color: "var(--danger-ink)" }}>
-                      {late.length} past the {SLA_DAYS}-day promise
-                    </b>
-                  </>
-                )}
-              </>
-            ) : (
-              "Every queue is clear."
-            )}
-          </p>
+          <p className="text-[13px] font-medium" style={{ color: "var(--text-muted)" }}>{new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+          <h1 className="text-[26px] font-extrabold tracking-tight leading-tight mt-0.5" style={{ color: "var(--text)" }}>{greeting()}, {name.split(" ")[0]}</h1>
         </div>
-        {pending[0] && (
-          <Link
-            href={pending[0].href}
-            className="sa-btn inline-flex items-center gap-2 rounded-xl px-4 h-11 text-[14px] font-semibold text-white shrink-0"
-            style={{ background: "var(--gradient-primary)" }}
-          >
-            Review oldest request <ArrowRight size={16} />
-          </Link>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <span role="radiogroup" aria-label="Period" className="flex rounded-[10px] bg-white p-[3px]" style={{ border: "1px solid var(--border)" }}>
+            {PERIODS.map(([d, label]) => (
+              <button key={d} type="button" role="radio" aria-checked={days === d} onClick={() => setDays(d)} className="rounded-[7px] px-3 py-1.5 text-[12.5px] font-bold" style={days === d ? { background: "var(--primary-soft-hover)", color: "#5B21B6" } : { color: "var(--text-muted)" }}>
+                {label}
+              </button>
+            ))}
+          </span>
+          {pending[0] && (
+            <Link href={pending[0].href} className="sa-btn inline-flex items-center gap-2 rounded-[10px] px-4 h-10 text-[13.5px] font-bold text-white" style={{ background: "var(--primary)" }}>
+              Review oldest request <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          )}
+        </div>
       </div>
 
       <div className="empty:hidden">
         <DeletionRequestsBanner requests={deletions} />
       </div>
 
-      {/* KPI tiles — each opens what it counts */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-        {kpis.map((k) => {
-          const t = TONES[k.tone];
-          return (
-            <button
-              key={k.label}
-              type="button"
-              onClick={() => k.href && router.push(k.href)}
-              className="sa-kpi cursor-pointer"
-              disabled={!k.href}
-              style={k.href ? undefined : { cursor: "default" }}
-            >
-              <span className="flex items-center justify-between gap-2 w-full">
-                <span
-                  className="text-[12.5px] font-semibold leading-snug"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  {k.label}
-                </span>
-                <span
-                  className="w-8 h-8 rounded-lg inline-flex items-center justify-center shrink-0"
-                  style={{ background: t.bg, color: t.fg }}
-                >
-                  <k.icon size={16} />
-                </span>
+      <section aria-label="Needs attention" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {attention.map((a) => {
+          const inner = (
+            <>
+              <span className="sa-attn-n" style={{ background: a.bg, color: a.fg }}>{num(a.n)}</span>
+              <span className="min-w-0 flex flex-col">
+                <b className="text-[13.5px]" style={{ color: "var(--text)" }}>{a.title}</b>
+                <span className="text-[12px] truncate" style={{ color: "var(--text-muted)" }}>{a.note}</span>
               </span>
-              <span
-                className="text-[28px] font-bold leading-none tabular-nums"
-                style={{
-                  color:
-                    k.tone === "danger" && k.value
-                      ? "var(--danger)"
-                      : "var(--text)",
-                }}
-              >
-                {k.value}
-              </span>
-              <span
-                className="text-[12px]"
-                style={{ color: "var(--text-faint)" }}
-              >
-                {k.sub}
-              </span>
-            </button>
+            </>
           );
+          return a.href ? <Link key={a.title} href={a.href} className="sa-attn">{inner}</Link> : <div key={a.title} className="sa-attn">{inner}</div>;
         })}
-      </div>
+      </section>
 
-      {/* Queues + oldest requests */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <Card className="lg:col-span-7 !px-0 !pb-2">
-          <div className="px-6">
-            <CardTitle
-              title="Approval queues"
-              subtitle="Late ones first, then the busiest"
-            />
-          </div>
-          <ul className="-mt-2">
-            {queues.map((q) => (
-              <li key={q.key} style={{ borderTop: "1px solid var(--muted)" }}>
-                <Link
-                  href={q.href}
-                  className="sa-row-link"
-                  style={{ opacity: q.pending ? 1 : 0.6 }}
-                >
-                  <span
-                    className="w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0"
-                    style={{
-                      background: "var(--primary-soft)",
-                      color: "var(--primary)",
-                    }}
-                  >
-                    <q.icon size={17} />
-                  </span>
-                  <span className="flex-1 min-w-0">
-                    <span
-                      className="block text-[14px] font-semibold truncate"
-                      style={{ color: "var(--text)" }}
-                    >
-                      {q.label}
-                    </span>
-                    <span
-                      className="block text-[12.5px]"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      {q.oldest ? (
-                        <>
-                          Oldest waiting{" "}
-                          {waitingLabel(q.oldest.since).toLowerCase()}
-                        </>
-                      ) : (
-                        "Nothing waiting"
-                      )}
-                    </span>
-                  </span>
-                  {q.late > 0 && (
-                    <Badge tone="danger">
-                      <AlertTriangle size={12} />
-                      {q.late} late
-                    </Badge>
-                  )}
-                  {q.pending > 0 ? (
-                    <span
-                      className="min-w-[36px] text-right text-[18px] font-bold tabular-nums"
-                      style={{ color: "var(--text)" }}
-                    >
-                      {q.pending}
-                    </span>
-                  ) : (
-                    <CheckCircle2
-                      size={18}
-                      style={{ color: "var(--success-ink)" }}
-                      className="mx-2"
-                    />
-                  )}
-                  <ChevronRight
-                    size={17}
-                    style={{ color: "var(--text-faint)" }}
-                  />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
+      <section aria-label="Key figures" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {kpis.map((k) => {
+          const inner = (
+            <>
+              <span className="text-[12.5px] font-semibold" style={{ color: "var(--text-muted)" }}>{k.label}</span>
+              <span className="text-[26px] font-extrabold leading-none tracking-tight tabular-nums truncate" style={{ color: "var(--text)" }}>{k.value}</span>
+              <span className="min-h-[18px] leading-snug">{k.trend}</span>
+              <span className="text-[11.5px] leading-snug" style={{ color: "var(--text-muted)" }}>{k.note}</span>
+            </>
+          );
+          return k.href ? <Link key={k.label} href={k.href} className="sa-kpi">{inner}</Link> : <div key={k.label} className="sa-kpi">{inner}</div>;
+        })}
+      </section>
+      {figures.error ? <p role="alert" className="text-[13px] font-semibold" style={{ color: "var(--danger-ink)" }}>Couldn&apos;t load the platform figures. <button type="button" onClick={figures.reload} className="underline">Try again</button></p> : null}
 
-        <Card className="lg:col-span-5 !px-0 !pb-2">
-          <div className="px-6">
-            <CardTitle
-              title="Waiting the longest"
-              subtitle="Across every queue, oldest first"
-            />
-          </div>
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="lg:col-span-8"><ActivityChart /></div>
+        <Card className="lg:col-span-4 !px-0 !pb-2">
+          <div className="px-6"><CardTitle title="Waiting the longest" subtitle={`We answer within ${SLA_DAYS} days`} /></div>
           {pending.length === 0 ? (
-            <p
-              className="px-6 pb-4 text-[13.5px]"
-              style={{ color: "var(--text-muted)" }}
-            >
-              Nothing is waiting.
-            </p>
+            <p className="px-6 pb-4 text-[13.5px]" style={{ color: "var(--text-muted)" }}>Nothing is waiting. Every queue is clear.</p>
           ) : (
             <ul className="-mt-2">
-              {pending.slice(0, 7).map((p) => (
-                <li
-                  key={`${p.queue}-${p.id}`}
-                  style={{ borderTop: "1px solid var(--muted)" }}
-                >
-                  <Link href={p.href} className="sa-row-link">
-                    <Avatar name={p.person} size={34} />
+              {pending.slice(0, 6).map((p) => (
+                <li key={`${p.queue}-${p.id}`} style={{ borderTop: "1px solid var(--muted)" }}>
+                  <Link href={p.href} className="sa-row-link !px-6">
+                    <Avatar name={p.person} size={32} />
                     <span className="flex-1 min-w-0">
-                      <span
-                        className="block text-[13.5px] font-semibold truncate"
-                        style={{ color: "var(--text)" }}
-                      >
-                        {p.acronym}
-                        {p.queue === "deletions" ? " · deletion" : ""}
-                      </span>
-                      <span
-                        className="block text-[12px] truncate"
-                        style={{ color: "var(--text-muted)" }}
-                      >
-                        {QUEUE_INFO[p.queue].label} · {p.person}
-                      </span>
+                      <span className="block text-[13.5px] font-semibold truncate" style={{ color: "var(--text)" }}>{p.acronym}</span>
+                      <span className="block text-[12px] truncate" style={{ color: "var(--text-muted)" }}>{QUEUE_INFO[p.queue].label} · {p.person}</span>
                     </span>
                     <WaitingBadge since={p.since} />
                   </Link>
@@ -395,63 +195,53 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      {/* Submissions & review across the live conferences, worst first */}
-      <ReviewHealthCard conferences={review} />
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card>
+          <CardTitle title="Where conferences are" subtitle={`${live.length} live conference${live.length === 1 ? "" : "s"}, by their dates`} />
+          <ul className="flex flex-col gap-3">
+            {STAGES.map((s) => (
+              <li key={s.key}>
+                <div className="flex justify-between text-[13px] mb-1"><span style={{ color: "var(--text-soft)" }}>{s.label}</span><b className="tabular-nums" style={{ color: "var(--text)" }}>{stageCount[s.key]}</b></div>
+                <div className="sa-meter"><span style={{ width: `${(stageCount[s.key] / biggestStage) * 100}%`, background: s.color }} /></div>
+              </li>
+            ))}
+          </ul>
+        </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8">
-          <ActivityChart />
-        </div>
-        <Card className="lg:col-span-4">
-          <CardTitle
-            title="Recent activity"
-            right={
-              <Link
-                href="/super-admin/audit-log"
-                className="text-[12.5px] font-semibold"
-                style={{ color: "var(--primary)" }}
-              >
-                Audit log
-              </Link>
-            }
-          />
-          {activity.length === 0 ? (
-            <p className="text-[13.5px]" style={{ color: "var(--text-muted)" }}>
-              Nothing yet.
-            </p>
+        <Card className="!px-0 !pb-2">
+          <div className="px-6"><CardTitle title="Licenses ending soon" right={<Link href="/super-admin/conferences" className="text-[12.5px] font-semibold" style={{ color: "var(--primary)" }}>All conferences</Link>} /></div>
+          {expiring.length === 0 ? (
+            <p className="px-6 pb-4 text-[13.5px]" style={{ color: "var(--text-muted)" }}>No live conferences yet.</p>
           ) : (
-            <ul>
-              {activity.map((a, i, arr) => (
-                <li key={a.id} className="flex gap-3">
-                  <span
-                    className="w-[110px] shrink-0 text-[12px] pt-[1px] tabular-nums"
-                    style={{ color: "var(--text-muted)" }}
-                  >
-                    {fmtDate(a.occurredAt)}{" "}
-                    {new Date(a.occurredAt).toLocaleTimeString("en-GB", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </span>
-                  <span className="flex flex-col items-center">
-                    <span
-                      className="w-3 h-3 rounded-full mt-[3px]"
-                      style={{
-                        border: `2px solid ${TONES[activityTone(a.action)].solid}`,
-                      }}
-                    />
-                    {i < arr.length - 1 && (
-                      <span
-                        className="w-px flex-1 my-1"
-                        style={{ background: "var(--border)" }}
-                      />
-                    )}
-                  </span>
-                  <span
-                    className="text-[13px] pb-4 leading-snug"
-                    style={{ color: "var(--text-soft)" }}
-                  >
+            <ul className="-mt-2">
+              {expiring.slice(0, 5).map((c) => (
+                <li key={c.id} style={{ borderTop: "1px solid var(--muted)" }}>
+                  <Link href={`/super-admin/conferences/${c.id}`} className="sa-row-link !px-6">
+                    <span className="w-9 h-9 rounded-[10px] inline-flex items-center justify-center text-[11px] font-extrabold shrink-0" style={{ background: "var(--primary-soft-hover)", color: "#5B21B6" }}>{c.acronym.slice(0, 2).toUpperCase()}</span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-[13.5px] font-semibold truncate" style={{ color: "var(--text)" }}>{c.acronym}</span>
+                      <span className="block text-[12px] truncate" style={{ color: "var(--text-muted)" }}>{num(c.papers)} papers · {c.onTrial ? "trial" : `ends ${fmtDate(c.licenseExpiry)}`}</span>
+                    </span>
+                    <Badge tone={c.left <= 3 ? "danger" : c.left <= 7 ? "warning" : "neutral"}>{c.left <= 0 ? "Ended" : `${c.left} day${c.left === 1 ? "" : "s"}`}</Badge>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card>
+          <CardTitle title="Recent activity" right={<Link href="/super-admin/audit-log" className="text-[12.5px] font-semibold" style={{ color: "var(--primary)" }}>Activity log</Link>} />
+          {activity.length === 0 ? (
+            <p className="text-[13.5px]" style={{ color: "var(--text-muted)" }}>Nothing yet.</p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {activity.map((a) => (
+                <li key={a.id} className="flex gap-2.5">
+                  <span className="mt-[6px] h-2 w-2 shrink-0 rounded-full" style={{ background: TONES[activityTone(a.action)].solid }} aria-hidden="true" />
+                  <span className="min-w-0 text-[13px] leading-snug" style={{ color: "var(--text-soft)" }}>
                     {activityText(a)}
+                    <span className="block text-[11.5px]" style={{ color: "var(--text-muted)" }}>{fmtDateTime(a.occurredAt)}</span>
                   </span>
                 </li>
               ))}
@@ -460,106 +250,17 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      {/* Licenses ending soonest */}
-      <Card className="!px-0 !pb-2">
-        <div className="px-6">
-          <CardTitle
-            title="Licenses ending soon"
-            subtitle="Active and trial conferences, soonest first"
-            right={
-              <Link
-                href="/super-admin/conferences"
-                className="text-[12.5px] font-semibold"
-                style={{ color: "var(--primary)" }}
-              >
-                All conferences
-              </Link>
-            }
-          />
-        </div>
-        <div className="overflow-x-auto -mt-2">
-          <table className="sa-table">
-            <thead>
-              <tr>
-                <th className="!pl-6">Conference</th>
-                <th>Status</th>
-                <th>Papers</th>
-                <th>License ends</th>
-                <th>Left</th>
-                <th aria-label="Open" />
-              </tr>
-            </thead>
-            <tbody>
-              {expiring.slice(0, 5).map((c) => {
-                const [label, tone] = c.onTrial
-                  ? (["Trial", "warning"] as const)
-                  : CONF_STATUS[c.status];
-                return (
-                  <tr
-                    key={c.id}
-                    className="sa-clickable cursor-pointer"
-                    onClick={() =>
-                      router.push(`/super-admin/conferences/${c.id}`)
-                    }
-                  >
-                    <td className="!pl-6">
-                      <p
-                        className="font-semibold"
-                        style={{ color: "var(--text)" }}
-                      >
-                        {c.acronym}
-                      </p>
-                      <p
-                        className="text-[12.5px] truncate max-w-[340px]"
-                        style={{ color: "var(--text-muted)" }}
-                      >
-                        {c.title}
-                      </p>
-                    </td>
-                    <td>
-                      <Badge tone={tone}>{label}</Badge>
-                    </td>
-                    <td className="tabular-nums">{c.papers}</td>
-                    <td className="whitespace-nowrap">
-                      {fmtDate(c.licenseExpiry)}
-                    </td>
-                    <td>
-                      <Badge
-                        tone={
-                          c.left <= 3
-                            ? "danger"
-                            : c.left <= 7
-                              ? "warning"
-                              : "neutral"
-                        }
-                      >
-                        {c.left <= 0 ? "Ended" : `${c.left} days`}
-                      </Badge>
-                    </td>
-                    <td className="pr-6 text-right">
-                      <ChevronRight
-                        size={17}
-                        style={{ color: "var(--text-faint)" }}
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-              {expiring.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="!pl-6 py-6 text-[13.5px]"
-                    style={{ color: "var(--text-muted)" }}
-                  >
-                    No live conferences yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      {health.length > 0 && (
+        <Card className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          {health.map((h) => (
+            <div key={h.label} className="flex flex-col gap-1">
+              <span className="text-[12.5px] font-semibold" style={{ color: "var(--text-muted)" }}>{h.label}{h.period ? ` · ${days === 365 ? "a year" : `${days} days`}` : ""}</span>
+              <b className="text-[19px] tabular-nums" style={{ color: "var(--text)" }}>{h.value}</b>
+              <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>{h.note}</span>
+            </div>
+          ))}
+        </Card>
+      )}
     </div>
   );
 }

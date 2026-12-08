@@ -55,6 +55,8 @@ export interface Me {
   email: string | null;
   firstName: string | null;
   lastName: string | null;
+  /** The profile picture (stored file path), or null for initials. */
+  photoPath: string | null;
 }
 export const loadMe = () => get<Me>("/me");
 
@@ -150,7 +152,33 @@ export interface AdminConference {
   onTrial: boolean;
   /** Suspended by a Super Admin: read-only for everyone else. */
   suspended: boolean;
+  /** What it is doing (the conference list and detail page; not on CFP review rows). */
+  figures?: ConferenceFigures;
 }
+export interface ConferenceFigures {
+  /** Accepted papers, not withdrawn. */
+  accepted: number;
+  withdrawn: number;
+  /** Reviews asked for (declined ones left out), handed in, and past due. */
+  reviews: { done: number; total: number; overdue: number };
+  /** People marked Registered, and fees recorded as Paid. */
+  registrations: { total: number; paid: number };
+  /** Fees recorded as Paid, taxes included, by currency (largest first). */
+  fees: { currency: string; total: number; payments: number }[];
+  chairs: number;
+}
+/** The dashboard's figures for the last `days` days (GET /admin/dashboard), each trend against the period before it. */
+export interface PeriodCount { now: number; before: number }
+export interface AdminDashboard {
+  days: number;
+  users: { total: number; verified: number; suspended: number; joined: PeriodCount; signedIn: number; twoStepOn: number };
+  papers: { total: number; withdrawn: number; drafts: number; submitted: PeriodCount };
+  reviews: { total: number; submitted: PeriodCount; onTimePercent: number | null; perPaper: number };
+  emails: { sent: number; failed: number; waiting: number };
+  fees: { byCurrency: { currency: string; total: number; payments: number }[]; conferences: number; today: number };
+  ai: { costUsd: number; requests: number; failed: number };
+}
+export const loadDashboard = (days: number) => get<AdminDashboard>(`/admin/dashboard${qs({ days })}`);
 export const loadConferences = (status?: ConferenceStatus) => get<AdminConference[]>(`/admin/conferences${qs({ status })}`);
 /** The email text typed in the decision popup; `saveAsDefault` keeps it as the text of the next decisions. */
 export interface DecisionEmailEdit { subject: string; body: string; saveAsDefault: boolean }
@@ -282,12 +310,20 @@ export interface AdminUser {
   twoStepOn: boolean;
   createdAt: string;
   lastSignInAt: string | null;
+  /** Their profile picture (a stored file path), or null. */
+  photoPath: string | null;
+  /** What they do: conferences chaired, papers (and accepted), reviews handed in and overdue. */
+  work: { chairs: number; papers: number; accepted: number; reviews: number; overdue: number };
 }
 export interface AdminUserDetail extends AdminUser {
   conferences: { id: string; slug: string; acronym: string; title: string; status: string; roles: string[]; papers: number }[];
   recentActivity: ActivityEntry[];
 }
-export const loadUsers = (params: { search?: string; cursor?: string; limit?: number } = {}) =>
+export type UserRoleFilter = "chair" | "reviewer" | "author";
+export type UserStateFilter = "active" | "unverified" | "suspended";
+export interface AdminUsersSummary { total: number; joinedWeek: number; chairs: number; reviewers: number; activeReviewers: number; authors: number; unverified: number; suspended: number }
+export const loadUsersSummary = () => get<AdminUsersSummary>("/admin/users/summary");
+export const loadUsers = (params: { search?: string; cursor?: string; limit?: number; role?: UserRoleFilter; state?: UserStateFilter; joinedDays?: number } = {}) =>
   get<{ data: AdminUser[]; nextCursor: string | null }>(`/admin/users${qs(params)}`);
 export const loadUser = (id: string) => get<AdminUserDetail>(`/admin/users/${id}`);
 
@@ -438,3 +474,31 @@ export const loadProfileVerifications = (status: "pending" | "resolved" = "pendi
 /** Green tick on the member's profile; they are emailed. */
 export const approveProfileVerification = (id: string) => post<void>(`/admin/profile-verifications/${id}/approve`);
 export const rejectProfileVerification = (id: string, reason: string) => post<void>(`/admin/profile-verifications/${id}/reject`, { reason });
+
+// ---------- admins (the Admins page and the emailed invitation) ----------
+
+export interface AdminTeamMember {
+  id: string;
+  name: string;
+  email: string | null;
+  photoPath: string | null;
+  /** May add admins and take admin access away. */
+  mainAdmin: boolean;
+  /** Made admin from an existing user: they also use the user app. */
+  alsoUser: boolean;
+  twoStepOn: boolean;
+  status: "active" | "disabled";
+  lastSignInAt: string | null;
+  adminSince: string | null;
+  addedBy: string | null;
+}
+export interface AdminTeamInvite { id: string; email: string; name: string; existingUser: boolean; invitedBy: string | null; sentAt: string; expiresAt: string; expired: boolean }
+export interface AdminTeam { canManage: boolean; admins: AdminTeamMember[]; invites: AdminTeamInvite[] }
+export const loadAdminTeam = () => get<AdminTeam>("/admin/admins");
+export const inviteAdmin = (v: { email: string; firstName?: string; lastName?: string }) => post<AdminTeam>("/admin/admins", v);
+export const resendAdminInvite = (id: string) => post<AdminTeam>(`/admin/admins/invites/${id}/resend`);
+export const cancelAdminInvite = (id: string) => del<AdminTeam>(`/admin/admins/invites/${id}`);
+export const removeAdmin = (userId: string) => del<AdminTeam>(`/admin/admins/${userId}`);
+export interface AdminInvitePreview { email: string; name: string; invitedBy: string | null; existingAccount: boolean; needsPassword: boolean }
+export const loadAdminInvite = (token: string) => get<AdminInvitePreview>(`/admin-invite${qs({ token })}`);
+export const acceptAdminInvite = (token: string, password?: string) => post<{ email: string }>("/admin-invite/accept", { token, password });

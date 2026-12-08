@@ -1,24 +1,24 @@
 "use client";
-/* One conference (the prototype's ConferenceDetailPage): a header card (name, status, dates, place,
-   web page, chair, the direct actions and four numbers), the chair's deletion request decided right
+/* One conference (the prototype's ConferenceDetailPage): a header card (name, status, stage, dates,
+   place, web page, chair, the direct actions and five figures: papers, reviews, registrations, license, created), the chair's deletion request decided right
    here (type DELETE), Submissions & review, and the License / CFP / Hosting request / Activity cards.
    License, suspend and "view as chair" need backend work: shown, disabled, "Coming soon". */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Ban, CalendarClock, Eye, FileText, Hourglass, Library, Lock, RotateCcw, Trash2, Users as UsersIcon } from "lucide-react";
+import { Ban, CalendarClock, ClipboardCheck, Eye, FileText, Hourglass, Library, Lock, RotateCcw, Ticket, Trash2 } from "lucide-react";
 import { activityText } from "./activity";
 import { ViewAsPanel } from "./view-as";
 import { archiveConference, decideDeletionRequest, extendLicense, reactivateConference, suspendConference, loadActivity, loadConferencePapers, loadConferences, loadDeletionRequests, loadLicenseRequests, restoreConference } from "../services";
 import { daysUntil } from "./more-queues";
 import { OutcomeBadge } from "./queue-page";
 import { useData } from "../use-data";
-import { statusBadge } from "./conferences-page";
+import { STAGE_LABEL, stageOf, statusBadge } from "./conferences-page";
 import { ConferenceReviewCard } from "./review-card";
-import { Avatar, Badge, Button, Card, CardTitle, errorText, Failed, fmtDate, fmtDateTime, Loading, PageTitle, Toast, TONES, type Icon, type Tone } from "./ui";
+import { Avatar, Badge, Button, Card, CardTitle, errorText, Failed, fmtDate, fmtDateTime, fmtMoney, fmtNum, Loading, MiniMeter, PageTitle, Toast, TONES, type Icon, type Tone } from "./ui";
 import { cfpAddress } from "../site-address";
 
-function Stat({ icon: IconC, label, value, sub, tone = "primary" }: { icon: Icon; label: string; value: string | number; sub?: string; tone?: Tone }) {
+function Stat({ icon: IconC, label, value, sub, tone = "primary", meter }: { icon: Icon; label: string; value: string | number; sub?: string; tone?: Tone; meter?: number }) {
   return (
     <div className="rounded-xl p-4" style={{ background: "var(--canvas)", border: "1px solid var(--border)" }}>
       <p className="flex items-center gap-1.5 text-[12.5px]" style={{ color: "var(--text-muted)" }}>
@@ -28,6 +28,7 @@ function Stat({ icon: IconC, label, value, sub, tone = "primary" }: { icon: Icon
       <p className="text-[20px] font-bold mt-1" style={{ color: "var(--text)" }}>
         {value}
       </p>
+      {meter !== undefined && <MiniMeter pct={meter} />}
       {sub && (
         <p className="text-[12px] mt-0.5" style={{ color: "var(--text-muted)" }}>
           {sub}
@@ -96,6 +97,7 @@ export function ConferenceDetailPage({ id }: { id: string }) {
   const submitted = data.papers.filter((p) => p.status !== "draft").length;
   const place = [c.city, c.country].filter(Boolean).join(", ");
   const ask = data.deletion;
+  const f = c.figures;
 
   const run = async (work: () => Promise<unknown>, done: string, after?: () => void) => {
     setBusy(true);
@@ -126,6 +128,7 @@ export function ConferenceDetailPage({ id }: { id: string }) {
                 {c.title}
               </h2>
               <Badge tone={tone}>{label}</Badge>
+              {c.status === "active" && !c.suspended && <Badge tone={STAGE_LABEL[stageOf(c)][1]}>{STAGE_LABEL[stageOf(c)][0]}</Badge>}
             </div>
             <p className="text-[13.5px] mt-1" style={{ color: "var(--text-muted)" }}>
               {[c.startDate ? `${fmtDate(c.startDate)} – ${fmtDate(c.endDate)}` : c.primaryArea, place].filter(Boolean).join(" · ")}
@@ -276,11 +279,19 @@ export function ConferenceDetailPage({ id }: { id: string }) {
           </p>
         )}
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5">
-          <Stat icon={FileText} label="Papers" value={submitted} />
-          <Stat icon={Hourglass} label="License until" value={live ? fmtDate(c.licenseExpiry) : "—"} sub={live ? (left < 0 ? `Ended ${-left} days ago` : `${left} days left`) : undefined} tone={left <= 7 ? "danger" : "success"} />
-          <Stat icon={UsersIcon} label="Status" value={label} sub={c.onTrial && c.status === "active" ? "30-day trial" : undefined} tone={tone} />
-          <Stat icon={CalendarClock} label="Created" value={fmtDate(c.createdAt)} />
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mt-5">
+          <Stat icon={FileText} label="Papers" value={fmtNum(submitted)} sub={f ? [`${fmtNum(f.accepted)} accepted`, f.withdrawn ? `${fmtNum(f.withdrawn)} withdrawn` : ""].filter(Boolean).join(" · ") : undefined} />
+          <Stat
+            icon={ClipboardCheck}
+            label="Reviews done"
+            value={f && f.reviews.total ? `${fmtNum(f.reviews.done)} of ${fmtNum(f.reviews.total)}` : "Not started"}
+            meter={f && f.reviews.total ? (f.reviews.done / f.reviews.total) * 100 : undefined}
+            sub={f && f.reviews.total ? (f.reviews.overdue ? `${fmtNum(f.reviews.overdue)} overdue` : f.reviews.done === f.reviews.total ? "All handed in" : "None overdue") : undefined}
+            tone={f?.reviews.overdue ? "danger" : "primary"}
+          />
+          <Stat icon={Ticket} label="Registered" value={fmtNum(f?.registrations.total ?? 0)} sub={f && f.fees.length ? `${fmtNum(f.registrations.paid)} paid · ${f.fees.map((x) => fmtMoney(x.total, x.currency)).join(" + ")}` : "No fees recorded yet"} tone="success" />
+          <Stat icon={Hourglass} label="License until" value={live ? fmtDate(c.licenseExpiry) : "—"} sub={live ? `${left < 0 ? `Ended ${-left} days ago` : `${left} days left`}${c.onTrial ? " · trial" : ""}` : undefined} tone={left <= 7 ? "danger" : "success"} />
+          <Stat icon={CalendarClock} label="Created" value={fmtDate(c.createdAt)} sub={f ? `${fmtNum(f.chairs)} chair${f.chairs === 1 ? "" : "s"}` : undefined} />
         </div>
       </Card>
 

@@ -81,6 +81,8 @@ export type Profile = {
   hasPassword?: boolean;
   /** Own backend only: this account is a Super Admin. Its place is the admin console, so the user app's pages send it there (see SuperAdminGate). */
   isSuperAdmin?: boolean;
+  /** An admin account that exists only for the admin console (a user made admin keeps the user app). */
+  adminOnly?: boolean;
   // profiles columns
   firstName: string;
   lastName: string;

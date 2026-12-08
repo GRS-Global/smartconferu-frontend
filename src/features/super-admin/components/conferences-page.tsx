@@ -1,14 +1,15 @@
 "use client";
-/* Conferences (the prototype's ConferencesPage): every conference with its chair, dates, status;
-   chairs' deletion requests on top; the Deleted tab lists who asked and why, and can bring one back
-   (as archived). License, trial and suspension states need backend work (coming with Billing). */
+/* Conferences: every conference on the platform, what it is doing and when its license ends.
+   The counts on top filter the list; stage, license and country narrow it further. Deleted ones keep
+   "Bring back" (they return archived). */
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Library, RotateCcw } from "lucide-react";
+import { Download, Library, RotateCcw } from "lucide-react";
 import { loadConferences, loadDeletionRequests, undeleteConference, type AdminConference, type ConferenceStatus } from "../services";
 import { useData } from "../use-data";
 import { DeletionRequestsBanner } from "./deletion-banner";
-import { Avatar, Badge, Button, Card, errorText, Failed, fmtDate, Loading, PageTitle, Pagination, SortTh, Toast, Toolbar, usePaging, useSort, type Tone } from "./ui";
+import { Badge, Button, Card, downloadCsv, errorText, Failed, FilterTile, fmtDate, fmtMoney, fmtNum, Loading, MiniMeter, PageTitle, Pagination, SelectFilter, SortTh, Toast, usePaging, useSort, waitingLabel, type Tone } from "./ui";
 
 export const CONF_STATUS: Record<ConferenceStatus, [string, Tone]> = {
   pending_approval: ["Waiting for approval", "warning"],
@@ -33,11 +34,81 @@ export const statusBadge = (c: AdminConference): [string, Tone] => {
   const s = shownStatus(c);
   return s === "trial" || s === "expired" || s === "finished" || s === "suspended" ? SHOWN_STATUS[s] : CONF_STATUS[s];
 };
-const daysLeft = (iso: string) => Math.round((new Date(iso).getTime() - new Date(todayIso()).getTime()) / 86_400_000);
+export const daysLeft = (iso: string) => Math.round((new Date(iso).getTime() - new Date(todayIso()).getTime()) / 86_400_000);
 
-type Tab = "all" | ShownStatus;
+/** Where a live conference stands, from its dates. */
+export type StageKey = "setup" | "open" | "review" | "now" | "over";
+export function stageOf(c: AdminConference, today = todayIso()): StageKey {
+  if (c.endDate && c.endDate.slice(0, 10) < today) return "over";
+  if (c.startDate && c.startDate.slice(0, 10) <= today) return "now";
+  if (!c.submissionDeadline) return "setup";
+  return c.submissionDeadline.slice(0, 10) >= today ? "open" : "review";
+}
+export const STAGE_LABEL: Record<StageKey, [string, Tone]> = {
+  setup: ["Setting up", "neutral"],
+  open: ["Call for papers", "success"],
+  review: ["Reviewing", "primary"],
+  now: ["Happening now", "warning"],
+  over: ["Event over", "neutral"],
+};
 
 const place = (c: AdminConference) => [c.city, c.country].filter(Boolean).join(", ");
+const modeLabel = (m: string | null) => (!m ? "" : /hybrid/i.test(m) ? "Hybrid" : /online|virtual/i.test(m) ? "Online" : /person|physical|offline/i.test(m) ? "In person" : m);
+const dateRange = (c: AdminConference) => {
+  if (!c.startDate) return "Dates not set";
+  const a = new Date(c.startDate);
+  const b = c.endDate ? new Date(c.endDate) : a;
+  const month = (d: Date) => d.toLocaleDateString("en-GB", { month: "short" });
+  if (a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()) return a.getDate() === b.getDate() ? fmtDate(c.startDate) : `${a.getDate()}–${b.getDate()} ${month(b)} ${b.getFullYear()}`;
+  return `${fmtDate(c.startDate)} – ${fmtDate(c.endDate)}`;
+};
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+/* The counts on top: each is a group of statuses. */
+type Group = "all" | "live" | "trial" | "waiting" | "finished" | "closed";
+const inGroup = (c: AdminConference, g: Group) => {
+  const s = shownStatus(c);
+  switch (g) {
+    case "all": return s !== "deleted";
+    case "live": return s === "active" || s === "trial";
+    case "trial": return s === "trial";
+    case "waiting": return s === "pending_approval";
+    case "finished": return s === "finished" || s === "expired" || s === "archived";
+    case "closed": return s === "suspended" || s === "rejected" || s === "deleted";
+  }
+};
+type StageFilter = "any" | StageKey;
+type LicenseFilter = "any" | "soon" | "trial" | "ended";
+
+/** The stage column: for a live conference where it stands (with a note), otherwise its status. */
+function stageCell(c: AdminConference, deletedReason: string | undefined): { label: string; tone: Tone; note: string } {
+  const s = shownStatus(c);
+  const f = c.figures;
+  if (s === "pending_approval") return { label: "Waiting approval", tone: "warning", note: c.createdAt ? `Asked ${waitingLabel(c.createdAt).toLowerCase()}` : "" };
+  if (s === "rejected") return { label: "Declined", tone: "danger", note: "" };
+  if (s === "deleted") return { label: "Deleted", tone: "danger", note: deletedReason ?? "" };
+  if (s === "suspended") return { label: "Suspended", tone: "danger", note: "Read-only for its team" };
+  if (s === "archived") return { label: "Archived", tone: "neutral", note: "Closed by its chair" };
+  if (s === "expired") return { label: "License ended", tone: "neutral", note: `On ${fmtDate(c.licenseExpiry)}` };
+  const stage = stageOf(c);
+  const [label, tone] = STAGE_LABEL[stage];
+  const note =
+    stage === "open" && c.submissionDeadline ? `Deadline ${shortDate(c.submissionDeadline)}`
+    : stage === "review" ? (f && f.reviews.total ? (f.reviews.overdue ? `${f.reviews.overdue} reviews overdue` : f.reviews.done === f.reviews.total ? "Reviews done" : "Reviews coming in") : "No reviewers yet")
+    : stage === "now" ? `Until ${shortDate(c.endDate ?? c.startDate!)}`
+    : stage === "over" ? `Ended ${shortDate(c.endDate!)}`
+    : "No deadline set yet";
+  return { label, tone, note };
+}
+
+/** The license column: how long is left, and whether it's the trial. */
+function licenseCell(c: AdminConference): { label: string; tone: Tone; note: string } {
+  if (c.status !== "active" && c.status !== "archived") return { label: c.status === "pending_approval" ? "No license yet" : "—", tone: "neutral", note: "" };
+  const left = daysLeft(c.licenseExpiry);
+  const label = left < 0 ? `Ended ${-left} day${left === -1 ? "" : "s"} ago` : left === 0 ? "Ends today" : left <= 60 ? `Ends in ${left} day${left === 1 ? "" : "s"}` : `${Math.round(left / 30)} months left`;
+  const tone: Tone = left < 0 ? "neutral" : left <= 7 ? "danger" : left <= 30 ? "warning" : "neutral";
+  return { label, tone, note: c.onTrial ? "Trial · 30 days" : `Until ${fmtDate(c.licenseExpiry)}` };
+}
 
 export function ConferencesPage() {
   const router = useRouter();
@@ -45,7 +116,10 @@ export function ConferencesPage() {
     const [conferences, deletions] = await Promise.all([loadConferences(), loadDeletionRequests().catch(() => [])]);
     return { conferences, deletions };
   });
-  const [tab, setTab] = useState<Tab>("all");
+  const [group, setGroup] = useState<Group>("all");
+  const [stage, setStage] = useState<StageFilter>("any");
+  const [license, setLicense] = useState<LicenseFilter>("any");
+  const [country, setCountry] = useState("any");
   const [query, setQuery] = useState("");
   const [bringBack, setBringBack] = useState<AdminConference | null>(null);
   const [busy, setBusy] = useState(false);
@@ -54,30 +128,59 @@ export function ConferencesPage() {
 
   const all = useMemo(() => data?.conferences ?? [], [data]);
   const deletions = useMemo(() => data?.deletions ?? [], [data]);
-  // Who asked for a deleted conference to go, and when it went.
+  // Who asked for a deleted conference to go, and why.
   const deletedBy = useMemo(() => new Map(deletions.filter((d) => d.status === "approved").map((d) => [d.conferenceId, d])), [deletions]);
+  const countries = useMemo(() => [...new Set(all.map((c) => c.country).filter((x): x is string => !!x))].sort(), [all]);
   const rows = useMemo(() => {
-    const q = query.toLowerCase();
+    const q = query.trim().toLowerCase();
     return all
-      .filter((c) => (tab === "all" ? c.status !== "deleted" : shownStatus(c) === tab))
-      .filter((c) => !q || `${c.title} ${c.acronym} ${c.requester?.name ?? ""} ${place(c)}`.toLowerCase().includes(q))
+      .filter((c) => inGroup(c, group))
+      .filter((c) => stage === "any" || ((c.status === "active" && !c.suspended) && stageOf(c) === stage))
+      .filter((c) => {
+        if (license === "any") return true;
+        const live = c.status === "active" || c.status === "archived";
+        const left = daysLeft(c.licenseExpiry);
+        return live && (license === "trial" ? c.onTrial : license === "ended" ? left < 0 : left >= 0 && left <= 30);
+      })
+      .filter((c) => country === "any" || c.country === country)
+      .filter((c) => !q || `${c.title} ${c.acronym} ${c.requester?.name ?? ""} ${c.requester?.affiliation ?? ""} ${place(c)}`.toLowerCase().includes(q))
       .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
-  }, [all, tab, query]);
+  }, [all, group, stage, license, country, query]);
   const { sorted, sort, toggle } = useSort(rows, {
     conference: { get: (c) => c.acronym },
-    chair: { get: (c) => c.requester?.name ?? "" },
     dates: { get: (c) => c.startDate ?? "" },
     papers: { get: (c) => c.papers, first: "desc" },
+    reviews: { get: (c) => (c.figures?.reviews.total ? c.figures.reviews.done / c.figures.reviews.total : -1), first: "desc" },
+    registered: { get: (c) => c.figures?.registrations.total ?? 0, first: "desc" },
     license: { get: (c) => c.licenseExpiry },
-    status: { get: (c) => shownStatus(c) },
-    created: { get: (c) => c.createdAt ?? "", first: "desc" },
   });
-  const paging = usePaging(sorted, `${tab}|${query}|${sort.key}|${sort.dir}`);
+  const paging = usePaging(sorted, `${group}|${stage}|${license}|${country}|${query}|${sort.key}|${sort.dir}`);
   if (loading && !data) return <Loading />;
   if (error || !data) return <Failed error={error} onRetry={reload} />;
 
-  const count = (t: Tab) => all.filter((c) => (t === "all" ? c.status !== "deleted" : shownStatus(c) === t)).length;
+  const count = (g: Group) => all.filter((c) => inGroup(c, g)).length;
   const th = (label: string, key: string, className?: string) => <SortTh label={label} sortKey={key} sort={sort} onSort={toggle} className={className} />;
+  const live = all.filter((c) => inGroup(c, "live"));
+  const endingSoon = live.filter((c) => { const l = daysLeft(c.licenseExpiry); return l >= 0 && l <= 30; }).length;
+  const tiles: { g: Group; label: string; note: string }[] = [
+    { g: "all", label: "All conferences", note: `${count("closed")} suspended, declined or deleted` },
+    { g: "live", label: "Live", note: endingSoon ? `${endingSoon} license${endingSoon === 1 ? "" : "s"} end in 30 days` : "No license ends in 30 days" },
+    { g: "trial", label: "On trial", note: "First 30 days, no license yet" },
+    { g: "waiting", label: "Waiting approval", note: "Conference requests" },
+    { g: "finished", label: "Finished", note: "Over, archived or license ended" },
+    { g: "closed", label: "Suspended or deleted", note: "Declined ones too" },
+  ];
+  const filtered = stage !== "any" || license !== "any" || country !== "any" || query.trim() !== "";
+
+  const exportCsv = () =>
+    downloadCsv(
+      `conferences-${todayIso()}.csv`,
+      ["Acronym", "Title", "Status", "Stage", "Chair", "Chair email", "Institution", "Start", "End", "City", "Country", "Mode", "Papers", "Accepted", "Withdrawn", "Reviews done", "Reviews asked", "Reviews overdue", "Registered", "Paid", "Fees", "License ends", "On trial", "Created"],
+      sorted.map((c) => {
+        const f = c.figures;
+        return [c.acronym, c.title, statusBadge(c)[0], c.status === "active" ? STAGE_LABEL[stageOf(c)][0] : "", c.requester?.name, c.requester?.email, c.requester?.affiliation, c.startDate?.slice(0, 10), c.endDate?.slice(0, 10), c.city, c.country, modeLabel(c.mode), c.papers, f?.accepted, f?.withdrawn, f?.reviews.done, f?.reviews.total, f?.reviews.overdue, f?.registrations.total, f?.registrations.paid, f?.fees.map((x) => fmtMoney(x.total, x.currency)).join(" + "), c.licenseExpiry, c.onTrial ? "Yes" : "No", c.createdAt?.slice(0, 10)];
+      }),
+    );
 
   const confirmBringBack = async () => {
     if (!bringBack) return;
@@ -85,7 +188,7 @@ export function ConferencesPage() {
     setActionError(null);
     try {
       await undeleteConference(bringBack.id);
-      setToast(`${bringBack.acronym} is back (archived) — its chair is told`);
+      setToast(`${bringBack.acronym} is back (archived). Its chair is told.`);
       setBringBack(null);
       reload();
     } catch (e) {
@@ -97,154 +200,120 @@ export function ConferencesPage() {
 
   return (
     <>
-      <PageTitle title="Conferences" description="Every conference on the platform — its status, chair and dates." icon={Library} />
+      <PageTitle
+        title="Conferences"
+        description="Every conference on the platform: where it stands, how busy it is and when its license ends."
+        icon={Library}
+        actions={<Button variant="outline" tone="neutral" onClick={exportCsv} disabled={sorted.length === 0}><Download size={15} aria-hidden="true" />Export CSV</Button>}
+      />
       <div className="mb-6 empty:hidden">
         <DeletionRequestsBanner requests={deletions} />
       </div>
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-5">
+        {tiles.map((t) => (
+          <FilterTile key={t.g} label={t.label} n={fmtNum(count(t.g))} note={t.note} active={group === t.g} onClick={() => setGroup(group === t.g ? "all" : t.g)} />
+        ))}
+      </div>
       <Card className="!p-0">
-        <Toolbar<Tab>
-          tabs={[
-            ["all", "All", count("all")],
-            ["active", "Active", count("active")],
-            ["trial", "Trial", count("trial")],
-            ["expired", "Expired", count("expired")],
-            ["finished", "Finished", count("finished")],
-            ["archived", "Archived", count("archived")],
-            ["suspended", "Suspended", count("suspended")],
-            ["pending_approval", "Waiting", count("pending_approval")],
-            ["rejected", "Declined", count("rejected")],
-            ["deleted", "Deleted", count("deleted")],
-          ]}
-          tab={tab}
-          setTab={setTab}
-          query={query}
-          setQuery={setQuery}
-          placeholder="Search conferences"
-        />
-        {tab === "deleted" ? (
-          <div className="overflow-x-auto">
-            <table className="sa-table">
-              <thead>
-                <tr>
-                  <th className="!pl-6">Conference</th>
-                  <th>Asked by</th>
-                  <th>Reason</th>
-                  <th>Deleted</th>
-                  <th />
+        <div className="flex flex-wrap items-center gap-2 px-5 py-4" style={{ borderBottom: "1px solid var(--border)" }}>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, chair, institution or place" aria-label="Search conferences" className="sa-input !w-full sm:!w-72" />
+          <SelectFilter<StageFilter> label="Stage" value={stage} onChange={setStage} options={[["any", "Any stage"], ["setup", "Setting up"], ["open", "Call for papers open"], ["review", "Reviewing"], ["now", "Happening now"], ["over", "Event over"]]} />
+          <SelectFilter<LicenseFilter> label="License" value={license} onChange={setLicense} options={[["any", "Any license"], ["soon", "Ends in 30 days"], ["trial", "On trial"], ["ended", "Ended"]]} />
+          <SelectFilter<string> label="Country" value={country} onChange={setCountry} options={[["any", "All countries"], ...countries.map((x) => [x, x] as [string, string])]} />
+          {filtered && <button type="button" className="text-[13px] font-semibold cursor-pointer px-2" style={{ color: "var(--primary)" }} onClick={() => { setStage("any"); setLicense("any"); setCountry("any"); setQuery(""); }}>Clear filters</button>}
+          <span className="ml-auto text-[13px]" style={{ color: "var(--text-muted)" }}>Showing {fmtNum(sorted.length)} of {fmtNum(count("all"))}</span>
+        </div>
+        <table className="sa-table sa-fit">
+          <thead>
+            <tr>
+              {th("Conference", "conference", "!pl-5 w-[30%] xl:w-[27%]")}
+              {th("When & where", "dates", "hidden xl:table-cell w-[15%]")}
+              <th className="w-[16%] xl:w-[14%]">Stage</th>
+              {th("Papers", "papers", "w-[10%] xl:w-[8%]")}
+              {th("Reviews", "reviews", "w-[15%] xl:w-[12%]")}
+              {th("Registered", "registered", "w-[13%] xl:w-[11%]")}
+              {th("License", "license", "!pr-5 w-[16%] xl:w-[13%]")}
+            </tr>
+          </thead>
+          <tbody>
+            {paging.rows.map((c) => {
+              const f = c.figures;
+              const st = stageCell(c, deletedBy.get(c.id)?.reason);
+              const lic = licenseCell(c);
+              const deleted = c.status === "deleted";
+              const pct = f && f.reviews.total ? (f.reviews.done / f.reviews.total) * 100 : 0;
+              const where = [place(c), modeLabel(c.mode)].filter(Boolean).join(" · ");
+              const chair = c.requester ? [c.requester.name, c.requester.affiliation].filter(Boolean).join(" · ") + (f && f.chairs > 1 ? ` (+${f.chairs - 1})` : "") : "";
+              return (
+                <tr key={c.id} className={deleted ? undefined : "sa-clickable cursor-pointer"} onClick={deleted ? undefined : () => router.push(`/super-admin/conferences/${c.id}`)} style={deleted ? { opacity: 0.85 } : undefined}>
+                  <td className="!pl-5">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <span className="sa-mark hidden lg:flex" style={{ background: "#EDE9FE", color: "#5B21B6" }} aria-hidden="true">{c.acronym.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase()}</span>
+                      <div className="min-w-0">
+                        <Link href={`/super-admin/conferences/${c.id}`} onClick={(e) => e.stopPropagation()} className="font-bold hover:underline" style={{ color: "var(--text)" }}>{c.acronym}</Link>
+                        <p className="text-[12.5px] truncate" style={{ color: "var(--text-muted)" }} title={c.title}>{c.title}</p>
+                        {chair && <p className="text-[12px] truncate" style={{ color: "var(--text-faint)" }} title={chair}>Chair: {chair}</p>}
+                        {/* Below xl the date and place sit here (their column is hidden). */}
+                        <p className="xl:hidden text-[12px] truncate" style={{ color: "var(--text-faint)" }}>{[dateRange(c), where].filter(Boolean).join(" · ")}</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="hidden xl:table-cell">
+                    <p className="text-[13px]" style={{ color: "var(--text)" }}>{dateRange(c)}</p>
+                    <p className="text-[12px] truncate" style={{ color: "var(--text-muted)" }} title={where}>{where || "Place not set"}</p>
+                  </td>
+                  <td>
+                    <Badge tone={st.tone}>{st.label}</Badge>
+                    {st.note && <p className="text-[12px] mt-1 line-clamp-2" style={{ color: "var(--text-muted)" }} title={st.note}>{st.note}</p>}
+                    {deleted && (
+                      <button type="button" onClick={() => setBringBack(c)} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-semibold cursor-pointer hover:underline" style={{ color: "var(--success-ink)" }}>
+                        <RotateCcw size={13} aria-hidden="true" />
+                        Bring back
+                      </button>
+                    )}
+                  </td>
+                  <td>
+                    <p className="font-bold" style={{ color: "var(--text)" }}>{fmtNum(c.papers)}</p>
+                    {f && c.papers > 0 && <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>{f.accepted ? `${fmtNum(f.accepted)} accepted` : "None accepted"}</p>}
+                  </td>
+                  <td>
+                    {f && f.reviews.total ? (
+                      <>
+                        <p className="text-[13px]" style={{ color: "var(--text)" }}><b>{fmtNum(f.reviews.done)}</b> of {fmtNum(f.reviews.total)}</p>
+                        <MiniMeter pct={pct} />
+                        <p className="text-[11.5px] mt-0.5" style={{ color: f.reviews.overdue ? "var(--danger-ink)" : "var(--text-muted)" }}>{f.reviews.overdue ? `${fmtNum(f.reviews.overdue)} overdue` : `${Math.round(pct)}% done`}</p>
+                      </>
+                    ) : (
+                      <span className="text-[13px]" style={{ color: "var(--text-faint)" }}>Not started</span>
+                    )}
+                  </td>
+                  <td>
+                    {f && (f.registrations.total || f.registrations.paid) ? (
+                      <>
+                        <p className="font-bold" style={{ color: "var(--text)" }}>{fmtNum(f.registrations.total)}</p>
+                        <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>{f.fees[0] ? `${fmtNum(f.registrations.paid)} paid · ${fmtMoney(f.fees[0].total, f.fees[0].currency)}${f.fees.length > 1 ? " +" : ""}` : "None paid yet"}</p>
+                      </>
+                    ) : (
+                      <span className="text-[13px]" style={{ color: "var(--text-faint)" }}>None yet</span>
+                    )}
+                  </td>
+                  <td className="!pr-5">
+                    {lic.label === "—" ? <span style={{ color: "var(--text-faint)" }}>—</span> : <Badge tone={lic.tone}>{lic.label}</Badge>}
+                    {lic.note && <p className="text-[12px] mt-1" style={{ color: "var(--text-muted)" }}>{lic.note}</p>}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {paging.rows.map((c) => {
-                  const ask = deletedBy.get(c.id);
-                  return (
-                    <tr key={c.id}>
-                      <td className="!pl-6">
-                        <p className="font-semibold" style={{ color: "var(--text)" }}>
-                          {c.acronym}
-                        </p>
-                        <p className="text-[12.5px] truncate max-w-[300px]" style={{ color: "var(--text-muted)" }}>
-                          {c.title}
-                        </p>
-                      </td>
-                      <td className="whitespace-nowrap">{ask?.requestedBy.name ?? c.requester?.name ?? "—"}</td>
-                      <td className="text-[13px] max-w-[280px] truncate" style={{ color: "var(--text-muted)" }}>
-                        {ask?.reason ?? "—"}
-                      </td>
-                      <td className="text-[13px] whitespace-nowrap" style={{ color: "var(--text-muted)" }}>
-                        {fmtDate(ask?.decidedAt)}
-                      </td>
-                      <td className="text-right !pr-6">
-                        <Button tone="success" variant="soft" onClick={() => setBringBack(c)}>
-                          <RotateCcw size={15} />
-                          Bring back
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
-                {sorted.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="!pl-6 py-8 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
-                      No deleted conferences.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="sa-table">
-              <thead>
-                <tr>
-                  {th("Conference", "conference", "!pl-6")}
-                  {th("Chair", "chair")}
-                  {th("Dates", "dates")}
-                  {th("Papers", "papers")}
-                  {th("License", "license")}
-                  {th("Status", "status")}
-                  {th("Created", "created")}
-                </tr>
-              </thead>
-              <tbody>
-                {paging.rows.map((c) => {
-                  const [label, tone] = statusBadge(c);
-                  const left = daysLeft(c.licenseExpiry);
-                  const live = c.status === "active";
-                  return (
-                    <tr key={c.id} className="sa-clickable cursor-pointer" onClick={() => router.push(`/super-admin/conferences/${c.id}`)}>
-                      <td className="!pl-6">
-                        <p className="flex items-center gap-2 font-semibold" style={{ color: "var(--text)" }}>
-                          {c.acronym}
-                        </p>
-                        <p className="text-[12.5px] truncate max-w-[300px]" style={{ color: "var(--text-muted)" }}>
-                          {c.title}
-                          {place(c) && ` · ${place(c)}`}
-                        </p>
-                      </td>
-                      <td>
-                        {c.requester ? (
-                          <div className="flex items-center gap-2.5">
-                            <Avatar name={c.requester.name} size={32} />
-                            <span className="whitespace-nowrap">{c.requester.name}</span>
-                          </div>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td className="text-[13px] whitespace-nowrap">{c.startDate ? `${fmtDate(c.startDate)} – ${fmtDate(c.endDate)}` : (c.primaryArea ?? "—")}</td>
-                      <td className="font-semibold" style={{ color: "var(--text)" }}>
-                        {c.papers}
-                      </td>
-                      <td className="whitespace-nowrap">
-                        {live ? fmtDate(c.licenseExpiry) : "—"}
-                        {live && left >= 0 && left <= 7 && (
-                          <p className="text-[12px] font-semibold" style={{ color: left <= 3 ? "var(--danger-ink)" : "var(--warning-ink)" }}>
-                            {left} days left
-                          </p>
-                        )}
-                      </td>
-                      <td>
-                        <Badge tone={tone}>{label}</Badge>
-                      </td>
-                      <td className="text-[13px] whitespace-nowrap" style={{ color: "var(--text-muted)" }}>
-                        {fmtDate(c.createdAt)}
-                      </td>
-                    </tr>
-                  );
-                })}
-                {sorted.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="!pl-6 py-8 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
-                      {query ? "No conference matches your search." : "No conferences here."}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <Pagination paging={paging} />
+              );
+            })}
+            {sorted.length === 0 && (
+              <tr>
+                <td colSpan={7} className="!pl-5 py-8 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
+                  {filtered ? "No conference matches these filters." : "No conferences here."}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+        <Pagination paging={paging} noun="conferences" />
       </Card>
       {bringBack && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center px-4" onKeyDown={(e) => e.key === "Escape" && setBringBack(null)}>

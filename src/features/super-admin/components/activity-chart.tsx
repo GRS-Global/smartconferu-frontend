@@ -8,7 +8,7 @@ import { useData } from "../use-data";
 import { Card, CardTitle } from "./ui";
 
 const SUBMISSIONS = "#7C3AED";
-const REVIEWS = "#06B6D4";
+const REVIEWS = "#F59E0B";
 
 export function ActivityChart() {
   const [year, setYear] = useState(new Date().getFullYear());
@@ -19,7 +19,7 @@ export function ActivityChart() {
     <Card>
       <CardTitle
         title="Platform activity"
-        subtitle="Papers submitted and reviews sent, all conferences"
+        subtitle="Papers submitted and reviews sent each month, all conferences"
         right={
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setAsTable((t) => !t)} className="text-[12.5px] font-semibold cursor-pointer" style={{ color: "var(--primary)" }}>
