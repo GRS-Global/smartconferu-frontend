@@ -23,6 +23,7 @@ import {
   Library,
   LogOut,
   Mail,
+  Megaphone,
   Menu,
   MonitorX,
   Network,
@@ -81,6 +82,7 @@ const NAV: NavSection[] = [
       { href: "/super-admin/users", label: "Users", icon: Users },
       { href: "/super-admin/admins", label: "Admins", icon: UserCog },
       { href: "/super-admin/audit-log", label: "Activity log", icon: ScrollText },
+      { href: "/super-admin/system-notice", label: "System update notice", icon: Megaphone },
     ],
   },
   {
