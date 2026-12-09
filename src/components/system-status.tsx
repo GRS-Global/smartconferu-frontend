@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Info, TriangleAlert, X } from "lucide-react";
+import Link from "next/link";
+import { Info, OctagonAlert, TriangleAlert, X } from "lucide-react";
 import {
   dismissBackOnline,
   hiddenByMe,
@@ -15,8 +16,9 @@ import {
 
 /* The system telling everyone what it is doing, on every page (signed in or not, the Super Admin console too). State: features/system-status/store.ts.
    - The Super Admin's update notice: a strip at the top of the page. A person can hide it; it comes back when the admin changes the message.
-   - "System is updating": over the whole page while the server restarts (every deploy, also a manual redeploy) or can't be reached. The page under
-     it is not reloaded, so nothing typed is lost.
+   - "System is updating": over the whole page while a Super Admin has it switched on (the whole update, of the backend or the website), or while
+     the server can't be reached. The page under it is not reloaded, so nothing typed is lost. It opens once and stays open until the update is over.
+     The Super Admin console doesn't get the admin's screen (they must be able to turn it off there): it gets a strip saying it is on.
    - "We're back": once the server answers again. It never refreshes by itself: the person may be half-way through something and save it first.
    - "New version": a new build of this website is on the server. */
 
@@ -51,11 +53,16 @@ export function SystemStatus() {
   }, [hideAt]);
 
   const notice = status.notice && !hiddenByMe(status.notice) ? status.notice : null;
+  // Read on each change of the status (the store's snapshot is empty while the page hydrates, so server and browser agree).
+  const inConsole = typeof window !== "undefined" && window.location.pathname.startsWith("/super-admin");
+  const byAdmin = Boolean(status.updatingByAdmin) && !inConsole;
+  const screen = status.updating || byAdmin;
   return (
     <>
       {notice && <NoticeBanner notice={notice} />}
-      {status.updating && <UpdatingScreen />}
-      {!status.updating && (status.backOnline || status.newVersion) && (
+      {inConsole && status.updatingByAdmin && <ConsoleUpdatingStrip />}
+      {screen && <UpdatingScreen />}
+      {!screen && !status.updatingByAdmin && (status.backOnline || status.newVersion) && (
         <div className="fixed bottom-5 right-5 z-[150] w-[min(380px,calc(100vw-40px))]">
           {status.backOnline ? <BackOnline /> : <NewVersion />}
         </div>
@@ -64,14 +71,20 @@ export function SystemStatus() {
   );
 }
 
+const TONE_STYLE = {
+  info: { background: "#F5F3FF", borderColor: "#DDD6FE", color: "#4C1D95" },
+  warning: { background: "#FEF3C7", borderColor: "#FDE68A", color: "#78350F" },
+  urgent: { background: "#FEE2E2", borderColor: "#FCA5A5", color: "#7F1D1D" },
+} as const;
+const TONE_ICON = { info: Info, warning: TriangleAlert, urgent: OctagonAlert } as const;
+
 function NoticeBanner({ notice }: { notice: SystemNotice }) {
-  const warning = notice.tone === "warning";
-  const Icon = warning ? TriangleAlert : Info;
+  const Icon = TONE_ICON[notice.tone] ?? Info;
   return (
     <div
       role="status"
       className="sticky top-0 z-[90] flex items-center gap-3 border-b px-4 py-1.5 sm:px-6"
-      style={warning ? { background: "#FEF3C7", borderColor: "#FDE68A", color: "#78350F" } : { background: "#F5F3FF", borderColor: "#DDD6FE", color: "#4C1D95" }}
+      style={TONE_STYLE[notice.tone] ?? TONE_STYLE.info}
     >
       <Icon size={20} aria-hidden="true" className="shrink-0" />
       <p className="flex-1 py-1.5 text-[14.5px] font-semibold leading-snug">{notice.message}</p>
@@ -83,6 +96,19 @@ function NoticeBanner({ notice }: { notice: SystemNotice }) {
       >
         <X size={18} aria-hidden="true" />
       </button>
+    </div>
+  );
+}
+
+/** In the Super Admin console while the admin's "System is updating" screen is on everywhere else. */
+function ConsoleUpdatingStrip() {
+  return (
+    <div role="status" className="sticky top-0 z-[90] flex flex-wrap items-center gap-3 border-b px-4 py-2.5 sm:px-6" style={TONE_STYLE.urgent}>
+      <OctagonAlert size={20} aria-hidden="true" className="shrink-0" />
+      <p className="flex-1 text-[14.5px] font-semibold leading-snug">Everyone sees the &ldquo;System is updating&rdquo; screen. Turn it off when the update is done.</p>
+      <Link href="/super-admin/system-notice" className="flex min-h-11 items-center rounded-lg bg-white px-4 text-[14px] font-bold" style={{ color: "#7F1D1D" }}>
+        Go to System update notice
+      </Link>
     </div>
   );
 }
