@@ -3,7 +3,9 @@ import { PublicProfilePage } from "@/features/profile/components/public-profile-
 
 export const metadata: Metadata = { title: "Author profile" };
 
-// Any slug is valid (it is matched against the signed-in owner's own profile on the client); one is listed so the route can be prerendered.
+// Any slug is valid (the profile is looked up on the client); one is listed so the route can be prerendered. This page is outside the
+// signed-in app shell on purpose: a signed-out visitor, a QR code or a shared link opens it directly. (The conference pages under
+// /author/<conference>/… stay in the signed-in app.)
 export function generateStaticParams() {
   return [{ slug: "your-name" }];
 }

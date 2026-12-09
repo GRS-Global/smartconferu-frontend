@@ -40,8 +40,8 @@ function downloadVCard(p: Profile) {
   URL.revokeObjectURL(url);
 }
 
-/** Share your profile: copy the link, QR code, vCard, and (for connected platforms) a share dialog. The link opens for you only:
- *  profiles are private to their owner in the current database, so other people can't view it yet — the dialog says so. */
+/** Share your profile: copy the link, QR code, vCard, and (for connected platforms) a share dialog. With Public profile on, the link opens
+ *  for anyone without signing in (/author/<slug>, read through `GET public/profiles/:slug`); with it off the link answers "no public profile". */
 export function ShareDialog({ profile, onClose, onTogglePublic }: { profile: Profile; onClose: () => void; onTogglePublic: (on: boolean) => Promise<void> }) {
   const shareUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/author/${profileSlug(profile)}`;
   const isPublic = profile.publicProfileEnabled;
@@ -111,7 +111,7 @@ export function ShareDialog({ profile, onClose, onTogglePublic }: { profile: Pro
       ) : (
         <div className="rounded-xl border border-dashed border-line-strong p-[18px] text-center text-sm leading-[1.55] text-ink-soft">Your public profile is off, so there’s nothing to share. Turn it on below to get a link.</div>
       )}
-      <p className="mt-4 flex items-start gap-1.5 rounded-lg bg-canvas px-3 py-2.5 text-xs leading-normal text-ink-muted"><Info size={14} className="mt-0.5 shrink-0" aria-hidden="true" /> For now this link opens for you only. Profiles are private to their owner in the current database, so other people can&apos;t view it yet.</p>
+      <p className="mt-4 flex items-start gap-1.5 rounded-lg bg-canvas px-3 py-2.5 text-xs leading-normal text-ink-muted"><Info size={14} className="mt-0.5 shrink-0" aria-hidden="true" /> Anyone with the link can see your name, photo, about, links, affiliations, experience, education and memberships. Your email, phone and address stay private.</p>
       <div className="mt-4 flex items-center justify-between gap-4 rounded-xl bg-canvas px-4 py-3.5">
         <div>
           <div className="text-sm font-semibold text-ink" id="public-profile-label">Public profile</div>
