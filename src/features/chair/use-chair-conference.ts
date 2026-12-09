@@ -21,7 +21,7 @@ export type ChairConferenceState =
  *  the screening steps (and, with `withBoard`, every paper's reviewers). The conference comes from the same read that builds My
  *  Conferences, so its name, dates and "archived" state read the same on both screens. `reload` reads it again after a change
  *  without clearing the page. */
-export function useChairConference(slug: string, { board: withBoard = false, pool: withPool = false, details: withDetails = false, files: withFiles = false, setup: withSetup = false, info: withInfo = false, settings: withSettings = false, logs: withLogs = false }: { board?: boolean; pool?: boolean; details?: boolean; files?: boolean; setup?: boolean; info?: boolean; settings?: boolean; logs?: boolean } = {}) {
+export function useChairConference(slug: string, { board: withBoard = false, pool: withPool = false, details: withDetails = false, files: withFiles = false, setup: withSetup = false, info: withInfo = false, settings: withSettings = false, logs: withLogs = false, lite: withoutPapers = false }: { /** The papers are read a page at a time elsewhere (`usePagedPapers`): `data.papers` is empty. */ lite?: boolean; board?: boolean; pool?: boolean; details?: boolean; files?: boolean; setup?: boolean; info?: boolean; settings?: boolean; logs?: boolean } = {}) {
   const [state, setState] = useState<ChairConferenceState>({ status: "loading" });
   const [tick, setTick] = useState(0);
 
@@ -31,7 +31,7 @@ export function useChairConference(slug: string, { board: withBoard = false, poo
       .then(async ([conferences, chair]): Promise<ChairConferenceState> => {
         // What the page shows is read at the same time as the account's list of conferences (one round trip less); the list only decides whether this
         // account may see it. A read for a conference the account does not chair simply fails and is not used.
-        const rest = Promise.all([chair.loadConference(slug), withBoard ? chair.loadReviewBoard(slug) : Promise.resolve(null), withPool ? chair.loadReviewerPool(slug) : Promise.resolve(null), withDetails ? getAuthorSubmissionService().then((a) => a.conferenceDetails(slug)) : Promise.resolve(null), withFiles ? chair.loadScreeningFiles(slug) : Promise.resolve(null), withSetup ? chair.loadReviewSetup(slug) : Promise.resolve(null), withInfo ? chair.loadInfo(slug) : Promise.resolve(null), withSettings ? chair.loadSettings(slug) : Promise.resolve(null), withLogs ? chair.loadEmailLogs(slug) : Promise.resolve(null)]);
+        const rest = Promise.all([withoutPapers && chair.loadConferenceLite ? chair.loadConferenceLite(slug) : chair.loadConference(slug), withBoard ? chair.loadReviewBoard(slug) : Promise.resolve(null), withPool ? chair.loadReviewerPool(slug) : Promise.resolve(null), withDetails ? getAuthorSubmissionService().then((a) => a.conferenceDetails(slug)) : Promise.resolve(null), withFiles ? chair.loadScreeningFiles(slug) : Promise.resolve(null), withSetup ? chair.loadReviewSetup(slug) : Promise.resolve(null), withInfo ? chair.loadInfo(slug) : Promise.resolve(null), withSettings ? chair.loadSettings(slug) : Promise.resolve(null), withLogs ? chair.loadEmailLogs(slug) : Promise.resolve(null)]);
         rest.catch(() => undefined);
         const { source } = await conferences.loadDashboard();
         const mine = source.conferences.find((c) => c.conference.id === slug && c.roles.includes("chair"));
@@ -46,7 +46,7 @@ export function useChairConference(slug: string, { board: withBoard = false, poo
         else setState({ status: "error", message: e instanceof Error ? e.message : "Something went wrong.", config: e instanceof ServiceConfigError });
       });
     return () => { cancelled = true; };
-  }, [slug, tick, withBoard, withPool, withDetails, withFiles, withSetup, withInfo, withSettings, withLogs]);
+  }, [slug, tick, withoutPapers, withBoard, withPool, withDetails, withFiles, withSetup, withInfo, withSettings, withLogs]);
 
   const retry = useCallback(() => { setState({ status: "loading" }); setTick((t) => t + 1); }, []);
   const reload = useCallback(() => setTick((t) => t + 1), []);
