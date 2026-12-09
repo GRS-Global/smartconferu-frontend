@@ -39,12 +39,18 @@ const STAT_TONES = {
 };
 
 // `progress` (0–1) draws a thin coloured fill under the sublabel divider: for a stat that is a share of some total.
-export function AnalyticsStatCard({ icon: Icon, value, label, sublabel, tone = "primary", progress }: { icon?: LucideIcon; value: ReactNode; label: string; sublabel?: string | null; tone?: string; progress?: number }) {
+export function AnalyticsStatCard({ icon: Icon, value, label, sublabel, tone = "primary", progress, onClick, title }: { icon?: LucideIcon; value: ReactNode; label: string; sublabel?: string | null; tone?: string; progress?: number; onClick?: () => void; title?: string }) {
   // A tone this card has no colours for (the decision cards pass "neutral") falls back to primary, as in the prototype.
   const t = (STAT_TONES as Record<string, { bg: string; fg: string }>)[tone] || STAT_TONES.primary;
   return (
     <div
+      title={title}
+      onClick={onClick}
+      onKeyDown={onClick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } } : undefined}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
       style={{
+        cursor: onClick ? "pointer" : undefined,
         borderTop: `3px solid ${t.fg}`,
         borderRight: "1px solid var(--border)", borderBottom: "1px solid var(--border)", borderLeft: "1px solid var(--border)",
         boxShadow: "var(--shadow-card)",

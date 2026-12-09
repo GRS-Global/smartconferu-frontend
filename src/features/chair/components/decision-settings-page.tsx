@@ -57,6 +57,15 @@ function outcomeFromLabel(label: string): Outcome {
   if (/registered|paid/.test(l)) return "registered";
   return "accept";
 }
+/** What a chair can say a new decision counts as (the stages — upload pending, no decision, plagiarism cleared — are set by the system, not chosen). */
+const COUNTS_AS: Outcome[] = ["accept", "registered", "revise", "waitlist", "reject"];
+const COUNTS_AS_HELP: Record<string, string> = {
+  accept: "Counted as accepted; the author is told it is accepted and registration is pending.",
+  registered: "Counted as accepted and registered (the registration payment is confirmed).",
+  revise: "The author is asked for changes and sends a new version.",
+  waitlist: "Neither accepted nor rejected for now; the author is told they are waitlisted.",
+  reject: "Counted as rejected; the author is told the paper is rejected.",
+};
 /** What the author is told for each outcome (the standard wording; the database keeps no per-conference wording). */
 const STAGES = ["upload_pending", "no_decision", "plagiarism_clear"];
 /** A rejected paper always reads "Rejected" to its author, whatever text was typed. */
@@ -111,7 +120,11 @@ export function DecisionSettingsPage({ slug }: { slug: string }) {
     label: !labelTrim ? "Give this decision a name." : types.some((t) => t.id !== editor.id && t.label.toLowerCase() === labelTrim.toLowerCase()) ? `"${labelTrim}" already exists.` : "",
     hex: HEX.test(editor.hex) ? "" : "Use a 6-digit hex code, e.g. #16A34A.",
   } : { label: "", hex: "" };
-  const isReject = (editor?.outcome || outcomeFromLabel(labelTrim)) === "reject";
+  // What this decision counts as: the chair's own pick, else the guess from its name (shown pre-selected, still changeable).
+  const countsAs: Outcome | "" = editor ? editor.outcome || outcomeFromLabel(labelTrim) : "";
+  const countsAsOptions: Outcome[] = countsAs && !COUNTS_AS.includes(countsAs) ? [countsAs, ...COUNTS_AS] : COUNTS_AS;
+  const isReject = countsAs === "reject";
+  const outcomeChanged = Boolean(editor?.id) && editor?.outcome !== "" && editor?.outcome !== (types.find((t) => t.id === editor?.id)?.outcome ?? "");
   const save = async () => {
     setTouched(true);
     if (!editor || errs.label || errs.hex) return;
@@ -184,6 +197,16 @@ export function DecisionSettingsPage({ slug }: { slug: string }) {
           </div>
           <p className="mt-1.5 text-xs text-ink-faint">Position 1–{maxSerial}{!editor.id && " · defaults to the end"}. Other decisions shift to make room.</p>
           {touched && errs.label && <p role="alert" className="mt-1.5 flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size={12} aria-hidden="true" /> {errs.label}</p>}
+          <div className="mt-5">
+            <label htmlFor="dc-counts" className="mb-1.5 block text-[13px] font-semibold text-ink-soft">This counts as <span className="text-danger-ink">*</span></label>
+            <select id="dc-counts" value={countsAs} onChange={(e) => setEditor({ ...editor, outcome: e.target.value as Outcome })} disabled={STAGES.includes(countsAs)} className={`${FIELD()} cursor-pointer`}>
+              {countsAsOptions.map((o) => <option key={o} value={o}>{OUTCOMES.find((x) => x.key === o)?.label ?? o}</option>)}
+            </select>
+            <p className="mt-1.5 text-xs text-ink-faint">
+              {STAGES.includes(countsAs) ? "This is a stage the system sets, so it can't be changed." : <>{COUNTS_AS_HELP[countsAs] ?? ""}{editor.outcome === "" && labelTrim ? " Suggested from the name; change it if it is wrong." : ""}</>}
+            </p>
+            {outcomeChanged && <p className="mt-1 text-xs font-medium text-warning-ink">Papers that already have this decision keep their current result; only decisions recorded from now on use the new meaning.</p>}
+          </div>
           <div className="mt-5">
             <span className="mb-1.5 block text-[13px] font-semibold text-ink-soft"><label htmlFor="dc-author">Author sees</label></span>
             <input id="dc-author" maxLength={120} readOnly={isReject} value={isReject ? REJECTED_TEXT : editor.authorLabel} onChange={(e) => setEditor({ ...editor, authorLabel: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void save(); } }} placeholder={editor.id ? AUTHOR_SEES[editor.outcome as string] ?? "" : labelTrim || "Same as the decision name"} className={FIELD()} />
