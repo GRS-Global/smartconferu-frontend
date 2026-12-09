@@ -3,6 +3,7 @@ import { friendlyValidation } from "./validation-text";
 import { AuthRequiredError, ServiceError } from "@/services/errors";
 import { endSupportView, hadSupportView, readSupportView } from "@/lib/support-view";
 import { refreshWithRetry, UNREACHABLE_MESSAGE } from "@/lib/session-refresh";
+import { GATEWAY_DOWN, serverMaybeDown, UPDATING_MESSAGE } from "@/features/system-status/store";
 
 /* One place for every call to the own backend (Backend/, NestJS): plain JSON over HTTPS, routes in ../API.md.
    - Base path /api/v1.
@@ -136,12 +137,18 @@ async function send(path: string, o: ApiOptions): Promise<Response> {
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
-    throw new ServiceError("Can't reach the server — check your internet connection.");
+    serverMaybeDown();
+    throw new ServiceError(UPDATING_MESSAGE);
   }
 }
 
 async function toError(res: Response): Promise<Error> {
   const b = (await res.json().catch(() => null)) as { code?: string; message?: string; details?: unknown } | null;
+  // 502/503/504 without the backend's own error body: the host in front of it answered, the server itself is restarting (an update).
+  if (GATEWAY_DOWN.has(res.status) && !b?.code) {
+    serverMaybeDown();
+    return new ApiError(UPDATING_MESSAGE, res.status);
+  }
   // Validation errors come with details: [{ field, errors[] }]; show the first message when there is one.
   const first = Array.isArray(b?.details) ? (b.details[0] as { errors?: string[] } | undefined)?.errors?.[0] : undefined;
   return new ApiError((first ? friendlyValidation(first) : undefined) ?? b?.message ?? "Something went wrong — please try again.", res.status, b?.code, b?.details);
