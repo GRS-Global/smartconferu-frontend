@@ -531,3 +531,19 @@ export const removeAdmin = (userId: string) => del<AdminTeam>(`/admin/admins/${u
 export interface AdminInvitePreview { email: string; name: string; invitedBy: string | null; existingAccount: boolean; needsPassword: boolean }
 export const loadAdminInvite = (token: string) => get<AdminInvitePreview>(`/admin-invite${qs({ token })}`);
 export const acceptAdminInvite = (token: string, password?: string) => post<{ email: string }>("/admin-invite/accept", { token, password });
+
+/* ---- System update notice: a message at the top of every screen, to warn people before an update ---- */
+export type SystemNoticeTone = "info" | "warning";
+export interface AdminSystemNotice {
+  message: string;
+  tone: SystemNoticeTone;
+  hideAt: string | null;
+  updatedAt: string;
+  /** Showing to everyone right now. */
+  active: boolean;
+  updatedByName: string | null;
+}
+export const loadSystemNotice = () => get<{ notice: AdminSystemNotice | null }>("/admin/system-notice").then((r) => r.notice);
+export const showSystemNotice = (v: { message: string; tone: SystemNoticeTone; hideAt: string | null }) =>
+  put<{ notice: AdminSystemNotice }>("/admin/system-notice", v).then((r) => r.notice);
+export const hideSystemNotice = () => del<{ notice: AdminSystemNotice | null }>("/admin/system-notice").then((r) => r.notice);

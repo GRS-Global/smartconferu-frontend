@@ -4,6 +4,7 @@ import { MasterDataLoader } from "@/components/master-data-loader";
 import { OpenDatePicker } from "@/components/open-date-picker";
 import { ScrollToError } from "@/components/scroll-to-error";
 import { SupportViewBanner } from "@/components/support-view";
+import { SystemStatus } from "@/components/system-status";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${jakarta.variable} ${cormorant.variable}`}>
       <body className="min-h-screen font-sans text-ink">
         <SupportViewBanner />
+        <SystemStatus />
         <OpenDatePicker />
         <ScrollToError />
         <MasterDataLoader />
