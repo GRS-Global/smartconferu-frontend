@@ -1,9 +1,11 @@
 "use client";
 
-import { AlertTriangle, Check, ChevronDown, ChevronsUpDown, ChevronUp, Clock, Download, Eye, FileText, Layers, Mail, Pencil, PlusCircle, ShieldCheck, Tag, Ticket, Trash2, X, XCircle, type LucideIcon } from "lucide-react";
+import { ListScrollEnd } from "@/components/ui/scroll-paging";
+import { useDebounced } from "@/lib/use-debounced";
+import { AlertTriangle, Check, ChevronDown, ChevronsUpDown, ChevronUp, Clock, Download, Eye, FileText, Layers, Loader2, Mail, Pencil, PlusCircle, ShieldCheck, Tag, Ticket, Trash2, X, XCircle, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Dialog } from "@/components/ui/dialog";
@@ -12,10 +14,11 @@ import { ConferenceStatusPill, PageHero } from "@/features/workspace/components/
 import { ConferenceShell } from "@/features/workspace/components/conference-shell";
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { getChairService } from "@/services/chair";
-import { paperPaymentLabel, attendanceLabel, type ChairPaper, type DecisionType, type PoolReviewer } from "@/types/chair";
-import { chairStageOf, type Screening } from "../stage";
+import { paperPaymentLabel, attendanceLabel, type ChairPaper, type DecisionType, type PaperQuery, type PaperSortKey, type PoolReviewer, type ScreeningFile } from "@/types/chair";
+import type { Screening } from "../stage";
 import { useChairConference } from "../use-chair-conference";
-import { AGE_OPTIONS, COLUMNS, COLUMN_WIDTHS, REGISTRATION_COLUMNS, REVIEW_PROGRESS_OPTIONS, SCORE_BAND_OPTIONS, ageBucket, decisionOf, presenterOf, progressOf, readColumns, readViews, registrationFilterValue, scoreBand, statusOf, writeColumns, writeViews, type SavedView } from "../submission-columns";
+import { usePagedPapers } from "../use-paged-papers";
+import { AGE_OPTIONS, COLUMNS, COLUMN_WIDTHS, REGISTRATION_COLUMNS, REVIEW_PROGRESS_OPTIONS, SCORE_BAND_OPTIONS, decisionOf, presenterOf, readColumns, readViews, statusOf, writeColumns, writeViews, type SavedView } from "../submission-columns";
 import { ColumnsPanel } from "./submissions-columns-panel";
 import { AssignReviewersDialog, ContactDialog, EditDecisionsDialog, EditTrackDialog } from "./submissions-bulk-dialogs";
 import { chairPaperHref } from "@/lib/routes";
@@ -42,13 +45,10 @@ const STAT_CARDS: Array<{ key: QuickKey; label: string; icon: LucideIcon; color:
 
 const DATE_MIN_YEAR = 2000;
 const DATE_MAX_YEAR = 2100;
-const dateValue = (text: string | null) => { const t = Date.parse(text || ""); return Number.isNaN(t) ? null : t; };
-const compareIds = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
 const SORT_FIRST_DIR: Record<string, "asc" | "desc"> = { id: "asc", updatedAt: "desc", reviewProgress: "desc", avgScore: "desc" };
-const SORTS: Record<string, (p: ChairPaper) => string | number | null> = {
-  id: (p) => p.id, submittedAt: (p) => dateValue(p.submittedAt), updatedAt: (p) => dateValue(p.lastUpdate),
-  reviewProgress: (p) => (p.reviewersAssigned ? p.reviewsReceived / p.reviewersAssigned : null), avgScore: (p) => p.averageScore,
-};
+const SORT_KEYS = ["id", "submittedAt", "updatedAt", "reviewProgress", "avgScore"];
+/** The dropdown columns whose options (with counts) the server answers. */
+const SERVER_OPTION_KEYS = ["track", "type", "status", "decision", "payment", "attendance", "presenter"];
 const FCTL = "h-7 w-full rounded-md border-[1.5px] border-line bg-white text-[11px] normal-case tracking-normal outline-none focus:border-primary";
 type Opt = [string, string, boolean?];
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
@@ -64,7 +64,7 @@ const REG_CHIPS: Array<{ key: "payment" | "attendance"; value: string }> = [
 ];
 
 export function ChairSubmissionsPage({ slug }: { slug: string }) {
-  const { state, retry, reload } = useChairConference(slug, { board: true, pool: true });
+  const { state, retry, reload } = useChairConference(slug, { lite: true, pool: true, info: true });
   const router = useRouter();
   const [quick, setQuick] = useState<QuickKey>("all");
   const [colFilters, setColFilters] = useState<Record<string, string>>({}); // column key → what the filter under its title is set to
@@ -78,7 +78,12 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
     // Opened a moment later, after the "to" box has been redrawn with its new earliest day (min), so the calendar greys out the days before "from".
     if (v && !dateTo && Number(v.slice(0, 4)) >= 1000) setTimeout(() => { try { dateToRef.current?.focus(); dateToRef.current?.showPicker(); } catch { /* the browser has no date calendar to open */ } }, 60);
   };
-  const [selected, setSelected] = useState<string[]>([]); // the papers ticked (database ids)
+  // The papers ticked (by database id) with their upload lists: kept whole because the list is read a page at a time, so a ticked paper may not be on screen.
+  const [selection, setSelection] = useState<Record<string, { paper: ChairPaper; files: ScreeningFile[] }>>({});
+  const selected = Object.keys(selection);
+  const selectedPapers = Object.values(selection).map((x) => x.paper);
+  const [selecting, setSelecting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [visibleKeys, setVisibleKeys] = useState<string[]>(() => readColumns(slug));
   const [showColumns, setShowColumns] = useState(false);
   const [views, setViews] = useState<SavedView[]>(() => readViews(slug));
@@ -89,83 +94,77 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
   const [actionError, setActionError] = useState("");
   const [zip, setZip] = useState<{ busy: boolean; note: string }>({ busy: false, note: "" });
 
+  /* The list is read from the server a page at a time: the stage, the column filters, the dates and the sort are its query. */
+  const badDay = (v: string) => Boolean(v) && (Number(v.slice(0, 4)) < DATE_MIN_YEAR || Number(v.slice(0, 4)) > DATE_MAX_YEAR);
+  const outOfYears = badDay;
+  // While a typed day is still wrong (year outside 2000-2100, or "to" before "from") the range is not applied; the box is put right when it loses focus.
+  const rangeError = badDay(dateFrom) || badDay(dateTo) || Boolean(dateFrom && dateTo && dateTo < dateFrom);
+  const rawQuery: PaperQuery = { stage: quick, sort: sort.key as PaperSortKey | null, dir: sort.dir, filters: colFilters, from: rangeError ? "" : dateFrom, to: rangeError ? "" : dateTo };
+  const query = useDebounced(rawQuery, 300);
+  const showReviewers = visibleKeys.includes("reviewers");
+  const paged = usePagedPapers(slug, query, { board: showReviewers, enabled: state.status === "ready" });
+  // A ticked paper is read again when the list is: its row in the selection follows.
+  useEffect(() => {
+    setSelection((cur) => {
+      let changed = false;
+      const next = { ...cur };
+      for (const p of paged.papers) if (next[p.dbId] && next[p.dbId].paper !== p) { next[p.dbId] = { paper: p, files: paged.files[p.id] ?? next[p.dbId].files }; changed = true; }
+      return changed ? next : cur;
+    });
+  }, [paged.papers, paged.files]);
+
   const gate = workspaceGate(state, retry, { title: "Submissions", loadingLabel: "Loading the submissions", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the submissions." });
   if (gate || state.status !== "ready") return gate;
-  const { conference, roles, others, data, board, pool } = state;
+  const { conference, roles, others, data, pool, info } = state;
   const screening: Screening = data.screening;
-  const ctx = { data, screening, board };
-  const stageOf = (p: ChairPaper) => chairStageOf(p, screening);
-  const matchQuick = (p: ChairPaper, k: QuickKey) => (k === "all" ? true : k === "withdrawn" ? p.withdrawn : stageOf(p).key === k);
-  const inStage = data.papers.filter((p) => matchQuick(p, quick));
+  const ctx = { data, screening, board: paged.board };
+  const facets = paged.facets;
   // On the Registration stage the payment, attendance and presenter columns are always shown.
   const shownKeys = quick === "registration" ? [...visibleKeys, ...REGISTRATION_COLUMNS.filter((k) => !visibleKeys.includes(k))] : visibleKeys;
   const shownColumns = shownKeys.map((k) => COLUMNS.find((c) => c.key === k)).filter((c): c is (typeof COLUMNS)[number] => Boolean(c));
 
-  /* The filters under the column titles: a search box (id, title) or a dropdown that lists what the stage's papers hold. */
-  const getters: Record<string, (p: ChairPaper) => string> = {
-    track: (p) => p.track || "", type: (p) => p.presentationType || "", status: (p) => statusOf(p, data).label, decision: (p) => decisionOf(p, data)?.label ?? "Pending",
-    ...registrationFilterValue,
-  };
+  /* The filters under the column titles: a search box (id, title) or a dropdown that lists what the stage's papers hold (the server counts them). */
   const fixedOptions: Record<string, Array<[string, string]>> = { submittedAt: AGE_OPTIONS, updatedAt: AGE_OPTIONS, reviewProgress: REVIEW_PROGRESS_OPTIONS, avgScore: SCORE_BAND_OPTIONS };
-  const fixedTests: Record<string, (p: ChairPaper, v: string) => boolean> = {
-    submittedAt: (p, v) => ageBucket(p.submittedAt ?? "") === v, updatedAt: (p, v) => ageBucket(p.lastUpdate) === v, reviewProgress: (p, v) => progressOf(p) === v, avgScore: (p, v) => scoreBand(p) === v,
-  };
   const selectLabels: Record<string, string> = { track: "Track", type: "Presentation type", status: "Status", submittedAt: "Submitted on", updatedAt: "Last update", reviewProgress: "Review progress", avgScore: "Average score", decision: "Decision", payment: "Payment", attendance: "Attending", presenter: "Presenter" };
   const optionsOf = (key: string): Opt[] | null => {
     if (fixedOptions[key]) return fixedOptions[key];
-    const get = getters[key];
-    if (!get) return null;
-    const counts = new Map<string, number>();
-    // Status lists every decision type of the conference (the Settings > Decision list), even those no paper holds yet.
-    if (key === "status") data.decisionTypes.forEach((t) => counts.set(t.label, 0));
-    inStage.forEach((p) => { const v = get(p); if (v) counts.set(v, (counts.get(v) || 0) + 1); });
+    if (!SERVER_OPTION_KEYS.includes(key)) return null;
+    const counts = new Map((facets?.options[key] ?? []).map((o) => [o.value, o.count] as const));
     const current = colFilters[key];
     if (current && current !== "all" && !counts.has(current)) counts.set(current, 0);
-    return [["all", `All (${inStage.length})`], ...[...counts.entries()].sort((x, y) => x[0].localeCompare(y[0])).map(([v, n]): Opt => [v, `${v} (${n})`, n === 0 && current !== v])];
+    return [["all", `All (${facets?.stages[quick] ?? 0})`], ...[...counts.entries()].sort((x, y) => x[0].localeCompare(y[0])).map(([v, n]): Opt => [v, `${v} (${n})`, n === 0 && current !== v])];
   };
-  const passes = (p: ChairPaper) => Object.entries(colFilters).every(([key, value]) => {
-    if (!value || value === "all") return true;
-    if (key === "id") return p.id.toLowerCase().includes(value.trim().toLowerCase());
-    if (key === "title") { const q = value.trim().toLowerCase(); return p.title.toLowerCase().includes(q) || p.keywords.some((k) => k.toLowerCase().includes(q)) || p.authors.some((a) => a.name.toLowerCase().includes(q) || a.email.toLowerCase().includes(q)); }
-    if (fixedTests[key]) return fixedTests[key](p, value);
-    return getters[key] ? getters[key](p) === value : true;
-  });
-  const dayStart = (v: string) => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d).getTime(); };
-  const fromMs = dateFrom ? dayStart(dateFrom) : null;
-  const toMs = dateTo ? dayStart(dateTo) : null;
-  // While a typed day is still wrong (year outside 2000-2100, or "to" before "from") the range is not applied; the box is put right when it loses focus.
-  const outOfYears = (v: string) => { const y = Number(v.slice(0, 4)); return y < DATE_MIN_YEAR || y > DATE_MAX_YEAR; };
-  const rangeError = (dateFrom && outOfYears(dateFrom)) || (dateTo && outOfYears(dateTo)) || (fromMs !== null && toMs !== null && toMs < fromMs);
   // A day that can't be used is put right when the box loses focus: a year outside 2000-2100 moves to the nearest, "to" before "from" becomes "from", "from" after "to" becomes "to".
   const clampYear = (v: string) => (v && Number(v.slice(0, 4)) < DATE_MIN_YEAR ? `${DATE_MIN_YEAR}-01-01` : v && Number(v.slice(0, 4)) > DATE_MAX_YEAR ? `${DATE_MAX_YEAR}-12-31` : v);
   // They work on the box's own value (not the state of this render): "from" loses focus the moment "to" opens, with its new day not yet in this render's state.
   const settleFrom = (raw: string) => { const v = clampYear(raw); setDateFrom(v && dateTo && v > dateTo ? dateTo : v); };
   const settleTo = (raw: string) => { const v = clampYear(raw); setDateTo(v && dateFrom && v < dateFrom ? dateFrom : v); };
-  const inRange = (p: ChairPaper) => {
-    if (rangeError || (fromMs === null && toMs === null)) return true;
-    const t = dateValue(p.submittedAt ?? null);
-    if (t === null) return false; // a paper with no submit date can't be placed in a range
-    const day = new Date(t); const d0 = new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
-    return (fromMs === null || d0 >= fromMs) && (toMs === null || d0 <= toMs);
-  };
-  const matched = inStage.filter((p) => passes(p) && inRange(p));
   const filtersOn = Object.values(colFilters).some((v) => v && v !== "all" && v.trim()) || Boolean(dateFrom || dateTo);
-  const sortedMatched = (() => {
-    const get = sort.key ? SORTS[sort.key] : null;
-    if (!get) return matched;
-    const sign = sort.dir === "desc" ? -1 : 1;
-    // A paper without a value (no score yet, no reviewers) always sorts last.
-    return [...matched].sort((a, b) => { const av = get(a); const bv = get(b); if (av == null || bv == null) return av == null ? (bv == null ? 0 : 1) : -1; return sign * (typeof av === "string" && typeof bv === "string" ? compareIds(av, bv) : Number(av) - Number(bv)); });
-  })();
-  // Withdrawn papers sit at the end of the list (the order is otherwise kept).
-  const filtered = [...sortedMatched.filter((p) => !p.withdrawn), ...sortedMatched.filter((p) => p.withdrawn)];
+  // The papers read so far (the server has filtered and sorted them: withdrawn papers last).
+  const filtered = paged.papers;
   const toggleSort = (key: string) => setSort((cur) => (cur.key === key ? { key, dir: cur.dir === "asc" ? "desc" : "asc" } : { key, dir: SORT_FIRST_DIR[key] ?? "asc" }));
   const setFilter = (key: string, v: string) => setColFilters((f) => ({ ...f, [key]: v }));
 
-  const allSelected = filtered.length > 0 && filtered.every((p) => selected.includes(p.dbId));
-  const toggleAll = () => setSelected((ids) => (allSelected ? ids.filter((id) => !filtered.some((p) => p.dbId === id)) : [...new Set([...ids, ...filtered.map((p) => p.dbId)])]));
-  const toggleOne = (id: string) => setSelected((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
-  const selectedPapers = data.papers.filter((p) => selected.includes(p.dbId));
+  const entryOf = (p: ChairPaper) => ({ paper: p, files: paged.files[p.id] ?? [] });
+  const allSelected = filtered.length > 0 && filtered.every((p) => p.dbId in selection);
+  const toggleAll = () => setSelection((cur) => { const next = { ...cur }; for (const p of filtered) { if (allSelected) delete next[p.dbId]; else next[p.dbId] = entryOf(p); } return next; });
+  const toggleOne = (p: ChairPaper) => setSelection((cur) => { const next = { ...cur }; if (p.dbId in next) delete next[p.dbId]; else next[p.dbId] = entryOf(p); return next; });
+  /** Every paper that matches the query, read 100 at a time (select all, export). */
+  const readMatching = async () => {
+    const svc = await getChairService();
+    const out: Array<{ paper: ChairPaper; files: ScreeningFile[] }> = [];
+    for (let offset = 0; ; offset += 100) {
+      const r = await svc.loadPaperPage!(slug, query, { offset, limit: 100 });
+      for (const p of r.papers) out.push({ paper: p, files: r.files[p.id] ?? [] });
+      if (r.papers.length === 0 || offset + 100 >= r.total) return out;
+    }
+  };
+  const selectAllMatching = async () => {
+    setSelecting(true);
+    try { const all = await readMatching(); setSelection((cur) => ({ ...cur, ...Object.fromEntries(all.map((x) => [x.paper.dbId, x])) })); }
+    catch (e) { setActionError(e instanceof Error ? e.message : "Couldn't select the papers."); }
+    setSelecting(false);
+  };
 
   const applyColumns = (keys: string[]) => { setVisibleKeys(keys); writeColumns(slug, keys); setShowColumns(false); setActiveViewId(null); };
   const addView = (name: string, keys: string[]) => {
@@ -178,17 +177,17 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
 
   const run = async (work: () => Promise<void>, done: () => void) => {
     setBusy(true); setActionError("");
-    try { await work(); done(); reload(); } catch (e) { setActionError(e instanceof Error ? e.message : "That didn't work."); }
+    try { await work(); done(); reload(); paged.reload(); } catch (e) { setActionError(e instanceof Error ? e.message : "That didn't work."); }
     setBusy(false);
   };
-  const performDelete = (ids: string[]) => run(async () => { await (await getChairService()).deleteSubmissions(ids); }, () => { setSelected((cur) => cur.filter((id) => !ids.includes(id))); setConfirmDelete(null); });
+  const performDelete = (ids: string[]) => run(async () => { await (await getChairService()).deleteSubmissions(ids); }, () => { setSelection((cur) => { const next = { ...cur }; ids.forEach((id) => delete next[id]); return next; }); setConfirmDelete(null); });
   const closeBulk = () => { setBulk(null); setActionError(""); };
   const bulkAssign = (reviewers: PoolReviewer[], due: string) => run(async () => { const svc = await getChairService(); for (const r of reviewers) await svc.assignPapers(r, selectedPapers.map((p) => p.dbId), due); }, closeBulk);
   const bulkDecision = (type: DecisionType) => run(async () => { const svc = await getChairService(); for (const p of selectedPapers) await svc.recordDecision(p.dbId, type.id, ""); }, closeBulk);
   const bulkTrack = (track: string) => run(async () => { await (await getChairService()).setSubmissionTrack(selectedPapers.map((p) => p.dbId), track); }, closeBulk);
 
   const th = (key: string, label: string) => {
-    const sortable = key in SORTS;
+    const sortable = SORT_KEYS.includes(key);
     const on = sortable && sort.key === key;
     const Icon = on ? (sort.dir === "asc" ? ChevronUp : ChevronDown) : ChevronsUpDown;
     const w = COLUMN_WIDTHS[key];
@@ -221,11 +220,9 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
     setZip({ busy: true, note: "" });
     try {
       const service = await getChairService();
-      const files = await service.loadScreeningFiles(slug);
       const items: PaperToZip[] = [];
       let without = 0;
-      for (const p of data.papers.filter((x) => selected.includes(x.dbId))) {
-        const list = files[p.id] ?? [];
+      for (const { paper: p, files: list } of Object.values(selection)) {
         const last = list[list.length - 1];
         if (!last?.storagePath) { without++; continue; }
         items.push({ paperId: p.id, version: last.n, originalName: last.name, storagePath: last.storagePath });
@@ -250,8 +247,11 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
     }
   };
   /* The list as it is filtered now (or the ticked papers) as a CSV file: who paid and who comes, for the registration desk. */
-  const exportCsv = () => {
-    const rows = selected.length ? filtered.filter((p) => selected.includes(p.dbId)) : filtered;
+  const exportCsv = async () => {
+    setExporting(true);
+    let rows: ChairPaper[];
+    try { rows = selected.length ? selectedPapers : (await readMatching()).map((x) => x.paper); }
+    catch (e) { setActionError(e instanceof Error ? e.message : "Couldn't read the papers."); setExporting(false); return; }
     const header = ["Paper ID", "Title", "Track", "Presentation type", "Status", "Decision", "Payment", "Attending", "Presenter", "Presenter email", "Corresponding author", "Corresponding email", "All authors", "Payment note"];
     const body = rows.map((p) => {
       const r = p.registration;
@@ -265,12 +265,13 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
     a.href = url; a.download = `${(conference.acronym || "submissions").replace(/[^\w-]+/g, "-")}-${quick === "registration" ? "registrations" : "submissions"}-${ymd(new Date())}.csv`;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    setExporting(false);
   };
-  const regBase = data.papers.filter((p) => matchQuick(p, "registration") && p.registration);
-  const regCount = (key: "payment" | "attendance", value: string) => regBase.filter((p) => registrationFilterValue[key](p) === value).length;
-  const emptyHint = data.papers.length === 0 ? `No papers have been submitted to ${conference.acronym} yet.` : "No submissions match your filters.";
+  const regTotal = Object.values(facets?.registration.payment ?? {}).reduce((a, b) => a + b, 0);
+  const regCount = (key: "payment" | "attendance", value: string) => facets?.registration[key][value] ?? 0;
+  const emptyHint = paged.all === 0 ? `No papers have been submitted to ${conference.acronym} yet.` : "No submissions match your filters.";
   const bulkBtn = "flex items-center gap-1.5 text-xs font-semibold text-navy hover:underline";
-  const due0 = board?.deadline || ymd(new Date(Date.now() + 28 * 86400000));
+  const due0 = info?.reviewDeadline || ymd(new Date(Date.now() + 28 * 86400000));
   const tracksList = pool?.tracks.length ? pool.tracks : ["General Track"];
 
   return (
@@ -291,7 +292,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
         <div role="group" aria-label="Filter by stage" className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
           {STAT_CARDS.map((st) => {
             const Icon = st.icon;
-            const value = data.papers.filter((p) => matchQuick(p, st.key)).length;
+            const value = facets?.stages[st.key] ?? 0;
             const on = quick === st.key && !activeViewId;
             return (
               <button key={st.key} type="button" aria-pressed={on} onClick={() => { setQuick(on && st.key !== "all" ? "all" : st.key); setActiveViewId(null); }} title={on && st.key !== "all" ? "Click again to show every paper" : `Show ${st.label.toLowerCase()}`}
@@ -321,7 +322,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
         )}
 
         {/* Registration stage: who paid and how they attend; each count filters the list */}
-        {quick === "registration" && !activeViewId && regBase.length > 0 && (
+        {quick === "registration" && !activeViewId && regTotal > 0 && (
           <div role="group" aria-label="Filter by payment and attendance" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-4 py-3">
             <span className="mr-1 text-[11px] font-extrabold uppercase tracking-wider text-ink-faint">Payment</span>
             {REG_CHIPS.map((c, i) => {
@@ -341,7 +342,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
         {/* what matches + columns */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-h-9 flex-wrap items-center gap-2.5">
-            <span className="text-xs text-ink-muted"><b className="text-navy">{filtered.length}</b> of {data.papers.length} paper{data.papers.length === 1 ? "" : "s"}{filtersOn || quick !== "all" ? " match" : ""}</span>
+            <span className="text-xs text-ink-muted"><b className="text-navy">{paged.total}</b> of {paged.all} paper{paged.all === 1 ? "" : "s"}{filtersOn || quick !== "all" ? " match" : ""}</span>
             <label className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft">Submitted from
               <input type="date" value={dateFrom} onChange={(e) => pickFrom(e.target.value)} onBlur={(e) => settleFrom(e.target.value)} aria-label="Submitted from" min="2000-01-01" max={dateTo && !outOfYears(dateTo) ? dateTo : "2100-12-31"} className="h-8 rounded-lg border border-line bg-white px-2 text-xs text-navy" />
             </label>
@@ -351,7 +352,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
             {(filtersOn || quick !== "all") && <button type="button" onClick={clearAll} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:text-primary"><X size={13} aria-hidden="true" /> Clear filters</button>}
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={exportCsv} disabled={filtered.length === 0} title="Download the papers listed below (or the ticked ones) as a spreadsheet" className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3.5 py-2 text-xs font-bold text-ink-soft transition-colors hover:text-primary disabled:opacity-50"><Download size={13} aria-hidden="true" /> Export{selected.length ? ` (${selected.length})` : " CSV"}</button>
+            <button type="button" onClick={() => void exportCsv()} disabled={filtered.length === 0 || exporting} title="Download the papers listed below (or the ticked ones) as a spreadsheet" className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3.5 py-2 text-xs font-bold text-ink-soft transition-colors hover:text-primary disabled:opacity-50"><Download size={13} aria-hidden="true" /> Export{selected.length ? ` (${selected.length})` : " CSV"}</button>
             <div className="relative">
               <button type="button" onClick={() => setShowColumns((v) => !v)} aria-expanded={showColumns} style={{ background: showColumns ? "var(--primary)" : "#FFFFFF", color: showColumns ? "#FFFFFF" : "var(--ink-soft)", border: `1px solid ${showColumns ? "var(--primary)" : "var(--border)"}` }} className="flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors">
                 <Layers size={13} aria-hidden="true" /> Columns
@@ -365,7 +366,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
 
         {selected.length > 0 && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary-soft-border bg-primary-soft px-4 py-3">
-            <span className="shrink-0 text-sm font-semibold text-navy">{selected.length} selected</span>
+            <span className="shrink-0 text-sm font-semibold text-navy">{selected.length} selected{paged.total > selected.length && paged.hasMore ? <> · <button type="button" onClick={() => void selectAllMatching()} disabled={selecting} className="font-semibold text-primary hover:underline disabled:opacity-60">{selecting ? "Selecting…" : `Select all ${paged.total.toLocaleString("en-US")}`}</button></> : null}</span>
             <div className="flex flex-wrap items-center gap-4">
               <button type="button" onClick={() => setBulk("contact")} className={bulkBtn}><Mail size={13} aria-hidden="true" /> Contact</button>
               <button type="button" onClick={() => { setActionError(""); setBulk("assign"); }} className={bulkBtn}><Eye size={13} aria-hidden="true" /> Assign reviewers</button>
@@ -374,12 +375,13 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
               <button type="button" onClick={() => void downloadPapers()} disabled={zip.busy} title={selected.length > 1 ? "Download the ticked papers as one ZIP" : "Download the ticked paper"} className={`${bulkBtn} disabled:cursor-wait disabled:opacity-60`}><Download size={13} aria-hidden="true" /> {zip.busy ? "Preparing…" : selected.length > 1 ? "Download ZIP" : "Download paper"}</button>
               {zip.note && <span role="status" className="text-xs font-semibold text-ink-muted">{zip.note}</span>}
               <button type="button" onClick={() => { setActionError(""); setConfirmDelete([...selected]); }} className="flex items-center gap-1.5 text-xs font-semibold text-danger-ink hover:underline"><Trash2 size={13} aria-hidden="true" /> Delete</button>
-              <button type="button" onClick={() => setSelected([])} className="text-xs font-semibold text-ink-muted hover:underline">Clear</button>
+              <button type="button" onClick={() => setSelection({})} className="text-xs font-semibold text-ink-muted hover:underline">Clear</button>
             </div>
           </div>
         )}
 
-        <div style={CARD} className="overflow-hidden rounded-2xl bg-white">
+        <div style={{ ...CARD, opacity: paged.loading && filtered.length > 0 ? 0.55 : 1, transition: "opacity 150ms" }} aria-busy={paged.loading} className="relative overflow-hidden rounded-2xl bg-white">
+          {paged.loading && filtered.length > 0 && <div role="status" className="absolute inset-x-0 top-3 z-10 flex justify-center"><span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-primary shadow-md"><Loader2 size={14} className="animate-spin" aria-hidden="true" /> Updating…</span></div>}
           <div className="overflow-x-auto">
             <table className="ui-table w-full text-sm">
               <thead>
@@ -393,11 +395,11 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
               </thead>
               <tbody>
                 {filtered.map((p, i) => {
-                  const checked = selected.includes(p.dbId);
+                  const checked = p.dbId in selection;
                   return (
                     <tr key={p.dbId} onClick={() => router.push(chairPaperHref(slug, p.id))} style={{ background: checked ? "var(--primary-soft)" : undefined, borderBottom: i < filtered.length - 1 ? "1px solid var(--muted)" : "none" }} className="cursor-pointer transition-colors">
                       <td onClick={(e) => e.stopPropagation()} className="py-3.5 pl-4 pr-1 align-top">
-                        <input type="checkbox" checked={checked} onChange={() => toggleOne(p.dbId)} aria-label={`Select submission ${showPaperId(p.id)}`} style={{ accentColor: "var(--primary)" }} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
+                        <input type="checkbox" checked={checked} onChange={() => toggleOne(p)} aria-label={`Select submission ${showPaperId(p.id)}`} style={{ accentColor: "var(--primary)" }} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
                       </td>
                       {shownColumns.map((c) => <td key={c.key} className="px-3 py-3.5 align-top">{c.render(p, ctx)}</td>)}
                       <td onClick={(e) => e.stopPropagation()} className="px-3 py-3.5 text-right align-top">
@@ -406,10 +408,13 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
                     </tr>
                   );
                 })}
+                <ListScrollEnd paging={{ shown: filtered.length, total: paged.total, hasMore: paged.hasMore, more: paged.more, busy: paged.loadingMore }} noun="submissions" colSpan={shownColumns.length + 2} />
               </tbody>
             </table>
           </div>
-          {filtered.length === 0 && (
+          {paged.error && <p role="alert" className="px-6 py-4 text-sm font-semibold text-danger-ink">{paged.error} <button type="button" onClick={paged.reload} className="underline">Try again</button></p>}
+          {paged.loading && filtered.length === 0 && <p role="status" className="py-14 text-center text-sm text-ink-faint"><span className="inline-flex items-center gap-2"><Loader2 size={16} className="animate-spin" aria-hidden="true" /> Loading the submissions…</span></p>}
+          {!paged.loading && !paged.error && filtered.length === 0 && (
             <div className="py-14 text-center">
               <FileText size={28} aria-hidden="true" className="mx-auto mb-2 text-line-strong" />
               <p className="text-sm text-ink-faint">{emptyHint}</p>

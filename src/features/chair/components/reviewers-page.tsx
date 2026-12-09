@@ -1,5 +1,7 @@
 "use client";
 
+import { ListScrollEnd } from "@/components/ui/scroll-paging";
+import { useDebounced } from "@/lib/use-debounced";
 import { paperNo, showPaperId } from "@/lib/paper-id";
 import { Check, ChevronDown, ChevronsUpDown, ChevronUp, Pencil, Plus, Search, ThumbsUp, Trash2, X } from "lucide-react";
 import Link from "next/link";
@@ -12,9 +14,12 @@ import { ConferenceShell } from "@/features/workspace/components/conference-shel
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { sendActionEmails } from "@/services/action-emails";
 import { getChairService } from "@/services/chair";
-import type { ChairConference, PoolReviewer, ReviewBoard } from "@/types/chair";
+import type { PaperQuery, PoolReviewer, ReviewerRow, ReviewerRowsQuery } from "@/types/chair";
+import type { Screening } from "../stage";
+import { usePagedPapers } from "../use-paged-papers";
+import { useReviewerRows } from "../use-reviewer-rows";
 import { newAssignmentDue, reviewerConflict } from "../assign-rules";
-import { prRowOf, REVIEWER_STATE, type PrRow, type ReviewerState } from "../peer-review";
+import { prRowOf, REVIEWER_STATE } from "../peer-review";
 import { useChairConference } from "../use-chair-conference";
 import { chairPaperHref } from "@/lib/routes";
 import { isValidEmail } from "@/lib/email";
@@ -26,37 +31,18 @@ import { isValidEmail } from "@/lib/email";
 
 const CARD = { border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" } as const;
 const FCTL = "h-7 w-full rounded-md border-[1.5px] border-line bg-white text-[11px] normal-case tracking-normal outline-none focus:border-primary";
-const ORDER: Record<ReviewerState, number> = { overdue: 0, waiting: 1, invite: 1, active: 2, done: 3 };
 const STATUS_CFG = {
   not_started: { label: "Not started", color: "var(--warning-ink)", bg: "var(--warning-soft)" },
   in_progress: { label: "In progress", color: "var(--secondary)", bg: "var(--primary-soft)" },
   completed: { label: "Completed", color: "var(--success-ink)", bg: "var(--success-soft)" },
 } as const;
-type ReviewStatus = keyof typeof STATUS_CFG;
 const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
 const day = (iso: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }) : "—");
 const plusDays = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 
-/** The prototype shows an on-time rate only from this many reviews. */
-const TRACK_RECORD_MIN = 3;
-interface Row { rev: PoolReviewer; papers: Array<{ row: PrRow; state: ReviewerState; due: string; submittedAt: string }>; assigned: number; done: number; status: ReviewStatus; sent: number; onTime: number; rate: number | null; helpful: number; overdueNow: number }
-const isoOf = (label: string) => { const t = Date.parse(label); if (Number.isNaN(t)) return ""; const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const ONTIME_FILTER: Record<string, (r: Row) => boolean> = { high: (r) => r.rate != null && r.rate >= 0.9, mid: (r) => r.rate != null && r.rate >= 0.7 && r.rate < 0.9, low: (r) => r.rate != null && r.rate < 0.7, new: (r) => r.rate == null, overdue: (r) => r.overdueNow > 0 };
+/** A reviewer as the dialogs and forms take them (the server's row without its workload). */
+const asPool = (r: ReviewerRow): PoolReviewer => ({ memberId: r.memberId, userId: r.userId, name: r.name, email: r.email, affiliation: r.affiliation, tracks: r.tracks, status: r.status, invitedAt: r.invitedAt ? new Date(r.invitedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "" });
 const ONTIME_OPTS: Array<[string, string]> = [["all", "All"], ["high", "90% and above"], ["mid", "70–89%"], ["low", "Below 70%"], ["new", "New reviewer"], ["overdue", "Overdue now"]];
-
-function rowsOf(pool: PoolReviewer[], data: ChairConference, board: ReviewBoard): Row[] {
-  const prs = data.papers.filter((p) => !p.withdrawn).map((p) => prRowOf(p, board, data.screening));
-  return pool.map((rev) => {
-    const papers = prs.flatMap((row) => { const x = row.reviewers.find((y) => (y.r.awaitingInvite ? y.r.reviewerId === rev.memberId : rev.userId !== null && y.r.reviewerId === rev.userId)); return x ? [{ row, state: x.state, due: x.r.due, submittedAt: x.r.review?.submittedAt ?? "" }] : []; })
-      .sort((a, b) => ORDER[a.state] - ORDER[b.state] || a.row.paper.id.localeCompare(b.row.paper.id, undefined, { numeric: true }));
-    const done = papers.filter((p) => p.state === "done").length;
-    // Their track record in THIS conference (the prototype counts every conference, which the database does not let a chair read): reviews sent by their due date.
-    const sentOnes = papers.filter((p) => p.state === "done");
-    const onTime = sentOnes.filter((p) => !p.due || (isoOf(p.submittedAt) || "0000") <= p.due).length;
-    const overdueNow = papers.filter((p) => p.state === "overdue" && !p.row.decided).length;
-    return { rev, papers, assigned: papers.length, done, status: papers.length === 0 || done === 0 ? "not_started" : done >= papers.length ? "completed" : "in_progress", sent: sentOnes.length, onTime, rate: sentOnes.length >= TRACK_RECORD_MIN ? onTime / sentOnes.length : null, helpful: 0, overdueNow };
-  });
-}
 
 /** The Tracks picker (the prototype's Fourwaves-style multi-select): a trigger that shows the chosen tracks and a checkbox list to pick more than one. */
 function TrackPicker({ tracks, picked, onChange }: { tracks: string[]; picked: string[]; onChange: (v: string[]) => void }) {
@@ -115,19 +101,21 @@ function ReviewerForm({ mode, initial, tracks, onClose, onSave, busy, error, can
   );
 }
 
-function AssignDialog({ rev, rows, data, deadline, load, maxLoad, onClose, onAssign, busy, error }: { rev: PoolReviewer; rows: PrRow[]; data: ChairConference; deadline: string; load: number; maxLoad: number | null; onClose: () => void; onAssign: (ids: string[], due: string) => void; busy: boolean; error: string }) {
+function AssignDialog({ slug, rev, screening, deadline, load, maxLoad, onClose, onAssign, busy, error }: { slug: string; rev: PoolReviewer; screening: Screening; deadline: string; load: number; maxLoad: number | null; onClose: () => void; onAssign: (ids: string[], due: string) => void; busy: boolean; error: string }) {
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [due, setDue] = useState(deadline || plusDays(28));
-  const text = q.trim().toLowerCase();
+  // The papers that can take a reviewer are read from the server a page (50) at a time; the search waits a moment after typing.
+  const dq = useDebounced<PaperQuery>({ stage: "all", sort: null, dir: "asc", filters: {}, from: "", to: "", list: "peer", peer: { filter: "assignable", track: "all", id: "", title: "", q, reviewers: "all", due: "all", score: "all", decision: "all", ic: "all", pl: "all", keep: [], sort: null } }, 300);
+  const paged = usePagedPapers(slug, dq, { board: true });
+  const rows = paged.papers.map((p) => prRowOf(p, { target: paged.peer?.target ?? 2, deadline: paged.peer?.deadline ?? "", papers: paged.board?.papers ?? {} }, screening));
   const items = rows.filter((r) => !r.decided && !r.paper.withdrawn && r.stage !== "upload").map((r) => {
     const mine = r.reviewers.some((x) => (x.r.awaitingInvite ? x.r.reviewerId === rev.memberId : rev.userId !== null && x.r.reviewerId === rev.userId));
     const conflict = reviewerConflict(rev, r.paper);
     const block = mine ? "Already assigned" : conflict ? `Conflict · ${conflict}` : !r.canAssign ? "After the plagiarism check" : null;
     return { r, block, needs: r.reviewers.length < r.target };
   }).sort((a, b) => Number(Boolean(a.block)) - Number(Boolean(b.block)) || Number(b.needs) - Number(a.needs) || a.r.paper.id.localeCompare(b.r.paper.id, undefined, { numeric: true }))
-    .filter((x) => !text || `${x.r.paper.id} ${x.r.paper.title} ${x.r.paper.track}`.toLowerCase().includes(text));
-  void data;
+;
   const room = maxLoad === null ? Infinity : Math.max(0, maxLoad - load);
   const atLimit = picked.length >= room;
   return (
@@ -137,7 +125,7 @@ function AssignDialog({ rev, rows, data, deadline, load, maxLoad, onClose, onAss
       <label className="mb-3 flex h-9 w-72 max-w-full items-center gap-2 rounded-lg border border-line bg-white px-3"><Search size={14} aria-hidden="true" className="text-ink-faint" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search ID, title or track" aria-label="Search papers" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" /></label>
       {atLimit && maxLoad !== null && <p className="mb-2 text-xs font-semibold text-warning-ink">{rev.name} would reach the maximum of {maxLoad} papers — no more can be selected.</p>}
       <ul className="max-h-[44vh] divide-y divide-muted overflow-y-auto rounded-xl border border-line">
-        {items.length === 0 && <li className="px-4 py-8 text-center text-sm text-ink-faint">No paper can take a reviewer yet.</li>}
+        {items.length === 0 && <li className="px-4 py-8 text-center text-sm text-ink-faint">{paged.error ?? (paged.loading ? "Loading the papers…" : "No paper can take a reviewer yet.")}</li>}
         {items.map(({ r, block, needs }) => {
           const on = picked.includes(r.paper.dbId);
           const off = Boolean(block) || (!on && atLimit);
@@ -152,6 +140,7 @@ function AssignDialog({ rev, rows, data, deadline, load, maxLoad, onClose, onAss
             </li>
           );
         })}
+        <li className="list-none"><ListScrollEnd paging={{ shown: paged.papers.length, total: paged.total, hasMore: paged.hasMore, more: paged.more, busy: paged.loadingMore }} noun="papers" /></li>
       </ul>
       {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{error}</p>}
       <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -165,7 +154,7 @@ function AssignDialog({ rev, rows, data, deadline, load, maxLoad, onClose, onAss
 type Modal = null | { kind: "add" } | { kind: "edit"; rev: PoolReviewer } | { kind: "assign"; rev: PoolReviewer; fresh?: boolean } | { kind: "remove"; rev: PoolReviewer };
 
 export function ReviewersPage({ slug }: { slug: string }) {
-  const { state, retry, reload } = useChairConference(slug, { board: true, pool: true, settings: true });
+  const { state, retry, reload } = useChairConference(slug, { lite: true, settings: true, info: true });
   const [f, setF] = useState({ search: "", track: "all", load: "all", status: "all", ontime: "all", helpful: "all" });
   const [sort, setSort] = useState<{ key: "name" | "assigned" | "ontime" | "helpful" | null; dir: "asc" | "desc" }>({ key: null, dir: "asc" });
   const [open, setOpen] = useState<string[]>([]);
@@ -174,33 +163,23 @@ export function ReviewersPage({ slug }: { slug: string }) {
   const [error, setError] = useState("");
   const [toast, setToast] = useState<FlowToastData | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
+  // The reviewers are read from the server a page (50) at a time: the search, filters and sort are the query.
+  const query = useDebounced<ReviewerRowsQuery>({ search: f.search, track: f.track, load: f.load, ontime: f.ontime, helpful: f.helpful, status: f.status, sort: sort.key, dir: sort.dir }, 300);
+  const paged = useReviewerRows(slug, query, state.status === "ready");
+  const refresh = () => { reload(); paged.reload(); };
 
   const gate = workspaceGate(state, retry, { title: "Peer Review / Reviewers", loadingLabel: "Loading the reviewers", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the reviewers." });
-  if (gate || state.status !== "ready" || !state.board || !state.pool) return gate;
-  const { conference, roles, others, data, board, pool, settings } = state;
-  const all = rowsOf(pool.reviewers, data, board);
-  const prs = data.papers.filter((p) => !p.withdrawn).map((p) => prRowOf(p, board, data.screening));
+  if (gate || state.status !== "ready") return gate;
+  const { conference, roles, others, data, settings, info } = state;
+  const trackNames = settings?.tracks.map((t) => t.name) ?? [];
   // The same papers the Assign dialog offers (a conflict depends on the reviewer, so it is not counted here).
-  const canAssign = prs.some((r) => !r.decided && !r.paper.withdrawn && r.stage !== "upload" && r.canAssign);
+  const canAssign = paged.canAssign;
   const q = f.search.trim().toLowerCase();
-  const rows = all
-    .filter((r) => !q || r.rev.name.toLowerCase().includes(q) || r.rev.email.toLowerCase().includes(q))
-    .filter((r) => f.track === "all" || !r.rev.tracks.length || r.rev.tracks.includes(f.track))
-    .filter((r) => f.load === "all" || (f.load === "none" ? r.assigned === 0 : f.load === "some" ? r.assigned > 0 : r.assigned > 0 && r.done >= r.assigned))
-    .filter((r) => f.ontime === "all" || ONTIME_FILTER[f.ontime]?.(r))
-    .filter((r) => f.helpful === "all" || (f.helpful === "yes" ? r.helpful > 0 : r.helpful === 0))
-    .filter((r) => f.status === "all" || (f.status === "invited" || f.status === "declined" ? r.rev.status === f.status : r.status === f.status));
-  if (sort.key) {
-    const sign = sort.dir === "desc" ? -1 : 1;
-    const val = (r: Row): number | string | null => (sort.key === "name" ? r.rev.name.toLowerCase() : sort.key === "assigned" ? r.assigned : sort.key === "ontime" ? r.rate : r.helpful);
-    // A reviewer without a value (a new reviewer has no on-time rate) always sorts last.
-    rows.sort((a, b) => { const av = val(a), bv = val(b); if (av == null || bv == null) return av == null ? (bv == null ? 0 : 1) : -1; return sign * (typeof av === "string" ? av.localeCompare(String(bv)) : av - Number(bv)); });
-  }
+  const rows = paged.rows;
   const filtersOn = Boolean(q) || f.track !== "all" || f.load !== "all" || f.status !== "all" || f.ontime !== "all" || f.helpful !== "all";
   const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
   const toggleSort = (key: "name" | "assigned" | "ontime" | "helpful") => setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "name" ? "asc" : "desc" }));
   const nameOf = (r: PoolReviewer) => r.name;
-  const paperIds = data.papers.map((p) => p.dbId);
 
   const th = (label: string, o: { sortKey?: "name" | "assigned" | "ontime" | "helpful"; filter?: ReactNode; className?: string; title?: string } = {}) => {
     const on = o.sortKey && sort.key === o.sortKey;
@@ -234,25 +213,25 @@ export function ReviewersPage({ slug }: { slug: string }) {
         if (v.name !== was.name) await svc.renameReviewer(slug, was.memberId, v.name);
         const tracksChanged = v.tracks.length !== was.tracks.length || v.tracks.some((t) => !was.tracks.includes(t));
         if (tracksChanged) await svc.setReviewerTracks(slug, was.memberId, v.tracks);
-        setToast({ title: "Reviewer updated", text: `${v.name}${tracksChanged ? " — tracks saved." : " was saved."}` }); setModal(null); reload(); return; }
+        setToast({ title: "Reviewer updated", text: `${v.name}${tracksChanged ? " — tracks saved." : " was saved."}` }); setModal(null); refresh(); return; }
       const res = await svc.inviteReviewer(slug, v);
       let mail: string | null = null;
       if (res.created) mail = await sendActionEmails("reviewer_invited", { memberId: res.memberId });
       const fresh: PoolReviewer = { memberId: res.memberId, userId: res.userId, name: v.name, email: v.email, tracks: v.tracks, status: "invited", invitedAt: "" };
-      if (andAssign) { setModal({ kind: "assign", rev: fresh, fresh: true }); reload(); return; }
+      if (andAssign) { setModal({ kind: "assign", rev: fresh, fresh: true }); refresh(); return; }
       setToast(mailNote(mail, { title: res.created ? "Reviewer invited" : "Already on the committee", text: res.created ? `${v.name} was invited to the reviewer committee.` : `${v.email} is already on the committee.` }));
-      setModal(null); reload();
+      setModal(null); refresh();
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
   const doAssign = async (ids: string[], due: string) => {
     if (modal?.kind !== "assign") return;
     setBusy(true); setError("");
-    try { await assign(modal.rev, ids, due); setModal(null); reload(); } catch (e) { fail(e); } finally { setBusy(false); }
+    try { await assign(modal.rev, ids, due); setModal(null); refresh(); } catch (e) { fail(e); } finally { setBusy(false); }
   };
   const doRemove = async () => {
     if (modal?.kind !== "remove") return;
     setBusy(true); setError("");
-    try { await (await getChairService()).removeReviewer(slug, modal.rev, paperIds); setToast({ title: "Reviewer removed", text: `${nameOf(modal.rev)} and their assignments were removed.` }); setModal(null); reload(); } catch (e) { fail(e); } finally { setBusy(false); }
+    try { await (await getChairService()).removeReviewer(slug, modal.rev, []); setToast({ title: "Reviewer removed", text: `${nameOf(modal.rev)} and their assignments were removed.` }); setModal(null); refresh(); } catch (e) { fail(e); } finally { setBusy(false); }
   };
   const close = () => { if (!busy) { setModal(null); setError(""); } };
   // A dialog closes only itself: when one closes because the next one opens (Add & assign papers: the form, then the papers), its close must not
@@ -264,7 +243,7 @@ export function ReviewersPage({ slug }: { slug: string }) {
       <PageHeader title="Peer Review / Reviewers" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} />
       <div className="hd-page p-8">
         <div className="mb-4 flex flex-wrap items-center justify-end gap-3">
-          {filtersOn && (<><span className="text-xs text-ink-muted"><b className="text-navy">{rows.length}</b> reviewer{rows.length === 1 ? "" : "s"} match</span><button type="button" onClick={() => setF({ search: "", track: "all", load: "all", status: "all", ontime: "all", helpful: "all" })} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:text-primary"><X size={13} aria-hidden="true" /> Clear filters</button></>)}
+          {filtersOn && (<><span className="text-xs text-ink-muted"><b className="text-navy">{paged.total}</b> reviewer{paged.total === 1 ? "" : "s"} match</span><button type="button" onClick={() => setF({ search: "", track: "all", load: "all", status: "all", ontime: "all", helpful: "all" })} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:text-primary"><X size={13} aria-hidden="true" /> Clear filters</button></>)}
           <Button size="sm" onClick={() => { setError(""); setModal({ kind: "add" }); }}><Plus size={14} aria-hidden="true" /> Add reviewer</Button>
         </div>
         <div style={{ ...CARD, maxHeight: "calc(100vh - 230px)", minHeight: 320 }} className="mb-6 overflow-auto rounded-2xl bg-white">
@@ -272,7 +251,7 @@ export function ReviewersPage({ slug }: { slug: string }) {
             <thead>
               <tr>
                 {th("Name", { sortKey: "name", className: "min-w-[220px]", filter: <input value={f.search} onChange={(e) => set("search")(e.target.value)} placeholder="Search name or email" aria-label="Search reviewers" className={`${FCTL} px-2 font-medium`} /> })}
-                {th("Tracks", { className: "min-w-[130px]", filter: sel("Track", f.track, set("track"), [["all", "All"], ...pool.tracks.map((t): [string, string] => [t, t])]) })}
+                {th("Tracks", { className: "min-w-[130px]", filter: sel("Track", f.track, set("track"), [["all", "All"], ...trackNames.map((t): [string, string] => [t, t])]) })}
                 {th("Papers", { className: "min-w-[240px]" })}
                 {th("Assigned reviews", { sortKey: "assigned", className: "min-w-[170px]", filter: sel("Assigned reviews", f.load, set("load"), [["all", "All"], ["none", "None"], ["some", "Has papers"], ["alldone", "All reviewed"]]) })}
                 {th("On-time rate", { sortKey: "ontime", className: "min-w-[130px]", title: "Reviews sent by their deadline (shown from 3 reviews). Counts this conference only for now.", filter: sel("On-time rate", f.ontime, set("ontime"), ONTIME_OPTS) })}
@@ -282,8 +261,9 @@ export function ReviewersPage({ slug }: { slug: string }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => {
-                const cfg = STATUS_CFG[r.status];
+              {rows.map((row) => {
+                const r = { ...row, rev: asPool(row) };
+                const cfg = STATUS_CFG[row.reviewStatus];
                 const isOpen = r.papers.length > 0 && open.includes(r.rev.memberId);
                 const declined = r.rev.status === "declined";
                 return (
@@ -306,7 +286,7 @@ export function ReviewersPage({ slug }: { slug: string }) {
                         {r.papers.length === 0 ? <span className="text-xs text-ink-faint">No papers yet</span> : (
                           <button type="button" aria-expanded={isOpen} onClick={() => setOpen((l) => (l.includes(r.rev.memberId) ? l.filter((x) => x !== r.rev.memberId) : [...l, r.rev.memberId]))} title={isOpen ? "Hide their papers" : "Show their papers"} className={`-ml-1.5 flex items-center gap-1.5 rounded-xl border py-1 pl-1.5 pr-2 text-left transition-colors hover:border-primary hover:bg-primary-soft ${isOpen ? "border-primary bg-primary-soft" : "border-transparent"}`}>
                             <span className="flex max-w-[290px] flex-wrap items-center gap-1">
-                              {r.papers.slice(0, 3).map(({ row, state: st }) => <span key={row.paper.dbId} title={`${row.paper.title} — ${REVIEWER_STATE[st].word}`} className={`inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-bold tabular-nums ${st === "overdue" ? "border-danger bg-danger-soft text-danger-ink" : "border-line bg-white text-ink"}`}><span aria-hidden="true" style={{ background: REVIEWER_STATE[st].color }} className="h-1.5 w-1.5 shrink-0 rounded-full" />{showPaperId(row.paper.id)}</span>)}
+                              {r.papers.slice(0, 3).map(({ paperDbId, paperId, title, state: st }) => <span key={paperDbId} title={`${title} — ${REVIEWER_STATE[st].word}`} className={`inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-bold tabular-nums ${st === "overdue" ? "border-danger bg-danger-soft text-danger-ink" : "border-line bg-white text-ink"}`}><span aria-hidden="true" style={{ background: REVIEWER_STATE[st].color }} className="h-1.5 w-1.5 shrink-0 rounded-full" />{showPaperId(paperId)}</span>)}
                               {r.papers.length > 3 && <span className="text-[11px] font-bold text-ink-muted">+{r.papers.length - 3} more</span>}
                             </span>
                             <ChevronDown size={13} aria-hidden="true" className={`shrink-0 text-primary transition-transform ${isOpen ? "rotate-180" : ""}`} />
@@ -333,10 +313,10 @@ export function ReviewersPage({ slug }: { slug: string }) {
                     {isOpen && (
                       <tr className="bg-canvas"><td colSpan={8} className="pb-4 pl-[68px] pr-5">
                         <ul className="divide-y divide-muted rounded-xl border border-line bg-white">
-                          {r.papers.map(({ row, state: st, due }) => (
-                            <li key={row.paper.dbId} className="flex flex-wrap items-center gap-3 px-4 py-2 text-[13px]">
-                              <span className="w-[72px] shrink-0 text-xs font-semibold text-ink-muted">{paperNo(row.paper.id)}</span>
-                              <Link href={chairPaperHref(slug, row.paper.id)} className="min-w-0 flex-1 truncate font-semibold text-navy hover:text-primary">{row.paper.title}</Link>
+                          {r.papers.map(({ paperDbId, paperId, title, state: st, due }) => (
+                            <li key={paperDbId} className="flex flex-wrap items-center gap-3 px-4 py-2 text-[13px]">
+                              <span className="w-[72px] shrink-0 text-xs font-semibold text-ink-muted">{paperNo(paperId)}</span>
+                              <Link href={chairPaperHref(slug, paperId)} className="min-w-0 flex-1 truncate font-semibold text-navy hover:text-primary">{title}</Link>
                               <span style={{ color: REVIEWER_STATE[st].color }} className="text-[11px] font-bold">{REVIEWER_STATE[st].word}</span>
                               <span className="text-xs text-ink-muted">{st === "done" ? "" : `Due ${day(due)}`}</span>
                             </li>
@@ -347,17 +327,18 @@ export function ReviewersPage({ slug }: { slug: string }) {
                   </Fragment>
                 );
               })}
-              {rows.length === 0 && <tr><td colSpan={8} className="py-8 text-center text-ink-faint">{filtersOn ? "No reviewers match these filters." : "No reviewers yet — add one to build the reviewer pool."}</td></tr>}
+              <ListScrollEnd paging={{ shown: paged.rows.length, total: paged.total, hasMore: paged.hasMore, more: paged.more, busy: paged.loadingMore }} noun="reviewers" colSpan={8} />
+              {rows.length === 0 && <tr><td colSpan={8} className="py-8 text-center text-ink-faint">{paged.error ?? (paged.loading ? "Loading the reviewers…" : filtersOn ? "No reviewers match these filters." : "No reviewers yet — add one to build the reviewer pool.")}</td></tr>}
             </tbody>
           </table>
         </div>
       </div>
 
       <Dialog open={modal?.kind === "add" || modal?.kind === "edit"} onClose={closeOnly("add", "edit")} title={modal?.kind === "edit" ? "Edit reviewer" : "Add reviewer"} size="md">
-        {(modal?.kind === "add" || modal?.kind === "edit") && <ReviewerForm key={modal.kind === "edit" ? modal.rev.memberId : "new"} mode={modal.kind} initial={modal.kind === "edit" ? { name: modal.rev.name, email: modal.rev.email, tracks: modal.rev.tracks } : { name: "", email: "", tracks: [] }} tracks={pool.tracks} onClose={close} onSave={(v, a) => void save(v, a)} busy={busy} error={error} canAssign={canAssign} />}
+        {(modal?.kind === "add" || modal?.kind === "edit") && <ReviewerForm key={modal.kind === "edit" ? modal.rev.memberId : "new"} mode={modal.kind} initial={modal.kind === "edit" ? { name: modal.rev.name, email: modal.rev.email, tracks: modal.rev.tracks } : { name: "", email: "", tracks: [] }} tracks={trackNames} onClose={close} onSave={(v, a) => void save(v, a)} busy={busy} error={error} canAssign={canAssign} />}
       </Dialog>
       <Dialog open={modal?.kind === "assign"} onClose={closeOnly("assign")} title={modal?.kind === "assign" ? `Assign papers to ${modal.rev.name}` : "Assign papers"} size="xl">
-        {modal?.kind === "assign" && <AssignDialog key={modal.rev.memberId} rev={modal.rev} rows={prs} data={data} deadline={newAssignmentDue(settings, board.deadline)} load={all.find((x) => x.rev.memberId === modal.rev.memberId)?.assigned ?? 0} maxLoad={settings?.limits.maxPapersPerReviewer ?? null} onClose={close} onAssign={(ids, due) => void doAssign(ids, due)} busy={busy} error={error} />}
+        {modal?.kind === "assign" && <AssignDialog key={modal.rev.memberId} slug={slug} rev={modal.rev} screening={data.screening} deadline={newAssignmentDue(settings, info?.reviewDeadline?.slice(0, 10) ?? "")} load={rows.find((x) => x.memberId === modal.rev.memberId)?.assigned ?? 0} maxLoad={settings?.limits.maxPapersPerReviewer ?? null} onClose={close} onAssign={(ids, due) => void doAssign(ids, due)} busy={busy} error={error} />}
       </Dialog>
       <Dialog open={modal?.kind === "remove"} onClose={closeOnly("remove")} title="Remove this reviewer?" size="md">
         {modal?.kind === "remove" && (

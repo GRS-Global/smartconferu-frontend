@@ -4,7 +4,7 @@ import { AlertTriangle, Check, ChevronDown, Mail, Sparkles, UserPlus, X } from "
 import { useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import type { PoolReviewer } from "@/types/chair";
-import { loadOf, planAutoAssign, plusDaysISO, rankReviewersFor, type PlanItem } from "../assign-rules";
+import { loadOf, planAutoAssign, plusDaysISO, rankReviewersFor, type LoadSource, type PlanItem } from "../assign-rules";
 import type { PrRow } from "../peer-review";
 import { showPaperId } from "@/lib/paper-id";
 
@@ -16,7 +16,7 @@ import { showPaperId } from "@/lib/paper-id";
 const tag = (children: React.ReactNode, title?: string) => <span title={title} style={{ color: "#B45309", background: "var(--warning-soft)" }} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold">{children}</span>;
 const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
 
-export function AutoAssignModal({ rows, all, scope, pool, maxLoad, defaultDeadline, busy, onConfirm, onClose }: { rows: PrRow[]; all: PrRow[]; scope: "selected" | "all"; pool: PoolReviewer[]; maxLoad: number | null; defaultDeadline: string; busy: boolean; onConfirm: (plan: PlanItem[], deadline: string) => void; onClose: () => void }) {
+export function AutoAssignModal({ rows, all, scope, pool, maxLoad, defaultDeadline, busy, onConfirm, onClose }: { rows: PrRow[]; all: LoadSource; scope: "selected" | "all"; pool: PoolReviewer[]; maxLoad: number | null; defaultDeadline: string; busy: boolean; onConfirm: (plan: PlanItem[], deadline: string) => void; onClose: () => void }) {
   const [deadline, setDeadline] = useState(defaultDeadline || plusDaysISO(28));
   const [showGood, setShowGood] = useState(false);
   const [plan, setPlan] = useState<PlanItem[]>(() => planAutoAssign(rows, pool, all, maxLoad));

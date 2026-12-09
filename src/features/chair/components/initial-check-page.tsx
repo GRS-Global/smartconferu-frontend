@@ -1,5 +1,7 @@
 "use client";
 
+import { ListScrollEnd } from "@/components/ui/scroll-paging";
+import { useDebounced } from "@/lib/use-debounced";
 import { viewPdf } from "@/components/ui/pdf-popup";
 import { paperFileName, saveAs } from "@/lib/paper-files";
 import { Info, Lock, Settings2, Sparkles } from "lucide-react";
@@ -14,11 +16,12 @@ import { ConferenceShell } from "@/features/workspace/components/conference-shel
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { sendActionEmails } from "@/services/action-emails";
 import { getChairService } from "@/services/chair";
-import { DEFAULT_SCREENING_REMINDERS, type ChairPaper, type ScreeningCheck, type ScreeningFile, type ScreeningRecord, type ScreeningReminder } from "@/types/chair";
+import { DEFAULT_SCREENING_REMINDERS, type PaperQuery, type ChairPaper, type ScreeningCheck, type ScreeningFile, type ScreeningRecord, type ScreeningReminder } from "@/types/chair";
 import { ScreeningTimelineStrip } from "./screening-timeline-strip";
 import { CHECK_DECISIONS, COLUMN_OPTIONS, EMAILED, evaluateCheck, type CheckItem, checkOf, columnOk, fromIsoDay, inDays, isOverdue, lengthState, pageRange, toIsoDay, todayLabel, withCheckPatch, withOutcome, type DecisionMeta } from "../screening";
 import { checkDecisionOf, inPeerReview, screeningStageOf } from "../stage";
 import { useChairConference } from "../use-chair-conference";
+import { usePagedPapers } from "../use-paged-papers";
 import { InlineScreeningSettings } from "./submission-settings-page";
 import { ScreeningSearchParam } from "./screening-search-param";
 import { showPaperId } from "@/lib/paper-id";
@@ -62,7 +65,7 @@ export function ReopenModal({ paper, n, rec, decision, onConfirm, onClose }: { p
 
 export function InitialCheckPage({ slug }: { slug: string }) {
   const router = useRouter();
-  const { state, retry, reload } = useChairConference(slug, { files: true, settings: true });
+  const { state, retry, reload } = useChairConference(slug, { lite: true, settings: true });
   const [f, setFiltersState] = useState(FILTERS0);
   // Rows the chair edits stay where they are (same rows, same order) until the filter changes, so a paper doesn't vanish the moment its
   // decision no longer matches.
@@ -86,16 +89,23 @@ export function InitialCheckPage({ slug }: { slug: string }) {
   const [settingsOpen, setSettingsOpen] = useState(false); // the Paper Screening card, opened in place by "Screening Settings"
   useEffect(() => { const t = timers.current; return () => { Object.values(t).forEach(clearTimeout); }; }, []);
 
+  /* The list is read from the server a page at a time (50 papers); the filters and the ID sort are its query. */
+  const query = useDebounced<PaperQuery>({ stage: "all", sort: idSort.dir ? "id" : null, dir: idSort.dir ?? "asc", filters: {}, from: "", to: "", list: "initial", initial: f }, 300);
+  const paged = usePagedPapers(slug, query, { enabled: state.status === "ready" && state.data.screening.initialCheck });
+  const refresh = () => { reload(); paged.reload(); };
+
   const gate = workspaceGate(state, retry, { title: "Initial Check", loadingLabel: "Loading the initial check", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the initial check." });
-  if (gate || state.status !== "ready" || !state.files) return gate;
-  const { conference, roles, others, data, files } = state;
+  if (gate || state.status !== "ready") return gate;
+  const { conference, roles, others, data } = state;
+  // The uploaded versions of the papers read so far, by the paper's database id.
+  const files: Record<string, ScreeningFile[]> = Object.fromEntries(paged.papers.map((p) => [p.dbId, paged.files[p.id] ?? []]));
   const { criteria } = data;
   const doubleBlind = state.settings?.limits.reviewMode === "double_blind";
   const e = encodeURIComponent(conference.id);
   const shell = (body: ReactNode) => (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="screening/initial-check" screening={data.screening}>
       <PageHeader compact title="Initial Check" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} actions={<ScreeningSettingsButton onClick={() => setSettingsOpen((o) => !o)} open={settingsOpen} />} />
-      {settingsOpen && <InlineScreeningSettings slug={slug} criteria={data.criteria} steps={data.screening} onSaved={reload} onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <InlineScreeningSettings slug={slug} criteria={data.criteria} steps={data.screening} onSaved={refresh} onClose={() => setSettingsOpen(false)} />}
       {body}
       <ScreeningToast toast={toast} onClose={closeToast} />
     </ConferenceShell>
@@ -106,9 +116,9 @@ export function InitialCheckPage({ slug }: { slug: string }) {
 
   const versionsOf = (p: ChairPaper) => Math.max(p.versions, (files[p.dbId] ?? []).length, 1);
   const fileOf = (p: ChairPaper, n: number): ScreeningFile | null => (files[p.dbId] ?? []).find((x) => x.n === n) ?? null;
-  const recOf = (p: ChairPaper, n: number): ScreeningRecord | undefined => local[key(p, n)] ?? p.screening[String(n)];
-  const view = (p: ChairPaper, n: number) => {
-    const rec = recOf(p, n);
+  const recOf = (p: ChairPaper, n: number, useLocal = true): ScreeningRecord | undefined => (useLocal ? local[key(p, n)] : undefined) ?? p.screening[String(n)];
+  const view = (p: ChairPaper, n: number, useLocal = true) => {
+    const rec = recOf(p, n, useLocal);
     const file = fileOf(p, n);
     const auto = file?.auto ?? null;
     const check = checkOf(rec, auto, criteria);
@@ -119,8 +129,8 @@ export function InitialCheckPage({ slug }: { slug: string }) {
   // Papers still to clear come first, cleared ones last; by ID within each.
   const clearOf = (p: ChairPaper) => (screeningStageOf({ ...p, screening: { ...p.screening, ...Object.fromEntries(Object.entries(local).filter(([k]) => k.startsWith(`${p.dbId}:`)).map(([k, v]) => [k.split(":")[1], v])) } }, data.screening) === "clear" ? 1 : 0);
   const scopeOn = data.screening.scopeCheck !== false; // the Scope column is on in Conference Settings › Submissions
-  const papers = data.papers.filter((p) => !p.withdrawn && p.outcome !== "upload_pending").sort((a, b) => clearOf(a) - clearOf(b) || numericId(a, b)).map((p) => ({ p, count: versionsOf(p) }));
-  const latestOf = (x: { p: ChairPaper; count: number }) => view(x.p, x.count);
+  const papers = paged.papers.filter((p) => !p.withdrawn && p.outcome !== "upload_pending").sort((a, b) => clearOf(a) - clearOf(b) || numericId(a, b)).map((p) => ({ p, count: versionsOf(p) }));
+  const latestOf = (x: { p: ChairPaper; count: number }, useLocal = true) => view(x.p, x.count, useLocal);
   const idq = f.id.trim().toLowerCase(); const tq = f.title.trim().toLowerCase();
   const shown = papers.filter((x) => {
     const v = latestOf(x);
@@ -140,9 +150,14 @@ export function InitialCheckPage({ slug }: { slug: string }) {
   const isMoved = (p: ChairPaper) => !!frozen && !matching.has(p.dbId);
   const movedCount = list.filter((x) => isMoved(x.p)).length;
   const freeze = () => setFrozen((ids) => ids ?? shown.map((x) => x.p.dbId));
-  const counts = Object.fromEntries(CHECK_DECISIONS.map((d) => [d.key, papers.filter((x) => latestOf(x).check.decision === d.key).length]));
-  const toSend = papers.filter((x) => { const v = latestOf(x); return EMAILED.includes(v.check.decision) && !v.sentAt; }).length;
-  const overdue = papers.filter((x) => isOverdue(latestOf(x).deadline)).length;
+  // The counts come from the server over every paper on the list; the edits just made (not yet read back) adjust them on the spot.
+  const facets = paged.initial;
+  type LatestView = ReturnType<typeof view>;
+  const countOf = (pick: (v: LatestView) => boolean, base: number) => (facets ? Math.max(0, base + papers.filter((x) => pick(latestOf(x))).length - papers.filter((x) => pick(latestOf(x, false))).length) : papers.filter((x) => pick(latestOf(x))).length);
+  const counts = Object.fromEntries(CHECK_DECISIONS.map((d) => [d.key, countOf((v) => v.check.decision === d.key, facets?.decisions[d.key] ?? 0)]));
+  const toSend = countOf((v) => EMAILED.includes(v.check.decision) && !v.sentAt, facets?.toSend ?? 0);
+  const overdue = countOf((v) => isOverdue(v.deadline), facets?.overdue ?? 0);
+  const allCount = facets?.all ?? papers.length;
   const filtersOn = JSON.stringify(f) !== JSON.stringify(FILTERS0);
   const setF = (k: keyof typeof FILTERS0) => (v: string) => { setFiltersState({ ...f, [k]: v }); setFrozen(null); setSelected([]); };
   const clearFilters = () => { setFiltersState(FILTERS0); setFrozen(null); setSelected([]); };
@@ -163,7 +178,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
       const { auto, ...record } = rec as ScreeningRecord & { auto?: unknown }; void auto;
       try { await (await getChairService()).saveScreening(p.dbId, n, JSON.parse(JSON.stringify(record))); } catch (err) {
         setToast({ title: "Couldn't save the change", text: err instanceof Error ? err.message : "Something went wrong." });
-        setLocal({}); reload();
+        setLocal({}); refresh();
       }
     };
     if (now) return save();
@@ -328,13 +343,13 @@ export function InitialCheckPage({ slug }: { slug: string }) {
   const draftView = draftRow ? latestOf(draftRow) : null;
   return shell(
     <div className="px-8 pb-4 pt-2">
-      {state.settings && <ScreeningTimelineStrip onTimelineSaved={setTimeline} slug={slug} stage="initialCheck" reminders={state.settings.screeningReminders ?? DEFAULT_SCREENING_REMINDERS} setup={{ initialCheck: data.screening.initialCheck, plagiarism: data.screening.plagiarism, scopeCheck: data.screening.scopeCheck, criteria: data.criteria }} onSaved={reload} />}
+      {state.settings && <ScreeningTimelineStrip onTimelineSaved={setTimeline} slug={slug} stage="initialCheck" reminders={state.settings.screeningReminders ?? DEFAULT_SCREENING_REMINDERS} setup={{ initialCheck: data.screening.initialCheck, plagiarism: data.screening.plagiarism, scopeCheck: data.screening.scopeCheck, criteria: data.criteria }} onSaved={refresh} />}
       <ScreeningSearchParam onSearch={(id) => { setFiltersState({ ...FILTERS0, id }); setFrozen(null); setSelected([]); }} />
       <Toolbar
         filtersOn={filtersOn} onClear={clearFilters} moved={movedCount} onRefresh={() => setFrozen(null)}
         summary={(
           <>
-            <SummaryChip label="All" count={papers.length} color="var(--navy)" bg="var(--muted)" active={!filtersOn} onClick={clearFilters} />
+            <SummaryChip label="All" count={allCount} color="var(--navy)" bg="var(--muted)" active={!filtersOn} onClick={clearFilters} />
             {CHECK_DECISIONS.map((d) => <SummaryChip key={d.key} label={d.label} count={counts[d.key] ?? 0} color={d.color} bg={d.bg} active={f.decision === d.key} onClick={() => setF("decision")(f.decision === d.key ? "all" : d.key)} />)}
             {toSend > 0 && <SummaryChip label="Email to Send" count={toSend} color="var(--primary)" bg="var(--primary-soft)" active={f.email === "due"} onClick={() => setF("email")(f.email === "due" ? "all" : "due")} />}
             {overdue > 0 && <SummaryChip label="Overdue" count={overdue} color="var(--danger)" bg="var(--danger-soft)" active={f.email === "overdue"} onClick={() => setF("email")(f.email === "overdue" ? "all" : "overdue")} />}
@@ -343,8 +358,9 @@ export function InitialCheckPage({ slug }: { slug: string }) {
       >
         <span className="hidden items-center gap-1 text-[11px] text-ink-faint 2xl:inline-flex"><Info size={12} aria-hidden="true" /> Requires {criteria.column === "either" ? "any" : criteria.column} column · single {criteria.minPages}–{criteria.maxPages} pages · double {criteria.doubleMinPages}–{criteria.doubleMaxPages} pages</span>
       </Toolbar>
+      {paged.loading && list.length > 0 && <div role="status" className="px-1 pb-1 text-xs font-semibold text-primary">Updating…</div>}
       <BulkBar count={selected.length} options={CHECK_DECISIONS} onPick={planBulk} onClear={() => setSelected([])} />
-      <TableFrame minWidth={1422} empty={list.length === 0 ? (papers.length ? "No paper matches these filters." : "No submitted papers yet.") : null}>
+      <TableFrame minWidth={1422} empty={list.length === 0 ? (paged.error ?? (paged.loading ? "Loading the initial check…" : allCount > 0 ? "No paper matches these filters." : "No submitted papers yet.")) : null}>
         <thead>
           <tr>
             <Th label="" className="w-[44px]"><div className="flex h-7 items-center justify-center"><SelectBox label="Select all listed papers" checked={allSelected} indeterminate={someSelected && !allSelected} disabled={!visibleSelectable.length} onChange={(on) => setSelected(on ? [...new Set([...selected, ...visibleSelectable])] : selected.filter((id) => !visibleSelectable.includes(id)))} /></div></Th>
@@ -367,6 +383,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
               {open.has(p.dbId) && Array.from({ length: count - 1 }, (_, i) => row(p, count - 1 - i, count))}
             </Fragment>
           ))}
+          <ListScrollEnd paging={{ shown: papers.length, total: paged.total, hasMore: paged.hasMore, more: paged.more, busy: paged.loadingMore }} noun="papers" colSpan={12} />
         </tbody>
       </TableFrame>
       <Dialog open={draft !== null} onClose={() => { if (!busy) setDraft(null); }} title={`Email the Author — Initial Check ${draftView?.check.decision === "reject" ? "Rejection" : "Revision"}`} description={draft && draftRow ? `${showPaperId(draft.paper.id)} · V${draftRow.count} · ${draft.paper.title}` : undefined} size="compose">

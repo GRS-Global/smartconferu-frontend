@@ -336,3 +336,105 @@ export interface ReviewSetup { form: import("@/features/reviewer/form-schema").R
 /** A reviewer-instructions PDF: its own file name and its address. `load` (own backend): the file needs sign-in, so it is read through the API and `url`
     only tells two files apart. */
 export interface InstructionsPdf { name: string; url: string; load?: () => Promise<Blob> }
+
+/** A page of the chair's paper list, worked out by the server (`GET conferences/:id/chair-papers`). */
+export type PaperStage = "all" | "initial" | "plagiarism" | "review" | "decision" | "registration" | "withdrawn";
+export type PaperSortKey = "id" | "submittedAt" | "updatedAt" | "reviewProgress" | "avgScore";
+export interface PaperQuery {
+  stage: PaperStage;
+  sort: PaperSortKey | null;
+  dir: "asc" | "desc";
+  /** Column filters by key (id, title, track, type, status, decision, submittedAt, updatedAt, reviewProgress, avgScore, payment, attendance, presenter); empty or "all" = none. */
+  filters: Record<string, string>;
+  /** "Submitted between" (yyyy-mm-dd, empty = no limit). */
+  from: string;
+  to: string;
+  /** Another list than Submissions: "initial" = the Initial Check list, with its own filters (`initial`: id, title, submitted, editable, english, scope, column, length, decision, email; "all" = none). */
+  list?: "initial" | "plagiarism" | "peer";
+  initial?: Record<string, string>;
+  /** The Peer Review list: the bucket (`filter`), track, id / title search, reviewers / due / score / decision / initial check (`ic`) / plagiarism (`pl`) filters, the papers just worked on (`keep`), and its own sort. */
+  peer?: { filter: string; track: string; id: string; title: string; /** One box for the paper id, title and track. */ q?: string; reviewers: string; due: string; score: string; decision: string; ic: string; pl: string; keep: string[]; sort: "id" | "avg" | "due" | null; /** Only these papers (database ids), whatever the filters say: how the bulk actions read the selected papers. */ only?: string[] };
+  /** The Plagiarism Check list's own filters (id, title, submitted, initial, report, figures, decision, email) and which group: in the step (default) or not cleared by the initial check. */
+  plagiarism?: Record<string, string>;
+  group?: "in" | "out";
+}
+/** The Peer Review list's counts and what its page needs beside the rows (the buckets and chips, track and screening options, the papers that need a decision, the decisions not sent, the overdue reviews and every reviewer's load). */
+export interface PeerFacets {
+  target: number;
+  deadline: string;
+  buckets: Record<string, number>;
+  tracks: string[];
+  icCounts: Record<string, number>;
+  icTotal: number;
+  plCounts: Record<string, number>;
+  plTotal: number;
+  ready: Array<{ id: string; avg: number | null }>;
+  acceptedNow: number;
+  decidedNow: number;
+  unsent: Array<{ id: string; paperId: string; title: string; typeLabel: string; shared: number }>;
+  overdueReviews: Array<{ id: string; paperId: string; assignmentId: string; name: string }>;
+  askingForTime: number;
+  loads: Record<string, number>;
+}
+/** The Plagiarism Check list's counts: papers in the step per decision (and overdue), the papers the initial check has not cleared, and every paper by its initial check decision. */
+export interface PlagFacets { decisions: Record<string, number>; overdue: number; all: number; notPassed: number; initial: Record<string, number>; everyone: number }
+/** The Initial Check list's counts over every paper on it, whatever the filters. */
+export interface InitialFacets { decisions: Record<string, number>; all: number; toSend: number; overdue: number }
+export interface PaperFacets {
+  stages: Record<PaperStage, number>;
+  /** The dropdown options under the column titles, for the papers of the chosen stage. */
+  options: Record<string, Array<{ value: string; count: number }>>;
+  registration: { payment: Record<string, number>; attendance: Record<string, number> };
+}
+/** One row of Peer Review > Manage > Reviews: a reviewer of a paper, their status and (once sent) their review. */
+export interface ReviewRow {
+  key: string;
+  paperId: string;
+  paperDbId: string;
+  title: string;
+  reviewer: string;
+  state: "done" | "active" | "waiting" | "invite" | "overdue";
+  review: { submittedAt: string | null; score: number | null; confidence: string | null; answers: Record<string, unknown> } | null;
+}
+export interface ReviewRowsQuery { search: string; status: string; reviewer: string; dir: "asc" | "desc" | null }
+export interface ReviewRowsPage { total: number; all: number; offset: number; rows: ReviewRow[]; reviewers: string[] | null }
+/** One committee member on the Reviewers page: their papers (with where each stands) and workload. */
+export interface ReviewerRow {
+  memberId: string;
+  userId: string | null;
+  name: string;
+  email: string;
+  affiliation: string;
+  tracks: string[];
+  status: "invited" | "active" | "declined";
+  invitedAt: string;
+  papers: Array<{ paperId: string; paperDbId: string; title: string; state: "done" | "active" | "waiting" | "invite" | "overdue"; due: string; submittedAt: string | null; decided: boolean }>;
+  assigned: number;
+  done: number;
+  reviewStatus: "not_started" | "in_progress" | "completed";
+  sent: number;
+  onTime: number;
+  rate: number | null;
+  helpful: number;
+  overdueNow: number;
+}
+export interface ReviewerRowsQuery { search: string; track: string; load: string; ontime: string; helpful: string; status: string; sort: "name" | "assigned" | "ontime" | "helpful" | null; dir: "asc" | "desc" }
+export interface ReviewerRowsPage { total: number; all: number; offset: number; rows: ReviewerRow[]; canAssign: boolean }
+export interface PaperPageResult {
+  /** Papers that match (all pages), and every paper of the conference. */
+  total: number;
+  all: number;
+  offset: number;
+  papers: ChairPaper[];
+  /** The page's papers' uploaded versions, by paper label (what "Download papers" needs). */
+  files: Record<string, ScreeningFile[]>;
+  /** The page's papers' reviewers (only when asked for). */
+  board: ReviewBoard | null;
+  facets: PaperFacets | null;
+  /** The Initial Check list's counts (with `facets`, `list: "initial"`). */
+  initial: InitialFacets | null;
+  /** The Plagiarism Check list's counts (with `facets`, `list: "plagiarism"`). */
+  plag: PlagFacets | null;
+  /** The Peer Review list's counts (with `facets`, `list: "peer"`). */
+  peer: PeerFacets | null;
+}

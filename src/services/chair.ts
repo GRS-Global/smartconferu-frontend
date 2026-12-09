@@ -1,6 +1,6 @@
 import { DATA_SOURCE } from "@/lib/config";
 import type { ReviewValues } from "@/types/reviewer";
-import type { DeletionRequest, CfpFacts, LicenseRequest, ChairActivityLog, ChairConference, ChairEmailLog, ChairPaperDetail, ReviewSetup, ConferenceInfo, ConferenceSettings, ConferenceTrack, ReviewLimits, ReviewTimeline, ScreeningReminders, SubmissionPolicy, ReviewPolicy, ScreeningCriteria, ConferenceTemplate, EmailTemplates, DecisionType, InviteResult, ScreeningFile, PoolReviewer, ReviewBoard, ReviewerPool } from "@/types/chair";
+import type { DeletionRequest, CfpFacts, LicenseRequest, ChairActivityLog, ChairConference, PaperPageResult, PaperQuery, ReviewRowsPage, ReviewRowsQuery, ReviewerRowsPage, ReviewerRowsQuery, ChairEmailLog, ChairPaperDetail, ReviewSetup, ConferenceInfo, ConferenceSettings, ConferenceTrack, ReviewLimits, ReviewTimeline, ScreeningReminders, SubmissionPolicy, ReviewPolicy, ScreeningCriteria, ConferenceTemplate, EmailTemplates, DecisionType, InviteResult, ScreeningFile, PoolReviewer, ReviewBoard, ReviewerPool } from "@/types/chair";
 // The own backend is the data source: loaded with the page, not as a separate request when first used (it sits on every page's first data read).
 import { apiChairService } from "./api/chair";
 
@@ -33,6 +33,14 @@ export interface ChairService {
   loadConference(conferenceSlug: string): Promise<ChairConference>;
   /** Only which screening steps the conference runs (what the sidebar needs), without the papers. Own backend only; other sources answer with `loadConference(...).screening`. */
   loadScreeningSteps?(conferenceSlug: string): Promise<ChairConference["screening"]>;
+  /** The same as `loadConference` but with no papers (`papers: []`): for the pages that read their papers a page at a time. Own backend only. */
+  loadConferenceLite?(conferenceSlug: string): Promise<ChairConference>;
+  /** One page of the paper list (stage, filters and sort worked out by the server), 50 papers by default; `facets` also answers the stage counts and dropdown options. Own backend only. */
+  loadReviewerRows?(conferenceSlug: string, query: ReviewerRowsQuery, options: { offset: number; limit?: number }): Promise<ReviewerRowsPage>;
+  loadReviewRows?(conferenceSlug: string, query: ReviewRowsQuery, options: { offset: number; limit?: number; facets?: boolean }): Promise<ReviewRowsPage>;
+  loadPaperPage?(conferenceSlug: string, query: PaperQuery, options: { offset: number; limit?: number; facets?: boolean; board?: boolean }): Promise<PaperPageResult>;
+  /** The id of every paper that matches the query (select all). Own backend only. */
+  loadPaperIds?(conferenceSlug: string, query: PaperQuery): Promise<string[]>;
   /** Only the Call for Papers' state (what the setup checklist needs), without the papers. Own backend only; other sources answer with `loadConference(...).cfpStatus`. */
   loadCfpStatus?(conferenceSlug: string): Promise<ChairConference["cfpStatus"]>;
   /** One paper (by its label, "ISBM-680") with its reviewers, their reviews, files and the decision note; null when there is no such paper

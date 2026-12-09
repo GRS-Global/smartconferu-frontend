@@ -1,5 +1,7 @@
 "use client";
 
+import { ListScrollEnd } from "@/components/ui/scroll-paging";
+import { useDebounced } from "@/lib/use-debounced";
 import { viewPdf } from "@/components/ui/pdf-popup";
 import { acronymTag, paperFileName, reportDownloadName, reportKindOfName, reportShortName, saveAs } from "@/lib/paper-files";
 import { Check, ChevronRight, Clock, Download, Eye, FileText, Info, Lock, Settings2, Upload, X } from "lucide-react";
@@ -18,11 +20,12 @@ import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { sendActionEmails } from "@/services/action-emails";
 import { getChairService } from "@/services/chair";
 import { plagiarismContextOf, type PlagiarismDraftContext } from "../plagiarism-notice";
-import { DEFAULT_SCREENING_REMINDERS, type ChairPaper, type ScreeningFile, type ScreeningRecord, type ScreeningReminder } from "@/types/chair";
+import { DEFAULT_SCREENING_REMINDERS, type PaperQuery, type ChairPaper, type ScreeningFile, type ScreeningRecord, type ScreeningReminder } from "@/types/chair";
 import { ScreeningTimelineStrip } from "./screening-timeline-strip";
 import { CHECK_DECISIONS, EMAILED, fromIsoDay, inDays, isOverdue, MAX_REPORT_FILES, PLAG_DECISIONS, PLAG_REJECT_PROBLEM, PLAG_REVISION_PROBLEM, plagDecisionOf, reportFilesOf, toIsoDay, todayLabel, withOutcome, type DecisionMeta } from "../screening";
 import { checkDecisionOf, inPeerReview, screeningStageOf } from "../stage";
 import { useChairConference } from "../use-chair-conference";
+import { usePagedPapers } from "../use-paged-papers";
 import { InlineScreeningSettings } from "./submission-settings-page";
 import { ScreeningSearchParam } from "./screening-search-param";
 import { showPaperId } from "@/lib/paper-id";
@@ -66,7 +69,7 @@ const REPORT_OPTIONS: Array<[string, string]> = [["all", "All"], ["missing", "No
 
 export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const router = useRouter();
-  const { state, retry, reload } = useChairConference(slug, { files: true, settings: true, info: true });
+  const { state, retry, reload } = useChairConference(slug, { lite: true, settings: true, info: true });
   const [f, setFiltersState] = useState(FILTERS0);
   const [frozen, setFrozen] = useState<string[] | null>(null);
   const idSort = useIdSort();
@@ -92,15 +95,29 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const [settingsOpen, setSettingsOpen] = useState(false); // the Paper Screening card, opened in place by "Screening Settings"
   useEffect(() => { const t = timers.current; return () => { Object.values(t).forEach(clearTimeout); }; }, []);
 
+  /* The lists are read from the server a page at a time (50 papers): the papers in this step, and (only once the chair opens them or filters
+     by the initial check) the papers the initial check has not cleared. The filters and the ID sort are the query. */
+  const queryBase: PaperQuery = { stage: "all", sort: idSort.dir ? "id" : null, dir: idSort.dir ?? "asc", filters: {}, from: "", to: "", list: "plagiarism", plagiarism: f };
+  const query = useDebounced<PaperQuery>({ ...queryBase, group: "in" }, 300);
+  const queryOut = useDebounced<PaperQuery>({ ...queryBase, group: "out" }, 300);
+  const stepOn = state.status === "ready" && state.data.screening.plagiarism;
+  const paged = usePagedPapers(slug, query, { enabled: stepOn });
+  // They have no report, decision or email yet, so those filters leave them out (nothing to read then).
+  const outShown = (showNot || f.initial !== "all") && f.decision === "all" && f.report === "all" && f.figures === "all" && f.email === "all";
+  const pagedOut = usePagedPapers(slug, queryOut, { enabled: stepOn && state.status === "ready" && state.data.screening.initialCheck && outShown });
+  const refresh = () => { reload(); paged.reload(); pagedOut.reload(); };
+
   const gate = workspaceGate(state, retry, { title: "Plagiarism Check", loadingLabel: "Loading the plagiarism check", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the plagiarism check." });
-  if (gate || state.status !== "ready" || !state.files) return gate;
-  const { conference, roles, others, data, files } = state;
+  if (gate || state.status !== "ready") return gate;
+  const { conference, roles, others, data } = state;
+  // The uploaded versions of the papers read so far, by the paper's database id.
+  const files: Record<string, ScreeningFile[]> = Object.fromEntries([...paged.papers.map((p) => [p.dbId, paged.files[p.id] ?? []] as const), ...pagedOut.papers.map((p) => [p.dbId, pagedOut.files[p.id] ?? []] as const)]);
   const { criteria } = data;
   const e = encodeURIComponent(conference.id);
   const shell = (body: ReactNode) => (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="screening/plagiarism" screening={data.screening}>
       <PageHeader compact title="Plagiarism Check" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} actions={<ScreeningSettingsButton onClick={() => setSettingsOpen((o) => !o)} open={settingsOpen} />} />
-      {settingsOpen && <InlineScreeningSettings slug={slug} criteria={data.criteria} steps={data.screening} onSaved={reload} onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <InlineScreeningSettings slug={slug} criteria={data.criteria} steps={data.screening} onSaved={refresh} onClose={() => setSettingsOpen(false)} />}
       {body}
       <ScreeningToast toast={toast} onClose={closeToast} />
     </ConferenceShell>
@@ -111,18 +128,18 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
 
   const versionsOf = (p: ChairPaper) => Math.max(p.versions, (files[p.dbId] ?? []).length, 1);
   const fileOf = (p: ChairPaper, n: number): ScreeningFile | null => (files[p.dbId] ?? []).find((x) => x.n === n) ?? null;
-  const recOf = (p: ChairPaper, n: number): ScreeningRecord | undefined => local[key(p, n)] ?? p.screening[String(n)];
+  const recOf = (p: ChairPaper, n: number, useLocal = true): ScreeningRecord | undefined => (useLocal ? local[key(p, n)] : undefined) ?? p.screening[String(n)];
   const passedCheck = (rec: ScreeningRecord | undefined) => !data.screening.initialCheck || checkDecisionOf(rec) === "passed";
   const inPlag = (rec: ScreeningRecord | undefined) => passedCheck(rec) || !!rec?.report || !!rec?.outcome;
-  const view = (p: ChairPaper, n: number) => {
-    const rec = recOf(p, n);
+  const view = (p: ChairPaper, n: number, useLocal = true) => {
+    const rec = recOf(p, n, useLocal);
     const latest = n === versionsOf(p);
     const reports = reportFilesOf(rec);
     // A paper with reviewers (or a decision) has been through both steps, whatever the record says.
     const decision = latest && plagDecisionOf(rec) === "pending" && inPeerReview(p) ? "clear" : plagDecisionOf(rec);
     return { rec, reports, has: reports.length > 0, waiting: !(latest && inPeerReview(p)) && !inPlag(rec), decision, sentAt: EMAILED.includes(decision) ? (rec?.outcome?.emailedAt || null) : null, deadline: rec?.outcome?.deadline, uploadedAt: fileOf(p, n)?.uploadedAt ?? (latest ? p.submittedAt : null) };
   };
-  const stagePapers = data.papers.filter((p) => !p.withdrawn && p.outcome !== "upload_pending");
+  const stagePapers = [...paged.papers, ...pagedOut.papers].filter((p) => !p.withdrawn && p.outcome !== "upload_pending");
   const clearOf = (p: ChairPaper) => (screeningStageOf({ ...p, screening: { ...p.screening, ...Object.fromEntries(Object.entries(local).filter(([k]) => k.startsWith(`${p.dbId}:`)).map(([k, v]) => [k.split(":")[1], v])) } }, data.screening) === "clear" ? 1 : 0);
   const ordered = [...stagePapers].sort((a, b) => clearOf(a) - clearOf(b) || numericId(a, b)).map((p) => ({ p, count: versionsOf(p) }));
   const anyIn = (x: { p: ChairPaper; count: number }) => inPeerReview(x.p) || Array.from({ length: x.count }, (_, i) => recOf(x.p, i + 1)).some(inPlag);
@@ -130,7 +147,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const notPassed = data.screening.initialCheck ? ordered.filter((x) => !anyIn(x)) : [];
   /** The paper's initial check decision, as the Peer Review list and the column below show it (a paper already with reviewers has cleared it). */
   const icKeyOf = (x: { p: ChairPaper; count: number }) => { const d = checkDecisionOf(recOf(x.p, x.count)); return d === "pending" && inPeerReview(x.p) ? "passed" : d; };
-  const latestOf = (x: { p: ChairPaper; count: number }) => view(x.p, x.count);
+  const latestOf = (x: { p: ChairPaper; count: number }, useLocal = true) => view(x.p, x.count, useLocal);
   const idq = f.id.trim().toLowerCase(); const tq = f.title.trim().toLowerCase();
   const textMatch = (x: { p: ChairPaper; count: number }) => (!idq || `${x.p.id} v${x.count}`.toLowerCase().includes(idq)) && (!tq || x.p.title.toLowerCase().includes(tq)) && (f.submitted === "all" || submittedBucket(view(x.p, x.count).uploadedAt) === f.submitted);
   // They have no report, plagiarism decision or plagiarism email yet, so those filters leave them out; the rest apply.
@@ -150,8 +167,14 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const isMoved = (p: ChairPaper) => !!frozen && !matching.has(p.dbId);
   const movedCount = list.filter((x) => isMoved(x.p)).length;
   const freeze = () => setFrozen((ids) => ids ?? shown.map((x) => x.p.dbId));
-  const counts = Object.fromEntries(PLAG_DECISIONS.map((d) => [d.key, papers.filter((x) => { const v = latestOf(x); return !v.waiting && v.decision === d.key; }).length]));
-  const overdue = papers.filter((x) => isOverdue(latestOf(x).deadline)).length;
+  // The counts come from the server over every paper; the edits just made (not yet read back) adjust them on the spot.
+  const facets = paged.plag;
+  type LatestView = ReturnType<typeof view>;
+  const countOf = (pick: (v: LatestView) => boolean, base: number) => (facets ? Math.max(0, base + papers.filter((x) => pick(latestOf(x))).length - papers.filter((x) => pick(latestOf(x, false))).length) : papers.filter((x) => pick(latestOf(x))).length);
+  const counts = Object.fromEntries(PLAG_DECISIONS.map((d) => [d.key, countOf((v) => !v.waiting && v.decision === d.key, facets?.decisions[d.key] ?? 0)]));
+  const overdue = countOf((v) => isOverdue(v.deadline), facets?.overdue ?? 0);
+  const allCount = facets?.all ?? papers.length;
+  const notPassedCount = facets?.notPassed ?? notPassed.length;
   const filtersOn = JSON.stringify(f) !== JSON.stringify(FILTERS0);
   const setF = (k: keyof typeof FILTERS0) => (v: string) => { setFiltersState({ ...f, [k]: v }); setFrozen(null); setSelected([]); };
   const clearFilters = () => { setFiltersState(FILTERS0); setFrozen(null); setSelected([]); };
@@ -171,7 +194,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
       const { auto, ...record } = rec as ScreeningRecord & { auto?: unknown }; void auto;
       try { await (await getChairService()).saveScreening(p.dbId, n, JSON.parse(JSON.stringify(record))); } catch (err) {
         setToast({ title: "Couldn't save the change", text: err instanceof Error ? err.message : "Something went wrong." });
-        setLocal({}); reload();
+        setLocal({}); refresh();
       }
     };
     if (now) return save();
@@ -299,7 +322,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   };
   // Stored reports with no percentage yet (uploaded before the reading existed): read once when the page opens (by <AutoRead>).
   const unread: Array<[ChairPaper, number]> = [];
-  for (const p of data.papers) {
+  for (const p of stagePapers) {
     for (let n = 1; n <= versionsOf(p); n += 1) {
       const rec = recOf(p, n); const r = rec?.report; const files = reportFilesOf(rec);
       // Nothing read yet, or a file still has an unknown name (then its kind and percentage are read and the file is named after it).
@@ -460,32 +483,33 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const draftView = draftRow ? latestOf(draftRow) : null;
   return shell(
     <div className="px-8 pb-4 pt-2">
-      {state.settings && <ScreeningTimelineStrip onTimelineSaved={setTimeline} slug={slug} stage="plagiarism" reminders={state.settings.screeningReminders ?? DEFAULT_SCREENING_REMINDERS} setup={{ initialCheck: data.screening.initialCheck, plagiarism: data.screening.plagiarism, scopeCheck: data.screening.scopeCheck, criteria: data.criteria }} onSaved={reload} />}
+      {state.settings && <ScreeningTimelineStrip onTimelineSaved={setTimeline} slug={slug} stage="plagiarism" reminders={state.settings.screeningReminders ?? DEFAULT_SCREENING_REMINDERS} setup={{ initialCheck: data.screening.initialCheck, plagiarism: data.screening.plagiarism, scopeCheck: data.screening.scopeCheck, criteria: data.criteria }} onSaved={refresh} />}
       <ScreeningSearchParam onSearch={(id) => { setFiltersState({ ...FILTERS0, id }); setFrozen(null); setSelected([]); }} />
       <Toolbar
         filtersOn={filtersOn} onClear={clearFilters} moved={movedCount} onRefresh={() => setFrozen(null)}
         summary={(
           <>
-            <SummaryChip label="All" count={papers.length} color="var(--navy)" bg="var(--muted)" active={!filtersOn} onClick={clearFilters} />
+            <SummaryChip label="All" count={allCount} color="var(--navy)" bg="var(--muted)" active={!filtersOn} onClick={clearFilters} />
             {PLAG_DECISIONS.map((d) => <SummaryChip key={d.key} label={d.label} count={counts[d.key] ?? 0} color={d.color} bg={d.bg} active={f.decision === d.key} onClick={() => setF("decision")(f.decision === d.key ? "all" : d.key)} />)}
             {overdue > 0 && <SummaryChip label="Overdue" count={overdue} color="var(--danger)" bg="var(--danger-soft)" active={f.email === "overdue"} onClick={() => setF("email")(f.email === "overdue" ? "all" : "overdue")} />}
-            {notPassed.length > 0 && <SummaryChip label={showNot ? "Hide initial check not cleared" : "Initial check not cleared"} count={notPassed.length} color="var(--ink-soft)" bg="var(--canvas)" active={showNot} onClick={() => setShowNot((o) => !o)} />}
+            {notPassedCount > 0 && <SummaryChip label={showNot ? "Hide initial check not cleared" : "Initial check not cleared"} count={notPassedCount} color="var(--ink-soft)" bg="var(--canvas)" active={showNot} onClick={() => setShowNot((o) => !o)} />}
           </>
         )}
       />
       <BulkBar count={selected.length} options={PLAG_DECISIONS} onPick={planBulk} onClear={() => setSelected([])}>
         <button type="button" onClick={() => void downloadSelected()} className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg bg-white/15 px-2.5 text-xs font-bold hover:bg-white/25"><Download size={13} aria-hidden="true" /> Download for iThenticate (ZIP)</button>
       </BulkBar>
+      {paged.loading && list.length > 0 && <div role="status" className="px-1 pb-1 text-xs font-semibold text-primary">Updating…</div>}
       {/* eslint-disable-next-line react-hooks/refs -- the jobs only run later, in an effect */}
       <AutoRead jobs={unread.map(([p, n]) => ({ id: key(p, n), run: () => readAgain(p, n, true) }))} />
-      <TableFrame minWidth={0} empty={list.length === 0 && notPassedShown.length === 0 ? (papers.length ? "No paper matches these filters." : "No paper has cleared the initial check yet.") : null}>
+      <TableFrame minWidth={0} empty={list.length === 0 && notPassedShown.length === 0 ? (paged.error ?? (paged.loading ? "Loading the plagiarism check…" : allCount > 0 ? "No paper matches these filters." : "No paper has cleared the initial check yet.")) : null}>
         <thead>
           <tr>
             <Th label="" className="w-[3.5%]"><div className="flex h-7 items-center justify-center"><SelectBox label="Select all listed papers" checked={allSelected} indeterminate={someSelected && !allSelected} disabled={!visibleSelectable.length} onChange={(on) => setSelected(on ? [...new Set([...selected, ...visibleSelectable])] : selected.filter((id) => !visibleSelectable.includes(id)))} /></div></Th>
             <Th label={<IdSortLabel label="ID" dir={idSort.dir} onToggle={idSort.toggle} />} className="w-[10%]"><FilterText value={f.id} onChange={setF("id")} placeholder="Search ID" /></Th>
             <Th label="Title" className="w-[20.5%]"><FilterText value={f.title} onChange={setF("title")} placeholder="Search title" /></Th>
             <Th label="Submitted" className="w-[11%]" info={"When this version was uploaded. A resubmitted version (V2, V3…) shows its own upload date."}><FilterSelect label="Submitted" value={f.submitted} onChange={setF("submitted")} options={SUBMITTED_OPTIONS} /></Th>
-            <Th label="Initial Check" className="w-[10%]" info={"The result of this version's initial check. Click it to see the full initial check report."}><FilterSelect label="Initial Check" value={f.initial} onChange={setF("initial")} options={[["all", `All (${ordered.length})`], ...CHECK_DECISIONS.map((d): [string, string, boolean] => { const n = ordered.filter((x) => icKeyOf(x) === d.key).length; return [d.key, `${d.key === "pending" ? "Not decided" : d.label} (${n})`, n === 0 && f.initial !== d.key]; })]} /></Th>
+            <Th label="Initial Check" className="w-[10%]" info={"The result of this version's initial check. Click it to see the full initial check report."}><FilterSelect label="Initial Check" value={f.initial} onChange={setF("initial")} options={[["all", `All (${facets?.everyone ?? ordered.length})`], ...CHECK_DECISIONS.map((d): [string, string, boolean] => { const n = facets ? (facets.initial[d.key] ?? 0) : ordered.filter((x) => icKeyOf(x) === d.key).length; return [d.key, `${d.key === "pending" ? "Not decided" : d.label} (${n})`, n === 0 && f.initial !== d.key]; })]} /></Th>
             <Th label="Plag Report" className="w-[16.5%]" info={"Upload the report from iThenticate — up to 2 PDF files (e.g. the similarity report and the AI-writing report). It's attached to the email to the author automatically."}><FilterSelect label="Plag Report" value={f.report} onChange={setF("report")} options={REPORT_OPTIONS} /></Th>
             <Th label="Plag %" className="w-[9%]" align="center" info={"Read from the iThenticate reports as soon as they are uploaded. The first figure is the similarity percentage, the second the AI percentage. Red = over the limit set in Screening settings. Filter to see which reports have an issue."}><FilterSelect label="Plag %" value={f.figures} onChange={setF("figures")} options={FIGURE_OPTIONS} /></Th>
             <Th label="Decision" className="w-[11%]" tip="right" info={decisionInfo(PLAG_DECISIONS)}><FilterSelect label="Decision" value={f.decision} onChange={setF("decision")} options={[["all", "All"], ...PLAG_DECISIONS.map((d): [string, string] => [d.key, d.label])]} /></Th>
@@ -499,17 +523,19 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
               {open.has(x.p.dbId) && Array.from({ length: x.count - 1 }, (_, i) => row(x, x.count - 1 - i))}
             </Fragment>
           ))}
-          {list.length === 0 && notPassedShown.length > 0 && <tr><td colSpan={9} className="py-8 text-center text-sm text-ink-faint">{papers.length ? "No paper matches these filters." : "No paper has cleared the initial check yet."}</td></tr>}
+          <ListScrollEnd paging={{ shown: paged.papers.length, total: paged.total, hasMore: paged.hasMore, more: paged.more, busy: paged.loadingMore }} noun="papers" colSpan={9} />
+          {list.length === 0 && notPassedShown.length > 0 && <tr><td colSpan={9} className="py-8 text-center text-sm text-ink-faint">{allCount > 0 ? "No paper matches these filters." : "No paper has cleared the initial check yet."}</td></tr>}
           {/* Papers that haven't cleared the initial check: hidden until the chair opens them, with their check status. */}
-          {notPassedShown.length > 0 && (
+          {(notPassedShown.length > 0 || (notPassedCount > 0 && !showNot && f.initial === "all" && f.decision === "all" && f.report === "all" && f.figures === "all" && f.email === "all")) && (
             <>
-              <tr><td colSpan={9} style={{ background: "var(--canvas)" }} className="border-y border-line px-3 py-2.5"><button type="button" onClick={() => setShowNot((o) => !o)} aria-expanded={showNot} className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-navy"><ChevronRight size={14} aria-hidden="true" style={{ transform: showNot ? "rotate(90deg)" : "none" }} className="transition-transform" /> Initial check not cleared <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-ink-soft">{notPassedShown.length}</span><span className="font-medium text-ink-faint">With the author, on hold, rejected or still waiting · {showNot ? "click to hide" : "click to show"}</span></button></td></tr>
+              <tr><td colSpan={9} style={{ background: "var(--canvas)" }} className="border-y border-line px-3 py-2.5"><button type="button" onClick={() => setShowNot((o) => !o)} aria-expanded={showNot} className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-navy"><ChevronRight size={14} aria-hidden="true" style={{ transform: showNot ? "rotate(90deg)" : "none" }} className="transition-transform" /> Initial check not cleared <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-ink-soft">{showNot || f.initial !== "all" ? notPassedShown.length : notPassedCount}</span><span className="font-medium text-ink-faint">With the author, on hold, rejected or still waiting · {showNot ? "click to hide" : "click to show"}</span></button></td></tr>
               {(showNot || f.initial !== "all") && notPassedShown.map((x) => (
                 <Fragment key={`np-${x.p.dbId}`}>
                   {row(x, x.count)}
                   {open.has(x.p.dbId) && Array.from({ length: x.count - 1 }, (_, i) => row(x, x.count - 1 - i))}
                 </Fragment>
               ))}
+              {(showNot || f.initial !== "all") && <ListScrollEnd paging={{ shown: pagedOut.papers.length, total: pagedOut.total, hasMore: pagedOut.hasMore, more: pagedOut.more, busy: pagedOut.loadingMore }} noun="papers" colSpan={9} />}
             </>
           )}
         </tbody>
