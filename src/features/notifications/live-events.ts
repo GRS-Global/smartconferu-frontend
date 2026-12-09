@@ -1,12 +1,12 @@
 import { api } from "@/lib/api-client";
 import { API_URL } from "@/lib/config";
 import { AuthRequiredError } from "@/services/errors";
-import { SERVER_BACK_EVENT, serverMaybeDown, serverStopping, setNotice, type SystemNotice } from "@/features/system-status/store";
+import { SERVER_BACK_EVENT, serverMaybeDown, serverStopping, setSystem } from "@/features/system-status/store";
 
 /* The live notification stream of the own backend (Server-Sent Events, Backend/src/modules/notifications/live-events.controller.ts).
    A browser EventSource cannot send an Authorization header, so a one-minute ticket is fetched first (POST /me/events/ticket) and put in the URL.
    Events: `ready` ({ unread }) when the stream opens, `notification` ({ notification, unread }) for every new bell notification, `system-notice`
-   ({ notice }) when a Super Admin shows or hides the update notice, `expired` ({ reason }) after an hour, or with reason "shutdown" when the server
+   ({ notice, updating }) when a Super Admin changes the update notice or the "System is updating" screen, `expired` ({ reason }) after an hour, or with reason "shutdown" when the server
    stops for an update: then the whole app shows "System is updating" (features/system-status) until the server answers again.
    Whenever the stream ends (expired, dropped, server restarted) a new ticket is fetched and it reopens with the id of the last event it saw, so what was
    missed in between is sent first. One stream per tab: the NotificationsProvider owns it. */
@@ -73,8 +73,8 @@ export function openLiveNotifications(handlers: LiveHandlers): () => void {
     });
     // The server ends a stream after an hour, or the connection dropped: the old ticket is spent, so close and start again with a new one (EventSource would retry with the same URL).
     es.addEventListener("system-notice", (e) => {
-      const notice = read(e as MessageEvent)?.notice;
-      setNotice(notice && typeof notice === "object" ? (notice as SystemNotice) : null);
+      const body = read(e as MessageEvent);
+      if (body) setSystem(body);
     });
     es.addEventListener("expired", (e) => {
       if (read(e as MessageEvent)?.reason === "shutdown") serverStopping();

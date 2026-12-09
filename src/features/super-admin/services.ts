@@ -533,7 +533,7 @@ export const loadAdminInvite = (token: string) => get<AdminInvitePreview>(`/admi
 export const acceptAdminInvite = (token: string, password?: string) => post<{ email: string }>("/admin-invite/accept", { token, password });
 
 /* ---- System update notice: a message at the top of every screen, to warn people before an update ---- */
-export type SystemNoticeTone = "info" | "warning";
+export type SystemNoticeTone = "info" | "warning" | "urgent";
 export interface AdminSystemNotice {
   message: string;
   tone: SystemNoticeTone;
@@ -543,7 +543,22 @@ export interface AdminSystemNotice {
   active: boolean;
   updatedByName: string | null;
 }
-export const loadSystemNotice = () => get<{ notice: AdminSystemNotice | null }>("/admin/system-notice").then((r) => r.notice);
+/** The "System is updating" screen, while it is on for everyone. */
+export interface AdminUpdatingScreen {
+  since: string;
+  /** It turns off by itself at this time. */
+  until: string;
+}
+export interface AdminSystemStatus {
+  notice: AdminSystemNotice | null;
+  updating: AdminUpdatingScreen | null;
+}
+const systemStatus = (r: Partial<AdminSystemStatus>): AdminSystemStatus => ({ notice: r.notice ?? null, updating: r.updating ?? null });
+export const loadSystemNotice = () => get<AdminSystemStatus>("/admin/system-notice").then(systemStatus);
 export const showSystemNotice = (v: { message: string; tone: SystemNoticeTone; hideAt: string | null }) =>
-  put<{ notice: AdminSystemNotice }>("/admin/system-notice", v).then((r) => r.notice);
-export const hideSystemNotice = () => del<{ notice: AdminSystemNotice | null }>("/admin/system-notice").then((r) => r.notice);
+  put<AdminSystemStatus>("/admin/system-notice", v).then(systemStatus);
+export const hideSystemNotice = () => del<AdminSystemStatus>("/admin/system-notice").then(systemStatus);
+export const UPDATING_SCREEN_MINUTES = [15, 30, 60] as const;
+export const startUpdatingScreen = (minutes: (typeof UPDATING_SCREEN_MINUTES)[number]) =>
+  put<AdminSystemStatus>("/admin/system-notice/updating-screen", { minutes }).then(systemStatus);
+export const stopUpdatingScreen = () => del<AdminSystemStatus>("/admin/system-notice/updating-screen").then(systemStatus);
