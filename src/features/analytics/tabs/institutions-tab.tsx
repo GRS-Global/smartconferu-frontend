@@ -21,7 +21,7 @@ export default function InstitutionsTab({ data }: { data: AnalyticsData }) {
   if (!inst) {
     return (
       <AnalyticsCard>
-        <AnalyticsEmptyState icon={Building2} title="No institution data" message="Author affiliations for this conference aren't normalized into institutions yet." />
+        <AnalyticsEmptyState icon={Building2} title="No institution data" message="Institutions for this conference aren't normalized yet." />
       </AnalyticsCard>
     );
   }
@@ -34,10 +34,10 @@ export default function InstitutionsTab({ data }: { data: AnalyticsData }) {
   return (
     <div className="space-y-5">
       <SectionLabel icon={Database}>Institution Data</SectionLabel>
-      <p style={{ color: "var(--ink-faint)" }} className="text-xs -mt-2.5">Author affiliations, deduplicated into institutions, across all submissions.</p>
+      <p style={{ color: "var(--ink-faint)" }} className="text-xs -mt-2.5">Author institutions, deduplicated, across all submissions.</p>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <AnalyticsStatCard icon={Building2} tone="primary" value={fmt(inst.unique)} label="Unique Affiliations" sublabel="Deduplicated entries" />
+        <AnalyticsStatCard icon={Building2} tone="primary" value={fmt(inst.unique)} label="Unique Institutions" sublabel="Deduplicated entries" />
         <AnalyticsStatCard tone="warning" value={fmt(inst.domestic)} label="Domestic Orgs" sublabel={`${pct(inst.domestic, inst.unique)} of unique`} progress={inst.unique ? inst.domestic / inst.unique : 0} />
         <AnalyticsStatCard tone="secondary" value={fmt(inst.international)} label="International Orgs" sublabel={`${pct(inst.international, inst.unique)} of unique`} progress={inst.unique ? inst.international / inst.unique : 0} />
       </div>
@@ -77,10 +77,10 @@ export default function InstitutionsTab({ data }: { data: AnalyticsData }) {
           query={query} setQuery={setQuery}
           filter={{ value: filter, onChange: setFilter }}
           matchDomestic={(r) => r.country === data.summary.domesticCountry}
-          searchPlaceholder="Search affiliations…"
+          searchPlaceholder="Search institutions…"
           chips={
             <>
-              <StatChip label="Affiliations" value={fmt(inst.unique)} />
+              <StatChip label="Institutions" value={fmt(inst.unique)} />
               <StatChip label="Papers" value={fmt(submittedSum)} />
               <StatChip label="Accepted" value={fmt(acceptedSum)} />
             </>

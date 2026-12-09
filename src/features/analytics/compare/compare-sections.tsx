@@ -57,7 +57,6 @@ export function OverviewCompare({ a, b }: Props) {
   const all: Metric[] = [
     ...headline,
     m("Rejected", x.rejected, y.rejected),
-    m("Conditionally accepted", x.conditionallyAccepted, y.conditionallyAccepted),
     m("Under review / no decision", x.underReview, y.underReview),
     m("Countries", x.countries, y.countries),
     m("Organizations", x.organizations, y.organizations),

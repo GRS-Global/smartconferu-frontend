@@ -9,14 +9,15 @@ import type { Tone } from "./chart-theme";
 
 export interface Summary {
   totalPapers: number; uniqueAuthors: number; countries: number | null; organizations: number | null;
-  accepted: number; rejected: number; conditionallyAccepted: number; awaitingDecision: number; underReview: number;
+  accepted: number; rejected: number; awaitingDecision: number; underReview: number;
   acceptanceRate: number;
   domesticPapers: number | null; internationalPapers: number | null; domesticPct: number | null; internationalPct: number | null;
   domesticAccepted: number; internationalAccepted: number; domesticRejected: number; internationalRejected: number;
   domesticAcceptRate: number; internationalAcceptRate: number;
   domesticCountry: string;
 }
-export interface DecisionRow { label: string; count: number; tone: Tone }
+/** One decision the chair set up in Conference Settings (`outcome` picks its icon; "no_decision" = still open). */
+export interface DecisionRow { label: string; outcome: string; count: number; tone: Tone }
 export interface KeywordRow { keyword: string; count: number }
 export interface AuthorStats {
   unique: number; repeatAuthors: number; repeatAuthorsPct: number;

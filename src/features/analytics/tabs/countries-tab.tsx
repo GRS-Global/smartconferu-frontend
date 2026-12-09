@@ -127,7 +127,7 @@ export default function CountriesTab({ data }: { data: AnalyticsData }) {
             { key: "authorsAccepted", label: "Authors Accepted", align: "right", render: (r) => fmt(r.authorsAccepted) },
             { key: "papersSubmitted", label: "Papers Submitted", align: "right", render: (r) => fmt(r.papersSubmitted) },
             { key: "papersAccepted", label: "Papers Accepted", align: "right", render: (r) => fmt(r.papersAccepted) },
-            { key: "affiliations", label: "Unique Affiliations", align: "right", render: (r) => fmt(r.affiliations) },
+            { key: "affiliations", label: "Unique Institutions", align: "right", render: (r) => fmt(r.affiliations) },
             { key: "acceptanceRate", label: "Accept %", align: "right", render: (r) => `${r.acceptanceRate}%` },
           ]}
         />

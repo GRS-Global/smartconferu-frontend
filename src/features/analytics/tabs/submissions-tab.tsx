@@ -1,7 +1,7 @@
 import { useState, Fragment, type ReactNode } from "react";
 import type { AnalyticsData } from "../data";
 import {
-  FileText, CheckCircle2, XCircle, Clock3, PauseCircle, RotateCcw, Flag, HelpCircle,
+  FileText, CheckCircle2, XCircle, PauseCircle, RotateCcw, HelpCircle,
   Users, User, Globe2, Building2, Calendar, Tag, PieChart as PieChartIcon, LayoutList, Check,
   type LucideIcon,
 } from "lucide-react";
@@ -16,17 +16,22 @@ const SHOW_OPTIONS = [
   { id: "byinstitution", label: "By Institution" },
   { id: "bydate", label: "By Date" },
   { id: "keywords", label: "Keywords" },
-  { id: "decisions", label: "Decisions" },
 ];
 
 const SECTION_KEY: Record<string, string> = {
-  general: "general", decisions: "decisions",
+  general: "general",
   bycountry: "bycountry", byinstitution: "byinstitution", bydate: "bydate", keywords: "keywords",
 };
 
+/** The icon of a decision, by its outcome (the chair names the decisions, the outcome is what the system knows). */
 const DECISION_ICON: Record<string, LucideIcon> = {
-  "Accepted": CheckCircle2, "Conditional Accept": Clock3, "Rejected": XCircle,
-  "Hold": PauseCircle, "Revision": RotateCcw, "Flag Clear": Flag, "No Decision Yet": HelpCircle,
+  accept: CheckCircle2, registered: CheckCircle2, reject: XCircle, revise: RotateCcw, waitlist: PauseCircle, no_decision: HelpCircle,
+};
+
+/** Slice colour of a decision in the donut, by its outcome (Hold and No Decision must not look the same). */
+const DONUT_COLOR: Record<string, string> = {
+  accept: CHART_COLORS.success, registered: CHART_COLORS.success, reject: CHART_COLORS.danger,
+  revise: CHART_COLORS.warning, waitlist: CHART_COLORS.primary, no_decision: "#CBD5E1",
 };
 
 function fmt(n: number | string | null | undefined) {
@@ -71,86 +76,77 @@ export default function SubmissionsTab({ data }: { data: AnalyticsData }) {
   const singlePct = data.authors?.singleAuthorPapersPct ?? 0;
   const multiPct = Math.round((100 - singlePct) * 10) / 10;
 
-  const sections: Record<string, ReactNode> = {
-    // How many authors papers tend to have — general submission shape, not decision-outcome data
-    // (Decision Breakdown + Paper Composition both live under "decisions" below).
-    general: (
-      <div className="space-y-5">
-        {data.authors ? (
-          <>
-            <SectionLabel icon={LayoutList}>Charts</SectionLabel>
-            <AnalyticsCard title="Authors per Paper" className="max-w-lg">
-              <div className="grid grid-cols-4 gap-2 mb-3">
-                {[
-                  { label: "Average", value: data.authors.avgAuthorsPerPaper },
-                  { label: "Maximum", value: data.authors.maxAuthorsOnPaper },
-                  { label: "Single Author", value: fmt(data.authors.singleAuthorPapers) },
-                  { label: "Multi Author", value: fmt(data.authors.multiAuthorPapers) },
-                ].map((k) => (
-                  <div key={k.label} style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="rounded-lg px-2 py-2 text-center">
-                    <div style={{ color: "var(--navy)" }} className="text-sm font-extrabold">{k.value}</div>
-                    <div style={{ color: "var(--ink-faint)" }} className="text-[9.5px] font-semibold uppercase tracking-wide mt-0.5 leading-tight">{k.label}</div>
-                  </div>
-                ))}
-              </div>
-              <div style={{ height: 150 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={data.authors.authorsPerSubmissionHistogram} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
-                    <CartesianGrid {...GRID} />
-                    <XAxis dataKey="bucket" {...AXIS_STYLE} />
-                    <YAxis {...AXIS_STYLE} width={36} />
-                    <Tooltip {...TOOLTIP_STYLE} />
-                    <Bar dataKey="papers" name="Papers" fill={CHART_COLORS.secondary} radius={[4, 4, 0, 0]} maxBarSize={56} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </AnalyticsCard>
-          </>
-        ) : (
-          <AnalyticsEmptyState icon={Users} title="Not enough data" message="Author-count breakdowns need more submission volume." />
-        )}
+  // Papers whose lead author gave no country: counted in All, but neither Domestic nor International.
+  const noCountry = s.domesticPapers != null ? s.totalPapers - s.domesticPapers - (s.internationalPapers ?? 0) : 0;
+  const noCountryAccepted = s.accepted - s.domesticAccepted - s.internationalAccepted;
 
-        {s.domesticPapers != null && (
-          <AnalyticsCard>
-            <div style={{ color: "var(--navy)" }} className="text-sm font-bold text-center mb-3">Key Metrics</div>
-            <AnalyticsTable
-              rowKey={(r) => r.metric}
-              columns={[
-                { key: "metric", label: "" },
-                { key: "all", label: "All", align: "right" },
-                { key: "domestic", label: "Domestic", align: "right" },
-                { key: "international", label: "International", align: "right" },
-              ]}
-              rows={[
-                { metric: "Submissions", all: fmt(s.totalPapers), domestic: fmt(s.domesticPapers), international: fmt(s.internationalPapers) },
-                { metric: "Accepted", all: fmt(s.accepted), domestic: fmt(s.domesticAccepted), international: fmt(s.internationalAccepted) },
-                { metric: "Acceptance Rate", all: `${s.acceptanceRate}%`, domestic: `${s.domesticAcceptRate}%`, international: `${s.internationalAcceptRate}%` },
-              ]}
-              initialCount={3}
-              sortable={false}
-            />
-          </AnalyticsCard>
-        )}
-      </div>
-    ),
+  // Key Metrics rows: Domestic / International are the papers whose lead author's country is (or is not) the conference country.
+  const dom = { n: s.domesticPapers ?? 0, acc: s.domesticAccepted, rej: s.domesticRejected };
+  const intl = { n: s.internationalPapers ?? 0, acc: s.internationalAccepted, rej: s.internationalRejected };
+  const all = { n: s.totalPapers, acc: s.accepted, rej: s.rejected };
+  const perCol = (f: (g: { n: number; acc: number; rej: number }) => string) => ({ all: f(all), domestic: f(dom), international: f(intl) });
+  const num = (v: number) => fmt(v) as string;
+  type KeyRow = { metric: string; all: string; domestic: string; international: string; tone?: string };
+  const keyRows: KeyRow[] = [
+    { metric: "Submissions", ...perCol((g) => num(g.n)) },
+    { metric: "Share of papers with a country", all: "100%", domestic: `${s.domesticPct ?? 0}%`, international: `${s.internationalPct ?? 0}%` },
+    { metric: "Accepted", ...perCol((g) => num(g.acc)), tone: "var(--success-ink)" },
+    { metric: "Rejected", ...perCol((g) => num(g.rej)), tone: "var(--danger-ink)" },
+    { metric: "Decision pending", ...perCol((g) => num(g.n - g.acc - g.rej)), tone: "var(--warning-ink)" },
+    { metric: "Decided so far", ...perCol((g) => pct(g.acc + g.rej, g.n)) },
+    { metric: "Acceptance Rate", ...perCol((g) => pct(g.acc, g.acc + g.rej)) },
+    { metric: "Rejection Rate", ...perCol((g) => pct(g.rej, g.acc + g.rej)) },
+    // Papers whose lead author gave no country are in neither column: say so, so Domestic + International adds up to All.
+    ...(noCountry > 0 ? [{ metric: "Country not given", all: `${fmt(noCountry)} (${fmt(noCountryAccepted)} accepted)`, domestic: "—", international: "—" }] : []),
+  ];
 
-    // Decision-outcome data + paper composition — both live under "Decisions"; General no longer
-    // duplicates either.
-    decisions: (
+  // Every decision with papers (plus No Decision Yet) is one slice of the donut.
+  const slices = data.decisionBreakdown.filter((d) => d.count > 0);
+  const decisionsView = (
       <div className="space-y-5">
         <SectionLabel icon={PieChartIcon}>Decision Breakdown</SectionLabel>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <AnalyticsStatCard icon={FileText} tone="primary" value={fmt(s.totalPapers)} label="Total Papers" sublabel="100% of total" />
-          {data.decisionBreakdown.map((d) => {
-            const Icon = DECISION_ICON[d.label] || HelpCircle;
-            return (
-              <AnalyticsStatCard
-                key={d.label} icon={Icon} tone={d.tone} value={fmt(d.count)}
-                label={d.label.toUpperCase()} sublabel={`${pct(d.count, s.totalPapers)} of total`}
-                progress={s.totalPapers ? d.count / s.totalPapers : 0}
-              />
-            );
-          })}
+        <div className="grid lg:grid-cols-5 gap-5 items-stretch">
+          <AnalyticsCard title="Decision Breakdown" className="lg:col-span-2">
+            <div className="relative mx-auto" style={{ height: 220, width: 220 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={slices} dataKey="count" nameKey="label" innerRadius={70} outerRadius={104} paddingAngle={slices.length > 1 ? 2 : 0} stroke="none" cornerRadius={4}>
+                    {slices.map((d) => <Cell key={d.label} fill={DONUT_COLOR[d.outcome] ?? CHART_COLORS.accent} />)}
+                  </Pie>
+                  <Tooltip {...TOOLTIP_STYLE} />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                <div style={{ color: "var(--navy)" }} className="text-3xl font-extrabold">{fmt(s.totalPapers)}</div>
+                <div style={{ color: "var(--ink-faint)" }} className="text-[10px] font-bold uppercase tracking-wide">Papers</div>
+              </div>
+            </div>
+            <div className="mt-4 space-y-1.5">
+              {data.decisionBreakdown.map((d) => (
+                <div key={d.label} className="flex items-center justify-between gap-3 text-xs font-semibold" style={{ color: "var(--ink)" }}>
+                  <span className="inline-flex items-center gap-1.5 min-w-0">
+                    <span style={{ background: DONUT_COLOR[d.outcome] ?? CHART_COLORS.accent }} className="w-2 h-2 rounded-full inline-block shrink-0" />
+                    <span className="truncate">{d.label}</span>
+                  </span>
+                  <span style={{ color: "var(--ink-muted)" }} className="shrink-0">{fmt(d.count)} ({pct(d.count, s.totalPapers)})</span>
+                </div>
+              ))}
+            </div>
+          </AnalyticsCard>
+
+          <div className="lg:col-span-3 grid grid-cols-2 sm:grid-cols-3 gap-4 auto-rows-fr [&>div]:h-full">
+            <AnalyticsStatCard icon={FileText} tone="primary" value={fmt(s.totalPapers)} label="Total Papers" sublabel="100% of total" />
+            {data.decisionBreakdown.map((d) => {
+              const Icon = DECISION_ICON[d.outcome] || HelpCircle;
+              return (
+                <AnalyticsStatCard
+                  key={d.label} icon={Icon} tone={d.tone} value={fmt(d.count)}
+                  label={d.label.toUpperCase()} sublabel={`${pct(d.count, s.totalPapers)} of total`}
+                  progress={s.totalPapers ? d.count / s.totalPapers : 0}
+                />
+              );
+            })}
+          </div>
         </div>
 
         {data.authors && (
@@ -198,67 +194,73 @@ export default function SubmissionsTab({ data }: { data: AnalyticsData }) {
             </AnalyticsCard>
           </>
         )}
+      </div>
+  );
 
-        <SectionLabel icon={LayoutList}>Charts</SectionLabel>
-        <div className="grid sm:grid-cols-2 gap-5">
-          <AnalyticsCard title="Decision Breakdown">
-            <div className="relative mx-auto" style={{ height: 190, width: 190 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={[{ name: "Accepted", value: s.accepted }, { name: "Rejected", value: s.rejected }]} dataKey="value" nameKey="name" innerRadius={60} outerRadius={90} paddingAngle={2} stroke="none" cornerRadius={4}>
-                    <Cell fill={CHART_COLORS.success} />
-                    <Cell fill={CHART_COLORS.danger} />
-                  </Pie>
-                  <Tooltip {...TOOLTIP_STYLE} />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <div style={{ color: "var(--navy)" }} className="text-2xl font-extrabold">{fmt(s.accepted + s.rejected)}</div>
-                <div style={{ color: "var(--ink-faint)" }} className="text-[10px] font-bold uppercase tracking-wide">Decisions</div>
-              </div>
-            </div>
-            <div className="flex items-center justify-center gap-5 mt-4 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold" style={{ color: "var(--ink)" }}>
-                <span style={{ background: CHART_COLORS.success }} className="w-2 h-2 rounded-full inline-block" />
-                Accepted {fmt(s.accepted)} ({pct(s.accepted, s.accepted + s.rejected)})
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold" style={{ color: "var(--ink)" }}>
-                <span style={{ background: CHART_COLORS.danger }} className="w-2 h-2 rounded-full inline-block" />
-                Rejected {fmt(s.rejected)} ({pct(s.rejected, s.accepted + s.rejected)})
-              </span>
-            </div>
-          </AnalyticsCard>
-
-          {data.authors && (
-            <AnalyticsCard title="Paper Composition">
-              <div className="relative mx-auto" style={{ height: 190, width: 190 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={[{ name: "Single Author", value: data.authors.singleAuthorPapers }, { name: "Multi Author", value: data.authors.multiAuthorPapers }]} dataKey="value" nameKey="name" innerRadius={60} outerRadius={90} paddingAngle={2} stroke="none" cornerRadius={4}>
-                      <Cell fill={CHART_COLORS.warning} />
-                      <Cell fill={CHART_COLORS.secondary} />
-                    </Pie>
-                    <Tooltip {...TOOLTIP_STYLE} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <div style={{ color: "var(--navy)" }} className="text-2xl font-extrabold">{fmt(data.authors.singleAuthorPapers + data.authors.multiAuthorPapers)}</div>
-                  <div style={{ color: "var(--ink-faint)" }} className="text-[10px] font-bold uppercase tracking-wide">Papers</div>
+  const sections: Record<string, ReactNode> = {
+    // How many authors papers tend to have — general submission shape, not decision-outcome data
+    // (Decision Breakdown + Paper Composition both live under "decisions" below).
+    general: (
+      <div className="space-y-5">
+        {decisionsView}
+        {data.authors ? (
+          <>
+            <SectionLabel icon={LayoutList}>Charts</SectionLabel>
+            <div className={s.domesticPapers != null ? "grid lg:grid-cols-2 gap-5 items-stretch" : "max-w-lg"}>
+              <AnalyticsCard title="Authors per Paper">
+                <div className="grid grid-cols-4 gap-2 mb-3">
+                  {[
+                    { label: "Average", value: data.authors.avgAuthorsPerPaper },
+                    { label: "Maximum", value: data.authors.maxAuthorsOnPaper },
+                    { label: "Single Author", value: fmt(data.authors.singleAuthorPapers) },
+                    { label: "Multi Author", value: fmt(data.authors.multiAuthorPapers) },
+                  ].map((k) => (
+                    <div key={k.label} style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="rounded-lg px-2 py-2 text-center">
+                      <div style={{ color: "var(--navy)" }} className="text-sm font-extrabold">{k.value}</div>
+                      <div style={{ color: "var(--ink-faint)" }} className="text-[9.5px] font-semibold uppercase tracking-wide mt-0.5 leading-tight">{k.label}</div>
+                    </div>
+                  ))}
                 </div>
-              </div>
-              <div className="flex items-center justify-center gap-5 mt-4 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold" style={{ color: "var(--ink)" }}>
-                  <span style={{ background: CHART_COLORS.warning }} className="w-2 h-2 rounded-full inline-block" />
-                  Single {fmt(data.authors.singleAuthorPapers)} ({singlePct}%)
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold" style={{ color: "var(--ink)" }}>
-                  <span style={{ background: CHART_COLORS.secondary }} className="w-2 h-2 rounded-full inline-block" />
-                  Multi {fmt(data.authors.multiAuthorPapers)} ({multiPct}%)
-                </span>
-              </div>
-            </AnalyticsCard>
-          )}
-        </div>
+                <div style={{ height: 170 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={data.authors.authorsPerSubmissionHistogram} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+                      <CartesianGrid {...GRID} />
+                      <XAxis dataKey="bucket" {...AXIS_STYLE} />
+                      <YAxis {...AXIS_STYLE} width={32} allowDecimals={false} />
+                      <Tooltip {...TOOLTIP_STYLE} />
+                      <Bar dataKey="papers" name="Papers" fill={CHART_COLORS.secondary} radius={[4, 4, 0, 0]} maxBarSize={56} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </AnalyticsCard>
+
+              {s.domesticPapers != null && (
+                <AnalyticsCard title="Key Metrics">
+                  <AnalyticsTable
+                    rowKey={(r) => r.metric}
+                    columns={[
+                      { key: "metric", label: "", render: (r) => <span style={{ color: r.tone }}>{r.metric}</span> },
+                      ...(["all", "domestic", "international"] as const).map((k) => ({
+                        key: k, label: k === "all" ? "All" : k === "domestic" ? "Domestic" : "International", align: "right" as const,
+                        render: (r: KeyRow) => <span style={{ color: r.tone }}>{r[k]}</span>,
+                      })),
+                    ]}
+                    rows={keyRows}
+                    initialCount={keyRows.length}
+                    sortable={false}
+                  />
+                  <p style={{ color: "var(--ink-faint)" }} className="text-[11px] leading-relaxed mt-3">
+                    Acceptance rate = accepted ÷ (accepted + rejected), rejection rate = rejected ÷ (accepted + rejected); papers still without a decision are not counted (see Decision pending and Decided so far).
+                    A paper is Domestic when its lead author (the corresponding author, else the first) is from the conference country, otherwise International.
+                    {noCountry > 0 && " Papers whose lead author gave no country are in All only."}
+                  </p>
+                </AnalyticsCard>
+              )}
+            </div>
+          </>
+        ) : (
+          <AnalyticsEmptyState icon={Users} title="Not enough data" message="Author-count breakdowns need more submission volume." />
+        )}
       </div>
     ),
 
@@ -275,7 +277,7 @@ export default function SubmissionsTab({ data }: { data: AnalyticsData }) {
               { key: "country", label: "Country", render: (r) => <span className="inline-flex items-center gap-1.5"><CountryFlag country={r.country} /> {r.country}</span> },
               { key: "papersSubmitted", label: "Papers Submitted", align: "right", render: (r) => fmt(r.papersSubmitted) },
               { key: "papersAccepted", label: "Papers Accepted", align: "right", render: (r) => fmt(r.papersAccepted) },
-              { key: "affiliations", label: "Unique Affiliations", align: "right", render: (r) => fmt(r.affiliations) },
+              { key: "affiliations", label: "Unique Institutions", align: "right", render: (r) => fmt(r.affiliations) },
             ]}
           />
         ) : (
@@ -292,16 +294,16 @@ export default function SubmissionsTab({ data }: { data: AnalyticsData }) {
             query={instQuery} setQuery={setInstQuery}
             filter={{ value: instFilter, onChange: setInstFilter }}
             matchDomestic={(r) => r.country === s.domesticCountry}
-            chips={<StatChip label="Affiliations" value={fmt(data.institutions.unique)} />}
+            chips={<StatChip label="Institutions" value={fmt(data.institutions.unique)} />}
             columns={[
-              { key: "name", label: "Affiliation" },
+              { key: "name", label: "Institution" },
               { key: "country", label: "Country", render: (r) => <span className="inline-flex items-center gap-1.5"><CountryFlag country={r.country} /> {r.country}</span> },
               { key: "submitted", label: "Papers Submitted", align: "right", render: (r) => fmt(r.submitted) },
               { key: "accepted", label: "Papers Accepted", align: "right", render: (r) => fmt(r.accepted) },
             ]}
           />
         ) : (
-          <AnalyticsEmptyState icon={Building2} title="No institution data" message="Author affiliations aren't normalized into institutions yet." />
+          <AnalyticsEmptyState icon={Building2} title="No institution data" message="Institutions aren't normalized yet." />
         )}
       </AnalyticsCard>
     ),
