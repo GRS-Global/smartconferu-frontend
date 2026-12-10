@@ -360,12 +360,12 @@ export function InitialCheckPage({ slug }: { slug: string }) {
       </Toolbar>
       {paged.loading && list.length > 0 && <div role="status" className="px-1 pb-1 text-xs font-semibold text-primary">Updating…</div>}
       <BulkBar count={selected.length} options={CHECK_DECISIONS} onPick={planBulk} onClear={() => setSelected([])} />
-      <TableFrame minWidth={1422} empty={list.length === 0 ? (paged.error ?? (paged.loading ? "Loading the initial check…" : allCount > 0 ? "No paper matches these filters." : "No submitted papers yet.")) : null}>
+      <TableFrame minWidth={scopeOn ? 1534 : 1424} empty={list.length === 0 ? (paged.error ?? (paged.loading ? "Loading the initial check…" : allCount > 0 ? "No paper matches these filters." : "No submitted papers yet.")) : null}>
         <thead>
           <tr>
             <Th label="" className="w-[44px]"><div className="flex h-7 items-center justify-center"><SelectBox label="Select all listed papers" checked={allSelected} indeterminate={someSelected && !allSelected} disabled={!visibleSelectable.length} onChange={(on) => setSelected(on ? [...new Set([...selected, ...visibleSelectable])] : selected.filter((id) => !visibleSelectable.includes(id)))} /></div></Th>
             <Th label={<IdSortLabel label="ID" dir={idSort.dir} onToggle={idSort.toggle} />} className="w-[176px]"><FilterText value={f.id} onChange={setF("id")} placeholder="Search ID" /></Th>
-            <Th label="Title" className="w-[340px]"><FilterText value={f.title} onChange={setF("title")} placeholder="Search title" /></Th>
+            <Th label="Title"><FilterText value={f.title} onChange={setF("title")} placeholder="Search title" /></Th>
             <Th label="Submitted" className="w-[130px]" info={"When this version was uploaded. A resubmitted version (V2, V3…) shows its own upload date."}><FilterSelect label="Submitted" value={f.submitted} onChange={setF("submitted")} options={SUBMITTED_OPTIONS} /></Th>
             <Th label="PDF Editable" className="w-[110px]" align="center" info={"Checks whether the PDF is editable — its text can be selected and copied.\nNO = a scanned or image-only PDF, which iThenticate can't check."}><FilterSelect label="PDF Editable" value={f.editable} onChange={setF("editable")} options={YES_NO} /></Th>
             <Th label="English" className="w-[110px]" align="center" info="Is the paper written in English — title, abstract and body?"><FilterSelect label="English" value={f.english} onChange={setF("english")} options={YES_NO} /></Th>
@@ -383,7 +383,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
               {open.has(p.dbId) && Array.from({ length: count - 1 }, (_, i) => row(p, count - 1 - i, count))}
             </Fragment>
           ))}
-          <ListScrollEnd paging={{ shown: papers.length, total: paged.total, hasMore: paged.hasMore, more: paged.more, busy: paged.loadingMore }} noun="papers" colSpan={12} />
+          <ListScrollEnd paging={{ shown: papers.length, total: paged.total, hasMore: paged.hasMore, more: paged.more, busy: paged.loadingMore }} noun="papers" colSpan={scopeOn ? 11 : 10} />
         </tbody>
       </TableFrame>
       <Dialog open={draft !== null} onClose={() => { if (!busy) setDraft(null); }} title={`Email the Author — Initial Check ${draftView?.check.decision === "reject" ? "Rejection" : "Revision"}`} description={draft && draftRow ? `${showPaperId(draft.paper.id)} · V${draftRow.count} · ${draft.paper.title}` : undefined} size="compose">

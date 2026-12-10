@@ -129,6 +129,8 @@ export function toAuthorPaper(detail: ChairPaperDetail): AuthorPaper {
   const { paper } = detail;
   return {
     dbId: paper.dbId, id: paper.id, title: paper.title, abstract: detail.abstract, keywords: detail.keywords,
+    // Update submission reads the conference (to list its tracks) and the paper's track.
+    conference: { id: paper.conferenceId, acronym: "", name: "", status: "active", startDate: "", endDate: "" }, track: paper.track,
     status: paper.outcome === "accept" || paper.outcome === "registered" ? "accepted" : paper.outcome === "reject" ? "rejected" : "under_review",
     result: paper.outcome === "registered" ? "registered" : null,
     authors: paper.authors.map((a) => ({ ...a, isMe: false })), myEmails: [],
@@ -177,7 +179,7 @@ export function ManageCard({ detail, onDetails, onAuthors, onFiles, onWithdraw, 
   );
 }
 
-export function FilesCard({ detail, onNotice, onAddSupporting }: { detail: ChairPaperDetail; onNotice: (title: string, text: string) => void; onAddSupporting?: (() => void) | null }) {
+export function FilesCard({ detail, onNotice, onAddSupporting, onAddVersion }: { detail: ChairPaperDetail; onNotice: (title: string, text: string) => void; onAddSupporting?: (() => void) | null; /** Opens Update files on its New paper version tab (the same as the author's upload). */ onAddVersion?: (() => void) | null }) {
   const [busy, setBusy] = useState("");
   const rows: Array<{ f: ChairFile; type: string; latest: boolean }> = [
     ...detail.files.map((f, i) => ({ f, type: `Paper`, latest: i === detail.files.length - 1 })),
@@ -191,7 +193,7 @@ export function FilesCard({ detail, onNotice, onAddSupporting }: { detail: Chair
   };
   return (
     <section style={CARD} className="rounded-2xl bg-white p-6">
-      <div className="mb-3 flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-[15px] font-extrabold text-navy"><FileText size={15} aria-hidden="true" className="text-primary" /> Files</h2>{onAddSupporting && <button type="button" onClick={onAddSupporting} className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline"><FilePlus size={13} aria-hidden="true" /> Add supporting document</button>}</div>
+      <div className="mb-3 flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-[15px] font-extrabold text-navy"><FileText size={15} aria-hidden="true" className="text-primary" /> Files</h2><div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">{onAddVersion && <button type="button" onClick={onAddVersion} className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline"><FileUp size={13} aria-hidden="true" /> Add new paper version</button>}{onAddSupporting && <button type="button" onClick={onAddSupporting} className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline"><FilePlus size={13} aria-hidden="true" /> Add supporting document</button>}</div></div>
       <div className="overflow-x-auto">
         <table className="w-full text-[13px]">
           <thead><tr className="text-left text-[11.5px] font-semibold text-ink-muted"><th className="py-2 pr-3 font-semibold">S.No.</th><th className="py-2 pr-3 font-semibold">File type</th><th className="py-2 pr-3 font-semibold">File name</th><th className="py-2 pr-3 font-semibold">Date</th><th className="py-2 text-right font-semibold">Actions</th></tr></thead>
