@@ -63,7 +63,7 @@ const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string =>
 const notFound = (e: unknown) => e instanceof ApiError && (e.status === 403 || e.status === 404);
 
 /** The most a paper file may weigh in this app (the backend's own limit, MAX_UPLOAD_MB, is checked again there) and the kinds it accepts. */
-const MAX_FILE_BYTES = 26214400;
+const MAX_FILE_BYTES = 104857600;
 const FILE_EXT = new Set(["pdf", "doc", "docx"]);
 const bad = () => new ServiceError("Couldn't save that. Please check the details and try again.");
 
@@ -71,7 +71,7 @@ function checkFile(file: File): void {
   const ext = (file.name.split(".").pop() || "").toLowerCase();
   if (!FILE_EXT.has(ext)) throw new ServiceError("Only PDF or Word files can be uploaded.");
   if (file.size === 0) throw new ServiceError("That file is empty.");
-  if (file.size > MAX_FILE_BYTES) throw new ServiceError("That file is too large — the limit is 25 MB.");
+  if (file.size > MAX_FILE_BYTES) throw new ServiceError("That file is too large — the limit is 100 MB.");
 }
 
 /** What the author has been told: the backend's author view already hides a decision that was not sent. */

@@ -335,7 +335,7 @@ function RestoreForm({ paper, onClose, onSaved, onSessionEnded }: Omit<CommonPro
 /* ---------------- files: a new version, or a supporting document ---------------- */
 
 const ACCEPT = ".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-const MAX_BYTES = 26214400;
+const MAX_BYTES = 104857600;
 const mb = (n: number) => `${(n / 1048576).toFixed(n < 10485760 ? 1 : 0)} MB`;
 
 /** The problem with a picked file, in words, or "" when it can go. (The database and storage check again.) */
@@ -343,7 +343,7 @@ function fileProblem(f: File): string {
   const ext = (f.name.split(".").pop() || "").toLowerCase();
   if (!["pdf", "doc", "docx"].includes(ext)) return "Only PDF or Word files can be uploaded.";
   if (f.size === 0) return "That file is empty.";
-  if (f.size > MAX_BYTES) return "That file is too large — the limit is 25 MB.";
+  if (f.size > MAX_BYTES) return "That file is too large — the limit is 100 MB.";
   return "";
 }
 
@@ -361,7 +361,7 @@ function FileField({ id, file, onFile }: { id: string; file: File | null; onFile
       >
         <FileUp size={22} aria-hidden="true" className="text-primary" />
         <span className="text-sm font-semibold text-navy">{file ? file.name : "Drop a file here, or click to choose one"}</span>
-        <span className="text-[11px] text-ink-faint">{file ? mb(file.size) : "PDF or DOCX, up to 25 MB"}</span>
+        <span className="text-[11px] text-ink-faint">{file ? mb(file.size) : "PDF or DOCX, up to 100 MB"}</span>
       </label>
       <input id={id} type="file" accept={ACCEPT} className="sr-only" onChange={(e) => { onFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
       {file && (
