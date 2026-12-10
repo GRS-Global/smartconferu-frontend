@@ -46,7 +46,7 @@ type Stage = (typeof STEPS)[number]["key"];
 const nameKey = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "");
 
 const CARD = { border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" } as const;
-const MAX_BYTES = 26214400;
+const MAX_BYTES = 104857600;
 const LABEL = "mb-1 block text-xs font-bold text-ink-soft";
 // The prototype's New Submission form label (EnhancedSchemaForm): 14 px / 600, 6 px below, --text; it turns danger-red when a required field is still empty after a submit attempt.
 const FIELD_LABEL = "mb-1.5 block text-sm font-semibold";
@@ -300,7 +300,7 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
     const ext = (f.name.split(".").pop() || "").toLowerCase();
     if (!["pdf", "doc", "docx"].includes(ext)) setFileProblem("Only PDF or Word files can be uploaded.");
     else if (f.size === 0) setFileProblem("That file is empty.");
-    else if (f.size > MAX_BYTES) setFileProblem("That file is too large — the limit is 25 MB.");
+    else if (f.size > MAX_BYTES) setFileProblem("That file is too large — the limit is 100 MB.");
     else {
       setFile(f); startAutoCheck(f); // the automatic check starts at once, so it is usually done by the time Submit is pressed
       if (ext === "pdf") void runFill(f); // the title, abstract, keywords and authors are read from the PDF
@@ -374,7 +374,7 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
         {behalf && <div className="rounded-xl bg-primary-soft px-4 py-3 text-sm text-ink-soft">Submitting on behalf of the authors. Upload the paper and its authors are filled in from the PDF; check them and mark the <b className="text-navy">corresponding author</b>, who gets the confirmation email.</div>}
 
         <section style={{ border: "1.5px solid var(--primary)" }} className="rounded-2xl bg-white p-5 sm:p-6">
-          <div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-soft text-primary"><Sparkles size={16} aria-hidden="true" /></span><div><h2 className="text-sm font-bold text-navy">Auto-fill from your paper</h2><p className="text-[11px] text-ink-faint">Upload your paper (PDF or Word, up to 25 MB) and we&apos;ll fill in the title, abstract, keywords and authors below for you.</p></div></div>
+          <div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-soft text-primary"><Sparkles size={16} aria-hidden="true" /></span><div><h2 className="text-sm font-bold text-navy">Auto-fill from your paper</h2><p className="text-[11px] text-ink-faint">Upload your paper (PDF or Word, up to 100 MB) and we&apos;ll fill in the title, abstract, keywords and authors below for you.</p></div></div>
           {filling ? (
             <div role="status" aria-live="polite" style={{ background: "linear-gradient(135deg, var(--primary-soft), #FFFFFF 60%, var(--primary-soft))", border: "1.5px solid var(--primary-soft-border)" }} className="mt-4 flex flex-col items-center rounded-2xl px-6 py-8 text-center">
               {/* The orbiting AI mark: a pulsing glow, a turning ring, and the sparkle in a gradient disc. */}
@@ -415,7 +415,7 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
           <label htmlFor="paper-file" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); pick(e.dataTransfer.files[0] ?? null); }} className={`mt-4 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-dashed px-4 py-10 text-center transition-colors ${over ? "border-primary bg-primary-soft" : "border-line-strong bg-white hover:bg-canvas"} ${bad(Boolean(file))}`}>
             <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary"><Upload size={20} aria-hidden="true" /></span>
             <span className="text-base font-extrabold text-navy">Drag & Drop Your Paper Here</span>
-            <span className="max-w-sm text-xs text-ink-muted">Drag and drop your paper as a PDF or Word file (max 25 MB) here or browse — we&apos;ll fill in the form for you.</span>
+            <span className="max-w-sm text-xs text-ink-muted">Drag and drop your paper as a PDF or Word file (max 100 MB) here or browse — we&apos;ll fill in the form for you.</span>
             <span className="mt-2 text-xs font-bold text-primary underline">Browse File</span>
           </label>
           )}

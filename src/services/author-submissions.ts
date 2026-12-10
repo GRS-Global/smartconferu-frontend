@@ -26,7 +26,7 @@ export interface AuthorSubmissionService {
   /** A chair brings a withdrawn paper back (own backend only). The paper is submitted again; its review assignments were removed on withdrawal, so reviewers are assigned again. */
   restore(paperDbId: string): Promise<void>;
   /** Uploads a file to the paper: a new version of the paper (it goes back to the organisers' initial check) or a supporting document.
-   *  Only PDF or Word files up to 25 MB; the database and storage decide who may add files. */
+   *  Only PDF or Word files up to 100 MB; the database and storage decide who may add files. */
   uploadFile(paperDbId: string, file: File, as: "version" | "supporting", autoCheck?: import("@/types/chair").AutoCheck | null): Promise<void>;
   /** A short-lived link to one of the user's own paper files. `downloadAs` makes the link save the file under that name. */
   fileUrl(storagePath: string, downloadAs?: string): Promise<string>;
