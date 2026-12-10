@@ -3,14 +3,17 @@
    Resolved / All tabs, search, sortable columns, a card list on phones, the "All caught up" state,
    and a drawer with the item and its decisions. A decision is confirmed in a popup (its form with
    one-click reasons, and the email that goes out), shown at once, and held back 10 seconds with
-   Undo before it is sent. Used by License Extensions and CFP Page Review. */
+   Undo before it is sent. Used by License Extensions and CFP Page Review. The items are read one page at a
+   time: the server splits them into the tabs, searches, sorts and counts (`load`). */
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronRight, Mail, PartyPopper, Search } from "lucide-react";
 import type { QueueKey } from "../pending";
 import type { AdminNote } from "../services";
 import { ClaimBar, ClaimMarks, InternalNotes, useQueueState } from "./queue-extras";
-import { Badge, Button, Card, Drawer, errorText, fmtDate, Modal, PageTitle, Pagination, SortTh, Toast, UNDO_MS, usePaging, useSort, WaitingBadge, type Icon, type Tone } from "./ui";
+import { DateRange } from "./date-range";
+import { useQueueRows, type QueuePageResult, type QueueQuery } from "../use-queue-rows";
+import { Badge, Button, Card, Drawer, errorText, Failed, fmtDate, Loading, Modal, PageTitle, ScrollMore, SortTh, Toast, UNDO_MS, WaitingBadge, type Icon, type Tone } from "./ui";
 
 /** Outcome badges for resolved items, shared by every queue (the prototype's OUTCOMES). */
 export const OUTCOMES: Record<string, [string, Tone]> = {
@@ -35,7 +38,8 @@ export function OutcomeBadge({ status }: { status: string }) {
 
 export interface QueueColumn<T> {
   label: string;
-  sort?: (r: T) => string | number | null;
+  /** The server's name for this column; without one the column does not sort. */
+  sortKey?: string;
   render: (r: T) => ReactNode;
 }
 export interface QueueField {
@@ -78,7 +82,8 @@ export interface QueueConfig<T> {
   since: (r: T) => string;
   resolvedAt?: (r: T) => string | null;
   resolution?: (r: T) => string | null;
-  search: (r: T) => string;
+  /** Reads one item by its id or slug when `?open=` names one that is not in the rows read so far. */
+  loadOne?: (ref: string) => Promise<T | null>;
   columns: QueueColumn<T>[];
   drawerTitle: (r: T) => string;
   drawerSubtitle: (r: T) => string;
@@ -88,8 +93,6 @@ export interface QueueConfig<T> {
   hideWaiting?: boolean;
 }
 
-type Tab = "pending" | "resolved" | "all";
-
 function useOpenParam() {
   const router = useRouter();
   const params = useSearchParams();
@@ -98,10 +101,12 @@ function useOpenParam() {
   return [open, setOpen] as const;
 }
 
-export function QueuePage<T>({ config: q, items, onChanged }: { config: QueueConfig<T>; items: T[]; onChanged: () => void }) {
+export function QueuePage<T>({ config: q, load }: { config: QueueConfig<T>; load: (query: QueueQuery) => Promise<QueuePageResult<T>> }) {
   const [open, setOpen] = useOpenParam();
-  const [tab, setTab] = useState<Tab>("pending");
-  const [query, setQuery] = useState("");
+  const { tab, setTab, query, setQuery, sort, toggle, from, to, setRange, list } = useQueueRows(load);
+  const onChanged = list.reload;
+  const items = list.rows;
+  const [fetched, setFetched] = useState<T | null>(null);
   const [held, setHeld] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const timers = useRef(new Map<string, { timer: ReturnType<typeof setTimeout>; send: () => void }>());
@@ -123,25 +128,18 @@ export function QueuePage<T>({ config: q, items, onChanged }: { config: QueueCon
   }, []);
 
   const statusOf = useCallback((r: T) => held[q.idOf(r)] ?? q.statusOf(r), [held, q]);
-  const counts = { pending: items.filter((r) => statusOf(r) === "pending").length, resolved: items.filter((r) => statusOf(r) !== "pending").length, all: items.length };
-  const rows = useMemo(() => {
-    const s = query.trim().toLowerCase();
-    return items
-      .filter((r) => tab === "all" || (tab === "pending" ? statusOf(r) === "pending" : statusOf(r) !== "pending"))
-      .filter((r) => !s || q.search(r).toLowerCase().includes(s))
-      .sort((a, b) => {
-        const pa = statusOf(a) === "pending";
-        if (pa !== (statusOf(b) === "pending")) return pa ? -1 : 1;
-        return pa ? q.since(a).localeCompare(q.since(b)) : (q.resolvedAt?.(b) ?? q.since(b)).localeCompare(q.resolvedAt?.(a) ?? q.since(a));
-      });
-  }, [items, tab, query, q, statusOf]);
-  const spec = Object.fromEntries([
-    ...q.columns.flatMap((c, i) => (c.sort ? [[`c${i}`, { get: c.sort }]] : [])),
-    ["waiting", { get: (r: T) => (statusOf(r) === "pending" ? q.since(r) : (q.resolvedAt?.(r) ?? "")), first: tab === "pending" ? "asc" : "desc" }],
-  ]);
-  const { sorted, sort, toggle } = useSort(rows, spec);
-  const paging = usePaging(sorted, `${tab}|${query}|${sort.key}|${sort.dir}`);
-  const current = items.find((r) => q.idOf(r) === open || (q.altIdOf ? q.altIdOf(r) === open : false)) ?? null;
+  const counts = list.extra ?? { pending: 0, resolved: 0, all: 0 };
+  const rows = items;
+  const inRows = items.find((r) => q.idOf(r) === open || (q.altIdOf ? q.altIdOf(r) === open : false)) ?? null;
+  // A link that names an item the first page does not hold (a bell, an email): read just that one.
+  useEffect(() => {
+    if (!open || inRows || !q.loadOne) return undefined;
+    let current = true;
+    q.loadOne(open).then((r) => current && setFetched(r)).catch(() => current && setFetched(null));
+    return () => { current = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, inRows]);
+  const current = inRows ?? (open && fetched && (q.idOf(fetched) === open || q.altIdOf?.(fetched) === open) ? fetched : null);
 
   const decide = (r: T, action: QueueAction<T>, values: Values) => {
     const id = q.idOf(r);
@@ -177,6 +175,8 @@ export function QueuePage<T>({ config: q, items, onChanged }: { config: QueueCon
     });
   };
 
+  if (list.extra === null && list.loading) return <Loading />;
+  if (list.extra === null) return <Failed error={list.error} onRetry={list.reload} />;
   const colCount = q.columns.length + 2;
   const statusCell = (r: T) =>
     statusOf(r) === "pending" ? (
@@ -199,6 +199,7 @@ export function QueuePage<T>({ config: q, items, onChanged }: { config: QueueCon
               </button>
             ))}
           </div>
+          <DateRange label="Asked" from={from} to={to} onChange={setRange} />
           <label className="relative md:w-72">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-faint)" }} />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${q.title.toLowerCase()}`} aria-label={`Search ${q.title.toLowerCase()}`} className="sa-input !pl-9" />
@@ -207,7 +208,7 @@ export function QueuePage<T>({ config: q, items, onChanged }: { config: QueueCon
 
         {/* Phones: one card per item instead of a wide table. */}
         <ul className="md:hidden border-t" style={{ borderColor: "var(--border)" }}>
-          {paging.rows.map((r) => (
+          {rows.map((r) => (
             <li key={q.idOf(r)} className="flex items-start gap-3 px-4 py-3.5 border-b" style={{ borderColor: "var(--border)" }}>
               <button onClick={() => setOpen(q.idOf(r))} className="flex-1 min-w-0 text-left cursor-pointer">
                 <div className="min-w-0">{q.columns[0].render(r)}</div>
@@ -228,8 +229,8 @@ export function QueuePage<T>({ config: q, items, onChanged }: { config: QueueCon
             <thead>
               <tr>
                 {q.columns.map((c, i) =>
-                  c.sort ? (
-                    <SortTh key={i} label={c.label} sortKey={`c${i}`} sort={sort} onSort={toggle} className={i === 0 ? "!pl-6" : ""} />
+                  c.sortKey ? (
+                    <SortTh key={i} label={c.label} sortKey={c.sortKey} sort={sort} onSort={toggle} className={i === 0 ? "!pl-6" : ""} />
                   ) : (
                     <th key={i} className={i === 0 ? "!pl-6" : ""}>
                       {c.label}
@@ -241,7 +242,7 @@ export function QueuePage<T>({ config: q, items, onChanged }: { config: QueueCon
               </tr>
             </thead>
             <tbody>
-              {paging.rows.map((r) => (
+              {rows.map((r) => (
                 <tr key={q.idOf(r)} className="sa-clickable cursor-pointer" onClick={() => setOpen(q.idOf(r))}>
                   {q.columns.map((c, i) => (
                     <td key={i} className={i === 0 ? "!pl-6" : ""}>
@@ -272,7 +273,7 @@ export function QueuePage<T>({ config: q, items, onChanged }: { config: QueueCon
             </tbody>
           </table>
         </div>
-      <Pagination paging={paging} />
+        <ScrollMore shown={rows.length} total={list.total} hasMore={list.hasMore} onMore={list.more} busy={list.loadingMore} noun={`${q.noun}s`} />
       </Card>
 
       {current && (

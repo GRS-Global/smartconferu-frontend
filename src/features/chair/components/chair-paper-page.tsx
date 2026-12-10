@@ -17,7 +17,7 @@ import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { sendActionEmails } from "@/services/action-emails";
 import { getChairService } from "@/services/chair";
 import { AuthRequiredError } from "@/services/errors";
-import { attendanceLabel, type ChairPaperDetail, type ChairReviewer, type DecisionType } from "@/types/chair";
+import { attendanceLabel, type ChairPaperDetail, type ChairReviewer, type DecisionType, type ReviewBoard } from "@/types/chair";
 import { chairStageOf, isDecision } from "../stage";
 import type { ReviewValues } from "@/types/reviewer";
 import { DeskRejectDialog, ReviewDialog } from "./chair-paper-dialogs";
@@ -26,8 +26,8 @@ import { useChairPaper } from "../use-chair-paper";
 import { readPeerReviewView } from "../peer-review-view";
 import { takePendingToast } from "../pending-toast";
 import { addReviewersToPaper, type AddPick } from "../add-reviewers";
-import { newAssignmentDue, rankReviewersFor } from "../assign-rules";
-import { prRowOf } from "../peer-review";
+import { newAssignmentDue, rankReviewersFor, type LoadSource } from "../assign-rules";
+import { prRowOf, type PrRow } from "../peer-review";
 import { AddReviewersModal } from "./add-reviewers-modal";
 import type { AssignCandidate } from "./assign-reviewer-popover";
 import { ReviewBody } from "./chair-review-view";
@@ -222,15 +222,36 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
     setError("");
     try {
       const svc = await getChairService();
-      const [pool, board, settings] = await Promise.all([svc.loadReviewerPool(conference.id), svc.loadReviewBoard(conference.id), svc.loadSettings(conference.id)]);
-      const all = data.papers.filter((p) => !p.withdrawn).map((p) => prRowOf(p, board, data.screening));
+      // Own backend: this paper's row and every reviewer's load come from the server (the peer list asked for this one paper), not from every paper of
+      // the conference. Another data source reads the whole board and works the loads out from every paper.
+      const blank = { filter: "all", track: "all", id: "", title: "", reviewers: "all", due: "all", score: "all", decision: "all", ic: "all", pl: "all", keep: [], sort: null };
+      const [pool, boardAndLoads, settings] = await Promise.all([
+        svc.loadReviewerPool(conference.id),
+        svc.loadPaperPage
+          ? svc.loadPaperPage(conference.id, { stage: "all", sort: null, dir: "asc", filters: {}, from: "", to: "", list: "peer", peer: { ...blank, only: [paper.dbId] } }, { offset: 0, limit: 1, facets: true, board: true })
+          : svc.loadReviewBoard(conference.id),
+        svc.loadSettings(conference.id),
+      ]);
+      let all: PrRow[];
+      let loads: LoadSource;
+      let boardDeadline: string;
+      if ("total" in boardAndLoads) {
+        const b: ReviewBoard = { target: boardAndLoads.peer?.target ?? 2, deadline: boardAndLoads.peer?.deadline ?? "", papers: boardAndLoads.board?.papers ?? {} };
+        all = boardAndLoads.papers.filter((p) => !p.withdrawn).map((p) => prRowOf(p, b, data.screening));
+        loads = { loads: boardAndLoads.peer?.loads ?? {} };
+        boardDeadline = b.deadline;
+      } else {
+        all = data.papers.filter((p) => !p.withdrawn).map((p) => prRowOf(p, boardAndLoads, data.screening));
+        loads = all;
+        boardDeadline = boardAndLoads.deadline;
+      }
       const row = all.find((x) => x.paper.dbId === paper.dbId);
       if (!row) { setToast({ title: "Couldn't load the committee", text: "This paper isn't in the review list." }); return; }
       // "Number of reviewers per paper" (Review settings) is the most a paper can be given; the API refuses more, so the dialog does not open.
       if (row.reviewers.length >= row.target) { setToast({ title: `This paper already has ${row.reviewers.length} reviewer${row.reviewers.length === 1 ? "" : "s"}`, text: "That is the number set in Review settings (Number of reviewers per paper). Take a reviewer off first, or raise the number." }); return; }
       const maxLoad = settings.limits.maxPapersPerReviewer;
       const list = pool.reviewers.filter((r) => r.status !== "declined");
-      setAdd({ candidates: rankReviewersFor(row, list, all, maxLoad).map((c) => ({ rev: c.rev, load: c.load, conflict: c.conflict || null, full: c.full })), poolEmails: pool.reviewers.map((x) => x.email), maxLoad, deadline: newAssignmentDue(settings, board.deadline), error: "" });
+      setAdd({ candidates: rankReviewersFor(row, list, loads, maxLoad).map((c) => ({ rev: c.rev, load: c.load, conflict: c.conflict || null, full: c.full })), poolEmails: pool.reviewers.map((x) => x.email), maxLoad, deadline: newAssignmentDue(settings, boardDeadline), error: "" });
     } catch (e) { setToast({ title: "Couldn't load the committee", text: e instanceof Error ? e.message : "Something went wrong." }); }
   };
   const addReviewers = async (picks: AddPick[], due: string) => {

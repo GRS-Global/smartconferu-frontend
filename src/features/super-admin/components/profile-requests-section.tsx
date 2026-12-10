@@ -6,7 +6,6 @@ import { useMemo, useState } from "react";
 import { Check, Sparkles, X } from "lucide-react";
 import {
   approveProfileRequest,
-  loadInstitutions,
   loadProfileRequests,
   loadResearchAreas,
   loadSocieties,
@@ -15,6 +14,7 @@ import {
 } from "../services";
 import { useData } from "../use-data";
 import { InstitutionRequestDrawer } from "./institution-request-drawer";
+import { InstitutionSearchSelect } from "./institution-search";
 import { Badge, Button, Drawer, Empty, errorText, ExtLink, fmtDate, Pagination, TextField, Toast, usePaging, waitingLabel } from "./ui";
 
 type Mode = "add" | "link" | "reject";
@@ -26,7 +26,8 @@ const LIST_NAME = { institution: "Institutions", society: "Societies", research_
 /** The entries a request can be linked to ("same as one already on the list"). */
 async function listedOptions(r: ProfileRequest): Promise<{ options: Option[]; groups: string[] }> {
   if (r.kind === "society") return { groups: [], options: (await loadSocieties()).filter((x) => x.status === "active").map((x) => ({ id: x.id, label: `${x.name} (${x.acronym})` })) };
-  if (r.kind === "institution") return { groups: [], options: (await loadInstitutions()).filter((x) => x.status === "active").map((x) => ({ id: x.id, label: x.name })) };
+  // Institutions are picked by searching the list (InstitutionSearchSelect), never read whole.
+  if (r.kind === "institution") return { groups: [], options: [] };
   const groups = await loadResearchAreas();
   const secondary = Boolean(r.parentName);
   return {
@@ -45,6 +46,7 @@ function Decision({ request, onClose, onDone }: { request: ProfileRequest; onClo
   const [country, setCountry] = useState("");
   const [group, setGroup] = useState("");
   const [intoId, setIntoId] = useState("");
+  const [intoName, setIntoName] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -165,22 +167,26 @@ function Decision({ request, onClose, onDone }: { request: ProfileRequest; onClo
             </>
           )}
           {mode === "link" && (
-            <label className="mb-4 block">
+            <div className="mb-4 block">
               <span className="mb-1.5 block text-[13px] font-semibold" style={{ color: "var(--text)" }}>
                 Which entry is it?
               </span>
-              <select className="sa-input cursor-pointer" value={intoId} onChange={(e) => setIntoId(e.target.value)}>
-                <option value="">Choose…</option>
-                {options.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+              {kind === "institution" ? (
+                <InstitutionSearchSelect value={intoId ? { id: intoId, name: intoName || "The chosen institution" } : null} onChange={(v) => { setIntoId(v?.id ?? ""); setIntoName(v?.name ?? ""); }} />
+              ) : (
+                <select className="sa-input cursor-pointer" value={intoId} onChange={(e) => setIntoId(e.target.value)}>
+                  <option value="">Choose…</option>
+                  {options.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              )}
               <span className="mt-1 block text-[12px]" style={{ color: "var(--text-muted)" }}>
                 The member&apos;s profile will show the listed name.
               </span>
-            </label>
+            </div>
           )}
           {mode === "reject" && (
             <label className="mb-4 block">

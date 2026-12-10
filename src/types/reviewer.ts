@@ -39,6 +39,47 @@ export interface ReviewerAssignments {
   declined: number;
 }
 
+/** The reviewer's own list read one page at a time (`GET /me/review-assignments/rows`): the server filters, sorts and counts. */
+export type ReviewStatusName = "respond" | "overdue" | "draft" | "todo" | "sent" | "closed";
+export interface ReviewerPageQuery {
+  /** The counts strip: all, respond (needs a response), todo (pending), sent (reviewed). */
+  tab?: "all" | "respond" | "todo" | "sent";
+  /** Only the papers the reviewer accepted (the Dashboard list). */
+  accepted?: boolean;
+  /** The cards' search. */
+  search?: string;
+  /** The table's column filters. */
+  id?: string;
+  title?: string;
+  due?: "overdue" | "week" | "none";
+  status?: ReviewStatusName;
+  score?: "scored" | "none";
+  paperNo?: number;
+  /** "status" (what needs the reviewer first), "statusdue" (then the soonest deadline) or a table column. */
+  sort?: "status" | "statusdue" | "id" | "due" | "score";
+  dir?: "asc" | "desc";
+}
+export interface ReviewerFacets {
+  total: number;
+  declined: number;
+  counts: Record<ReviewStatusName, number>;
+  accepted: number;
+  sent: number;
+  averageScore: number | null;
+  /** The conference is over. */
+  finished: boolean;
+  /** Every accepted paper still to review that has a due date (the calendar file). */
+  calendar: Array<{ paperId: string; title: string; due: string }>;
+}
+export interface ReviewerPage {
+  papers: ReviewerPaper[];
+  /** Papers matching the filters (all pages). */
+  total: number;
+  facets: ReviewerFacets;
+  /** The paper to review next, whatever the filters. */
+  next: ReviewerPaper | null;
+}
+
 export const DECLINE_ASSIGNMENT_REASONS = ["Conflict of interest", "Outside my expertise", "Not enough time", "Other"] as const;
 
 /** The answers on a review form, keyed by the form field's id (the prototype's own keys: "f-score", "f-to-author", …). */

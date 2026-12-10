@@ -1,22 +1,24 @@
 "use client";
 
 import { CalendarDays, CheckCircle2, ClipboardList, FileSpreadsheet, Receipt, Search, Send, Settings, Users, Wallet, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { FlowToast, type FlowToastData } from "@/components/ui/flow-toast";
 import { ConferenceShell } from "@/features/workspace/components/conference-shell";
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { registrations } from "@/services/registrations";
 import { PAYMENT_LABELS, type PaymentStatus } from "@/types/chair";
-import { receiptNumber, type AuthorRow, type RegistrationRecord, type TaxValue } from "@/types/registration";
-import { AuthorsTable, attendsOf, received, withReceipt } from "./authors-table";
+import { money } from "./authors-table";
+import { receiptNumber, type AuthorRow, type RegistrationRecord, type RegistrationRowsQuery, type TaxValue } from "@/types/registration";
+import { AuthorsTable, withReceipt } from "./authors-table";
 import { IconButton } from "./icon-button";
 import { ImportDialog } from "./import-dialog";
 import { ParticipationDialog } from "./participation-dialog";
 import { PaymentDialog } from "./payment-dialog";
 import { ReceiptDialog } from "./receipt/receipt-dialog";
 import { RegistrationSettingsTab } from "./registration-settings-tab";
-import { authorRows, useRegistration } from "./use-registration";
+import { useRegistration } from "./use-registration";
+import { useRegistrationRows } from "./use-registration-rows";
 
 /* Registration (chairs): every author of every accepted paper with their own registration and payment (a paper with five authors shows
    five rows, all under the same paper id), the receipts (view, download, email one or many), how each author attends and their
@@ -45,7 +47,7 @@ function dateRange(filter: DateFilter, from: string, to: string): [string, strin
 }
 
 export function RegistrationPage({ slug }: { slug: string }) {
-  const { state, retry, putRecord, putSettings, putPicture, setSignatures, setDesigns } = useRegistration(slug);
+  const { state, retry, putSettings, putPicture, setSignatures, setDesigns } = useRegistration(slug);
   // ?tab=receipts (the design studio's way back; ?tab=settings from older links) opens Payment Receipts.
   const [tab, setTab] = useState<Tab>(() => {
     const t = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null;
@@ -65,39 +67,33 @@ export function RegistrationPage({ slug }: { slug: string }) {
   const [sending, setSending] = useState(false);
   const [toast, setToast] = useState<FlowToastData | null>(null);
 
-  const rows = useMemo(() => (state.status === "ready" ? authorRows(state.papers, state.records) : []), [state]);
-  // The taxes already used in this conference, offered as one-click choices when recording a payment.
-  const knownTaxes = useMemo<TaxValue[]>(() => {
-    if (state.status !== "ready") return [];
-    const seen = new Map<string, TaxValue>();
-    for (const r of state.records) for (const t of r.taxes) if (!seen.has(`${t.name.toLowerCase()}|${t.rate}`)) seen.set(`${t.name.toLowerCase()}|${t.rate}`, { name: t.name, rate: t.rate });
-    return [...seen.values()];
-  }, [state]);
+  // The search waits for a pause in typing; every other filter applies at once. The server keeps the matching papers and pages them.
+  const [searchNow, setSearchNow] = useState("");
+  useEffect(() => { const id = setTimeout(() => setSearchNow(search), 300); return () => clearTimeout(id); }, [search]);
+  const range = dateRange(dates, from, to);
+  const rangeFrom = range?.[0] ?? "";
+  const rangeTo = range?.[1] ?? "";
+  const query = useMemo<RegistrationRowsQuery>(() => ({ q: searchNow.trim(), payment, attends, from: rangeFrom === "0000-01-01" ? "" : rangeFrom, to: rangeTo === "9999-12-31" ? "" : rangeTo }), [searchNow, payment, attends, rangeFrom, rangeTo]);
+  const list = useRegistrationRows(slug, query, state.status === "ready" && tab === "authors");
+  const { putRecord, facets } = list;
+  const knownTaxes: TaxValue[] = facets?.taxes ?? [];
 
   const gate = workspaceGate(state, retry, { title: "Registration", loadingLabel: "Loading the registrations", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the registrations." });
   if (gate || state.status !== "ready") return gate;
-  const { dbId, conference, roles, others, screening, settings, signatures, pictures, receiptConference, designs, records } = state;
+  const { dbId, conference, roles, others, screening, settings, signatures, pictures, receiptConference, designs } = state;
 
-  const q = search.trim().toLowerCase();
-  const range = dateRange(dates, from, to);
-  const shown = rows.filter((r) => {
-    const pay = r.record?.payment ?? "not_paid";
-    if (payment === "unregistered" ? r.record?.registered : payment !== "all" && pay !== payment) return false;
-    if (attends !== "all" && (attendsOf(r) ?? "unknown") !== attends) return false;
-    if (range) { const on = r.record?.registered ? r.record.registeredOn : null; if (!on || on < range[0] || on > range[1]) return false; }
-    return !q || [r.paperId, r.paperTitle, r.name, r.email].some((x) => x.toLowerCase().includes(q));
-  });
-  const filtering = q !== "" || payment !== "all" || attends !== "all" || range !== null;
+  const filtering = search.trim() !== "" || payment !== "all" || attends !== "all" || range !== null;
+  const loadedRows = list.papers.flatMap((p) => p.all);
   const clearFilters = () => { setSearch(""); setPayment("all"); setAttends("all"); setDates("any"); setFrom(""); setTo(""); };
-  const chosen = rows.filter((r) => selected.includes(r.key) && withReceipt(r));
+  const chosen = loadedRows.filter((r) => selected.includes(r.key) && withReceipt(r));
 
-  const settled = rows.filter((r) => r.record?.payment === "paid" || r.record?.payment === "waived").length;
+  const f = facets;
   const tiles = [
-    { icon: Users, label: "Authors", value: String(rows.length), note: "of accepted papers" },
-    { icon: CheckCircle2, label: "Registered", value: String(rows.filter((r) => r.record?.registered).length), note: `of ${rows.length}` },
-    { icon: Receipt, label: "Paid", value: String(rows.filter((r) => r.record?.payment === "paid").length), note: `${rows.filter((r) => r.record?.payment === "waived").length} waived` },
-    { icon: Wallet, label: "Received", value: received(rows) || "—", note: "fees with tax" },
-    { icon: ClipboardList, label: "Participation forms", value: String(rows.filter((r) => r.record?.participation).length), note: settings.participationFormOpen ? `of ${settled} paid or waived` : "form not open" },
+    { icon: Users, label: "Authors", value: f ? String(f.authors) : "…", note: "of accepted papers" },
+    { icon: CheckCircle2, label: "Registered", value: f ? String(f.registered) : "…", note: f ? `of ${f.authors}` : "" },
+    { icon: Receipt, label: "Paid", value: f ? String(f.paid) : "…", note: f ? `${f.waived} waived` : "" },
+    { icon: Wallet, label: "Received", value: f ? f.received.map((r) => money(r.total, r.currency)).join(" · ") || "—" : "…", note: "fees with tax" },
+    { icon: ClipboardList, label: "Participation forms", value: f ? String(f.forms) : "…", note: settings.participationFormOpen ? `of ${f?.settled ?? 0} paid or waived` : "form not open" },
   ];
 
   /** Takes a payment's own signature off: its receipt then prints the conference's signature. */
@@ -209,7 +205,7 @@ export function RegistrationPage({ slug }: { slug: string }) {
                 )}
               </div>
               <div className="flex items-center gap-2">
-                {filtering && <span className="mr-1 text-xs text-ink-faint">{shown.length} of {rows.length} authors</span>}
+                {filtering && f && <span className="mr-1 text-xs text-ink-faint">{f.matching} of {f.authors} authors</span>}
                 <IconButton icon={FileSpreadsheet} label="Import from a spreadsheet" tip="Import from Excel or CSV" side="bottom" size="lg" onClick={() => setImporting(true)} />
                 <IconButton icon={Send} label={chosen.length ? `Email the ${chosen.length} chosen receipt${chosen.length === 1 ? "" : "s"}` : "Email receipts"} tip={chosen.length ? `Email ${chosen.length} chosen receipt${chosen.length === 1 ? "" : "s"}` : "Tick paid authors to email their receipts"}
                   side="bottom" size="lg" primary disabled={chosen.length === 0 || sending} badge={chosen.length || undefined} onClick={() => { void send(chosen); }} />
@@ -217,10 +213,16 @@ export function RegistrationPage({ slug }: { slug: string }) {
             </div>
 
             <div style={CARD} className="overflow-hidden rounded-2xl bg-white">
-              <AuthorsTable rows={rows} shown={shown} formOpen={settings.participationFormOpen} selected={selected} onSelected={setSelected} sending={sending}
-                onView={setViewing} onSend={(r) => { void send([r]); }} onEdit={setEditing} onForm={setForm} />
+              {list.error && <p role="alert" className="border-b border-line px-4 py-3 text-sm font-semibold text-danger-ink">{list.error}</p>}
+              {list.loading && list.papers.length === 0 ? (
+                <p role="status" className="py-14 text-center text-sm font-semibold text-ink-muted">Loading the authors…</p>
+              ) : (
+                <AuthorsTable papers={list.papers} anyAuthors={(f?.authors ?? 0) > 0} paging={{ shown: list.papers.length, total: list.total, hasMore: list.hasMore, more: list.more, busy: list.loadingMore }}
+                  formOpen={settings.participationFormOpen} selected={selected} onSelected={setSelected} sending={sending}
+                  onView={setViewing} onSend={(r) => { void send([r]); }} onEdit={setEditing} onForm={setForm} />
+              )}
             </div>
-            {filtering && shown.length === 0 && rows.length > 0 && (
+            {filtering && !list.loading && list.total === 0 && (f?.authors ?? 0) > 0 && (
               <p className="mt-3 text-center text-xs"><button type="button" onClick={clearFilters} className="font-bold text-primary hover:underline">Clear the filters</button></p>
             )}
           </>
@@ -228,9 +230,9 @@ export function RegistrationPage({ slug }: { slug: string }) {
       </div>
 
       {importing && (
-        <ImportDialog slug={slug} acronym={conference.acronym} rows={rows} onClose={() => setImporting(false)}
+        <ImportDialog slug={slug} acronym={conference.acronym} authorCount={f?.authors ?? 0} loadRows={() => registrations.allAuthors(slug)} onClose={() => setImporting(false)}
           onDone={async (result) => {
-            for (const r of await registrations.list(slug)) putRecord(r);
+            list.reload();
             setImporting(false);
             setToast({ title: "Import saved", text: `${result.counts.new} new and ${result.counts.update} changed registration${result.counts.new + result.counts.update === 1 ? "" : "s"}.` });
           }} />
@@ -243,7 +245,7 @@ export function RegistrationPage({ slug }: { slug: string }) {
       {viewing?.record && (
         <ReceiptDialog title={`Receipt · ${viewing.name}`} load={() => registrations.receipt(slug, viewing.record!.id)} onClose={() => setViewing(null)} onSend={() => send([viewing])}
           signatureNote={(r, reload) => {
-            const rec = records.find((x) => x.id === viewing.record!.id) ?? viewing.record!;
+            const rec = loadedRows.find((x) => x.record?.id === viewing.record!.id)?.record ?? viewing.record!;
             const conferenceSig = signatures.find((s) => s.isDefault);
             const own = rec.signatureId !== null && rec.signatureId !== conferenceSig?.id;
             return (

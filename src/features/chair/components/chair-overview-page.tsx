@@ -16,11 +16,10 @@ import { SetupGuide, type SetupStage } from "./setup-guide";
 import { comingSoonHref } from "@/lib/navigation";
 import { getNotificationService } from "@/services/notifications";
 import type { AppNotification } from "@/types/notification";
-import type { ChairPaper } from "@/types/chair";
-import { CHAIR_STAGES, chairStageOf } from "../stage";
-import { isShort, prRowOf } from "../peer-review";
+import { CHAIR_STAGES } from "../stage";
 import { useChairConference } from "../use-chair-conference";
 import { cfpManagerHref, chairPaperHref } from "@/lib/routes";
+import { DATA_SOURCE } from "@/lib/config";
 
 /* The chair's Dashboard for one conference (the prototype's ChairConferenceOverview), markup for markup: the conference card, the
    "Submission link" card, the setup card, "Needs your attention", the metric strip, the submission pipeline, the papers waiting on the
@@ -187,7 +186,6 @@ const STATUS_PILL: Record<string, { label: string; color: string; bg: string; Ic
   withdrawn: { label: "Withdrawn", color: "var(--ink-muted)", bg: "var(--muted)", Icon: XCircle },
 };
 /** The key a paper's pill shows (the prototype's statusKeyOf over the loader's status). */
-const statusKeyOf = (p: ChairPaper) => (p.withdrawn ? "withdrawn" : p.outcome === "accept" || p.outcome === "registered" ? "accepted" : p.outcome === "reject" ? "rejected" : p.outcome === "plagiarism_clear" || (p.outcome !== "upload_pending" && p.outcome !== "no_decision") ? "under_review" : "submitted");
 function StatusBadge({ status }: { status: string }) {
   const c = STATUS_PILL[status] ?? STATUS_PILL.submitted;
   return <span style={{ color: c.color, background: c.bg }} className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"><c.Icon size={12} strokeWidth={2.5} aria-hidden="true" />{c.label}</span>;
@@ -216,7 +214,7 @@ function ChecklistRow({ done, label, href, external }: { done: boolean; label: s
 
 
 export function ChairOverviewPage({ slug }: { slug: string }) {
-  const { state, retry } = useChairConference(slug, { board: true, pool: true, details: true, info: true, settings: true });
+  const { state, retry } = useChairConference(slug, { dashboard: true, pool: DATA_SOURCE !== "api", details: true, info: true, settings: true });
   const [drawer, setDrawer] = useState(false);
   // Recent activity: this conference's notifications for the signed-in user (not the copies of emails).
   const [alerts, setAlerts] = useState<AppNotification[]>([]);
@@ -227,35 +225,33 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
   }, [slug]);
 
   const gate = workspaceGate(state, retry, { title: "Dashboard", loadingLabel: "Loading the dashboard", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the dashboard." });
-  if (gate || state.status !== "ready" || !state.board || !state.pool) return gate;
-  const { conference, roles, others, data, board, pool, details, info, settings } = state;
+  if (gate || state.status !== "ready" || !state.dashboard || (DATA_SOURCE !== "api" && !state.pool)) return gate;
+  const { conference, roles, others, data, dashboard: dash, pool, details, info, settings } = state;
   const e = encodeURIComponent(conference.id);
   const review = (filter: string) => `/chair/${e}/peer-review?filter=${filter}`;
   const reviewers = `/chair/${e}/peer-review/reviewers`;
   const registrations = comingSoonHref("registration");
 
-  const subs = data.papers;
-  const active = subs.filter((p) => !p.withdrawn);
-  const rows = active.map((p) => prRowOf(p, board, data.screening));
-  const stageCounts = Object.fromEntries(CHAIR_STAGES.map((st) => [st.key, subs.filter((p) => chairStageOf(p, data.screening).key === st.key).length]));
-  const accepted = active.filter((p) => p.outcome === "accept" || p.outcome === "registered").length;
-  const rejected = active.filter((p) => p.outcome === "reject").length;
+  // Every figure below comes from the server's summary (`dash`): no paper is read here.
+  const { accepted, rejected, expected, received } = dash;
   const decided = accepted + rejected;
   const rate = decided > 0 ? Math.round((accepted / decided) * 100) : null;
-  const expected = rows.reduce((a, r) => a + r.reviewers.length, 0);
-  const received = rows.reduce((a, r) => a + r.reviewsIn, 0);
   const pending = Math.max(0, expected - received);
   const pct = expected > 0 ? Math.round((received / expected) * 100) : 0;
-  const needs = rows.filter((r) => !r.decided && r.canAssign && isShort(r));
-  const ready = rows.filter((r) => r.stage === "ready");
-  const workload = pool.reviewers.map((rev) => {
-    const mine = rows.flatMap((r) => r.reviewers.filter((x) => (x.r.awaitingInvite ? x.r.reviewerId === rev.memberId : rev.userId !== null && x.r.reviewerId === rev.userId)));
-    return { rev, assigned: mine.length, done: mine.filter((x) => x.state === "done").length };
-  }).sort((a, b) => b.assigned - a.assigned || b.done - a.done);
-  const loads = workload.filter((w) => w.assigned > 0).map((w) => w.assigned);
-  const heaviest = loads.length ? Math.max(...loads) : 0;
-  const lightest = loads.length ? Math.min(...loads) : 0;
-  const maxLoad = Math.max(1, ...workload.map((w) => w.assigned));
+  const stageCounts = dash.stageCounts;
+  // The reviewer figures: the own backend sends them (no reviewer is read for this page); another data source works them out from the pool.
+  const rp = dash.reviewers ?? (() => {
+    const list = (pool?.reviewers ?? []).map((rev) => {
+      const w = dash.workload[rev.userId !== null ? `u:${rev.userId}` : `m:${rev.memberId}`];
+      return { name: rev.name, assigned: w?.assigned ?? 0, done: w?.done ?? 0 };
+    }).sort((a, b) => b.assigned - a.assigned || b.done - a.done);
+    const loads = list.filter((w) => w.assigned > 0).map((w) => w.assigned);
+    return { total: list.length, top: list.slice(0, 6), withLoad: loads.length, heaviest: loads.length ? Math.max(...loads) : 0, lightest: loads.length ? Math.min(...loads) : 0, loadTotal: loads.reduce((a, b) => a + b, 0) };
+  })();
+  const trackNames = pool ? pool.tracks : (settings?.tracks ?? []).map((t) => t.name);
+  const heaviest = rp.heaviest;
+  const lightest = rp.lightest;
+  const maxLoad = Math.max(1, rp.heaviest);
 
   // The dates the chair set in Conference Details (abstract, submission and review deadlines) and the conference dates. Nothing is
   // guessed: a date that is not set is left out (BUG-004 in docs/qa/BUG_REPORT.md).
@@ -274,34 +270,28 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
   const critical: Array<{ text: string; cta: string; href: string }> = [];
   const warnings: Array<{ text: string; cta: string; href: string }> = [];
   const suggestions: Array<{ text: string; cta: string | null; href?: string }> = [];
-  if (needs.length) critical.push({ text: `${needs.length} submission${plural(needs.length)} ${needs.length === 1 ? "has" : "have"} no reviewer assigned.`, cta: "Assign reviewers", href: review("needs") });
+  if (dash.needs) critical.push({ text: `${dash.needs} submission${plural(dash.needs)} ${dash.needs === 1 ? "has" : "have"} no reviewer assigned.`, cta: "Assign reviewers", href: review("needs") });
   if (pending > 0) warnings.push({ text: `${pending} assigned review${plural(pending)} ${pending === 1 ? "is" : "are"} still outstanding.`, cta: "Open peer review", href: review("waiting") });
-  if (ready.length) warnings.push({ text: `${ready.length} paper${plural(ready.length)} ${ready.length === 1 ? "has" : "have"} every review in and no decision recorded yet.`, cta: "Record decisions", href: review("ready") });
-  if (loads.length > 1 && heaviest - lightest >= 3) suggestions.push({ text: `Reviewer load is uneven — the busiest reviewer has ${heaviest} papers, the lightest ${lightest}.`, cta: "Rebalance", href: reviewers });
-  if (rows.length > 0 && pool.reviewers.length === 0) suggestions.push({ text: "No reviewers have been invited to this conference.", cta: "Invite reviewers", href: reviewers });
-  if (rows.length > 0 && decided === rows.length) suggestions.push({ text: "Every submission has a decision — you're ready to move to camera-ready.", cta: null });
+  if (dash.ready) warnings.push({ text: `${dash.ready} paper${plural(dash.ready)} ${dash.ready === 1 ? "has" : "have"} every review in and no decision recorded yet.`, cta: "Record decisions", href: review("ready") });
+  if (rp.withLoad > 1 && heaviest - lightest >= 3) suggestions.push({ text: `Reviewer load is uneven — the busiest reviewer has ${heaviest} papers, the lightest ${lightest}.`, cta: "Rebalance", href: reviewers });
+  if (dash.active > 0 && rp.total === 0) suggestions.push({ text: "No reviewers have been invited to this conference.", cta: "Invite reviewers", href: reviewers });
+  if (dash.everyPaperDecided) suggestions.push({ text: "Every submission has a decision — you're ready to move to camera-ready.", cta: null });
   const attention = critical.length + warnings.length + suggestions.length;
 
-  const queue = rows.filter((r) => !r.decided && r.canAssign && (isShort(r) || r.stage === "ready")).map((r) => ({ r, decide: r.stage === "ready" }));
-  const scored = rows.filter((r) => r.avg != null);
-  const buckets = [1, 2, 3, 4, 5].map((n) => scored.filter((r) => Math.round(r.avg as number) === n).length);
-  const overall = scored.length ? Math.round((scored.reduce((a, r) => a + (r.avg as number), 0) / scored.length) * 10) / 10 : null;
-  const allReviews = rows.flatMap((r) => r.reviewers.flatMap((x) => (x.r.review ? [x.r.review] : [])));
-  const tally: Record<string, number> = { Accept: 0, "Re-review": 0, Reject: 0 };
-  allReviews.forEach((v) => { const d = String(v.answers["f-decision"] ?? ""); if (d in tally) tally[d] += 1; });
+  const queue = dash.queue.items;
+  const buckets = dash.scoreBuckets;
+  const overall = dash.overall;
+  const tally = dash.tally;
   const tallyTotal = Object.values(tally).reduce((a, b) => a + b, 0) || 1;
   const recColor: Record<string, string> = { Accept: "var(--success)", Reject: "var(--danger)", "Re-review": "var(--warning)" };
-  const borderline = rows.filter((r) => !r.decided && (r.split || (r.avg != null && r.avg >= 2.5 && r.avg <= 3.5)));
-  const dates = subs.map((p) => Date.parse(p.submittedAt ?? "")).filter((t) => !Number.isNaN(t));
-  const recent = [...subs].sort((a, b) => (Date.parse(b.lastUpdate) || 0) - (Date.parse(a.lastUpdate) || 0)).slice(0, 5);
-  const topicTally: Record<string, number> = {};
-  subs.forEach((p) => p.keywords.forEach((k) => { topicTally[k] = (topicTally[k] || 0) + 1; }));
-  const topTopics = Object.entries(topicTally).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const borderline = dash.borderline;
+  const dates = dash.submittedDays.flatMap((d) => Array<number>(d.count).fill(Date.parse(`${d.day}T12:00:00Z`)));
+  const topTopics = dash.topics.map((x): [string, number] => [x.topic, x.count]);
 
-  const maxAssigned = rows.length > 0 && rows.every((r) => r.decided || r.reviewers.length > 0);
+  const maxAssigned = dash.everyPaperHasReviewers;
   // The first things a new conference needs, read from what is saved (the prototype's setup guide, without the guided tour).
   const filled = (v: string | undefined) => Boolean(v && v.trim());
-  const hasTracks = pool.tracks.length > 0 && !(pool.tracks.length === 1 && pool.tracks[0] === "General Track");
+  const hasTracks = trackNames.length > 0 && !(trackNames.length === 1 && trackNames[0] === "General Track");
   // Tracks switched off (Settings › Submissions): nothing to set up about them.
   const tracksOn = settings?.submission.tracksOn !== false;
   const tracksDone = !tracksOn || hasTracks;
@@ -309,10 +299,10 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
   const reviewDue = Boolean(info && filled(info.reviewDeadline)) || Boolean(settings && filled(settings.timeline.closesAt));
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const submitUrl = `${origin}/submit/${e}`;
-  const allAssigned = rows.length > 0 && rows.every((r) => r.decided || r.reviewers.length > 0);
+  const allAssigned = dash.everyPaperHasReviewers;
   const allIn = expected > 0 && received >= expected;
-  const allDecided = rows.length > 0 && decided === rows.length;
-  const allTold = rows.length > 0 && rows.every((r) => !r.decided || !r.unsent);
+  const allDecided = dash.everyPaperDecided;
+  const allTold = dash.everyDecisionSent;
   const stages: SetupStage[] = [
     {
       key: "setup", name: "Set up", sub: "get the basics in place", tasks: [
@@ -324,21 +314,21 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
     },
     {
       key: "open", name: "Open submissions", sub: "your conference is ready for papers", tasks: [
-        { label: "Share the submission link", desc: "Send it to authors — they sign in (or register) and submit their paper here.", done: data.papers.length > 0, copy: submitUrl },
-        { label: "Invite at least 3 reviewers", desc: `${pool.reviewers.length} invited so far.`, done: pool.reviewers.length >= 3, href: reviewers },
+        { label: "Share the submission link", desc: "Send it to authors — they sign in (or register) and submit their paper here.", done: dash.submitted > 0, copy: submitUrl },
+        { label: "Invite at least 3 reviewers", desc: `${rp.total} invited so far.`, done: rp.total >= 3, href: reviewers },
         { label: "Check presentation types and guidelines", desc: "What authors can submit, and the rules they read first.", done: tracksDone && data.decisionTypes.length > 0, href: `/chair/${e}/settings/submissions` },
         { label: "Set the review deadline", desc: "The day reviewers' reviews are due.", done: reviewDue, href: `/chair/${e}/settings/review` },
       ]
     },
     {
       key: "review", name: "Review", sub: "papers are with reviewers", tasks: [
-        { label: "Assign reviewers to every paper", desc: `${needs.length} paper${plural(needs.length)} without a reviewer.`, done: allAssigned, href: review("needs") },
+        { label: "Assign reviewers to every paper", desc: `${dash.needs} paper${plural(dash.needs)} without a reviewer.`, done: allAssigned, href: review("needs") },
         { label: "Collect every review", desc: expected ? `${received} of ${expected} reviews are in.` : "Reviews appear once papers are assigned.", done: allIn, href: review("waiting") },
       ]
     },
     {
       key: "decisions", name: "Decisions", sub: "tell the authors", tasks: [
-        { label: "Record a decision on every paper", desc: `${rows.length - decided} paper${plural(rows.length - decided)} still undecided.`, done: allDecided, href: review("ready") },
+        { label: "Record a decision on every paper", desc: `${dash.active - decided} paper${plural(dash.active - decided)} still undecided.`, done: allDecided, href: review("ready") },
         { label: "Notify the authors", desc: "Send each decision, with the comments you chose to share.", done: allDecided && allTold, href: review("decided") },
       ]
     },
@@ -349,11 +339,11 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
   const cfpOn = data.cfpStatus === "published" || data.cfpStatus === "closed";
   const checklist = [
     { done: cfpOn, label: "Call for Papers published", href: cfpManagerHref(slug, "publish"), external: false },
-    ...(tracksOn ? [{ done: pool.tracks.length > 1 || (pool.tracks.length === 1 && pool.tracks[0] !== "General Track"), label: "Tracks defined", href: `/chair/${e}/settings/submissions`, external: false }] : []),
-    { done: pool.reviewers.length >= 3, label: "At least 3 reviewers invited", href: reviewers },
+    ...(tracksOn ? [{ done: trackNames.length > 1 || (trackNames.length === 1 && trackNames[0] !== "General Track"), label: "Tracks defined", href: `/chair/${e}/settings/submissions`, external: false }] : []),
+    { done: rp.total >= 3, label: "At least 3 reviewers invited", href: reviewers },
     { done: maxAssigned, label: "Every submission has reviewers", href: review("needs") },
     { done: expected > 0 && received >= expected, label: "All assigned reviews submitted", href: review("waiting") },
-    { done: rows.length > 0 && decided === rows.length, label: "All decisions recorded", href: review("ready") },
+    { done: dash.everyPaperDecided, label: "All decisions recorded", href: review("ready") },
   ];
   const checklistPct = Math.round((checklist.filter((c) => c.done).length / checklist.length) * 100);
 
@@ -431,64 +421,64 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
         </section>
 
         <div style={{ background: "var(--border)", border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" }} className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl lg:grid-cols-3 xl:grid-cols-6">
-          <Stat icon={FileText} label="Submitted" value={subs.length} href={`/chair/${e}`} segments={CHAIR_STAGES.map((st) => ({ value: stageCounts[st.key] ?? 0, color: st.color, label: st.label }))} />
+          <Stat icon={FileText} label="Submitted" value={dash.submitted} href={`/chair/${e}`} segments={CHAIR_STAGES.map((st) => ({ value: stageCounts[st.key] ?? 0, color: st.color, label: st.label }))} />
           <Stat icon={FileCheck} label="Review progress" value={`${pct}%`} sub={expected ? `${received}/${expected} reviewed` : "no reviews yet"} href={review("waiting")} segments={[{ value: received, color: "var(--primary)", label: "Received" }, { value: pending, color: "var(--muted)", label: "Pending" }]} />
-          <Stat icon={Check} label="Decisions" value={decided} sub={`of ${rows.length}`} href={review("decided")} legend={[{ label: "Acc", value: accepted, color: "var(--success-ink)" }, { label: "Rej", value: rejected, color: "var(--danger-ink)" }, { label: "Pending", value: Math.max(0, rows.length - decided), color: "var(--warning-ink)" }]} />
+          <Stat icon={Check} label="Decisions" value={decided} sub={`of ${dash.active}`} href={review("decided")} legend={[{ label: "Acc", value: accepted, color: "var(--success-ink)" }, { label: "Rej", value: rejected, color: "var(--danger-ink)" }, { label: "Pending", value: Math.max(0, dash.active - decided), color: "var(--warning-ink)" }]} />
           <Stat icon={Star} label="Acceptance rate" value={rate == null ? "—" : `${rate}%`} sub={rate == null ? "no decisions" : `${accepted}/${decided}`} />
-          <Stat icon={Users} label="Reviewers" value={pool.reviewers.length} sub={loads.length ? `${(loads.reduce((a, b) => a + b, 0) / loads.length).toFixed(1)} avg load` : "none active"} href={reviewers} />
+          <Stat icon={Users} label="Reviewers" value={rp.total} sub={rp.withLoad ? `${(rp.loadTotal / rp.withLoad).toFixed(1)} avg load` : "none active"} href={reviewers} />
           <Stat icon={Ticket} label="Registrations" value="—" sub="coming soon" href={registrations} />
         </div>
 
         <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
           <div className="space-y-6 xl:col-span-2">
             <Panel title="Submission pipeline" sub="Where each submitted paper is now: Initial check → Plagiarism check → Review → Decision → Registration.">
-              {subs.length === 0 ? <p className="text-sm text-ink-faint">No submissions yet.</p> : (
+              {dash.submitted === 0 ? <p className="text-sm text-ink-faint">No submissions yet.</p> : (
                 <div className="space-y-3">
-                  {[{ label: "Submitted", value: subs.length, color: "var(--navy)" }, ...CHAIR_STAGES.map((st) => ({ label: st.label, value: stageCounts[st.key] ?? 0, color: st.color }))].map((r) => (
-                    <div key={r.label} className="flex items-center gap-3"><div className="w-28 shrink-0 text-xs font-semibold text-ink-muted">{r.label}</div><div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full" style={{ width: `${(r.value / subs.length) * 100}%`, background: r.color }} /></div><div className="w-6 shrink-0 text-right text-xs font-bold text-ink">{r.value}</div></div>
+                  {[{ label: "Submitted", value: dash.submitted, color: "var(--navy)" }, ...CHAIR_STAGES.map((st) => ({ label: st.label, value: stageCounts[st.key] ?? 0, color: st.color }))].map((r) => (
+                    <div key={r.label} className="flex items-center gap-3"><div className="w-28 shrink-0 text-xs font-semibold text-ink-muted">{r.label}</div><div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full" style={{ width: `${(r.value / dash.submitted) * 100}%`, background: r.color }} /></div><div className="w-6 shrink-0 text-right text-xs font-bold text-ink">{r.value}</div></div>
                   ))}
                 </div>
               )}
             </Panel>
 
             {queue.length > 0 && (
-              <Panel title={<span className="flex items-center gap-2"><AlertTriangle size={14} aria-hidden="true" className="text-warning-ink" /> Papers waiting on you</span>} aside={<span className="rounded-full bg-warning-soft px-2.5 py-1 text-[11px] font-bold text-warning-ink">{queue.length}</span>}>
+              <Panel title={<span className="flex items-center gap-2"><AlertTriangle size={14} aria-hidden="true" className="text-warning-ink" /> Papers waiting on you</span>} aside={<span className="rounded-full bg-warning-soft px-2.5 py-1 text-[11px] font-bold text-warning-ink">{dash.queue.total}</span>}>
                 <div className="space-y-2">
-                  {queue.slice(0, 6).map(({ r, decide }) => (
-                    <div key={r.paper.dbId} className="flex items-center gap-3 py-1.5">
-                      <span className="w-16 shrink-0 text-[11px] font-bold text-ink-faint">{paperNo(r.paper.id)}</span>
-                      <div className="min-w-0 flex-1"><div className="truncate text-xs font-semibold text-ink">{r.paper.title}</div><div className="text-[11px] text-ink-muted">{decide ? "All reviews in — needs a decision" : "No reviewers assigned"}</div></div>
-                      <Link href={decide ? chairPaperHref(slug, r.paper.id, "review") : review("needs")} className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-opacity hover:opacity-90 ${decide ? "bg-primary text-white" : "bg-primary-soft text-primary"}`}>{decide ? "Decide" : "Assign"}</Link>
+                  {queue.map((r) => { const decide = r.decide; return (
+                    <div key={r.id} className="flex items-center gap-3 py-1.5">
+                      <span className="w-16 shrink-0 text-[11px] font-bold text-ink-faint">{paperNo(r.paperId)}</span>
+                      <div className="min-w-0 flex-1"><div className="truncate text-xs font-semibold text-ink">{r.title}</div><div className="text-[11px] text-ink-muted">{decide ? "All reviews in — needs a decision" : "No reviewers assigned"}</div></div>
+                      <Link href={decide ? chairPaperHref(slug, r.paperId, "review") : review("needs")} className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-opacity hover:opacity-90 ${decide ? "bg-primary text-white" : "bg-primary-soft text-primary"}`}>{decide ? "Decide" : "Assign"}</Link>
                     </div>
-                  ))}
+                  ); })}
                 </div>
-                {queue.length > 6 && <Link href={review("all")} className="mt-3 inline-block text-xs font-bold text-primary hover:underline">+{queue.length - 6} more</Link>}
+                {dash.queue.total > queue.length && <Link href={review("all")} className="mt-3 inline-block text-xs font-bold text-primary hover:underline">+{dash.queue.total - queue.length} more</Link>}
               </Panel>
             )}
 
             <Panel title="Submissions over time" aside={dates.length > 1 ? <span className="flex items-center gap-2 text-[11px] font-semibold text-ink-faint"><span className="flex items-center gap-1"><span className="inline-block h-0.5 w-2.5 bg-primary" /> cumulative</span><span className="flex items-center gap-1"><span className="inline-block h-0 w-2.5 border-t border-dashed border-danger" /> deadline</span></span> : undefined}>
               <Sparkline dates={dates} deadline={submissionDeadline ? toDate(submissionDeadline).getTime() : null} />
-              {dates.length > 1 && <div className="mt-1.5 flex justify-between"><span className="text-[10px] font-semibold text-ink-faint">{new Date(Math.min(...dates)).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span><span className="text-[10px] font-semibold text-ink-faint">{subs.filter((p) => p.submittedAt).length} submitted</span></div>}
+              {dates.length > 1 && <div className="mt-1.5 flex justify-between"><span className="text-[10px] font-semibold text-ink-faint">{new Date(Math.min(...dates)).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span><span className="text-[10px] font-semibold text-ink-faint">{dates.length} submitted</span></div>}
             </Panel>
 
             <Panel title="Review analytics" sub="How the review round is shaping up — score spread, how reviewers are voting, and the calls that still need judgement.">
-              {scored.length === 0 && allReviews.length === 0 ? <div className="rounded-lg bg-canvas px-4 py-6 text-center text-xs font-medium text-ink-faint">No reviews have been submitted yet — analytics appear once reviewers start scoring papers.</div> : (
+              {dash.scored === 0 && dash.reviewsIn === 0 ? <div className="rounded-lg bg-canvas px-4 py-6 text-center text-xs font-medium text-ink-faint">No reviews have been submitted yet — analytics appear once reviewers start scoring papers.</div> : (
                 <div className="grid gap-6 md:grid-cols-2">
                   <div>
                     <div className="mb-2.5 flex items-center justify-between"><span className="text-xs font-bold text-ink-muted">Score distribution</span>{overall != null && <span className="inline-flex items-center gap-1.5"><Stars value={overall} /><span className="text-xs font-bold text-navy">{overall.toFixed(1)}</span></span>}</div>
-                    {scored.length > 0 ? <ScoreDistribution buckets={buckets} /> : <p className="text-xs text-ink-faint">No papers have a full set of scores yet.</p>}
+                    {dash.scored > 0 ? <ScoreDistribution buckets={buckets} /> : <p className="text-xs text-ink-faint">No papers have a full set of scores yet.</p>}
                   </div>
                   <div>
-                    <div className="mb-2.5 flex items-center justify-between"><span className="text-xs font-bold text-ink-muted">Reviewer recommendations</span><span className="text-[11px] font-semibold text-ink-faint">{allReviews.length} review{plural(allReviews.length)}</span></div>
+                    <div className="mb-2.5 flex items-center justify-between"><span className="text-xs font-bold text-ink-muted">Reviewer recommendations</span><span className="text-[11px] font-semibold text-ink-faint">{dash.reviewsIn} review{plural(dash.reviewsIn)}</span></div>
                     <div className="space-y-2.5">{Object.entries(tally).map(([rec, n]) => <div key={rec} className="flex items-center gap-2.5"><span className="w-20 shrink-0 text-xs font-semibold text-ink">{rec}</span><div className="h-4 flex-1 overflow-hidden rounded-md bg-muted"><div style={{ width: `${(n / tallyTotal) * 100}%`, background: recColor[rec], opacity: n ? 1 : 0 }} className="h-full rounded-md" /></div><span style={{ color: n ? "var(--ink)" : "var(--ink-faint)" }} className="w-4 shrink-0 text-right text-[11px] font-bold">{n}</span></div>)}</div>
                   </div>
                 </div>
               )}
-              {borderline.length > 0 && (
+              {borderline.total > 0 && (
                 <div className="mt-5 border-t border-muted pt-4">
-                  <div className="mb-1 flex items-center gap-2"><AlertTriangle size={13} aria-hidden="true" className="text-warning-ink" /><span className="text-xs font-bold text-navy">Calls that need judgement</span><span className="rounded-full bg-warning-soft px-1.5 py-0.5 text-[10px] font-bold text-warning-ink">{borderline.length}</span></div>
+                  <div className="mb-1 flex items-center gap-2"><AlertTriangle size={13} aria-hidden="true" className="text-warning-ink" /><span className="text-xs font-bold text-navy">Calls that need judgement</span><span className="rounded-full bg-warning-soft px-1.5 py-0.5 text-[10px] font-bold text-warning-ink">{borderline.total}</span></div>
                   <p className="mb-2.5 text-[11px] text-ink-faint">Undecided papers where reviewers disagree, or the average sits right on the accept line.</p>
-                  <div className="space-y-1.5">{borderline.slice(0, 5).map((r) => <Link key={r.paper.dbId} href={chairPaperHref(slug, r.paper.id, "review")} className="flex w-full items-center gap-2.5 rounded-lg border border-line px-3 py-2 text-left transition-colors hover:border-primary hover:bg-canvas"><span className="w-16 shrink-0 text-[11px] font-bold text-ink-faint">{paperNo(r.paper.id)}</span><span className="flex-1 truncate text-xs font-semibold text-ink">{r.paper.title}</span>{r.split && <span className="shrink-0 rounded bg-warning-soft px-1.5 py-0.5 text-[9px] font-bold text-warning-ink">SPLIT VOTE</span>}{r.avg != null && <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-bold text-ink-muted"><Star size={10} aria-hidden="true" /> {r.avg}</span>}<ChevronRight size={13} aria-hidden="true" className="shrink-0 text-ink-faint" /></Link>)}</div>
+                  <div className="space-y-1.5">{borderline.items.map((r) => <Link key={r.id} href={chairPaperHref(slug, r.paperId, "review")} className="flex w-full items-center gap-2.5 rounded-lg border border-line px-3 py-2 text-left transition-colors hover:border-primary hover:bg-canvas"><span className="w-16 shrink-0 text-[11px] font-bold text-ink-faint">{paperNo(r.paperId)}</span><span className="flex-1 truncate text-xs font-semibold text-ink">{r.title}</span>{r.split && <span className="shrink-0 rounded bg-warning-soft px-1.5 py-0.5 text-[9px] font-bold text-warning-ink">SPLIT VOTE</span>}{r.avg != null && <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-bold text-ink-muted"><Star size={10} aria-hidden="true" /> {r.avg}</span>}<ChevronRight size={13} aria-hidden="true" className="shrink-0 text-ink-faint" /></Link>)}</div>
                 </div>
               )}
             </Panel>
@@ -507,15 +497,14 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
               </Panel>
             )}
 
-            <Panel headClass="mb-4" title={<>Recent submissions {subs.length > 0 && <span className="font-medium text-ink-faint">({subs.length})</span>}</>} aside={subs.length > 0 ? <Link href={`/chair/${e}`} className="flex items-center gap-1 text-xs font-bold text-primary hover:underline">View all <ChevronRight size={13} aria-hidden="true" /></Link> : undefined}>
-              {subs.length === 0 ? <p className="text-sm text-ink-faint">Submissions will appear here once authors start submitting.</p> : (
+            <Panel headClass="mb-4" title={<>Recent submissions {dash.submitted > 0 && <span className="font-medium text-ink-faint">({dash.submitted})</span>}</>} aside={dash.submitted > 0 ? <Link href={`/chair/${e}`} className="flex items-center gap-1 text-xs font-bold text-primary hover:underline">View all <ChevronRight size={13} aria-hidden="true" /></Link> : undefined}>
+              {dash.submitted === 0 ? <p className="text-sm text-ink-faint">Submissions will appear here once authors start submitting.</p> : (
                 <div className="space-y-2.5">
-                  {recent.map((p) => {
-                    const r = rows.find((x) => x.paper.dbId === p.dbId);
-                    const total = r?.reviewers.length ?? 0; const done = r?.reviewsIn ?? 0;
+                  {dash.recent.map((p) => {
+                    const total = p.reviewers; const done = p.reviewsIn;
                     return (
-                      <Link key={p.dbId} href={chairPaperHref(slug, p.id, "review")} className="block rounded-xl border border-line p-4 transition-all hover:border-primary hover:shadow-sm">
-                        <div className="flex items-start justify-between gap-3"><div className="min-w-0 flex-1"><div className="mb-0.5 text-[11px] font-semibold text-ink-faint">{showPaperId(p.id)}</div><div className="mb-1 text-sm font-semibold leading-snug text-ink">{p.title}</div><div className="truncate text-xs text-ink-muted">{p.authors.map((a) => a.name).join(", ")}</div></div><StatusBadge status={statusKeyOf(p)} /></div>
+                      <Link key={p.id} href={chairPaperHref(slug, p.paperId, "review")} className="block rounded-xl border border-line p-4 transition-all hover:border-primary hover:shadow-sm">
+                        <div className="flex items-start justify-between gap-3"><div className="min-w-0 flex-1"><div className="mb-0.5 text-[11px] font-semibold text-ink-faint">{showPaperId(p.paperId)}</div><div className="mb-1 text-sm font-semibold leading-snug text-ink">{p.title}</div><div className="truncate text-xs text-ink-muted">{p.authors.join(", ")}</div></div><StatusBadge status={p.statusKey} /></div>
                         {total > 0 && <div className="mt-2.5 flex items-center gap-2"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><div style={{ width: `${(done / total) * 100}%`, background: done >= total ? "var(--success)" : "var(--primary)" }} className="h-full" /></div><span className="shrink-0 text-[10px] font-bold text-ink-faint">{done}/{total} reviews</span></div>}
                       </Link>
                     );
@@ -544,8 +533,8 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
             </Panel>
 
             <Panel title={<span className="flex items-center gap-2"><Users size={14} aria-hidden="true" /> Reviewer workload</span>} aside={<Link href={reviewers} className="text-xs font-bold text-primary hover:underline">Manage</Link>}>
-              {workload.length === 0 ? <p className="text-xs text-ink-faint">No reviewers invited yet.</p> : (
-                <div className="space-y-2.5">{workload.slice(0, 6).map((w) => <div key={w.rev.memberId} className="flex items-center gap-2.5"><span className="w-28 shrink-0 truncate text-xs font-semibold text-ink">{w.rev.name}</span><div className="h-2 flex-1 overflow-hidden rounded-full bg-muted"><div style={{ width: `${(w.assigned / maxLoad) * 100}%` }} className="h-full rounded-full bg-primary" /></div><span className="w-12 shrink-0 text-right text-[10px] font-bold text-ink-faint">{w.done}/{w.assigned}</span></div>)}</div>
+              {rp.total === 0 ? <p className="text-xs text-ink-faint">No reviewers invited yet.</p> : (
+                <div className="space-y-2.5">{rp.top.map((w, i) => <div key={i} className="flex items-center gap-2.5"><span className="w-28 shrink-0 truncate text-xs font-semibold text-ink">{w.name}</span><div className="h-2 flex-1 overflow-hidden rounded-full bg-muted"><div style={{ width: `${(w.assigned / maxLoad) * 100}%` }} className="h-full rounded-full bg-primary" /></div><span className="w-12 shrink-0 text-right text-[10px] font-bold text-ink-faint">{w.done}/{w.assigned}</span></div>)}</div>
               )}
             </Panel>
 
@@ -587,7 +576,7 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
           </div>
         </div>
       </div>
-      <DetailsDrawer open={drawer} conference={conference} details={details} tracks={pool.tracks.length ? pool.tracks : DEFAULT_TRACKS} onClose={() => setDrawer(false)} />
+      <DetailsDrawer open={drawer} conference={conference} details={details} tracks={trackNames.length ? trackNames : DEFAULT_TRACKS} onClose={() => setDrawer(false)} />
     </ConferenceShell>
   );
 }

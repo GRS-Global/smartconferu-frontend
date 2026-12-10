@@ -3,6 +3,7 @@
 import { AlertTriangle, Check, ChevronDown, Mail, Sparkles, UserPlus, X } from "lucide-react";
 import { useState } from "react";
 import { Modal } from "@/components/ui/modal";
+import { PagedRows } from "@/components/ui/scroll-paging";
 import type { PoolReviewer } from "@/types/chair";
 import { loadOf, planAutoAssign, plusDaysISO, rankReviewersFor, type LoadSource, type PlanItem } from "../assign-rules";
 import type { PrRow } from "../peer-review";
@@ -120,13 +121,13 @@ export function AutoAssignModal({ rows, all, scope, pool, maxLoad, defaultDeadli
           </div>
 
           <div className="flex max-h-[58vh] flex-col gap-2.5 overflow-y-auto pr-1">
-            {needsLook.length > 0 && <>{sectionHead("Needs a look", needsLook.length)}{needsLook.map(card)}</>}
+            {needsLook.length > 0 && <>{sectionHead("Needs a look", needsLook.length)}<PagedRows rows={needsLook} resetKey="look" noun="papers">{(shown) => shown.map(card)}</PagedRows></>}
             {good.length > 0 && (
               <>
                 {sectionHead("Looks good", good.length, needsLook.length > 0 && (
                   <button type="button" onClick={() => setShowGood((o) => !o)} aria-expanded={goodOpen} className="inline-flex cursor-pointer items-center gap-1 text-[12px] font-bold text-primary hover:underline">{goodOpen ? "Hide" : "Show"} <ChevronDown size={13} aria-hidden="true" style={{ transform: goodOpen ? "rotate(180deg)" : "none" }} /></button>
                 ))}
-                {goodOpen ? good.map(card) : <p className="rounded-lg bg-canvas px-3 py-2 text-[12.5px] text-ink-muted">{good.length} paper{good.length === 1 ? " has" : "s have"} every slot filled — nothing to check.</p>}
+                {goodOpen ? <PagedRows rows={good} resetKey="good" noun="papers">{(shown) => shown.map(card)}</PagedRows> : <p className="rounded-lg bg-canvas px-3 py-2 text-[12.5px] text-ink-muted">{good.length} paper{good.length === 1 ? " has" : "s have"} every slot filled — nothing to check.</p>}
               </>
             )}
           </div>

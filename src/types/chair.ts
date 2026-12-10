@@ -234,6 +234,9 @@ export interface ReviewerPool { reviewers: PoolReviewer[]; /** The conference's 
 export interface InviteResult { memberId: string; userId: string | null; created: boolean }
 
 /** One thing somebody did in a conference (Settings › Activity Logs). The database keeps no activity log yet, so this is empty outside mock mode. */
+/** One page of a log read from the server, newest first; `next` is the cursor of the next (older) page, null at the end. */
+export interface LogPage<T> { rows: T[]; next: string | null }
+
 export interface ChairActivityLog {
   id: string; datetime: string; actorName: string; actorRole: "chair" | "author" | "reviewer" | "system";
   action: string; module: string; description: string; status: "success" | "failed";
@@ -437,4 +440,41 @@ export interface PaperPageResult {
   plag: PlagFacets | null;
   /** The Peer Review list's counts (with `facets`, `list: "peer"`). */
   peer: PeerFacets | null;
+}
+
+/** The chair's Dashboard in short (GET /conferences/{id}/chair-papers/dashboard): the figures and short lists the page draws, so the browser never
+ *  reads the conference's papers. */
+export interface ChairDashboard {
+  /** Submitted papers, withdrawn included. */
+  submitted: number;
+  /** Papers per stage card, by stage key. */
+  stageCounts: Record<string, number>;
+  accepted: number;
+  rejected: number;
+  /** Papers still in the conference (not withdrawn). */
+  active: number;
+  /** Reviewers on papers / reviews in. */
+  expected: number;
+  received: number;
+  needs: number;
+  ready: number;
+  queue: { total: number; items: Array<{ id: string; paperId: string; title: string; decide: boolean }> };
+  /** Papers by average score rounded to 1..5 (index 0 = 1). */
+  scoreBuckets: number[];
+  scored: number;
+  overall: number | null;
+  tally: Record<"Accept" | "Re-review" | "Reject", number>;
+  reviewsIn: number;
+  borderline: { total: number; items: Array<{ id: string; paperId: string; title: string; avg: number | null; split: boolean }> };
+  /** Papers submitted per day (yyyy-mm-dd, UTC). */
+  submittedDays: Array<{ day: string; count: number }>;
+  recent: Array<{ id: string; paperId: string; title: string; authors: string[]; statusKey: string; reviewers: number; reviewsIn: number }>;
+  topics: Array<{ topic: string; count: number }>;
+  /** Papers and finished reviews per reviewer (`u:<user id>` / `m:<member id>`). */
+  workload: Record<string, { assigned: number; done: number }>;
+  /** The reviewer committee in figures (own backend: the server works them out, so no reviewer is read). Other sources leave it out and the page uses the pool. */
+  reviewers?: { total: number; top: Array<{ name: string; assigned: number; done: number }>; withLoad: number; heaviest: number; lightest: number; loadTotal: number };
+  everyPaperHasReviewers: boolean;
+  everyPaperDecided: boolean;
+  everyDecisionSent: boolean;
 }

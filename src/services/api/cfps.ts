@@ -27,18 +27,20 @@ interface PublicCfpDto {
   contactEmail: string | null; about: string | null; topics: string[]; startDate: string | null; endDate: string | null; submissionDeadline: string | null; doc: string; themeId: string;
 }
 interface MemberResponse { id: string; role: string; status: string; name: string; email: string | null }
-interface SubmissionLite { status: string }
+interface ChairFigure { conferenceId: string; received: number; withdrawn: number }
 
 /** `in_review` waits for the Super Admin; `rejected` is a draft again (the note says why). */
 const cfpStatus = (s: string): CfpRow["status"] => (s === "published" || s === "closed" ? s : s === "in_review" ? "review" : "draft");
 const denied = (e: unknown) => e instanceof ApiError && (e.status === 403 || e.status === 404);
 
-/** Papers sent so far (drafts and withdrawn ones are not counted). Only the whole team sees every paper; anyone else gets 0. */
-async function countPapers(slug: string): Promise<number> {
+/** Papers sent so far per conference (drafts and withdrawn ones are not counted): the figures `GET /me/dashboard` already works out for the conferences the
+ *  person chairs, so no conference's papers are read. A conference the person does not chair has no figure: 0. */
+async function paperCounts(): Promise<Map<string, number>> {
   try {
-    return (await api<SubmissionLite[]>(`/conferences/${slug}/submissions`)).filter((s) => s.status !== "draft" && s.status !== "withdrawn").length;
+    const { chairFigures } = await api<{ chairFigures: ChairFigure[] }>("/me/dashboard");
+    return new Map(chairFigures.map((f) => [f.conferenceId, Math.max(0, f.received - f.withdrawn)]));
   } catch (e) {
-    if (denied(e)) return 0;
+    if (denied(e)) return new Map();
     throw e;
   }
 }
@@ -50,13 +52,14 @@ export const apiCfpService: CfpService = {
   async list() {
     const { conferences } = await api<{ conferences: ConferenceResponse[] }>("/conferences");
     const mine = conferences.filter((c) => (c.status === "active" || c.status === "archived") && c.myRoles.some((r) => CFP_ROLES.includes(r)));
+    const counts = await paperCounts();
     return Promise.all(mine.map(async (c): Promise<CfpRow> => {
       const cfp = await getCfp(c.slug);
       const status = cfpStatus(cfp.status);
       return {
         slug: c.slug, acronym: c.acronym, name: c.title, status,
         hasDraft: str(cfp.content.doc).trim() !== "",
-        submissions: status === "draft" ? 0 : await countPapers(c.slug),
+        submissions: status === "draft" ? 0 : counts.get(c.id) ?? 0,
         startDate: isoDay(c.startDate), endDate: isoDay(c.endDate), deadline: isoDay(c.submissionDeadline), country: c.country ?? "",
       };
     }));
@@ -70,7 +73,7 @@ export const apiCfpService: CfpService = {
     const members = await api<MemberResponse[]>(`/conferences/${slug}/members`, { query: { role: "cfp_manager" } }).catch((e: unknown) => { if (denied(e)) return [] as MemberResponse[]; throw e; });
     return {
       status, rejection: cfp.status === "rejected" ? cfp.adminNote ?? "" : "", doc: str(cfp.content.doc), publicSlug: str(cfp.content.publicSlug), themeId: str(cfp.theme.id) || "classic",
-      submissions: status === "draft" ? 0 : await countPapers(slug),
+      submissions: status === "draft" ? 0 : (await paperCounts()).get(cfp.conferenceId) ?? 0,
       managers: members.filter((m) => m.status !== "removed").map((m): CfpManager => ({
         id: m.id, name: m.name || m.email || "CFP manager", email: m.email ?? "", status: m.status === "active" || m.status === "declined" ? m.status : "invited",
         // The backend keeps no per-manager permissions yet: everyone shows the defaults.

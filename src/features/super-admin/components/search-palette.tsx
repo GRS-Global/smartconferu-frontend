@@ -5,7 +5,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, CornerDownLeft, Inbox, LayoutGrid, Search, Users } from "lucide-react";
-import { loadConferences, loadUsers, type AdminConference, type AdminUser } from "../services";
+import { loadConferencePage, loadUsers, type AdminConference, type AdminUser } from "../services";
 import { QUEUE_INFO, type PendingItem } from "../pending";
 import { Avatar, waitingLabel, type Icon } from "./ui";
 
@@ -35,9 +35,16 @@ export function SearchPalette({ onClose, pages, pending }: { onClose: () => void
   const [conferences, setConferences] = useState<AdminConference[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
 
+  // Conferences are searched on the API too: the newest few while nothing is typed, the matches once two letters are.
   useEffect(() => {
-    loadConferences().then(setConferences).catch(() => undefined);
-  }, []);
+    const q = query.trim();
+    const t = setTimeout(() => {
+      loadConferencePage({ search: q.length >= 2 ? q : undefined, limit: MAX_PER_GROUP })
+        .then((page) => setConferences(page.rows))
+        .catch(() => undefined);
+    }, q.length >= 2 ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [query]);
   // People are searched on the API (there can be many); waits a moment while typing.
   useEffect(() => {
     const q = query.trim();

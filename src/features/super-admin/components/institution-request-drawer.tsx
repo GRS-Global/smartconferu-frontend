@@ -5,11 +5,11 @@
    2 · Find the official name — "Look it up with AI" (searches the web; the answer is saved) or a plain Google search.
    3 · Decide — add it to the list, say it is one already listed, or reject. Every spelling approved is kept as another
        name for it, so members who type any of them later find the official one. */
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertTriangle, Check, ExternalLink, RefreshCw, Search, Sparkles } from "lucide-react";
-import { approveProfileRequest, lookupInstitution, loadInstitutions, rejectProfileRequest, type InstitutionLookup, type ProfileRequest } from "../services";
-import { useData } from "../use-data";
+import { approveProfileRequest, lookupInstitution, findInstitutions, rejectProfileRequest, type InstitutionLookup, type ProfileRequest } from "../services";
 import { TagsInput } from "./tags-input";
+import { InstitutionSearchSelect } from "./institution-search";
 import { Badge, Button, Drawer, errorText, ExtLink, TextField } from "./ui";
 
 type Mode = "add" | "link" | "reject";
@@ -123,14 +123,21 @@ export function InstitutionRequestDrawer({ group, onClose, onDone }: { group: Pr
   const [website, setWebsite] = useState("");
   const [extra, setExtra] = useState<string[]>([]);
   const [intoId, setIntoId] = useState(onList?.id ?? "");
+  const [intoName, setIntoName] = useState(onList?.name ?? "");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const listed = useData(loadInstitutions, []);
-  const options = useMemo(() => (listed.data ?? []).filter((x) => x.status === "active").sort((a, b) => a.name.localeCompare(b.name)), [listed.data]);
-  /** The AI's name may already be on the list under that exact name. */
-  const lookupListed = lookup?.found ? options.find((o) => lower(o.name) === lower(lookup.name)) : undefined;
+  /** The AI's name may already be on the list under that exact name (searched on the server: the list is never read whole). */
+  const [lookupHit, setLookupHit] = useState<{ for: string; hit: { id: string; name: string } | null } | null>(null);
+  const lookupName = lookup?.found ? lookup.name : "";
+  useEffect(() => {
+    if (!lookupName) return;
+    let live = true;
+    findInstitutions(lookupName, 5).then((rows) => { const o = rows.find((r) => lower(r.name) === lower(lookupName)); if (live) setLookupHit({ for: lookupName, hit: o ? { id: o.id, name: o.name } : null }); }, () => undefined);
+    return () => { live = false; };
+  }, [lookupName]);
+  const lookupListed = lookupName && lookupHit?.for === lookupName ? lookupHit.hit ?? undefined : undefined;
   const already = onList ?? (lookupListed ? { id: lookupListed.id, name: lookupListed.name } : null);
 
   const kept = uniq(chosen.map((g) => g.name)).filter((n) => lower(n) !== lower(name));
@@ -168,6 +175,7 @@ export function InstitutionRequestDrawer({ group, onClose, onDone }: { group: Pr
     setUsed(true);
     if (lookupListed) {
       setIntoId(lookupListed.id);
+      setIntoName(lookupListed.name);
       setMode("link");
     } else {
       setMode("add");
@@ -188,7 +196,7 @@ export function InstitutionRequestDrawer({ group, onClose, onDone }: { group: Pr
         onDone(`${n === 1 ? `“${main.name}” was` : `${n} spellings were`} rejected — the members were told why`);
       } else if (mode === "link") {
         await approveProfileRequest(main.id, { intoId, alsoIds, aliases: extra, city: city.trim() || undefined, country: country.trim() || undefined, website: website.trim() || undefined });
-        const target = options.find((o) => o.id === intoId)?.name ?? onList?.name ?? "the listed institution";
+        const target = intoName || onList?.name || "the listed institution";
         onDone(`Linked to “${target}” — its other names now include ${n === 1 ? `“${main.name}”` : `${n} more spellings`}`);
       } else {
         await approveProfileRequest(main.id, { name: name.trim(), alsoIds, aliases: extra, city: city.trim() || undefined, country: country.trim() || undefined, website: website.trim() || undefined });
@@ -266,7 +274,7 @@ export function InstitutionRequestDrawer({ group, onClose, onDone }: { group: Pr
                 <b>Already on the list:</b> {already.name}
               </p>
               {!(mode === "link" && intoId === already.id) && (
-                <button type="button" className="mt-1 cursor-pointer font-semibold hover:underline" style={{ color: "var(--primary)" }} onClick={() => { setIntoId(already.id); setMode("link"); }}>
+                <button type="button" className="mt-1 cursor-pointer font-semibold hover:underline" style={{ color: "var(--primary)" }} onClick={() => { setIntoId(already.id); setIntoName(already.name); setMode("link"); }}>
                   Link these spellings to it
                 </button>
               )}
@@ -302,21 +310,13 @@ export function InstitutionRequestDrawer({ group, onClose, onDone }: { group: Pr
         )}
         {mode === "link" && (
           <>
-            <label className="mb-4 block">
+            <div className="mb-4 block">
               <span className="mb-1.5 block text-[13px] font-semibold" style={{ color: "var(--text)" }}>Which institution is it?</span>
-              <select className="sa-input cursor-pointer" value={intoId} onChange={(e) => setIntoId(e.target.value)}>
-                <option value="">Choose…</option>
-                {options.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name}
-                    {o.country ? ` · ${o.country}` : ""}
-                  </option>
-                ))}
-              </select>
+              <InstitutionSearchSelect value={intoId ? { id: intoId, name: intoName || "The chosen institution" } : null} onChange={(v) => { setIntoId(v?.id ?? ""); setIntoName(v?.name ?? ""); }} />
               <span className="mt-1 block text-[12px]" style={{ color: "var(--text-muted)" }}>
                 The members&apos; profiles will show the listed name, and the spellings become its other names.
               </span>
-            </label>
+            </div>
             <NamesEditor kept={uniq(chosen.map((g) => g.name))} extra={extra} setExtra={setExtra} suggestions={aiNames} />
           </>
         )}

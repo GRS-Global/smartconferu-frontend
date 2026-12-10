@@ -2,6 +2,7 @@
 
 import { Building2, ChevronDown, ChevronRight, Funnel, X } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { PagedRows } from "@/components/ui/scroll-paging";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CheckList, ClearLink, FilterPopover, PopoverTitle, RadioList, TextFilter } from "@/components/ui/filter-popover";
 import { SearchField } from "@/components/ui/search-field";
@@ -505,7 +506,7 @@ export function OptionABC({ variant, rows, onEnter, onRegister, onOpenCertificat
             <tbody>
               {groups.map((g) => g.rows.length === 0 ? null : (
                 <GroupRows key={g.key} group={g} colCount={colCount} collapsed={collapsed[g.key]} onToggle={() => setCollapsed((c) => ({ ...c, [g.key]: !c[g.key] }))}>
-                  {g.rows.map((row, ri) => (
+                  <PagedRows rows={g.rows} resetKey={`${g.key}|${roleFilter}|${search}|${JSON.stringify(filters)}`} noun="conferences" colSpan={colCount}>{(shownRows) => shownRows.map((row, ri) => (
                     <tr key={row.conf.id} onClick={() => handleRowClick(row)} className={cn("cursor-pointer border-b border-muted transition-colors", ri % 2 === 1 && "ui-row-alt")}>
                       <ConferenceCell row={row} note={isC && row.counts.draft > 0 ? <div className="mt-1 text-xs font-semibold text-ink-muted">{row.counts.draft} draft, not sent yet</div> : undefined} />
                       <DatesCell row={row} />
@@ -516,7 +517,7 @@ export function OptionABC({ variant, rows, onEnter, onRegister, onOpenCertificat
                       {showCert && <td className={cn("px-4 py-3.5 align-top", isC && "text-center")}><CertificateBadge certificate={certOf(row)} onOpen={onOpenCertificates} /></td>}
                       <td className="px-3 py-3.5 align-top"><ChevronRight size={16} className="text-line-strong" aria-hidden="true" /></td>
                     </tr>
-                  ))}
+                  ))}</PagedRows>
                 </GroupRows>
               ))}
             </tbody>

@@ -7,9 +7,8 @@ import { getChairService } from "@/services/chair";
 import { getConferenceService } from "@/services/conferences";
 import { AuthRequiredError, ServiceConfigError } from "@/services/errors";
 import { registrations } from "@/services/registrations";
-import type { ChairPaper } from "@/types/chair";
 import type { Conference, ConferenceRole } from "@/types/conference";
-import type { AuthorRow, ReceiptData, ReceiptDesign, ReceiptSignature, RegistrationRecord, RegistrationSettings } from "@/types/registration";
+import type { ReceiptData, ReceiptDesign, ReceiptSignature, RegistrationSettings } from "@/types/registration";
 import { defaultReceiptDoc } from "./receipt/receipt-templates";
 import type { Screening } from "@/features/chair/stage";
 
@@ -23,9 +22,6 @@ export interface RegistrationData {
   roles: ConferenceRole[];
   others: Conference[];
   screening: Screening;
-  /** The accepted papers (not withdrawn). */
-  papers: ChairPaper[];
-  records: RegistrationRecord[];
   settings: RegistrationSettings;
   /** The conference's receipt signatures (its own, not the certificates'). */
   signatures: ReceiptSignature[];
@@ -42,11 +38,10 @@ export type RegistrationState =
   | { status: "auth" }
   | { status: "error"; message: string; config: boolean };
 
-const ACCEPTED = new Set(["accept", "registered"]);
-
 interface ConferenceRow { id: string; title: string; acronym: string; startDate: string | null; endDate: string | null; venue: string | null; city: string | null; country: string | null; logoPath: string | null; currency?: string | null }
 
-/** Loads the Registration page: the conference frame, its accepted papers, every record, the settings and the receipt libraries. */
+/** Loads the Registration frame: the conference, the settings and the receipt libraries. The papers and their authors come page by page
+ *  from `useRegistrationRows`. */
 export function useRegistration(slug: string) {
   const [state, setState] = useState<RegistrationState>({ status: "loading" });
   const [tick, setTick] = useState(0);
@@ -57,9 +52,8 @@ export function useRegistration(slug: string) {
         const { source } = await conferences.loadDashboard();
         const mine = source.conferences.find((c) => c.conference.id === slug && c.roles.includes("chair"));
         if (!mine) return { status: "missing" };
-        const data = await chair.loadConference(slug);
-        const [records, settings, signatures, pictures, row, found] = await Promise.all([
-          registrations.list(slug),
+        const data = await (chair.loadConferenceLite ? chair.loadConferenceLite(slug) : chair.loadConference(slug));
+        const [settings, signatures, pictures, row, found] = await Promise.all([
           registrations.settings(slug),
           registrations.signatures(slug),
           assetService.list(data.dbId),
@@ -80,8 +74,7 @@ export function useRegistration(slug: string) {
           roles: mine.roles,
           others: source.conferences.filter((c) => c.conference.id !== slug && c.roles.includes("chair")).map((c) => c.conference),
           screening: data.screening,
-          papers: data.papers.filter((p) => !p.withdrawn && ACCEPTED.has(p.outcome)),
-          records, settings, signatures, pictures, designs,
+          settings, signatures, pictures, designs,
           receiptConference: {
             info: { title: row.title, acronym: row.acronym, startDate: row.startDate, endDate: row.endDate, venue: row.venue, city: row.city, country: row.country, logoPath: row.logoPath },
             currency: row.currency ?? null,
@@ -97,10 +90,6 @@ export function useRegistration(slug: string) {
     return () => { cancelled = true; };
   }, [slug, tick]);
   const retry = useCallback(() => { setState({ status: "loading" }); setTick((t) => t + 1); }, []);
-  /** Puts a saved record in place (or adds it) without reloading the page. */
-  const putRecord = useCallback((r: RegistrationRecord) => {
-    setState((s) => (s.status === "ready" ? { ...s, records: s.records.some((x) => x.id === r.id) ? s.records.map((x) => (x.id === r.id ? r : x)) : [...s.records, r] } : s));
-  }, []);
   const putPicture = useCallback((p: AssetRecord) => {
     setState((s) => (s.status === "ready" ? { ...s, pictures: [...s.pictures, p] } : s));
   }, []);
@@ -115,7 +104,7 @@ export function useRegistration(slug: string) {
   const putSettings = useCallback((settings: RegistrationSettings) => {
     setState((s) => (s.status === "ready" ? { ...s, settings } : s));
   }, []);
-  return { state, retry, putRecord, putSettings, putPicture, setSignatures, setDesigns };
+  return { state, retry, putSettings, putPicture, setSignatures, setDesigns };
 }
 
 /** Default designs being made, by conference: a second load at the same moment (React runs effects twice in development) waits for the first. */
@@ -128,23 +117,4 @@ function makeDefaultDesign(slug: string): Promise<ReceiptDesign> {
     p.finally(() => setTimeout(() => makingDefault.delete(slug), 5000)).catch(() => undefined);
   }
   return p;
-}
-
-/** Every author of every accepted paper, in paper and author order, with their own record when the chair made one (matched by email). */
-export function authorRows(papers: ChairPaper[], records: RegistrationRecord[]): AuthorRow[] {
-  return papers.flatMap((p) =>
-    p.authors.map((a, i) => ({
-      key: `${p.dbId}:${i}`,
-      submissionId: p.dbId,
-      paperId: p.id,
-      paperTitle: p.title,
-      position: i,
-      name: a.name,
-      email: a.email,
-      affiliation: a.affiliation,
-      country: a.country,
-      corresponding: a.corresponding,
-      record: (a.email && records.find((r) => r.submissionId === p.dbId && r.email.toLowerCase() === a.email.toLowerCase())) || null,
-    })),
-  );
 }

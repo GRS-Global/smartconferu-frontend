@@ -18,10 +18,13 @@ type Step = { at: "start" } | { at: "checking" } | { at: "preview"; sheet: ReadS
 
 const FIELD_NAMES: Record<string, string> = Object.fromEntries(COLUMNS.map((c) => [c.key, c.header]));
 
-export function ImportDialog({ slug, acronym, rows, onClose, onDone }: {
+export function ImportDialog({ slug, acronym, authorCount, loadRows, onClose, onDone }: {
   slug: string;
   acronym: string;
-  rows: AuthorRow[];
+  /** How many authors the template lists. */
+  authorCount: number;
+  /** Reads every author of every accepted paper (the page only holds the papers on screen). */
+  loadRows: () => Promise<AuthorRow[]>;
   onClose: () => void;
   /** After saving: reload the records, then say how many changed. */
   onDone: (result: ImportResult) => Promise<void>;
@@ -31,10 +34,19 @@ export function ImportDialog({ slug, acronym, rows, onClose, onDone }: {
   const [error, setError] = useState("");
   const base = `${acronym || "conference"} registrations`.replace(/[\\/:*?"<>|]/g, "_");
 
+  const [preparing, setPreparing] = useState(false);
   const download = async (kind: "xlsx" | "csv") => {
-    const data = templateRows(rows);
-    if (kind === "csv") saveBlob(toCsv(COLUMNS.map((c) => c.header), data), `${base}.csv`);
-    else saveBlob(await templateXlsx(data), `${base}.xlsx`);
+    setError("");
+    setPreparing(true);
+    try {
+      const data = templateRows(await loadRows());
+      if (kind === "csv") saveBlob(toCsv(COLUMNS.map((c) => c.header), data), `${base}.csv`);
+      else saveBlob(await templateXlsx(data), `${base}.xlsx`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't prepare the template. Try again.");
+    } finally {
+      setPreparing(false);
+    }
   };
 
   const upload = async (f: File) => {
@@ -82,10 +94,10 @@ export function ImportDialog({ slug, acronym, rows, onClose, onDone }: {
       {!preview ? (
         <div className="space-y-4">
           <StepCard n={1} title="Download the template">
-            <p className="mb-3 text-xs text-ink-muted">It already lists every author of every accepted paper ({rows.length}) with what is recorded for them. The second sheet explains each column.</p>
+            <p className="mb-3 text-xs text-ink-muted">It already lists every author of every accepted paper ({authorCount}) with what is recorded for them. The second sheet explains each column.</p>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => { void download("xlsx"); }}><Download size={14} aria-hidden="true" />Excel template (.xlsx)</Button>
-              <Button size="sm" variant="outline" onClick={() => { void download("csv"); }}><Download size={14} aria-hidden="true" />CSV template</Button>
+              <Button size="sm" disabled={preparing} onClick={() => { void download("xlsx"); }}>{preparing ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />}Excel template (.xlsx)</Button>
+              <Button size="sm" variant="outline" disabled={preparing} onClick={() => { void download("csv"); }}><Download size={14} aria-hidden="true" />CSV template</Button>
             </div>
           </StepCard>
           <StepCard n={2} title="Fill in the payments">

@@ -32,6 +32,7 @@ import { PastRoundRows } from "./past-round-rows";
 import { ScreeningReportModal } from "./screening-report-modal";
 import { daysUntil, declinedShown, isShort, PR_FILTERS, PR_STAGES, prRowOf, REVIEWER_STATE, type PrRow } from "../peer-review";
 import { useChairConference } from "../use-chair-conference";
+import { useReviewerPool } from "../use-reviewer-pool";
 import { usePagedPapers } from "../use-paged-papers";
 import { readPeerReviewView, savePeerReviewView } from "../peer-review-view";
 import { chairPaperHref } from "@/lib/routes";
@@ -92,7 +93,8 @@ function Lines({ r, cell }: { r: PrRow; cell: (x: PrRow["reviewers"][number]) =>
 }
 
 export function PeerReviewPage({ slug }: { slug: string }) {
-  const { state, retry, reload } = useChairConference(slug, { lite: true, settings: true, pool: true });
+  const { state, retry, reload } = useChairConference(slug, { lite: true, settings: true });
+  const { pool, ensure: ensurePool } = useReviewerPool(slug, false);
   // The Overview links here with ?filter=<bucket> (needs, waiting, ready, decided, all).
   const asked = useSearchParams().get("filter");
   // The view is kept for this tab: coming back from a paper lands on the same filter, search and sort (the prototype's saved view).
@@ -129,6 +131,8 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   // Row selection (kept while filters change, as in the prototype), the bulk dialog that is open, and the papers worked on in this view (marked "Done").
   const [selected, setSelected] = useState<string[]>([]);
   const [bulk, setBulk] = useState<null | "auto" | "same" | "decide">(null);
+  // The committee is read when a dialog that picks reviewers opens, or when the list is first pointed at (the reviewers' hover cards).
+  useEffect(() => { if (addFor !== null || assignFor !== null || bulk === "auto" || bulk === "same") ensurePool(); }, [addFor, assignFor, bulk, ensurePool]);
   const [bulkError, setBulkError] = useState("");
   const [kept, setKept] = useState<{ view: string; ids: string[] }>({ view: "", ids: [] });
   const range = useRangeSelect();
@@ -184,7 +188,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
 
   const gate = workspaceGate(state, retry, { title: "Peer Review", loadingLabel: "Loading peer review", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load peer review." });
   if (gate || state.status !== "ready") return gate;
-  const { conference, roles, others, data, settings, pool } = state;
+  const { conference, roles, others, data, settings } = state;
   const rows = paged.papers.filter((p) => !p.withdrawn).map((p) => prRowOf(p, rowsBoard, data.screening));
   const loadSrc: LoadSource = { loads: fac.loads };
   const tracks = fac.tracks;
@@ -565,7 +569,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
         )}
         {paged.loading && rows.length > 0 && <div role="status" className="px-1 text-xs font-semibold text-primary">Updating…</div>}
         <div style={{ ...CARD, maxHeight: "calc(100vh - 190px)", minHeight: 360 }} className="overflow-auto rounded-2xl bg-white">
-          <table className="ui-table w-full border-separate border-spacing-0 text-[13px] [&_tbody_td]:border-b [&_tbody_td]:border-muted">
+          <table onPointerEnter={ensurePool} className="ui-table w-full border-separate border-spacing-0 text-[13px] [&_tbody_td]:border-b [&_tbody_td]:border-muted">
             <thead>
               <tr>
                 {th("", { className: "w-10", filter: <div className="flex h-7 items-center justify-center"><input className="cursor-pointer accent-primary" type="checkbox" aria-label="Select all shown" checked={allShownSelected} onChange={() => setSelected(allShownSelected ? selected.filter((id) => !rows.some((r) => r.paper.dbId === id)) : [...new Set([...selected, ...rows.map((r) => r.paper.dbId)])])} /></div> })}
@@ -713,7 +717,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
         </ul>
         <div className="mt-5 flex justify-end gap-2"><Button variant="outline" onClick={() => { setNotifyOpen(false); setNotes({}); }} disabled={busy}>Cancel</Button><Button onClick={() => void notifyAll()} disabled={busy}><Send size={15} aria-hidden="true" /> {busy ? "Sending…" : `Send ${unsent.length} email${unsent.length === 1 ? "" : "s"}`}</Button></div>
       </Dialog>
-      {assignFor && assignRow && <AssignReviewerPopover row={assignRow} candidates={candidatesFor(assignRow)} maxLoad={maxLoad} deadline={dueDefault} anchor={assignFor.rect} busy={busy} onAssign={(rev, due) => void assignOne(assignRow, rev, due)} onInvite={() => { setAddError(""); setAddFor(assignRow.paper.dbId); setAssignFor(null); }} onClose={() => setAssignFor(null)} />}
+      {assignFor && assignRow && pool && <AssignReviewerPopover row={assignRow} candidates={candidatesFor(assignRow)} maxLoad={maxLoad} deadline={dueDefault} anchor={assignFor.rect} busy={busy} onAssign={(rev, due) => void assignOne(assignRow, rev, due)} onInvite={() => { setAddError(""); setAddFor(assignRow.paper.dbId); setAssignFor(null); }} onClose={() => setAssignFor(null)} />}
       <Dialog open={removeFor !== null} onClose={() => { if (!busy) setRemoveFor(null); }} title={removeFor ? `Take ${removeFor.x.r.name} off ${showPaperId(removeFor.row.paper.id)}?` : "Remove reviewer"} size="md">
         {removeFor && (
           <div>
@@ -734,11 +738,11 @@ export function PeerReviewPage({ slug }: { slug: string }) {
       <Dialog open={addFor !== null} onClose={() => { if (!busy) setAddFor(null); }} title="Add reviewers" size="lg">
         {addFor && (() => {
           const row = rows.find((x) => x.paper.dbId === addFor);
-          return row ? <AddReviewersModal key={addFor} paperLabel={`${showPaperId(row.paper.id)} · ${row.paper.title}`} candidates={candidatesFor(row)} poolEmails={poolList.map((x) => x.email)} acronym={conference.acronym} maxLoad={maxLoad} deadline={dueDefault} busy={busy} error={addError} onAdd={(picks, due) => void addReviewers(row, picks, due)} onClose={() => setAddFor(null)} /> : null;
+          return row && pool ? <AddReviewersModal key={addFor} paperLabel={`${showPaperId(row.paper.id)} · ${row.paper.title}`} candidates={candidatesFor(row)} poolEmails={poolList.map((x) => x.email)} acronym={conference.acronym} maxLoad={maxLoad} deadline={dueDefault} busy={busy} error={addError} onAdd={(picks, due) => void addReviewers(row, picks, due)} onClose={() => setAddFor(null)} /> : null;
         })()}
       </Dialog>
-      {bulk === "auto" && <AutoAssignModal rows={selectedRows.filter((r) => r.canAssign && r.reviewers.length < r.target)} all={loadSrc} scope="selected" pool={poolList} maxLoad={maxLoad} defaultDeadline={dueDefault} busy={busy} onConfirm={(plan, due) => void bulkAuto(plan, due)} onClose={() => { if (!busy) setBulk(null); }} />}
-      {bulk === "same" && <AssignSameModal reviewers={poolList} submissionCount={selected.length} defaultDeadline={dueDefault} busy={busy} error={bulkError} onAssign={(ids, due) => void bulkSame(ids, due)} onClose={() => { if (!busy) setBulk(null); }} />}
+      {bulk === "auto" && pool && <AutoAssignModal rows={selectedRows.filter((r) => r.canAssign && r.reviewers.length < r.target)} all={loadSrc} scope="selected" pool={poolList} maxLoad={maxLoad} defaultDeadline={dueDefault} busy={busy} onConfirm={(plan, due) => void bulkAuto(plan, due)} onClose={() => { if (!busy) setBulk(null); }} />}
+      {bulk === "same" && pool && <AssignSameModal reviewers={poolList} submissionCount={selected.length} defaultDeadline={dueDefault} busy={busy} error={bulkError} onAssign={(ids, due) => void bulkSame(ids, due)} onClose={() => { if (!busy) setBulk(null); }} />}
       {bulk === "decide" && <EditDecisionsModal types={data.decisionTypes} papers={selectedRows.map((r) => ({ id: r.paper.id }))} currentTypeOf={(id) => { const r = selectedRows.find((x) => x.paper.id === id); return r ? (typeOf(r)?.id ?? null) : null; }} settingsHref={`/chair/${slug}/settings/decision`} busy={busy} error={bulkError} onApply={(t) => void bulkDecide(t)} onClose={() => { if (!busy) setBulk(null); }} />}
       {reportFor && <ScreeningReportModal paper={reportFor} n={reportFor.versions} criteria={data.criteria} screening={data.screening} onClose={() => setReportFor(null)} />}
       <FlowToast toast={toast} onClose={closeToast} />

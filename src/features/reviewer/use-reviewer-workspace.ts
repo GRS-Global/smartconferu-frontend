@@ -4,14 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import { getAuthorSubmissionService } from "@/services/author-submissions";
 import { getConferenceService } from "@/services/conferences";
 import { AuthRequiredError, ServiceConfigError } from "@/services/errors";
-import { getReviewerService } from "@/services/reviewer";
 import type { ConferenceDetails } from "@/types/author-submission";
 import type { Conference, ConferenceRole } from "@/types/conference";
-import type { ReviewerAssignments } from "@/types/reviewer";
 
 export type ReviewerWorkspaceState =
   | { status: "loading" }
-  | { status: "ready"; conference: Conference; roles: ConferenceRole[]; others: Conference[]; assignments: ReviewerAssignments; details: ConferenceDetails | null }
+  | { status: "ready"; conference: Conference; roles: ConferenceRole[]; others: Conference[]; details: ConferenceDetails | null }
   /** The conference does not exist, or the account is not a reviewer in it. */
   | { status: "missing" }
   | { status: "auth" }
@@ -26,14 +24,13 @@ export function useReviewerWorkspace(slug: string, { overview = false }: { overv
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getConferenceService(), getReviewerService()])
-      .then(async ([conferences, reviewer]): Promise<ReviewerWorkspaceState> => {
+    getConferenceService()
+      .then(async (conferences): Promise<ReviewerWorkspaceState> => {
         const { source } = await conferences.loadDashboard();
         const mine = source.conferences.find((c) => c.conference.id === slug && c.roles.includes("reviewer"));
         if (!mine) return { status: "missing" };
-        const assignments = await reviewer.listAssignments(slug);
         const details = overview ? await (await getAuthorSubmissionService()).conferenceDetails(slug) : null;
-        return { status: "ready", conference: mine.conference, roles: mine.roles, others: source.conferences.filter((c) => c.conference.id !== slug && c.roles.includes("reviewer")).map((c) => c.conference), assignments, details };
+        return { status: "ready", conference: mine.conference, roles: mine.roles, others: source.conferences.filter((c) => c.conference.id !== slug && c.roles.includes("reviewer")).map((c) => c.conference), details };
       })
       .then((next) => { if (!cancelled) setState(next); })
       .catch((e: unknown) => {

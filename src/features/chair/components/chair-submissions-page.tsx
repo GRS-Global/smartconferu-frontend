@@ -17,6 +17,7 @@ import { getChairService } from "@/services/chair";
 import { paperPaymentLabel, attendanceLabel, type ChairPaper, type DecisionType, type PaperQuery, type PaperSortKey, type PoolReviewer, type ScreeningFile } from "@/types/chair";
 import type { Screening } from "../stage";
 import { useChairConference } from "../use-chair-conference";
+import { useReviewerPool } from "../use-reviewer-pool";
 import { usePagedPapers } from "../use-paged-papers";
 import { AGE_OPTIONS, COLUMNS, COLUMN_WIDTHS, REGISTRATION_COLUMNS, REVIEW_PROGRESS_OPTIONS, SCORE_BAND_OPTIONS, decisionOf, presenterOf, readColumns, readViews, statusOf, writeColumns, writeViews, type SavedView } from "../submission-columns";
 import { ColumnsPanel } from "./submissions-columns-panel";
@@ -64,7 +65,8 @@ const REG_CHIPS: Array<{ key: "payment" | "attendance"; value: string }> = [
 ];
 
 export function ChairSubmissionsPage({ slug }: { slug: string }) {
-  const { state, retry, reload } = useChairConference(slug, { lite: true, pool: true, info: true });
+  const { state, retry, reload } = useChairConference(slug, { lite: true, info: true });
+  const { pool, ensure: ensurePool } = useReviewerPool(slug, false);
   const router = useRouter();
   const [quick, setQuick] = useState<QuickKey>("all");
   const [colFilters, setColFilters] = useState<Record<string, string>>({}); // column key → what the filter under its title is set to
@@ -89,6 +91,8 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
   const [views, setViews] = useState<SavedView[]>(() => readViews(slug));
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
   const [bulk, setBulk] = useState<"contact" | "assign" | "decisions" | "track" | null>(null);
+  // The committee is read when a dialog that picks reviewers or tracks opens.
+  useEffect(() => { if (bulk === "assign" || bulk === "track") ensurePool(); }, [bulk, ensurePool]);
   const [confirmDelete, setConfirmDelete] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -115,7 +119,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
 
   const gate = workspaceGate(state, retry, { title: "Submissions", loadingLabel: "Loading the submissions", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the submissions." });
   if (gate || state.status !== "ready") return gate;
-  const { conference, roles, others, data, pool, info } = state;
+  const { conference, roles, others, data, info } = state;
   const screening: Screening = data.screening;
   const ctx = { data, screening, board: paged.board };
   const facets = paged.facets;
@@ -424,9 +428,9 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
       </div>
 
       {bulk === "contact" && <ContactDialog open papers={selectedPapers} onClose={closeBulk} />}
-      {bulk === "assign" && <AssignReviewersDialog open count={selected.length} reviewers={(pool?.reviewers ?? []).filter((r) => r.status !== "declined")} defaultDue={due0} busy={busy} error={actionError} onAssign={(r, d) => { void bulkAssign(r, d); }} onClose={closeBulk} />}
+      {bulk === "assign" && pool && <AssignReviewersDialog open count={selected.length} reviewers={(pool?.reviewers ?? []).filter((r) => r.status !== "declined")} defaultDue={due0} busy={busy} error={actionError} onAssign={(r, d) => { void bulkAssign(r, d); }} onClose={closeBulk} />}
       {bulk === "decisions" && <EditDecisionsDialog open papers={selectedPapers} types={data.decisionTypes} busy={busy} error={actionError} onApply={(t) => { void bulkDecision(t); }} onClose={closeBulk} />}
-      {bulk === "track" && <EditTrackDialog open count={selected.length} tracks={tracksList} busy={busy} error={actionError} onApply={(t) => { void bulkTrack(t); }} onClose={closeBulk} />}
+      {bulk === "track" && pool && <EditTrackDialog open count={selected.length} tracks={tracksList} busy={busy} error={actionError} onApply={(t) => { void bulkTrack(t); }} onClose={closeBulk} />}
 
       <Dialog open={confirmDelete !== null} onClose={() => { if (!busy) setConfirmDelete(null); }} title="Delete Submission(s)" size="sm">
         <div className="mb-5 flex items-start gap-3">

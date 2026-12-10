@@ -27,7 +27,7 @@ export function useConferenceInfo(slug: string) {
         const { source } = await conferences.loadDashboard();
         const mine = source.conferences.find((c) => c.conference.id === slug && c.roles.includes("chair"));
         if (!mine) return { status: "missing" };
-        const [data, info, settings] = await Promise.all([chair.loadConference(slug), chair.loadInfo(slug), chair.loadSettings(slug)]);
+        const [data, info, settings] = await Promise.all([(chair.loadConferenceLite ? chair.loadConferenceLite(slug) : chair.loadConference(slug)), chair.loadInfo(slug), chair.loadSettings(slug)]);
         if (!info) return { status: "missing" };
         return { status: "ready", conference: mine.conference, roles: mine.roles, others: source.conferences.filter((c) => c.conference.id !== slug && c.roles.includes("chair")).map((c) => c.conference), screening: data.screening, info, settings };
       })

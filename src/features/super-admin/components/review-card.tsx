@@ -1,15 +1,15 @@
 "use client";
 /* Submissions & review, read-only (the prototype's ReviewPages.jsx):
    ConferenceReviewCard (a conference's page): counts, reviewer coverage, late reviews, warnings and
-     the paper list; no reviewer is named here.
-   ReviewHealthCard (the dashboard): conferences whose review needs a look, worst first. */
-import Link from "next/link";
+     the paper list; no reviewer is named here. */
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { AlertTriangle, CalendarClock, CheckCircle2, ChevronRight, ClipboardCheck, Clock, FileText, Info, Library, Users } from "lucide-react";
-import type { AdminConference, AdminPaper } from "../services";
-import { REVIEW_STAGES, RISK, reviewHealth, STAGE_BY_KEY, STAGE_COLORS } from "../review-health";
-import { Badge, Card, CardTitle, fmtDate, SortTh, TONES, useSort, type Icon, type Tone } from "./ui";
+import { useState } from "react";
+import { AlertTriangle, CalendarClock, CheckCircle2, ChevronRight, ClipboardCheck, Clock, FileText, Info, Users } from "lucide-react";
+import { loadConferencePaperPage, loadPaperHealth, type AdminPaper } from "../services";
+import { REVIEW_STAGES, RISK, reviewHealthFrom, STAGE_BY_KEY, STAGE_COLORS } from "../review-health";
+import { useData } from "../use-data";
+import { usePagedList, useServerSort } from "../use-paged-list";
+import { Badge, Card, CardTitle, fmtDate, Loading, ScrollMore, SortTh, TONES, type Icon, type Tone } from "./ui";
 
 export function Metric({ icon: IconC, label, value, sub, tone }: { icon: Icon; label: string; value: string | number; sub?: string; tone?: Tone }) {
   return (
@@ -37,21 +37,29 @@ export function StageBadge({ stage }: { stage: string | null }) {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-export function ConferenceReviewCard({ conferenceId, papers: all }: { conferenceId: string; papers: AdminPaper[] }) {
+/** The columns that start with the biggest number. */
+const DESC_FIRST = ["reviews", "avg"] as const;
+
+/* The counts come from one small server call over every paper; the table below them is read 50 papers at a time (the server filters by stage and sorts). */
+export function ConferenceReviewCard({ conferenceId }: { conferenceId: string }) {
   const router = useRouter();
   const [stage, setStage] = useState<string | null>(null);
-  const h = useMemo(() => reviewHealth(all), [all]);
-  const order = REVIEW_STAGES.map((s) => s.key);
-  const rows = useMemo(() => all.filter((p) => p.stage && (!stage || p.stage === stage)).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)), [all, stage]);
-  const { sorted, sort, toggle } = useSort(rows, {
-    paper: { get: (p) => p.paperId },
-    stage: { get: (p) => order.indexOf(p.stage ?? "") },
-    reviewers: { get: (p) => (p.reviewers ?? []).filter((r) => r.status !== "declined" && r.status !== "removed").length - p.reviewersWanted },
-    reviews: { get: (p) => p.reviewsIn, first: "desc" },
-    avg: { get: (p) => p.averageScore, first: "desc" },
-    decision: { get: (p) => p.decision ?? "" },
-  });
+  const health = useData(() => loadPaperHealth(conferenceId), [conferenceId]);
+  const { sort, toggle } = useServerSort({ key: "submitted", dir: "desc" }, DESC_FIRST);
+  const list = usePagedList<AdminPaper>(
+    `${conferenceId}|${stage ?? ""}|${sort.key}|${sort.dir}`,
+    (offset) => loadConferencePaperPage(conferenceId, { stage, sort: sort.key, dir: sort.dir, offset }).then((p) => ({ rows: p.rows, total: p.total })),
+  );
+  const rows = list.rows;
   const th = (label: string, key: string, className?: string) => <SortTh label={label} sortKey={key} sort={sort} onSort={toggle} className={className} />;
+  if (!health.data) {
+    return health.error ? null : (
+      <Card className="mb-6">
+        <Loading />
+      </Card>
+    );
+  }
+  const h = reviewHealthFrom(health.data);
 
   if (h.papers === 0) {
     return (
@@ -147,7 +155,7 @@ export function ConferenceReviewCard({ conferenceId, papers: all }: { conference
             </tr>
           </thead>
           <tbody>
-            {sorted.map((p) => {
+            {rows.map((p) => {
               const assigned = (p.reviewers ?? []).filter((r) => r.status !== "declined" && r.status !== "removed").length;
               return (
                 <tr key={p.id} className="sa-clickable cursor-pointer" onClick={() => router.push(`/super-admin/conferences/${conferenceId}/papers/${p.id}`)}>
@@ -185,57 +193,13 @@ export function ConferenceReviewCard({ conferenceId, papers: all }: { conference
             })}
           </tbody>
         </table>
-        {sorted.length === 0 && (
+        {rows.length === 0 && !list.loading && (
           <p className="px-6 py-6 text-[13px]" style={{ color: "var(--text-muted)" }}>
             No papers here.
           </p>
         )}
+        <ScrollMore shown={rows.length} total={list.total} hasMore={list.hasMore} onMore={list.more} busy={list.loadingMore} noun="papers" />
       </div>
-    </Card>
-  );
-}
-
-/* Dashboard: conferences whose review needs a look, worst first. */
-export function ReviewHealthCard({ conferences }: { conferences: { conference: AdminConference; papers: AdminPaper[] }[] }) {
-  const rows = conferences
-    .map(({ conference, papers }) => ({ c: conference, h: reviewHealth(papers) }))
-    .filter(({ h }) => h.papers > 0)
-    .sort((a, b) => ["high", "medium", "ok"].indexOf(a.h.risk) - ["high", "medium", "ok"].indexOf(b.h.risk) || b.h.overdueReviews - a.h.overdueReviews);
-  return (
-    <Card className="!px-0 !pb-2">
-      <div className="px-6">
-        <CardTitle title="Review health" subtitle="Submissions & review in the live conferences" />
-      </div>
-      {rows.length === 0 ? (
-        <p className="px-6 pb-4 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
-          No papers in review yet.
-        </p>
-      ) : (
-        <ul className="-mt-2">
-          {rows.map(({ c, h }) => {
-            const [label, tone] = RISK[h.risk];
-            return (
-              <li key={c.id} style={{ borderTop: "1px solid var(--muted)" }}>
-                <Link href={`/super-admin/conferences/${c.id}`} className="sa-row-link">
-                  <span className="w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0" style={{ background: "var(--primary-soft)", color: "var(--primary)" }}>
-                    <Library size={17} />
-                  </span>
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-[14px] font-semibold truncate" style={{ color: "var(--text)" }}>
-                      {c.acronym}
-                    </span>
-                    <span className="block text-[12.5px] truncate" style={{ color: "var(--text-muted)" }}>
-                      {h.papers} papers · {h.coverage == null ? "—" : `${h.coverage}%`} covered · {h.reviewsIn}/{h.reviewsExpected} reviews in{h.overdueReviews ? ` · ${h.overdueReviews} overdue` : ""}
-                    </span>
-                  </span>
-                  <Badge tone={tone}>{label}</Badge>
-                  <ChevronRight size={17} style={{ color: "var(--text-faint)" }} />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
     </Card>
   );
 }

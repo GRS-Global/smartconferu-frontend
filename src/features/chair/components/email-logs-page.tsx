@@ -8,7 +8,10 @@ import { ConferenceShell } from "@/features/workspace/components/conference-shel
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { frameEmailHtml } from "@/lib/email-frame";
 import type { ChairEmailLog } from "@/types/chair";
+import { getChairService } from "@/services/chair";
+import { Spinner } from "@/components/ui/load-more";
 import { useEmailLogs } from "../use-email-logs";
+import { useOlderRows } from "../use-older-rows";
 import { localTime, localZoneName } from "@/lib/local-time";
 
 /* Conference Settings › Email Logs (the prototype's EmailLogsPage): the history and delivery status of the emails this conference sent
@@ -81,10 +84,12 @@ export function EmailLogsPage({ slug }: { slug: string }) {
   const [to, setTo] = useState("");
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<ChairEmailLog | null>(null);
+  const older = useOlderRows(state.status === "ready" ? state.first : null, (cursor) => getChairService().then((s) => s.loadEmailLogPage!(slug, cursor)));
 
   const gate = workspaceGate(state, retry, { title: "Email Logs", loadingLabel: "Loading the email logs", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the email logs." });
   if (gate || state.status !== "ready") return gate;
-  const { conference, roles, others, screening, logs } = state;
+  const { conference, roles, others, screening } = state;
+  const logs = older.rows;
   const recipients = [...new Set(logs.map((l) => l.recipientType).filter(Boolean))].sort();
   const templates = [...new Set(logs.map((l) => l.template).filter(Boolean))].sort();
   const q = search.trim().toLowerCase();
@@ -145,6 +150,11 @@ export function EmailLogsPage({ slug }: { slug: string }) {
           ) : (
             <div className="py-14 text-center"><Mail size={28} aria-hidden="true" className="mx-auto mb-2 text-line-strong" /><p className="mb-1 text-sm font-semibold text-ink">{logs.length ? "No emails match these filters" : "No emails sent yet"}</p><p className="text-xs text-ink-faint">{logs.length ? "Change or clear the filters." : "Emails sent by this conference will appear here."}</p></div>
           )}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-faint" aria-live="polite">
+          <span>{logs.length} {logs.length === 1 ? "email" : "emails"} loaded, newest first.{older.hasMore ? " Filters and search look through the emails loaded so far." : " That is every email."}</span>
+          {older.hasMore && <button type="button" onClick={() => void older.load()} disabled={older.loading} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60">{older.loading && <Spinner size={13} label="Loading older emails" />} {older.loading ? "Loading…" : "Load older emails"}</button>}
+          {older.error && <span role="alert" className="font-semibold text-danger-ink">{older.error}</span>}
         </div>
       </div>
       <LogDialog log={open} acronym={conference.acronym} onClose={() => setOpen(null)} />

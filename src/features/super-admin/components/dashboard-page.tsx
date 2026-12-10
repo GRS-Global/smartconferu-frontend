@@ -10,7 +10,7 @@ import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { useAdmin } from "../session";
 import { isLate, pendingFrom, QUEUE_INFO, QUEUE_KEYS } from "../pending";
-import { loadActivity, loadCfps, loadConferences, loadDashboard, loadDeletionRequests, loadLicenseRequests, loadQueueState, type AdminConference, type PeriodCount } from "../services";
+import { loadActivity, loadConferenceOverview, loadDashboard, loadDeletionRequests, loadLicenseRequests, loadPendingConferences, loadQueueState, type PeriodCount } from "../services";
 import { useData } from "../use-data";
 import { activityText, activityTone } from "./activity";
 import { ActivityChart } from "./activity-chart";
@@ -45,59 +45,53 @@ const STAGES: { key: StageKey; label: string; color: string }[] = [
   { key: "over", label: "Event over", color: "#94A3B8" },
   { key: "setup", label: "Setting up (no deadline yet)", color: "#C4B5FD" },
 ];
-/** Where a live conference stands, from its dates. */
-function stageOf(c: AdminConference, today: string): StageKey {
-  if (c.endDate && c.endDate < today) return "over";
-  if (c.startDate && c.startDate <= today) return "now";
-  if (!c.submissionDeadline) return "setup";
-  return c.submissionDeadline.slice(0, 10) >= today ? "open" : "review";
-}
 
 export function DashboardPage() {
   const { me, name } = useAdmin();
   const [days, setDays] = useState<number>(30);
   const figures = useData(() => loadDashboard(days), [days]);
   const { data, error, loading, reload } = useData(async () => {
-    const [conferences, deletions, licenses, cfps, activity] = await Promise.all([
-      loadConferences(),
-      loadDeletionRequests(),
+    const [waiting, overview, deletions, licenses, activity] = await Promise.all([
+      loadPendingConferences(),
+      loadConferenceOverview(),
+      loadDeletionRequests("pending"),
       loadLicenseRequests("pending").catch(() => []),
-      loadCfps("in_review").catch(() => []),
       loadActivity({ limit: 6 }),
     ]);
+    const conferences = waiting.requests;
+    const cfps = waiting.cfps;
     // Who is on what, per queue ("assigned to you").
     const claims = await Promise.all(
       QUEUE_KEYS.map((k) => loadQueueState(k).then((st) => st.claims.map((c) => `${k}:${c.itemId}:${c.admin.id}`)).catch(() => [] as string[])),
     );
-    return { conferences, deletions, licenses, cfps, claims: new Set(claims.flat()), activity: activity.data };
+    return { conferences, overview, deletions, licenses, cfps, claims: new Set(claims.flat()), activity: activity.data };
   });
   if (loading && !data) return <Loading />;
   if (error || !data) return <Failed error={error} onRetry={reload} />;
-  const { conferences, deletions, licenses, cfps, claims, activity } = data;
+  const { conferences, overview, deletions, licenses, cfps, claims, activity } = data;
   const f = figures.data;
 
   const pending = pendingFrom(conferences, deletions, licenses, cfps);
   const late = pending.filter(isLate);
   const mine = pending.filter((p) => claims.has(`${p.queue}:${p.id}:${me.id}`));
-  const live = conferences.filter((c) => c.status === "active" && !c.suspended);
-  const waitingApproval = conferences.filter((c) => c.status === "pending_approval").length;
-  const expiring = live.map((c) => ({ ...c, left: daysUntil(c.licenseExpiry) })).sort((a, b) => a.left - b.left);
-  const endingWeek = expiring.filter((c) => c.left <= 7);
-  const today = new Date().toISOString().slice(0, 10);
-  const stageCount = Object.fromEntries(STAGES.map((s) => [s.key, 0])) as Record<StageKey, number>;
-  for (const c of live) stageCount[stageOf(c, today)] += 1;
+  // The server counts the conferences (live, trial, stages) and sends the five whose license ends first.
+  const waitingApproval = overview.waitingApproval;
+  const expiring = overview.expiring.map((c) => ({ ...c, left: daysUntil(c.licenseExpiry) }));
+  const endingWeek = overview.endingThisWeek;
+  const nextEnding = expiring.find((c) => c.left <= 7);
+  const stageCount = overview.stages as Record<StageKey, number>;
   const biggestStage = Math.max(1, ...Object.values(stageCount));
   const topFee = f?.fees.byCurrency[0];
 
   const attention = [
     { n: late.length, title: `Past the ${SLA_DAYS}-day promise`, note: late[0] ? `Oldest: ${late[0].acronym}, ${waitingLabel(late[0].since).toLowerCase()}` : "Every request is inside the limit", href: late[0]?.href, bg: late.length ? "#FEE2E2" : "#DCFCE7", fg: late.length ? "#B91C1C" : "#166534" },
     { n: pending.length, title: "Waiting for a decision", note: `${QUEUE_KEYS.length} queues · ${mine.length} assigned to you`, href: pending[0]?.href, bg: "#FEF3C7", fg: "#92400E" },
-    { n: endingWeek.length, title: "Licenses end this week", note: endingWeek[0] ? `Next: ${endingWeek[0].acronym}` : "None in the next 7 days", href: "/super-admin/conferences", bg: "#EDE9FE", fg: "#5B21B6" },
+    { n: endingWeek, title: "Licenses end this week", note: nextEnding ? `Next: ${nextEnding.acronym}` : "None in the next 7 days", href: "/super-admin/conferences", bg: "#EDE9FE", fg: "#5B21B6" },
     { n: f?.emails.failed ?? 0, title: `Emails failed (${days === 365 ? "a year" : `${days} days`})`, note: f ? `${num(f.emails.sent)} sent · ${num(f.emails.waiting)} waiting` : "…", href: undefined, bg: f?.emails.failed ? "#FFEDD5" : "#F1F2F6", fg: f?.emails.failed ? "#9A3412" : "#374151" },
   ];
 
   const kpis = [
-    { label: "Live conferences", value: num(live.length), trend: <span className="sa-trend-flat">{live.filter((c) => c.onTrial).length} on trial</span>, note: `${waitingApproval} waiting approval`, href: "/super-admin/conferences" },
+    { label: "Live conferences", value: num(overview.live), trend: <span className="sa-trend-flat">{overview.onTrial} on trial</span>, note: `${waitingApproval} waiting approval`, href: "/super-admin/conferences" },
     { label: "Registered users", value: f ? num(f.users.total) : "…", trend: f ? <Trend c={f.users.joined} noun="new" days={days} /> : null, note: f ? `${num(f.users.signedIn)} signed in · ${num(f.users.verified)} verified` : "", href: "/super-admin/users" },
     { label: "Papers submitted", value: f ? num(f.papers.total) : "…", trend: f ? <Trend c={f.papers.submitted} noun="papers" days={days} /> : null, note: f ? `${num(f.papers.withdrawn)} withdrawn · ${num(f.papers.drafts)} drafts` : "", href: "/super-admin/conferences" },
     { label: "Reviews done", value: f ? num(f.reviews.total) : "…", trend: f ? <Trend c={f.reviews.submitted} noun="reviews" days={days} /> : null, note: f ? `${f.reviews.onTimePercent === null ? "No due dates yet" : `${f.reviews.onTimePercent}% on time`} · ${f.reviews.perPaper} per paper` : "", href: undefined },
@@ -197,7 +191,7 @@ export function DashboardPage() {
 
       <div className="grid gap-5 lg:grid-cols-3">
         <Card>
-          <CardTitle title="Where conferences are" subtitle={`${live.length} live conference${live.length === 1 ? "" : "s"}, by their dates`} />
+          <CardTitle title="Where conferences are" subtitle={`${overview.live} live conference${overview.live === 1 ? "" : "s"}, by their dates`} />
           <ul className="flex flex-col gap-3">
             {STAGES.map((s) => (
               <li key={s.key}>

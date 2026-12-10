@@ -1,6 +1,6 @@
 import { api, publicFileUrl } from "@/lib/api-client";
 import type {
-  AuthorPaper, AuthorPaperResult, ChairPaper, Conference, ConferenceRole, ConferenceStatus, ReviewAssignment, ReviewInvitation, SourceConference,
+  AuthorPaper, AuthorPaperResult, ChairCounts, Conference, ConferenceRole, ConferenceStatus, ReviewAssignment, ReviewInvitation, SourceConference,
 } from "@/types/conference";
 import type { ConferenceService, DashboardData } from "../conferences";
 
@@ -16,7 +16,7 @@ interface DashboardResponse {
     submissionDeadline?: string | null; abstractDeadline?: string | null; roles: string[];
   }>;
   authorPapers: Array<{ submissionId: string; conferenceId: string; paperNo: number; status: string; notifiedOutcome: string | null }>;
-  chairPapers: Array<{ submissionId: string; conferenceId: string; status: string; outcome: string }>;
+  chairFigures: Array<{ conferenceId: string; received: number; accepted: number; rejected: number; withdrawn: number; registered: number }>;
   reviewerAssignments: Array<{ assignmentId: string; conferenceId: string; paperNo: number; status: string; reviewed: boolean; dueAt: string | null }>;
   invitations: Array<{
     memberId: string; conferenceId: string; slug: string; acronym: string; title: string; country: string | null; role: string;
@@ -72,12 +72,7 @@ async function loadDashboard(): Promise<DashboardData> {
   }).filter((x) => x.roles.length);
 
   const authorPapers: AuthorPaper[] = d.authorPapers.map((p) => ({ conferenceId: slugOf[p.conferenceId] ?? "", result: authorResult(p.status, p.notifiedOutcome) }));
-  const chairPapers: ChairPaper[] = d.chairPapers.filter((p) => p.status !== "draft").map((p) => ({
-    conferenceId: slugOf[p.conferenceId] ?? "",
-    decision: p.outcome === "accept" || p.outcome === "registered" ? "accepted" : p.outcome === "reject" ? "rejected" : "undecided",
-    withdrawn: p.status === "withdrawn",
-    registered: p.outcome === "registered",
-  }));
+  const chairFigures: Record<string, ChairCounts> = Object.fromEntries(d.chairFigures.filter((f) => slugOf[f.conferenceId]).map(({ conferenceId, ...counts }) => [slugOf[conferenceId], counts]));
   const reviewerAssignments: ReviewAssignment[] = d.reviewerAssignments.map((a) => ({
     conferenceId: slugOf[a.conferenceId] ?? "",
     paperLabel: `${paperPrefix(acronymOf[a.conferenceId] ?? "")}-${a.paperNo}`,
@@ -93,7 +88,7 @@ async function loadDashboard(): Promise<DashboardData> {
   }));
 
   // Certificates have no backend endpoint yet (see GAP-REPORT.md): none are shown as issued.
-  return { source: { conferences, authorPapers, chairPapers, reviewerAssignments, certificates: [] }, invitations };
+  return { source: { conferences, authorPapers, chairPapers: [], chairFigures, reviewerAssignments, certificates: [] }, invitations };
 }
 
 async function respondToInvitation(memberId: string, accept: boolean, reason?: string): Promise<void> {

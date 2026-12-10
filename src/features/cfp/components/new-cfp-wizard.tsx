@@ -9,6 +9,7 @@ import { useConferenceInfo } from "@/features/chair/use-conference-info";
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { COUNTRIES } from "@/lib/country-codes";
 import { RESEARCH_AREAS, RESEARCH_SUBAREAS } from "@/lib/research-areas";
+import { useMasterDataVersion } from "@/lib/master-data";
 import { getChairService } from "@/services/chair";
 import { getCfpService } from "@/services/cfps";
 import { AuthRequiredError } from "@/services/errors";
@@ -33,6 +34,7 @@ type Form = Pick<ConferenceInfo, "name" | "webPage" | "venue" | "city" | "state"
 const pick = (i: ConferenceInfo): Form => ({ name: i.name, webPage: i.webPage, venue: i.venue, city: i.city, state: i.state, country: i.country, startDate: i.startDate, endDate: i.endDate, abstractDeadline: i.abstractDeadline, submissionDeadline: i.submissionDeadline, primaryArea: i.primaryArea, secondaryArea: i.secondaryArea, topics: [...i.topics] });
 
 export function NewCfpWizard({ slug }: { slug: string }) {
+  useMasterDataVersion("areas"); // render again when the lists arrive from the backend
   const { state, retry, reload } = useConferenceInfo(slug);
   const gate = workspaceGate(state, retry, { title: "New Call for Papers", loadingLabel: "Loading the conference", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load this conference." });
   if (gate || state.status !== "ready") return gate;

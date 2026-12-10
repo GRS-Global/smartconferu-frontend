@@ -50,6 +50,15 @@ export interface ChairPaper {
   registered: boolean;
 }
 
+/** A conference's submitted papers as its chair sees them, counted (drafts left out). */
+export interface ChairCounts {
+  received: number;
+  accepted: number;
+  rejected: number;
+  withdrawn: number;
+  registered: number;
+}
+
 /** One paper on the signed-in reviewer's list. */
 export interface ReviewAssignment {
   conferenceId: string;
@@ -74,6 +83,9 @@ export interface DashboardSource {
   conferences: SourceConference[];
   authorPapers: AuthorPaper[];
   chairPapers: ChairPaper[];
+  /** A chair's papers already counted per conference (by conference id = slug), when the data source counts them itself: the own backend does, so a
+   *  big conference's papers never travel to the dashboard. `chairPapers` is then empty. */
+  chairFigures?: Record<string, ChairCounts>;
   reviewerAssignments: ReviewAssignment[];
   certificates: IssuedCertificate[];
 }

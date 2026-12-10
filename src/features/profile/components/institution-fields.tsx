@@ -1,9 +1,9 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { useMasterDataVersion } from "@/lib/master-data";
+import { searchInstitutionsOnServer, useMasterDataVersion } from "@/lib/master-data";
 import { Combobox, type ComboOption } from "@/components/ui/combobox";
 import { findDepartment, normalizeInstitution, institutionDepartments, normalizeDepartment, searchInstitutions, findInstitution } from "@/lib/institutions";
 import type { InstitutionValue } from "../affiliations";
@@ -21,8 +21,9 @@ interface InstitutionPickerProps {
 
 /** Search the approved institution list; a name that isn't in it is used as typed and saved as "pending". */
 export function InstitutionPicker({ id, ariaLabel, value, onChange, placeholder = "Search your institute, e.g. IIT", invalid, describedBy, inputClassName }: InstitutionPickerProps) {
-  useMasterDataVersion(); // render again when the Super Admin's lists arrive from the backend
+  useMasterDataVersion("institutions"); // render again when the Super Admin's lists arrive from the backend
   const typed = value.name.trim();
+  useEffect(() => { const t = setTimeout(() => { void searchInstitutionsOnServer(typed); }, 250); return () => clearTimeout(t); }, [typed]);
   // Typed by a short form ("GTU"): the list shows the full name, with the short form that matched next to the country.
   const q = normalizeInstitution(typed);
   const options: ComboOption<InstitutionValue>[] = searchInstitutions(typed).map((i) => {
@@ -73,7 +74,7 @@ export function keepDepartmentsOf(institution: InstitutionValue, departments: st
 /** Several departments as tags: the institute's listed departments to tick (shown on click, narrowed by typing),
  *  and any other one typed and added with Enter (used as typed, checked by our team). */
 export function DepartmentsPicker({ id, ariaLabel = "Departments", institution, value, onChange, placeholder = "Department (optional)", boxClassName }: DepartmentsPickerProps) {
-  useMasterDataVersion(); // render again when the Super Admin's lists arrive from the backend
+  useMasterDataVersion("institutions"); // render again when the Super Admin's lists arrive from the backend
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);

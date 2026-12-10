@@ -2,8 +2,9 @@
 
 import { FileText, Mail, Pencil, Users } from "lucide-react";
 import { Fragment } from "react";
+import { ListScrollEnd } from "@/components/ui/scroll-paging";
 import { PAYMENT_LABELS, type PaymentStatus } from "@/types/chair";
-import { receiptNumber, type AuthorRow } from "@/types/registration";
+import { receiptNumber, type AuthorRow, type PaperRows } from "@/types/registration";
 import { IconButton } from "./icon-button";
 
 /* Registration › Authors & Payments: every accepted paper as a heading row (its id, title and how far its authors are), and under it
@@ -54,8 +55,6 @@ function FormStatus({ r, formOpen, onView }: { r: AuthorRow; formOpen: boolean; 
   return <span className={`${PILL} bg-canvas font-semibold text-ink-faint`} title={formOpen ? "Opens once the fee is Paid or Waived." : "Open it in Payment Receipts."}>Not open yet</span>;
 }
 
-interface Paper { submissionId: string; paperId: string; paperTitle: string; all: AuthorRow[]; shown: AuthorRow[] }
-
 function PaperPill({ all }: { all: AuthorRow[] }) {
   const settled = all.filter((r) => r.record?.payment === "paid" || r.record?.payment === "waived").length;
   if (settled === 0) return <span className={`${PILL} ${TONE.not_paid}`}>Not paid</span>;
@@ -70,11 +69,13 @@ export function received(rows: AuthorRow[]): string {
   return [...sums].map(([c, n]) => money(n, c)).join(" · ");
 }
 
-export function AuthorsTable({ rows, shown, formOpen, selected, onSelected, onView, onSend, onEdit, onForm, sending }: {
-  /** Every author of every accepted paper. */
-  rows: AuthorRow[];
-  /** The authors the search and filters keep. */
-  shown: AuthorRow[];
+export function AuthorsTable({ papers, anyAuthors, paging, formOpen, selected, onSelected, onView, onSend, onEdit, onForm, sending }: {
+  /** The papers loaded so far, each with all its authors and the ones the search and filters keep. */
+  papers: PaperRows[];
+  /** The conference has authors of accepted papers at all (else "No accepted papers yet"). */
+  anyAuthors: boolean;
+  /** Scrolling to the end reads the next papers. */
+  paging: { shown: number; total: number; hasMore: boolean; more: () => void; busy: boolean };
   /** Paid and waived authors may fill in the participation form. */
   formOpen: boolean;
   selected: string[];
@@ -86,12 +87,7 @@ export function AuthorsTable({ rows, shown, formOpen, selected, onSelected, onVi
   /** A send is under way: the email buttons wait. */
   sending: boolean;
 }) {
-  const papers: Paper[] = [];
-  for (const r of shown) {
-    let p = papers.find((x) => x.submissionId === r.submissionId);
-    if (!p) { p = { submissionId: r.submissionId, paperId: r.paperId, paperTitle: r.paperTitle, all: rows.filter((x) => x.submissionId === r.submissionId), shown: [] }; papers.push(p); }
-    p.shown.push(r);
-  }
+  const shown = papers.flatMap((p) => p.shown);
   const pick = (keys: string[], on: boolean) => onSelected(on ? [...new Set([...selected, ...keys])] : selected.filter((k) => !keys.includes(k)));
   const selectable = shown.filter(withReceipt).map((r) => r.key);
   const everyChosen = selectable.length > 0 && selectable.every((k) => selected.includes(k));
@@ -100,8 +96,8 @@ export function AuthorsTable({ rows, shown, formOpen, selected, onSelected, onVi
     return (
       <div className="py-14 text-center">
         <Users size={28} aria-hidden="true" className="mx-auto mb-2 text-line-strong" />
-        <p className="mb-1 text-sm font-semibold text-ink">{rows.length ? "No authors match these filters" : "No accepted papers yet"}</p>
-        <p className="text-xs text-ink-faint">{rows.length ? "Change or clear the filters." : "Accepted papers appear here, with each of their authors."}</p>
+        <p className="mb-1 text-sm font-semibold text-ink">{anyAuthors ? "No authors match these filters" : "No accepted papers yet"}</p>
+        <p className="text-xs text-ink-faint">{anyAuthors ? "Change or clear the filters." : "Accepted papers appear here, with each of their authors."}</p>
       </div>
     );
   }
@@ -188,6 +184,7 @@ export function AuthorsTable({ rows, shown, formOpen, selected, onSelected, onVi
           })}
         </tbody>
       </table>
+      <ListScrollEnd paging={paging} noun={paging.total === 1 ? "paper" : "papers"} />
     </div>
   );
 }

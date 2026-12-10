@@ -17,6 +17,7 @@ import { DEFAULT_SCREENING_REMINDERS, type ChairPaper, type ScreeningFile, type 
 import { CHECK_DECISIONS, EMAILED, MAX_REPORT_FILES, PLAG_DECISIONS, PLAG_REJECT_PROBLEM, PLAG_REVISION_PROBLEM, inDays, plagDecisionOf, toIsoDay, reportFilesOf, todayLabel, withOutcome } from "../screening";
 import { checkDecisionOf, inPeerReview, screeningStageOf } from "../stage";
 import { useChairConference } from "../use-chair-conference";
+import { usePaperQueue } from "../use-paper-queue";
 import { useScreeningSave } from "../use-screening-save";
 import { SendDialog } from "./plagiarism-check-page";
 import type { ScreeningSendInput } from "./screening-email-form";
@@ -35,7 +36,8 @@ import {
 
 export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paperLabel: string }) {
   const router = useRouter();
-  const { state, retry, reload } = useChairConference(slug, { files: true, settings: true, info: true });
+  const { state, retry, reload } = useChairConference(slug, { files: true, settings: true, info: true, paper: paperLabel });
+  const labels = usePaperQueue(slug, "plagiarism", state.status === "ready" ? state.data : null);
   const [draft, setDraft] = useState(false);
   const [draftKind, setDraftKind] = useState<"main" | "last">("main");
   const [busy, setBusy] = useState<{ label: string; hint: string } | null>(null);
@@ -97,10 +99,11 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
   // The papers the table lists in this step, in its order: for Previous / Next.
   const clearOf = (p: ChairPaper) => (screeningStageOf({ ...p, screening: { ...p.screening, [String(versionsOf(p))]: recOf(p, versionsOf(p)) ?? {} } }, data.screening) === "clear" ? 1 : 0);
   const inStep = (p: ChairPaper) => inPeerReview(p) || Array.from({ length: versionsOf(p) }, (_, i) => view(p, i + 1)).some((x) => !x.waiting);
-  const queue = data.papers.filter((p) => !p.withdrawn && p.outcome !== "upload_pending").filter(inStep).sort((a, b) => clearOf(a) - clearOf(b) || a.id.localeCompare(b.id, undefined, { numeric: true }));
-  const at = queue.findIndex((p) => p.id === paper.id);
-  const prev = at > 0 ? queue[at - 1].id : null;
-  const next = at >= 0 && at < queue.length - 1 ? queue[at + 1].id : null;
+  // From the server (it sends only the ids in the table's order); a data source that cannot, works it out from the papers it has.
+  const queue = labels ?? data.papers.filter((p) => !p.withdrawn && p.outcome !== "upload_pending").filter(inStep).sort((a, b) => clearOf(a) - clearOf(b) || a.id.localeCompare(b.id, undefined, { numeric: true })).map((p) => p.id);
+  const at = queue.indexOf(paper.id);
+  const prev = at > 0 ? queue[at - 1] : null;
+  const next = at >= 0 && at < queue.length - 1 ? queue[at + 1] : null;
 
   const decide = (kind: string) => {
     void persist(paper, n, withOutcome(rec, kind));

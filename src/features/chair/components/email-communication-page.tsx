@@ -9,7 +9,9 @@ import { ConferenceShell } from "@/features/workspace/components/conference-shel
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { frameEmailHtml } from "@/lib/email-frame";
 import { sendEmailEvent } from "@/services/action-emails";
+import { DATA_SOURCE } from "@/lib/config";
 import { useChairConference } from "../use-chair-conference";
+import { useEmailAudiences, useSentEmails } from "../use-email-page-data";
 import { useEmailTemplates } from "../use-email-templates";
 import { EmailTemplatesPane } from "./email-templates-page";
 import { STICKY_SIDE_LG } from "@/components/layout/sticky-side";
@@ -119,7 +121,9 @@ function CardHead({ icon: Icon, title }: { icon: LucideIcon; title: string }) {
 }
 
 export function EmailCommunicationPage({ slug }: { slug: string }) {
-  const { state, retry } = useChairConference(slug, { pool: true, logs: true });
+  // Own backend: the server counts each audience and groups the sent emails, so the page reads no paper, no reviewer list and no log of its own.
+  const own = DATA_SOURCE === "api";
+  const { state, retry } = useChairConference(slug, own ? { lite: true } : { pool: true, logs: true });
   const [picked, setPicked] = useState<string[]>([]);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
@@ -132,6 +136,8 @@ export function EmailCommunicationPage({ slug }: { slug: string }) {
   const [showSent, setShowSent] = useState(false);
   const [tab, setTab] = useState<"templates" | "send">("templates");
   const tpl = useEmailTemplates(slug);
+  const serverAudiences = useEmailAudiences(slug, picked, own);
+  const serverSent = useSentEmails(slug, own, done);
 
   const ready = state.status === "ready" ? state : null;
   const doc = useMemo(() => {
@@ -143,10 +149,10 @@ export function EmailCommunicationPage({ slug }: { slug: string }) {
   }, [ready, message, subject]);
 
   const gate = workspaceGate(state, retry, { title: "Email Communication", loadingLabel: "Loading the audiences", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the audiences." });
-  if (gate || state.status !== "ready" || !state.pool) return gate;
+  if (gate || state.status !== "ready" || (!own && !state.pool)) return gate;
   const { conference, roles, others, data, pool, logs } = state;
   // Emails sent from here (one row in the log per person): grouped by subject and the minute they went out.
-  const sentGroups = [...(logs ?? []).filter((l) => l.event === "custom_email").reduce((m, l) => { const k = `${l.subject}|${l.createdAt.slice(0, 16)}`; const g = m.get(k) ?? { subject: l.subject, at: l.createdAt, people: 0, failed: 0, template: l.template }; g.people += 1; if (l.status === "failed") g.failed += 1; return m.set(k, g); }, new Map<string, { subject: string; at: string; people: number; failed: number; template: string }>()).values()].sort((a, b) => b.at.localeCompare(a.at));
+  const sentGroups = own ? (serverSent ?? []) : [...(logs ?? []).filter((l) => l.event === "custom_email").reduce((m, l) => { const k = `${l.subject}|${l.createdAt.slice(0, 16)}`; const g = m.get(k) ?? { subject: l.subject, at: l.createdAt, people: 0, failed: 0, template: l.template }; g.people += 1; if (l.status === "failed") g.failed += 1; return m.set(k, g); }, new Map<string, { subject: string; at: string; people: number; failed: number; template: string }>()).values()].sort((a, b) => b.at.localeCompare(a.at));
   const lower = (e: string) => e.trim().toLowerCase();
   const live = data.papers.filter((p) => !p.withdrawn);
   const authorSet = (test: (p: (typeof live)[number]) => boolean, onlyCorresponding = false) => new Set(live.filter(test).flatMap((p) => p.authors.filter((a) => !onlyCorresponding || a.corresponding).map((a) => lower(a.email))).filter(Boolean));
@@ -156,7 +162,7 @@ export function EmailCommunicationPage({ slug }: { slug: string }) {
     corresponding_authors: authorSet(() => true, true),
     accepted_authors: authorSet((p) => told(p) === "accept" || told(p) === "registered"),
     under_review_authors: authorSet((p) => !["accept", "registered", "reject"].includes(told(p) ?? "")),
-    reviewers: new Set(pool.reviewers.filter((r) => r.status === "active").map((r) => lower(r.email) || r.memberId)),
+    reviewers: new Set((pool?.reviewers ?? []).filter((r) => r.status === "active").map((r) => lower(r.email) || r.memberId)),
   };
   const audiences: Array<{ key: string; label: string; desc: string; icon: LucideIcon }> = [
     { key: "all_authors", label: "All Authors", desc: "Everyone who has submitted a paper", icon: Users },
@@ -165,7 +171,8 @@ export function EmailCommunicationPage({ slug }: { slug: string }) {
     { key: "under_review_authors", label: "Under-Review Authors", desc: "Papers awaiting a decision", icon: Clock },
     { key: "reviewers", label: "Reviewers", desc: "Everyone who joined the program committee", icon: FileCheck },
   ];
-  const total = new Set(audiences.filter((a) => picked.includes(a.key)).flatMap((a) => [...sets[a.key]])).size;
+  const total = own ? (serverAudiences?.total ?? 0) : new Set(audiences.filter((a) => picked.includes(a.key)).flatMap((a) => [...sets[a.key]])).size;
+  const countOf = (key: string) => (own ? (serverAudiences?.counts[key] ?? 0) : sets[key].size);
   const hasMessage = textOf(message).length > 0;
   const canSend = picked.length > 0 && subject.trim().length > 0 && hasMessage && total > 0 && !sending;
   const insert = (field: string) => editor.current?.insertText(`{{${field}}}`);
@@ -274,7 +281,7 @@ export function EmailCommunicationPage({ slug }: { slug: string }) {
                         <input type="checkbox" checked={on} onChange={() => setPicked((l) => (l.includes(a.key) ? l.filter((k) => k !== a.key) : [...l, a.key]))} style={{ accentColor: "var(--primary)" }} className="h-4 w-4 shrink-0 cursor-pointer rounded" />
                         <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${on ? "bg-white" : "bg-canvas"}`}><Icon size={14} className={on ? "text-primary" : "text-ink-faint"} /></span>
                         <span className="min-w-0 flex-1"><span className={`block truncate text-xs font-semibold ${on ? "text-primary" : "text-ink"}`}>{a.label}</span><span className="block truncate text-[11px] text-ink-faint">{a.desc}</span></span>
-                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${on ? "bg-primary text-white" : "bg-muted text-ink-muted"}`}>{sets[a.key].size}</span>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${on ? "bg-primary text-white" : "bg-muted text-ink-muted"}`}>{countOf(a.key)}</span>
                       </label>
                     );
                   })}

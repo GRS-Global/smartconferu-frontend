@@ -1,6 +1,6 @@
 import { PEER_REVIEW_FORM, sectionsFromStored } from "@/features/reviewer/form-schema";
 import { api, ApiError, privateFile } from "@/lib/api-client";
-import type { PreviousRound, ReviewDetail, ReviewFile, ReviewValues, ReviewerAssignments, ReviewerPaper } from "@/types/reviewer";
+import type { PreviousRound, ReviewDetail, ReviewFile, ReviewValues, ReviewerAssignments, ReviewerFacets, ReviewerPage, ReviewerPaper } from "@/types/reviewer";
 import type { ReviewerService } from "../reviewer";
 import { ServiceError } from "../errors";
 
@@ -20,6 +20,7 @@ interface MyAssignmentDto extends AssignmentDto {
   paper: { id: string; paperId: string; title: string; abstract: string; keywords: string[]; track: string | null; presentationType: string | null; conferenceSlug: string; outcome: string; withdrawn: boolean; round?: number; paperVersion?: number | null };
 }
 interface ConferenceDto { startDate: string | null; reviewDeadline: string | null }
+interface PageDto { rows: MyAssignmentDto[]; total: number; facets: ReviewerFacets & { fallbackDue: string }; next: MyAssignmentDto | null }
 interface RoundDto { round: number; paperVersion: number | null; endedAt: string; decisionLabel: string | null; outcome: string | null; reviewers: Array<{ review: { status: string; score: number | null; recommendation: string | null; confidence: string | null; commentsToAuthor: string | null; commentsToChair: string | null; submittedAt: string | null } | null }> }
 interface FormDto { hiddenFields?: string[]; lockedReason?: string | null; round?: number; paperVersion?: number | null; previousRounds?: RoundDto[]; form: unknown; instructions: { text: string; mode: "html" | "pdf"; pdf: { path: string; name: string } | null }; decision: { outcome: string; label: string | null; color: string | null } | null }
 interface PaperDto { files: Array<{ id: string; kind: string; version: number; fileName: string; uploadedAt: string }> }
@@ -53,6 +54,22 @@ function fieldsOf(values: ReviewValues) {
 const DECISION_COLORS: Record<string, string> = { accept: "#16A34A", registered: "#0D9488", reject: "#DC2626", revise: "#F59E0B", waitlist: "#8B5CF6" };
 const DECISION_LABELS: Record<string, string> = { accept: "Accepted", registered: "Accepted", reject: "Not accepted", revise: "Revision requested", waitlist: "Waitlisted" };
 
+/** One of the reviewer's assignments as the pages use it. `fallback`: when a review is due if the chair gave no date. */
+function paperOf(a: MyAssignmentDto, slug: string, fallback: string): ReviewerPaper {
+  const sent = a.status === "submitted" || a.review?.status === "submitted";
+  return {
+      id: a.paper.paperId, dbId: a.paper.id, assignmentId: a.id, conferenceId: slug,
+      title: a.paper.title, abstract: a.paper.abstract, keywords: a.paper.keywords,
+      track: a.paper.track || "General Track", presentationType: a.paper.presentationType || "Paper Presentation",
+      response: a.status === "assigned" ? "pending" : "accepted",
+      assignedOn: label(a.assignedAt), due: isoDay(a.dueAt) || fallback,
+      review: sent ? { score: a.review?.score ?? null, submittedAt: label(a.review?.submittedAt ?? a.review?.updatedAt ?? null) } : null,
+      draft: !sent && a.review?.status === "draft",
+      withdrawn: a.paper.withdrawn, round: a.paper.round ?? 1, paperVersion: a.paper.paperVersion ?? null,
+      extension: a.extension ? { date: a.extension.date, reason: a.extension.reason ?? "", at: label(a.extension.createdAt), status: a.extension.status } : null,
+  };
+}
+
 export const apiReviewerService: ReviewerService = {
   async listAssignments(slug) {
     const [mine, conf] = await Promise.all([
@@ -66,24 +83,24 @@ export const apiReviewerService: ReviewerService = {
     for (const a of [...mine].sort((x, y) => x.paper.paperId.localeCompare(y.paper.paperId, undefined, { numeric: true }))) {
       if (a.status === "removed") continue;
       if (a.status === "declined") { declined += 1; continue; }
-      const sent = a.status === "submitted" || a.review?.status === "submitted";
-      papers.push({
-        id: a.paper.paperId, dbId: a.paper.id, assignmentId: a.id, conferenceId: slug,
-        title: a.paper.title, abstract: a.paper.abstract, keywords: a.paper.keywords,
-        track: a.paper.track || "General Track", presentationType: a.paper.presentationType || "Paper Presentation",
-        response: a.status === "assigned" ? "pending" : "accepted",
-        assignedOn: label(a.assignedAt), due: isoDay(a.dueAt) || fallback,
-        review: sent ? { score: a.review?.score ?? null, submittedAt: label(a.review?.submittedAt ?? a.review?.updatedAt ?? null) } : null,
-        draft: !sent && a.review?.status === "draft",
-        withdrawn: a.paper.withdrawn, round: a.paper.round ?? 1, paperVersion: a.paper.paperVersion ?? null,
-        extension: a.extension ? { date: a.extension.date, reason: a.extension.reason ?? "", at: label(a.extension.createdAt), status: a.extension.status } : null,
-      });
+      papers.push(paperOf(a, slug, fallback));
     }
     return { papers, declined } satisfies ReviewerAssignments;
   },
 
-  async loadReview(slug, paperLabel) {
-    const found = (await this.listAssignments(slug)).papers.find((p) => p.id === paperLabel);
+  async listAssignmentPage(slug, query, page) {
+    const r = await api<PageDto>("/me/review-assignments/rows", { query: { conferenceId: slug, ...query, ...(page?.offset ? { offset: page.offset } : {}), ...(page?.limit ? { limit: page.limit } : {}) } })
+      .catch((e: unknown) => { if (notYours(e)) return null; throw e; });
+    const empty: ReviewerFacets = { total: 0, declined: 0, counts: { respond: 0, overdue: 0, draft: 0, todo: 0, sent: 0, closed: 0 }, accepted: 0, sent: 0, averageScore: null, finished: false, calendar: [] };
+    if (!r) return { papers: [], total: 0, facets: empty, next: null } satisfies ReviewerPage;
+    const fallback = r.facets.fallbackDue;
+    return { papers: r.rows.map((a) => paperOf(a, slug, fallback)), total: r.total, facets: r.facets, next: r.next ? paperOf(r.next, slug, fallback) : null } satisfies ReviewerPage;
+  },
+
+  async loadReview(slug, paperLabel, known) {
+    // Only this paper is read (its number is the last part of the label), not the reviewer's whole list.
+    const no = Number(/-(\d+)$/.exec(paperLabel)?.[1]);
+    const found = (known ?? (Number.isFinite(no) ? await this.listAssignmentPage!(slug, { paperNo: no }, { limit: 1 }) : { papers: [] })).papers.find((p) => p.id === paperLabel);
     if (!found) return null;
     const [assignment, setup, paper] = await Promise.all([
       api<AssignmentDto>(`/assignments/${found.assignmentId}`),
