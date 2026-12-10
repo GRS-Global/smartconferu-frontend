@@ -336,7 +336,7 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
             <div className="min-w-0 space-y-6">
               <PaperCard detail={detail} />
-              <FilesCard detail={detail} onNotice={(title, text) => setToast({ title, text })} onAddSupporting={paper.withdrawn ? null : () => setManage("files-supporting")} />
+              <FilesCard detail={detail} onNotice={(title, text) => setToast({ title, text })} onAddSupporting={paper.withdrawn ? null : () => setManage("files-supporting")} onAddVersion={paper.withdrawn ? null : () => setManage("files-paper")} />
               <NoteCard detail={detail} onUpload={() => setManage("files-paper")} />
             </div>
             <div className={`space-y-6 ${STICKY_SIDE_LG}`}>
