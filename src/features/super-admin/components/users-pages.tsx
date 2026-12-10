@@ -12,7 +12,8 @@ import { useEffect, useState } from "react";
 import { publicFileUrl } from "@/lib/api-client";
 import { Ban, Download, Eye, GitMerge, KeyRound, LogOut, Monitor, RotateCcw, Smartphone, Users as UsersIcon } from "lucide-react";
 import { useAdmin } from "../session";
-import { loadConferences, loadDeletionRequests, loadUser, loadUserSessions, loadUsers, loadUsersSummary, mergeUsers, reactivateUser, resetUserMfa, revokeUserSession, suspendUser, type AdminSession, type AdminUser, type UserRoleFilter, type UserStateFilter } from "../services";
+import { loadConferencePage, loadDeletionRequests, loadUser, loadUserSessions, loadUsers, loadUsersSummary, mergeUsers, reactivateUser, resetUserMfa, revokeUserSession, suspendUser, type AdminSession, type AdminUser, type UserRoleFilter, type UserSeenFilter, type UserStateFilter } from "../services";
+import { DateRange } from "./date-range";
 import { ViewAsPanel } from "./view-as";
 import { useData } from "../use-data";
 import { CONF_STATUS } from "./conferences-page";
@@ -83,6 +84,8 @@ function useStatusToggle(onDone: (u: AdminUser) => void, onError: (text: string)
   return { busy, toggle };
 }
 
+const USERS_EXPORT_MAX = 5000;
+
 export function UsersPage() {
   const router = useRouter();
   const { me } = useAdmin();
@@ -91,6 +94,8 @@ export function UsersPage() {
   const [role, setRole] = useState<"any" | UserRoleFilter>("any");
   const [state, setState] = useState<"any" | UserStateFilter>("any");
   const [joined, setJoined] = useState<JoinedFilter>("any");
+  const [joinedRange, setJoinedRange] = useState({ from: "", to: "" });
+  const [seen, setSeen] = useState<UserSeenFilter | "any">("any");
   const [rows, setRows] = useState<AdminUser[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [more, setMore] = useState(false);
@@ -111,13 +116,13 @@ export function UsersPage() {
     return () => clearTimeout(t);
   }, [query]);
 
-  const filters = { search: search || undefined, role: role === "any" ? undefined : role, state: state === "any" ? undefined : state, joinedDays: joined === "any" ? undefined : Number(joined) };
+  const filters = { search: search || undefined, role: role === "any" ? undefined : role, state: state === "any" ? undefined : state, joinedDays: joined === "any" ? undefined : Number(joined), joinedFrom: joinedRange.from || undefined, joinedTo: joinedRange.to || undefined, lastSeen: seen === "any" ? undefined : seen };
   const { error, loading, reload } = useData(async () => {
     const page = await loadUsers(filters);
     setRows(page.data);
     setCursor(page.nextCursor);
     return page;
-  }, [search, role, state, joined]);
+  }, [search, role, state, joined, joinedRange.from, joinedRange.to, seen]);
 
   const loadMore = async () => {
     if (!cursor) return;
@@ -133,7 +138,7 @@ export function UsersPage() {
     }
   };
 
-  /** Every user matching the filters (all pages), as a spreadsheet. */
+  /** The users matching the filters (the first 5,000, a page at a time), as a spreadsheet. */
   const exportCsv = async () => {
     setExporting(true);
     try {
@@ -143,7 +148,7 @@ export function UsersPage() {
         const page = await loadUsers({ ...filters, limit: 100, cursor: next });
         everyone.push(...page.data);
         next = page.nextCursor ?? undefined;
-      } while (next);
+      } while (next && everyone.length < USERS_EXPORT_MAX);
       downloadCsv(
         `users-${new Date().toISOString().slice(0, 10)}.csv`,
         ["Name", "Email", "Institution", "Country", "Roles", "Conferences chaired", "Papers", "Accepted", "Reviews done", "Reviews overdue", "Account", "Two-step", "Last signed in", "Joined"],
@@ -180,7 +185,7 @@ export function UsersPage() {
     { t: "unverified", label: "Email not verified", n: sum?.unverified, note: "Can't submit yet" },
     { t: "suspended", label: "Suspended", n: sum?.suspended, note: "Can't sign in" },
   ];
-  const filtered = !!search || role !== "any" || state !== "any" || joined !== "any";
+  const filtered = !!search || role !== "any" || state !== "any" || joined !== "any" || Boolean(joinedRange.from || joinedRange.to) || seen !== "any";
 
   return (
     <>
@@ -201,7 +206,9 @@ export function UsersPage() {
           <SelectFilter<"any" | UserRoleFilter> label="Role" value={role} onChange={(v) => setRole(v)} options={[["any", "Every role"], ["chair", "Chairs"], ["reviewer", "Reviewers"], ["author", "Authors"]]} />
           <SelectFilter<"any" | UserStateFilter> label="Account" value={state} onChange={(v) => setState(v)} options={[["any", "Any account"], ["active", "Active"], ["unverified", "Email not verified"], ["suspended", "Suspended"]]} />
           <SelectFilter<JoinedFilter> label="Joined" value={joined} onChange={setJoined} options={[["any", "Joined any time"], ["7", "This week"], ["30", "Last 30 days"], ["365", "This year"]]} />
-          {filtered && <button type="button" className="text-[13px] font-semibold cursor-pointer px-2" style={{ color: "var(--primary)" }} onClick={() => { setQuery(""); setRole("any"); setState("any"); setJoined("any"); }}>Clear filters</button>}
+          <DateRange label="Joined" from={joinedRange.from} to={joinedRange.to} onChange={(from, to) => setJoinedRange({ from, to })} />
+          <SelectFilter<UserSeenFilter | "any"> label="Last seen" value={seen} onChange={setSeen} options={[["any", "Last seen any time"], ["week", "Signed in this week"], ["quiet30", "Not for 30 days"], ["quiet90", "Not for 90 days"], ["never", "Never signed in"]]} />
+          {filtered && <button type="button" className="text-[13px] font-semibold cursor-pointer px-2" style={{ color: "var(--primary)" }} onClick={() => { setQuery(""); setRole("any"); setState("any"); setJoined("any"); setJoinedRange({ from: "", to: "" }); setSeen("any"); }}>Clear filters</button>}
           <span className="ml-auto text-[13px]" style={{ color: "var(--text-muted)" }}>{filtered ? `${fmtNum(rows.length)}${cursor ? "+" : ""} found` : sum ? `${fmtNum(sum.total)} users` : ""}</span>
         </div>
         {error ? (
@@ -307,7 +314,7 @@ export function UserDetailPage({ id }: { id: string }) {
   const router = useRouter();
   const { me } = useAdmin();
   const { data, error, loading, reload, setData } = useData(async () => {
-    const [user, conferences, deletions] = await Promise.all([loadUser(id), loadConferences().catch(() => []), loadDeletionRequests().catch(() => [])]);
+    const [user, conferences, deletions] = await Promise.all([loadUser(id), loadConferencePage({ requesterId: id, limit: 200 }).then((p) => p.rows).catch(() => []), loadDeletionRequests(undefined, id).catch(() => [])]);
     // What this person asked for: conference requests and deletion requests.
     const requests = [
       ...conferences

@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import { Check, type LucideIcon } from "lucide-react";
 import { RESEARCH_AREA_GROUPS, RESEARCH_SUBAREAS } from "@/lib/research-areas";
+import { useMasterDataVersion } from "@/lib/master-data";
 
 /* Pieces the prototype's long forms share (New Preprint, New Slides, Publish with Us): the step bar, a card's heading, and the research-area options. */
 
@@ -72,6 +73,7 @@ export function CardHeader({ icon: Icon, title, step, action }: { icon?: LucideI
 
 /** Primary-area <option>s, grouped (Computing & Engineering, Natural Sciences, …). */
 export function ResearchAreaOptions() {
+  useMasterDataVersion("areas"); // render again when the lists arrive from the backend
   return RESEARCH_AREA_GROUPS.map((g) => (
     <optgroup key={g.label} label={g.label}>
       {g.areas.map((a) => <option key={a} value={a}>{a}</option>)}

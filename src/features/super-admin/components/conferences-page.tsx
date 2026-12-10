@@ -4,12 +4,13 @@
    "Bring back" (they return archived). */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Download, Library, RotateCcw } from "lucide-react";
-import { loadConferences, loadDeletionRequests, undeleteConference, type AdminConference, type ConferenceStatus } from "../services";
-import { useData } from "../use-data";
+import { loadConferencePage, loadDeletionRequests, undeleteConference, type AdminConference, type DeletionRequest, type ConferenceCounts, type ConferenceStatus } from "../services";
+import { useDebounced, usePagedList, useServerSort } from "../use-paged-list";
+import { DateRange } from "./date-range";
 import { DeletionRequestsBanner } from "./deletion-banner";
-import { Badge, Button, Card, downloadCsv, errorText, Failed, FilterTile, fmtDate, fmtMoney, fmtNum, Loading, MiniMeter, PageTitle, Pagination, SelectFilter, SortTh, Toast, usePaging, useSort, waitingLabel, type Tone } from "./ui";
+import { Badge, Button, Card, downloadCsv, errorText, Failed, FilterTile, fmtDate, fmtMoney, fmtNum, Loading, MiniMeter, PageTitle, ScrollMore, SelectFilter, SortTh, Toast, waitingLabel, type Tone } from "./ui";
 
 export const CONF_STATUS: Record<ConferenceStatus, [string, Tone]> = {
   pending_approval: ["Waiting for approval", "warning"],
@@ -66,19 +67,10 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { d
 
 /* The counts on top: each is a group of statuses. */
 type Group = "all" | "live" | "trial" | "waiting" | "finished" | "closed";
-const inGroup = (c: AdminConference, g: Group) => {
-  const s = shownStatus(c);
-  switch (g) {
-    case "all": return s !== "deleted";
-    case "live": return s === "active" || s === "trial";
-    case "trial": return s === "trial";
-    case "waiting": return s === "pending_approval";
-    case "finished": return s === "finished" || s === "expired" || s === "archived";
-    case "closed": return s === "suspended" || s === "rejected" || s === "deleted";
-  }
-};
 type StageFilter = "any" | StageKey;
 type LicenseFilter = "any" | "soon" | "trial" | "ended";
+/** The columns that start with the biggest number. */
+const DESC_FIRST = ["papers", "reviews", "registered"] as const;
 
 /** The stage column: for a live conference where it stands (with a note), otherwise its status. */
 function stageCell(c: AdminConference, deletedReason: string | undefined): { label: string; tone: Tone; note: string } {
@@ -112,56 +104,53 @@ function licenseCell(c: AdminConference): { label: string; tone: Tone; note: str
 
 export function ConferencesPage() {
   const router = useRouter();
-  const { data, error, loading, reload } = useData(async () => {
-    const [conferences, deletions] = await Promise.all([loadConferences(), loadDeletionRequests().catch(() => [])]);
-    return { conferences, deletions };
-  });
+  // The conferences come one page at a time from the server, which filters, sorts and counts them; the reason a conference was deleted is read only for the deleted rows shown.
+  const [dels, setDels] = useState<DeletionRequest[]>([]);
   const [group, setGroup] = useState<Group>("all");
   const [stage, setStage] = useState<StageFilter>("any");
   const [license, setLicense] = useState<LicenseFilter>("any");
   const [country, setCountry] = useState("any");
+  const [created, setCreated] = useState({ from: "", to: "" });
+  const [starts, setStarts] = useState({ from: "", to: "" });
   const [query, setQuery] = useState("");
   const [bringBack, setBringBack] = useState<AdminConference | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const all = useMemo(() => data?.conferences ?? [], [data]);
-  const deletions = useMemo(() => data?.deletions ?? [], [data]);
+  const searched = useDebounced(query, 300);
+  const { sort, toggle } = useServerSort({ key: "created", dir: "desc" }, DESC_FIRST);
+  const list = usePagedList<AdminConference, { counts: ConferenceCounts; countries: string[] }>(
+    `${group}|${stage}|${license}|${country}|${searched}|${sort.key}|${sort.dir}|${created.from}|${created.to}|${starts.from}|${starts.to}`,
+    (offset) => loadConferencePage({ group, stage, license, country, search: searched, sort: sort.key, dir: sort.dir, offset, createdFrom: created.from, createdTo: created.to, startFrom: starts.from, startTo: starts.to }).then((p) => ({ rows: p.rows, total: p.total, extra: { counts: p.counts, countries: p.countries } })),
+  );
+  const [exporting, setExporting] = useState(false);
+  const sorted = list.rows;
+  const reload = list.reload;
+  const deletedIds = useMemo(() => list.rows.filter((c) => c.status === "deleted").map((c) => c.id), [list.rows]);
+  const deletedKey = deletedIds.filter((id) => !dels.some((d) => d.conferenceId === id)).join(",");
+  useEffect(() => {
+    if (!deletedKey) return;
+    let current = true;
+    const ids = deletedKey.split(",");
+    (async () => {
+      const found: DeletionRequest[] = [];
+      for (let i = 0; i < ids.length; i += 100) found.push(...(await loadDeletionRequests("approved", undefined, ids.slice(i, i + 100))));
+      if (current) setDels((all) => [...all, ...found.filter((d) => !all.some((x) => x.id === d.id))]);
+    })().catch(() => undefined);
+    return () => { current = false; };
+  }, [deletedKey]);
+  const deletions = dels;
   // Who asked for a deleted conference to go, and why.
   const deletedBy = useMemo(() => new Map(deletions.filter((d) => d.status === "approved").map((d) => [d.conferenceId, d])), [deletions]);
-  const countries = useMemo(() => [...new Set(all.map((c) => c.country).filter((x): x is string => !!x))].sort(), [all]);
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return all
-      .filter((c) => inGroup(c, group))
-      .filter((c) => stage === "any" || ((c.status === "active" && !c.suspended) && stageOf(c) === stage))
-      .filter((c) => {
-        if (license === "any") return true;
-        const live = c.status === "active" || c.status === "archived";
-        const left = daysLeft(c.licenseExpiry);
-        return live && (license === "trial" ? c.onTrial : license === "ended" ? left < 0 : left >= 0 && left <= 30);
-      })
-      .filter((c) => country === "any" || c.country === country)
-      .filter((c) => !q || `${c.title} ${c.acronym} ${c.requester?.name ?? ""} ${c.requester?.affiliation ?? ""} ${place(c)}`.toLowerCase().includes(q))
-      .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
-  }, [all, group, stage, license, country, query]);
-  const { sorted, sort, toggle } = useSort(rows, {
-    conference: { get: (c) => c.acronym },
-    dates: { get: (c) => c.startDate ?? "" },
-    papers: { get: (c) => c.papers, first: "desc" },
-    reviews: { get: (c) => (c.figures?.reviews.total ? c.figures.reviews.done / c.figures.reviews.total : -1), first: "desc" },
-    registered: { get: (c) => c.figures?.registrations.total ?? 0, first: "desc" },
-    license: { get: (c) => c.licenseExpiry },
-  });
-  const paging = usePaging(sorted, `${group}|${stage}|${license}|${country}|${query}|${sort.key}|${sort.dir}`);
-  if (loading && !data) return <Loading />;
-  if (error || !data) return <Failed error={error} onRetry={reload} />;
+  if (list.extra === null && list.loading) return <Loading />;
+  if (list.extra === null) return <Failed error={list.error} onRetry={list.reload} />;
+  const counts = list.extra.counts;
+  const countries = list.extra.countries;
+  const count = (g: Group) => counts[g];
 
-  const count = (g: Group) => all.filter((c) => inGroup(c, g)).length;
   const th = (label: string, key: string, className?: string) => <SortTh label={label} sortKey={key} sort={sort} onSort={toggle} className={className} />;
-  const live = all.filter((c) => inGroup(c, "live"));
-  const endingSoon = live.filter((c) => { const l = daysLeft(c.licenseExpiry); return l >= 0 && l <= 30; }).length;
+  const endingSoon = counts.endingSoon;
   const tiles: { g: Group; label: string; note: string }[] = [
     { g: "all", label: "All conferences", note: `${count("closed")} suspended, declined or deleted` },
     { g: "live", label: "Live", note: endingSoon ? `${endingSoon} license${endingSoon === 1 ? "" : "s"} end in 30 days` : "No license ends in 30 days" },
@@ -170,17 +159,32 @@ export function ConferencesPage() {
     { g: "finished", label: "Finished", note: "Over, archived or license ended" },
     { g: "closed", label: "Suspended or deleted", note: "Declined ones too" },
   ];
-  const filtered = stage !== "any" || license !== "any" || country !== "any" || query.trim() !== "";
+  const filtered = stage !== "any" || license !== "any" || country !== "any" || query.trim() !== "" || Boolean(created.from || created.to || starts.from || starts.to);
 
-  const exportCsv = () =>
-    downloadCsv(
+  // The file holds every conference that matches the filters, not only the ones shown: they are read 200 at a time.
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const all: AdminConference[] = [];
+      for (;;) {
+        const page = await loadConferencePage({ group, stage, license, country, search: searched, sort: sort.key, dir: sort.dir, limit: 200, offset: all.length, createdFrom: created.from, createdTo: created.to, startFrom: starts.from, startTo: starts.to });
+        all.push(...page.rows);
+        if (page.rows.length === 0 || all.length >= page.total) break;
+      }
+      downloadCsv(
       `conferences-${todayIso()}.csv`,
       ["Acronym", "Title", "Status", "Stage", "Chair", "Chair email", "Institution", "Start", "End", "City", "Country", "Mode", "Papers", "Accepted", "Withdrawn", "Reviews done", "Reviews asked", "Reviews overdue", "Registered", "Paid", "Fees", "License ends", "On trial", "Created"],
-      sorted.map((c) => {
+      all.map((c) => {
         const f = c.figures;
         return [c.acronym, c.title, statusBadge(c)[0], c.status === "active" ? STAGE_LABEL[stageOf(c)][0] : "", c.requester?.name, c.requester?.email, c.requester?.affiliation, c.startDate?.slice(0, 10), c.endDate?.slice(0, 10), c.city, c.country, modeLabel(c.mode), c.papers, f?.accepted, f?.withdrawn, f?.reviews.done, f?.reviews.total, f?.reviews.overdue, f?.registrations.total, f?.registrations.paid, f?.fees.map((x) => fmtMoney(x.total, x.currency)).join(" + "), c.licenseExpiry, c.onTrial ? "Yes" : "No", c.createdAt?.slice(0, 10)];
       }),
     );
+    } catch (e) {
+      setToast(errorText(e));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const confirmBringBack = async () => {
     if (!bringBack) return;
@@ -204,7 +208,7 @@ export function ConferencesPage() {
         title="Conferences"
         description="Every conference on the platform: where it stands, how busy it is and when its license ends."
         icon={Library}
-        actions={<Button variant="outline" tone="neutral" onClick={exportCsv} disabled={sorted.length === 0}><Download size={15} aria-hidden="true" />Export CSV</Button>}
+        actions={<Button variant="outline" tone="neutral" onClick={() => void exportCsv()} busy={exporting} disabled={sorted.length === 0}><Download size={15} aria-hidden="true" />Export CSV</Button>}
       />
       <div className="mb-6 empty:hidden">
         <DeletionRequestsBanner requests={deletions} />
@@ -220,8 +224,10 @@ export function ConferencesPage() {
           <SelectFilter<StageFilter> label="Stage" value={stage} onChange={setStage} options={[["any", "Any stage"], ["setup", "Setting up"], ["open", "Call for papers open"], ["review", "Reviewing"], ["now", "Happening now"], ["over", "Event over"]]} />
           <SelectFilter<LicenseFilter> label="License" value={license} onChange={setLicense} options={[["any", "Any license"], ["soon", "Ends in 30 days"], ["trial", "On trial"], ["ended", "Ended"]]} />
           <SelectFilter<string> label="Country" value={country} onChange={setCountry} options={[["any", "All countries"], ...countries.map((x) => [x, x] as [string, string])]} />
-          {filtered && <button type="button" className="text-[13px] font-semibold cursor-pointer px-2" style={{ color: "var(--primary)" }} onClick={() => { setStage("any"); setLicense("any"); setCountry("any"); setQuery(""); }}>Clear filters</button>}
-          <span className="ml-auto text-[13px]" style={{ color: "var(--text-muted)" }}>Showing {fmtNum(sorted.length)} of {fmtNum(count("all"))}</span>
+          <DateRange label="Created" from={created.from} to={created.to} onChange={(from, to) => setCreated({ from, to })} />
+          <DateRange label="Starts" from={starts.from} to={starts.to} onChange={(from, to) => setStarts({ from, to })} />
+          {filtered && <button type="button" className="text-[13px] font-semibold cursor-pointer px-2" style={{ color: "var(--primary)" }} onClick={() => { setStage("any"); setLicense("any"); setCountry("any"); setQuery(""); setCreated({ from: "", to: "" }); setStarts({ from: "", to: "" }); }}>Clear filters</button>}
+          <span className="ml-auto text-[13px]" style={{ color: "var(--text-muted)" }}>Showing {fmtNum(list.total)} of {fmtNum(count("all"))}</span>
         </div>
         <table className="sa-table sa-fit">
           <thead>
@@ -236,7 +242,7 @@ export function ConferencesPage() {
             </tr>
           </thead>
           <tbody>
-            {paging.rows.map((c) => {
+            {sorted.map((c) => {
               const f = c.figures;
               const st = stageCell(c, deletedBy.get(c.id)?.reason);
               const lic = licenseCell(c);
@@ -313,7 +319,7 @@ export function ConferencesPage() {
             )}
           </tbody>
         </table>
-        <Pagination paging={paging} noun="conferences" />
+        <ScrollMore shown={sorted.length} total={list.total} hasMore={list.hasMore} onMore={list.more} busy={list.loadingMore} noun="conferences" />
       </Card>
       {bringBack && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center px-4" onKeyDown={(e) => e.key === "Escape" && setBringBack(null)}>

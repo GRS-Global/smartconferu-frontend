@@ -11,10 +11,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, CalendarPlus, Check, ChevronRight, Mail, PartyPopper, Search, Trash2, X } from "lucide-react";
 import { ClaimBar, ClaimMarks, InternalNotes, useQueueState } from "./queue-extras";
-import { decideConferenceRequest, loadConferencePapers, loadConferences, loadDecisionEmails, loadDeletionRequests, type AdminConference, type AdminNote, type DecisionEmailEdit } from "../services";
+import { decideConferenceRequest, loadConference, loadDecisionEmails, loadDeletionRequests, loadRequestRows, type AdminConference, type AdminNote, type DecisionEmailEdit } from "../services";
 import { decisionEmailDoc, fillPlaceholders, PLACEHOLDERS, type DecisionEmails, type DecisionEmailText } from "../decision-email";
 import { useData } from "../use-data";
-import { Avatar, Badge, Button, Card, Drawer, errorText, ExtLink, Failed, Fields, fmtDate, Loading, Modal, PageTitle, Pagination, Section, SortTh, Toast, UNDO_MS, usePaging, useSort, WaitingBadge, type Tone } from "./ui";
+import { DateRange } from "./date-range";
+import { useQueueRows } from "../use-queue-rows";
+import { Avatar, Badge, Button, Card, Drawer, errorText, ExtLink, Failed, Fields, fmtDate, Loading, Modal, PageTitle, Pagination, ScrollMore, Section, SortTh, Toast, UNDO_MS, usePaging, WaitingBadge, type Tone } from "./ui";
 
 const DECLINE_REASONS = ["This isn't an academic event.", "We couldn't verify the organizing body.", "The conference web page or dates are missing.", "This conference is already on Smartconferu."];
 
@@ -184,50 +186,35 @@ function useHeldDecisions() {
   return { hold, cancel };
 }
 
-type Tab = "pending" | "resolved" | "all";
-
 // ---------- Conference Requests ----------
 
 export function ConferenceRequestsPage() {
-  const { data, error, loading, reload } = useData(() => loadConferences());
   const [open, setOpen] = useOpenParam();
-  const [tab, setTab] = useState<Tab>("pending");
-  const [query, setQuery] = useState("");
+  // The server splits the requests into the tabs, searches, sorts and counts them; they are read 50 at a time.
+  const { tab, setTab, query, setQuery, sort, toggle, from, to, setRange, list } = useQueueRows(loadRequestRows);
+  const reload = list.reload;
   // Decisions shown at once (and held back for Undo) before the API confirms them.
   const [decided, setDecided] = useState<Record<string, "approved" | "declined">>({});
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const { hold, cancel } = useHeldDecisions();
   const work = useQueueState("requests");
+  const [fetched, setFetched] = useState<AdminConference | null>(null);
 
-  const requests = useMemo(() => (data ?? []).filter((c) => c.status !== "deleted"), [data]);
+  const requests = list.rows;
   const statusOf = useCallback((c: AdminConference): string => (decided[c.id] as string | undefined) ?? outcomeOf(c), [decided]);
-  const counts = { pending: requests.filter((c) => statusOf(c) === "pending").length, resolved: requests.filter((c) => statusOf(c) !== "pending").length, all: requests.length };
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return requests
-      .filter((c) => tab === "all" || (tab === "pending" ? statusOf(c) === "pending" : statusOf(c) !== "pending"))
-      .filter((c) => !q || `${c.title} ${c.acronym} ${c.requester?.name ?? ""} ${c.country ?? ""}`.toLowerCase().includes(q))
-      // Approval queues work oldest-first (the request that has waited longest on top); resolved ones newest first.
-      .sort((a, b) => {
-        const pa = statusOf(a) === "pending";
-        if (pa !== (statusOf(b) === "pending")) return pa ? -1 : 1;
-        return pa ? (a.createdAt ?? "").localeCompare(b.createdAt ?? "") : (b.createdAt ?? "").localeCompare(a.createdAt ?? "");
-      });
-  }, [requests, tab, query, statusOf]);
-  const { sorted, sort, toggle } = useSort(rows, {
-    conference: { get: (c) => c.acronym },
-    by: { get: (c) => c.requester?.name ?? "" },
-    dates: { get: (c) => c.startDate ?? "" },
-    location: { get: location },
-    papers: { get: (c) => Number(detail(c, "estimatedSubmissions")) || 0 },
-    waiting: { get: (c) => c.createdAt ?? "", first: tab === "pending" ? "asc" : "desc" },
-  });
-  const paging = usePaging(sorted, `${tab}|${query}|${sort.key}|${sort.dir}`);
-
-  if (loading && !data) return <Loading />;
-  if (error || !data) return <Failed error={error} onRetry={reload} />;
+  const counts = list.extra ?? { pending: 0, resolved: 0, all: 0 };
   // `open` is the conference's id (the console's own links) or its slug (a notification only knows the slug).
-  const current = requests.find((c) => c.id === open || c.slug === open) ?? null;
+  const inRows = requests.find((c) => c.id === open || c.slug === open) ?? null;
+  useEffect(() => {
+    if (!open || inRows) return undefined;
+    let current = true;
+    loadConference(open).then((c) => current && setFetched(c)).catch(() => current && setFetched(null));
+    return () => { current = false; };
+  }, [open, inRows]);
+  if (list.extra === null && list.loading) return <Loading />;
+  if (list.extra === null) return <Failed error={list.error} onRetry={list.reload} />;
+  const current = inRows ?? (open && fetched && fetched.status !== "deleted" && (fetched.id === open || fetched.slug === open) ? fetched : null);
+  const rows = requests;
   const th = (label: string, key: string, className?: string) => <SortTh label={label} sortKey={key} sort={sort} onSort={toggle} className={className} />;
 
   const decide = (c: AdminConference, approve: boolean, reason: string, email?: DecisionEmailEdit) => {
@@ -272,6 +259,7 @@ export function ConferenceRequestsPage() {
               </button>
             ))}
           </div>
+          <DateRange label="Asked" from={from} to={to} onChange={setRange} />
           <label className="relative md:w-72">
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search conference requests" aria-label="Search conference requests" className="sa-input !pl-9" />
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-faint)" }} />
@@ -280,7 +268,7 @@ export function ConferenceRequestsPage() {
 
         {/* Phones: one card per item instead of a wide table. */}
         <ul className="md:hidden border-t" style={{ borderColor: "var(--border)" }}>
-          {paging.rows.map((c) => (
+          {rows.map((c) => (
             <li key={c.id} className="flex items-start gap-3 px-4 py-3.5 border-b" style={{ borderColor: "var(--border)" }}>
               <button onClick={() => setOpen(c.id)} className="flex-1 min-w-0 text-left cursor-pointer">
                 <TitleCell title={c.acronym} sub={c.title} />
@@ -312,7 +300,7 @@ export function ConferenceRequestsPage() {
               </tr>
             </thead>
             <tbody>
-              {paging.rows.map((c) => (
+              {rows.map((c) => (
                 <tr key={c.id} className="sa-clickable cursor-pointer" onClick={() => setOpen(c.id)}>
                   <td className="!pl-6">
                     <TitleCell title={c.acronym} sub={c.title} />
@@ -354,7 +342,7 @@ export function ConferenceRequestsPage() {
             </tbody>
           </table>
         </div>
-      <Pagination paging={paging} />
+        <ScrollMore shown={rows.length} total={list.total} hasMore={list.hasMore} onMore={list.more} busy={list.loadingMore} noun="requests" />
       </Card>
 
       {current && (
@@ -519,12 +507,8 @@ function RequestDrawer({
 
 export function DeletionRequestsPage() {
   const router = useRouter();
-  const { data, error, loading, reload } = useData(async () => {
-    const asks = (await loadDeletionRequests("pending")).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-    // Papers each conference holds (what deleting would hide).
-    const papers = await Promise.all(asks.map((d) => loadConferencePapers(d.conferenceId).then((p) => p.filter((x) => x.status !== "draft").length).catch(() => null)));
-    return asks.map((d, i) => ({ ...d, papers: papers[i] }));
-  });
+  // Waiting requests only (a short list); each carries the number of papers its conference holds (what deleting would hide).
+  const { data, error, loading, reload } = useData(async () => (await loadDeletionRequests("pending")).sort((x, y) => x.createdAt.localeCompare(y.createdAt)));
   const paging = usePaging(data ?? [], "deletions");
   if (loading && !data) return <Loading />;
   if (error || !data) return <Failed error={error} onRetry={reload} />;
@@ -566,7 +550,7 @@ export function DeletionRequestsPage() {
                     “{d.reason}”
                   </td>
                   <td className="font-semibold" style={{ color: "var(--text)" }}>
-                    {d.papers ?? "—"}
+                    {d.papers}
                   </td>
                   <td className="text-[13px] whitespace-nowrap" style={{ color: "var(--text-muted)" }}>
                     {fmtDate(d.createdAt)}

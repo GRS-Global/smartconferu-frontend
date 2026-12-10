@@ -5,7 +5,7 @@ import { extrasFromStored } from "@/types/author-submission";
 import {
   type PastRound, DEFAULT_CRITERIA, DEFAULT_PRESENTATION_TYPES, DEFAULT_REVIEW_LIMITS, DEFAULT_REVIEW_POLICY, DEFAULT_REVIEW_TIMELINE, DEFAULT_SCREENING_REMINDER, DEFAULT_SUBMISSION_POLICY,
   type CfpFacts, type SubmissionPolicy, type ChairAuthor, type ChairConference, type ChairPaper, type InitialFacets, type PlagFacets, type PeerFacets, type ReviewRow, type ReviewerRowsPage, type PaperFacets, type PaperPageResult, type PaperQuery, type ChairPaperDetail, type PaperRegistration, type ChairReviewer, type DeclinedReviewer, type ReviewBoard, type ScreeningFile, type ConferenceInfo, type ConferenceSettings, type DecisionType, type DeletionRequest,
-  type ChairEmailLog, type LicenseRequest, type ConferenceTemplate, type EmailTemplates, type InviteResult, type Outcome, type PoolReviewer, type ReviewerPool, type ScreeningCriteria, type ScreeningReminder, type ScreeningReminders, type ScreeningRecord,
+  type ChairEmailLog, type ChairActivityLog, type ChairDashboard, type LogPage, type LicenseRequest, type ConferenceTemplate, type EmailTemplates, type InviteResult, type Outcome, type PoolReviewer, type ReviewerPool, type ScreeningCriteria, type ScreeningReminder, type ScreeningReminders, type ScreeningRecord,
 } from "@/types/chair";
 import type { ChairService, ReportReading } from "../chair";
 import { ServiceError } from "../errors";
@@ -25,6 +25,7 @@ const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object"
 
 /* ---------------------------------------------------------------- backend shapes (only what is read) */
 
+interface ActivityPageDto { entries: ActivityRow[]; nextBefore: string | null }
 interface ActivityRow { id: string; at: string; actorName: string; actorRole: "chair" | "author" | "reviewer" | "system"; action: string; module: string; description: string; status: "success" | "failed"; reviewerName: string | null; previousValue: string | null; newValue: string | null }
 interface LicenseRow { id: string; requestedDate: string; reason: string | null; status: LicenseRequest["status"]; decisionReason: string | null; newExpiry: string | null; createdAt: string }
 const toLicense = (r: LicenseRow): LicenseRequest => ({ id: r.id, requestedDate: r.requestedDate, reason: r.reason ?? "", status: r.status, decisionReason: r.decisionReason ?? "", newExpiry: r.newExpiry ?? "", createdAt: r.createdAt });
@@ -85,7 +86,7 @@ function shared<T>(key: string, load: () => Promise<T>): Promise<T> {
   return p;
 }
 const getConference = (slug: string) => shared(`conference:${slug}`, () => api<ConferenceResponse>(`/conferences/${slug}`));
-const getOverview = (slug: string) => shared(`overview:${slug}`, () => api<Overview>(`/conferences/${slug}/chair-overview`));
+const getOverview = (slug: string, paper?: string) => shared(`overview:${slug}:${paper ?? ""}`, () => api<Overview>(`/conferences/${slug}/chair-overview`, paper ? { query: { paper } } : undefined));
 const patchConference = (slug: string, body: Record<string, unknown>) => { return api<ConferenceResponse>(`/conferences/${slug}`, { method: "PATCH", body }); };
 /** The backend merges these top-level keys into the conference's `settings` (null removes one). */
 const mergeSetting = (slug: string, key: string, value: unknown) => { return api<ConferenceResponse>(`/conferences/${slug}/settings`, { method: "PATCH", body: { settings: { [key]: value } } }); };
@@ -286,6 +287,10 @@ const implemented: Partial<ChairService> = {
     return overviewToConference(o, slug);
   },
 
+  loadDashboard(slug): Promise<ChairDashboard> {
+    return api<ChairDashboard>(`/conferences/${encodeURIComponent(slug)}/chair-papers/dashboard`);
+  },
+
   async loadPaperPage(slug, query, { offset, limit = PAGE_LIMIT, facets = false, board = false }) {
     const res = await api<{ total: number; all: number; offset: number; papers: OverviewPaper[]; facets?: PaperFacets; initial?: InitialFacets | PlagFacets | PeerFacets }>(`/conferences/${slug}/chair-papers?${paperQueryString(query, { offset, limit, facets })}`);
     const ids = res.papers.map((p) => p.id);
@@ -324,12 +329,17 @@ const implemented: Partial<ChairService> = {
     return { total: res.total, all: res.all, offset: res.offset, rows: res.rows, canAssign: res.canAssign };
   },
 
+  async loadPaperLabels(slug, query) {
+    const res = await api<{ labels?: string[] }>(`/conferences/${slug}/chair-papers?${paperQueryString(query, { offset: 0, idsOnly: true })}`);
+    return res.labels ?? [];
+  },
+
   async loadPaperIds(slug, query) {
     const res = await api<{ ids?: string[] }>(`/conferences/${slug}/chair-papers?${paperQueryString(query, { offset: 0, idsOnly: true })}`);
     return res.ids ?? [];
   },
 
-  async loadConference(slug) { return overviewToConference(await getOverview(slug), slug); },
+  async loadConference(slug, options) { return overviewToConference(await getOverview(slug, options?.paper), slug); },
 
   async loadInfo(slug) {
     try { return toInfo(await getConference(slug)); }
@@ -473,8 +483,8 @@ const implemented: Partial<ChairService> = {
   },
 
   /** The versions of every paper (supporting material left out), from the same read as the overview. `storagePath` carries "<paper>/<file>" for the file routes. */
-  async loadScreeningFiles(slug) {
-    const o = await getOverview(slug);
+  async loadScreeningFiles(slug, options) {
+    const o = await getOverview(slug, options?.paper);
     const out: Record<string, ScreeningFile[]> = {};
     for (const p of o.papers) {
       if (p.status === "draft") continue;
@@ -516,7 +526,7 @@ const implemented: Partial<ChairService> = {
     if (sub.view !== "chair") return null; // an author or reviewer has their own page for it
     const slug = sub.conferenceSlug;
     const [data, conf, rv, setup] = await Promise.all([
-      implemented.loadConference!(slug), getConference(slug), api<PaperReviews>(`/submissions/${sub.id}/reviews`), implemented.loadReviewSetup!(slug),
+      implemented.loadConference!(slug, { paper: paperLabel }), getConference(slug), api<PaperReviews>(`/submissions/${sub.id}/reviews`), implemented.loadReviewSetup!(slug),
     ]);
     const found = data.papers.find((p) => p.dbId === sub.id);
     if (!found) return null;
@@ -669,23 +679,54 @@ const implemented: Partial<ChairService> = {
     await api(`/conferences/${slug}/email-templates/${encodeURIComponent(t.key)}`, { method: "PUT", body: { enabled: t.enabled, subject: t.subject, body: t.body, ...(t.label?.trim() ? { label: t.label } : {}) } });
   },
   async deleteEmailTemplate(slug, key) { await api(`/conferences/${slug}/email-templates/${encodeURIComponent(key)}`, { method: "DELETE" }); },
-  async loadEmailLogs(slug, maxPages = 3) {
+  async loadEmailLogPage(slug, cursor, filter) {
+    const page: EmailLogPage = await api<EmailLogPage>(`/conferences/${slug}/email-log`, { query: { limit: 100, cursor: cursor ?? null, submissionId: filter?.submissionId ?? null } });
+    const rows: ChairEmailLog[] = page.data.map((l) => ({ id: l.id, createdAt: l.createdAt, event: l.event, template: l.templateLabel || l.templateKey, templateKey: l.templateKey, ...(l.submissionId ? { submissionId: l.submissionId } : {}), toEmail: l.toEmail, toName: l.toName ?? "", recipientType: l.recipientType ?? "", subject: l.subject, body: l.body ?? "", status: l.status === "failed" ? "failed" : l.status === "sent" ? "sent" : "queued", error: l.error ?? "" }));
+    return { rows, next: page.nextCursor } satisfies LogPage<ChairEmailLog>;
+  },
+  async loadPaperEmails(slug, paperDbId) {
+    // The server keeps to this paper's emails; a paper has a few dozen at most, so a few pages are plenty.
     const out: ChairEmailLog[] = [];
     let cursor: string | null = null;
+    for (let i = 0; i < 10; i += 1) {
+      const page: LogPage<ChairEmailLog> = await this.loadEmailLogPage!(slug, cursor, { submissionId: paperDbId });
+      out.push(...page.rows);
+      cursor = page.next;
+      if (!cursor) break;
+    }
+    return out;
+  },
+  loadEmailAudiences(slug, audiences) { return api<{ counts: Record<string, number>; total: number }>(`/conferences/${slug}/email-audiences`, { query: { audiences: audiences.join(",") || null } }); },
+  loadSentEmails(slug) { return api<Array<{ subject: string; at: string; people: number; failed: number; template: string }>>(`/conferences/${slug}/email-log/sent`); },
+  async loadEmailLogs(slug, maxPages = 3) {
     // The backend sends 100 at a time; the caller says how many pages it wants (default: the latest 300).
+    const out: ChairEmailLog[] = [];
+    let cursor: string | null = null;
     for (let i = 0; i < maxPages; i += 1) {
-      const page: EmailLogPage = await api<EmailLogPage>(`/conferences/${slug}/email-log`, { query: { limit: 100, cursor } });
-      for (const l of page.data) out.push({ id: l.id, createdAt: l.createdAt, event: l.event, template: l.templateLabel || l.templateKey, templateKey: l.templateKey, ...(l.submissionId ? { submissionId: l.submissionId } : {}), toEmail: l.toEmail, toName: l.toName ?? "", recipientType: l.recipientType ?? "", subject: l.subject, body: l.body ?? "", status: l.status === "failed" ? "failed" : l.status === "sent" ? "sent" : "queued", error: l.error ?? "" });
-      cursor = page.nextCursor;
+      const page: LogPage<ChairEmailLog> = await this.loadEmailLogPage!(slug, cursor);
+      out.push(...page.rows);
+      cursor = page.next;
       if (!cursor) break;
     }
     return out;
   },
 
-  /* ---- the activity log (read from the backend's audit log) and the license extension requests */
+  /* ---- the activity log (read from the backend's audit log, newest first, page by page with a cursor) and the license extension requests */
+  async loadActivityPage(slug, before) {
+    const page = await api<ActivityPageDto>(`/conferences/${slug}/activity`, { query: { limit: 100, before: before ?? null } });
+    const rows = page.entries.map((r) => ({ id: r.id, datetime: r.at, actorName: r.actorName, actorRole: r.actorRole, action: r.action, module: r.module, description: r.description, status: r.status, ...(r.reviewerName ? { reviewerName: r.reviewerName } : {}), ...(r.previousValue ? { previousValue: r.previousValue } : {}), ...(r.newValue ? { newValue: r.newValue } : {}) }));
+    return { rows, next: page.nextBefore } satisfies LogPage<ChairActivityLog>;
+  },
   async loadActivityLogs(slug) {
-    const rows = await api<ActivityRow[]>(`/conferences/${slug}/activity`, { query: { limit: 1000 } });
-    return rows.map((r) => ({ id: r.id, datetime: r.at, actorName: r.actorName, actorRole: r.actorRole, action: r.action, module: r.module, description: r.description, status: r.status, ...(r.reviewerName ? { reviewerName: r.reviewerName } : {}), ...(r.previousValue ? { previousValue: r.previousValue } : {}), ...(r.newValue ? { newValue: r.newValue } : {}) }));
+    const out: ChairActivityLog[] = [];
+    let before: string | null = null;
+    for (let i = 0; i < 10; i += 1) {
+      const page: LogPage<ChairActivityLog> = await this.loadActivityPage!(slug, before);
+      out.push(...page.rows);
+      before = page.next;
+      if (!before) break;
+    }
+    return out;
   },
   async loadLicenseRequest(slug) {
     const r = await api<Partial<LicenseRow>>(`/conferences/${slug}/license-request`);

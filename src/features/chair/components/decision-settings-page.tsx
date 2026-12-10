@@ -77,7 +77,7 @@ const COLS = "grid grid-cols-[28px_44px_128px_minmax(120px,180px)_minmax(120px,1
 interface Draft { id?: string; serial: number; label: string; color: string; hex: string; outcome: Outcome | ""; description: string; authorLabel: string }
 
 export function DecisionSettingsPage({ slug }: { slug: string }) {
-  const { state, retry, reload } = useChairConference(slug);
+  const { state, retry, reload } = useChairConference(slug, { lite: true });
   const [editor, setEditor] = useState<Draft | null>(null);
   // The decision as it was when its editor opened ("Save" waits for a change to an existing one).
   const [editorStart, setEditorStart] = useState("");

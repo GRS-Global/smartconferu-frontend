@@ -21,10 +21,14 @@ let version = 0;
 const listeners = new Set<() => void>();
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 
-/** Changes when the lists were replaced by the backend's; use it to render a screen again. */
-export function useMasterDataVersion(): number {
-  // A screen that picks from the lists asks for them at once; the page-wide loader only asks after a pause (components/master-data-loader.tsx).
-  useEffect(() => { void loadMasterData(); }, []);
+export type MasterList = "institutions" | "societies" | "areas";
+const ALL_LISTS: MasterList[] = ["institutions", "societies", "areas"];
+
+/** Changes when the lists were replaced by the backend's; use it to render a screen again. A screen asks for the lists it picks from (none named = all
+ *  three); nothing is read for a page that never opens a list (there is no page-wide loader any more). */
+export function useMasterDataVersion(...lists: MasterList[]): number {
+  const key = lists.join(",");
+  useEffect(() => { void loadMasterData(key ? (key.split(",") as MasterList[]) : ALL_LISTS); }, [key]);
   return useSyncExternalStore(subscribe, () => version, () => 0);
 }
 
@@ -55,15 +59,39 @@ function applyAreas(groups: ApiGroup[]) {
   for (const g of groups) for (const a of g.areas) RESEARCH_SUBAREAS[a.name] = a.subareas.map((s) => s.name);
 }
 
-let started: Promise<void> | null = null;
+const started = new Map<MasterList, Promise<void>>();
+const READERS: Record<MasterList, () => Promise<void>> = {
+  institutions: () => get<ApiInstitution[]>("institutions").then((r) => { if (r.length) applyInstitutions(r); }),
+  societies: () => get<ApiSociety[]>("societies").then((r) => { if (r.length) applySocieties(r); }),
+  areas: () => get<ApiGroup[]>("research-areas").then((r) => { if (r.length) applyAreas(r); }),
+};
 
-/** Loads the three lists once (they are public: no sign-in needed). A list that cannot be loaded, or comes back empty, stays as it was. */
-export function loadMasterData(): Promise<void> {
+/** Loads the named lists once each (they are public: no sign-in needed; none named = all three). A list that cannot be loaded, or comes back empty, stays as it was. */
+export function loadMasterData(lists: MasterList[] = ALL_LISTS): Promise<void> {
   if (DATA_SOURCE !== "api") return Promise.resolve();
-  started ??= Promise.allSettled([
-    get<ApiInstitution[]>("institutions").then((r) => { if (r.length) applyInstitutions(r); }),
-    get<ApiSociety[]>("societies").then((r) => { if (r.length) applySocieties(r); }),
-    get<ApiGroup[]>("research-areas").then((r) => { if (r.length) applyAreas(r); }),
-  ]).then(() => { version += 1; listeners.forEach((fn) => fn()); });
-  return started;
+  const fresh = lists.filter((l) => !started.has(l));
+  const reading = fresh.map((l) => {
+    const p = READERS[l]().catch(() => { started.delete(l); }); // a failed read may be tried again by the next screen
+    started.set(l, p);
+    return p;
+  });
+  if (reading.length) void Promise.allSettled(reading).then(() => { version += 1; listeners.forEach((fn) => fn()); });
+  return Promise.allSettled(lists.map((l) => started.get(l))).then(() => undefined);
+}
+
+/** The list holds only the first page of institutions; a typed name is also searched on the server and any new hits are added to the list. */
+export async function searchInstitutionsOnServer(query: string): Promise<void> {
+  const q = query.trim();
+  if (DATA_SOURCE !== "api" || q.length < 2) return;
+  try {
+    const rows = await get<ApiInstitution[]>(`institutions?search=${encodeURIComponent(q)}&limit=20`);
+    const known = new Set(INSTITUTIONS.map((i) => i.id));
+    const fresh = rows.filter((r) => !known.has(r.key)).map((r): Institution => ({
+      id: r.key, name: r.name, aliases: r.aliases ?? [], country: r.country ?? "", ...(r.departments?.length ? { departments: r.departments } : {}),
+    }));
+    if (!fresh.length) return;
+    INSTITUTIONS.push(...fresh);
+    version += 1;
+    listeners.forEach((fn) => fn());
+  } catch { /* the list already loaded stays */ }
 }

@@ -4,6 +4,7 @@ import { Briefcase, Building2, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Field, INPUT_CLASS } from "@/components/ui/field";
 import { normalizeInstitution } from "@/lib/institutions";
+import { useMasterDataVersion } from "@/lib/master-data";
 import type { Affiliation, PastAffiliation } from "@/types/profile";
 import {
   AFFILIATIONS_MAX, affiliationsPatch, departmentsOf, newAffiliationId, profileAffiliations, resolveDepartments, resolveInstitutionValue, type InstitutionValue,
@@ -66,6 +67,7 @@ function RelationshipField({ a, update }: { a: Row; update: (id: string, patch: 
 
 /** My Profile › Edit affiliations: every current institution (exactly one primary), "I no longer work here", and past affiliations. */
 export function AffiliationsEditor({ profile, save, onDone, onCancel }: EditorProps) {
+  useMasterDataVersion("institutions"); // render again when the lists arrive from the backend
   const before = profileAffiliations(profile);
   const [list, setList] = useState<Row[]>(() => (before.length ? before : [{ ...blank(true), id: "aff-1" }]).map((a) => ({ ...a, inst: { name: a.institution, institutionId: a.institutionId, pending: a.pending }, depts: departmentsOf(a) })));
   const [ended, setEnded] = useState<Row[]>([]);

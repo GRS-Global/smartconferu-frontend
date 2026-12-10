@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Ban, CalendarClock, ClipboardCheck, Eye, FileText, Hourglass, Library, Lock, RotateCcw, Ticket, Trash2 } from "lucide-react";
 import { activityText } from "./activity";
 import { ViewAsPanel } from "./view-as";
-import { archiveConference, decideDeletionRequest, extendLicense, reactivateConference, suspendConference, loadActivity, loadConferencePapers, loadConferences, loadDeletionRequests, loadLicenseRequests, restoreConference } from "../services";
+import { archiveConference, decideDeletionRequest, extendLicense, reactivateConference, suspendConference, loadActivity, loadConference, loadDeletionRequests, loadLicenseRequests, restoreConference } from "../services";
 import { daysUntil } from "./more-queues";
 import { OutcomeBadge } from "./queue-page";
 import { useData } from "../use-data";
@@ -50,16 +50,14 @@ function Empty({ children }: { children: React.ReactNode }) {
 export function ConferenceDetailPage({ id }: { id: string }) {
   const router = useRouter();
   const { data, error, loading, reload } = useData(async () => {
-    const [all, papers, deletions, activity, licenses] = await Promise.all([
-      loadConferences(),
-      loadConferencePapers(id).catch(() => []),
-      loadDeletionRequests().catch(() => []),
+    const [conference, deletions, activity, licenses] = await Promise.all([
+      loadConference(id).catch(() => null),
+            loadDeletionRequests("pending").catch(() => []),
       loadActivity({ entityId: id, limit: 8 }).catch(() => ({ data: [], nextBefore: null })),
-      Promise.all((["pending", "approved", "declined", "withdrawn"] as const).map((st) => loadLicenseRequests(st).catch(() => []))).then((l) => l.flat()),
+      loadLicenseRequests("all", id).catch(() => []),
     ]);
     return {
-      conference: all.find((c) => c.id === id) ?? null,
-      papers,
+      conference: conference,
       deletion: deletions.find((d) => d.conferenceId === id && d.status === "pending") ?? null,
       events: activity.data,
       licenses: licenses.filter((l) => l.conferenceId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
@@ -94,7 +92,7 @@ export function ConferenceDetailPage({ id }: { id: string }) {
   const [label, tone] = statusBadge(c);
   const left = daysUntil(c.licenseExpiry);
   const live = c.status === "active" || c.status === "archived";
-  const submitted = data.papers.filter((p) => p.status !== "draft").length;
+  const submitted = data.conference?.papers ?? 0;
   const place = [c.city, c.country].filter(Boolean).join(", ");
   const ask = data.deletion;
   const f = c.figures;
@@ -390,7 +388,7 @@ export function ConferenceDetailPage({ id }: { id: string }) {
       )}
 
       {/* Where its papers stand. */}
-      <ConferenceReviewCard conferenceId={c.id} papers={data.papers} />
+      <ConferenceReviewCard conferenceId={c.id} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>

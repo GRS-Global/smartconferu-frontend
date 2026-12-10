@@ -5,6 +5,7 @@ import { getConferenceService } from "@/services/conferences";
 import { DATA_SOURCE } from "@/lib/config";
 import { getNotificationService } from "@/services/notifications";
 import { AuthRequiredError, ServiceConfigError, ServiceError } from "@/services/errors";
+import type { DayRange } from "@/services/notifications";
 import type { AppNotification } from "@/types/notification";
 import { LIVE_NOTIFICATION_EVENT } from "./live-events";
 import { useUnreadCount } from "./notifications-context";
@@ -16,6 +17,9 @@ export type NotificationsState =
   | { status: "error"; message: string; config: boolean };
 
 /** An email row whose read / unread lives only on this page for the visit: everywhere but the own backend, which saves it and counts it on the bell. */
+const NO_RANGE: DayRange = { from: "", to: "" };
+/** Own backend: the server keeps to the days; another data source lists everything and the page keeps to the days here. */
+const inRange = (n: AppNotification, r: DayRange) => (!r.from || n.createdAt.slice(0, 10) >= r.from) && (!r.to || n.createdAt.slice(0, 10) <= r.to);
 const localOnly = (n: AppNotification) => Boolean(n.email) && DATA_SOURCE !== "api";
 const failure = (e: unknown) => (e instanceof Error && e.message ? e.message : "Something went wrong — please try again.");
 // A ServiceError already says what failed ("Couldn't mark this notification as read. …"); anything else gets the sentence in front.
@@ -28,7 +32,7 @@ const updateFailure = (e: unknown, what: string) => (e instanceof ServiceError ?
  *
  *  Dismiss is the prototype's: the card leaves the list for this visit (its state is in memory there too, and a reload
  *  brings it back). Nothing is deleted: the database gives users no way to delete a notification. */
-export function useNotifications() {
+export function useNotifications(range: DayRange = NO_RANGE) {
   const unread = useUnreadCount();
   const [state, setState] = useState<NotificationsState>({ status: "loading" });
   const [tick, setTick] = useState(0);
@@ -41,22 +45,44 @@ export function useNotifications() {
   const [announcement, setAnnouncement] = useState("");
   const [emailsError, setEmailsError] = useState("");
   const busy = useRef({ ids: new Set<string>(), all: false }); // synchronous guard: state updates arrive a render later
+  // Own backend: the page opens with the newest 100 of each kind and reads older ones when asked (where the next page of each starts; null = no more).
+  const [older, setOlder] = useState<{ notifications: string | null; emails: number | null }>({ notifications: null, emails: null });
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  // The days the list is kept to; a new range starts the list again (older rows already read belong to the old range).
+  const rangeKey = `${range.from}|${range.to}`;
+  const shownRange = useRef(rangeKey);
 
   useEffect(() => {
     let cancelled = false;
     getNotificationService()
       .then((service) => Promise.all([
-        service.list(),
+        service.listPage ? service.listPage(null, range) : service.list().then((items) => ({ items: items.filter((x) => inRange(x, range)), next: null as string | null })),
         // The Emails tab must never take the notifications down with it: a failed email read is reported beside the list.
-        service.listEmails().then((mails) => ({ mails, error: "" }), (e: unknown) => {
+        (service.listEmailsPage ? service.listEmailsPage(0, range) : service.listEmails().then((items) => ({ items: items.filter((x) => inRange(x, range)), next: null as number | null }))).then((mails) => ({ mails: mails.items, next: mails.next, error: "" }), (e: unknown) => {
           if (e instanceof AuthRequiredError) throw e;
-          return { mails: [] as AppNotification[], error: failure(e) };
+          return { mails: [] as AppNotification[], next: null as number | null, error: failure(e) };
         }),
       ]))
-      .then(([items, emails]) => {
+      .then(([first, emails]) => {
         if (cancelled) return;
         setEmailsError(emails.error);
-        setState({ status: "ready", items: [...items, ...emails.mails] });
+        // A list read again (a live notification) keeps the older rows already read: everything older than the newest page's last row.
+        const sameRange = shownRange.current === rangeKey;
+        shownRange.current = rangeKey;
+        setState((s) => {
+          const kept = s.status === "ready" && sameRange ? s.items : [];
+          const oldest = (rows: AppNotification[]) => (rows.length ? rows.reduce((m, x) => (x.createdAt < m ? x.createdAt : m), rows[0].createdAt) : "");
+          const keepOlder = (fresh: AppNotification[], isMail: boolean, more: boolean) => {
+            if (!more) return [];
+            const edge = oldest(fresh);
+            const ids = new Set(fresh.map((x) => x.id));
+            return kept.filter((x) => Boolean(x.email) === isMail && !ids.has(x.id) && x.createdAt < edge);
+          };
+          return { status: "ready", items: [...first.items, ...keepOlder(first.items, false, first.next !== null), ...emails.mails, ...keepOlder(emails.mails, true, emails.next !== null)] };
+        });
+        setOlder((o) => (sameRange
+          ? { notifications: first.next === null ? null : (o.notifications ?? first.next), emails: emails.next === null ? null : Math.max(o.emails ?? 0, emails.next) }
+          : { notifications: first.next, emails: emails.next }));
       })
       .catch((e: unknown) => {
         if (cancelled) return;
@@ -64,7 +90,8 @@ export function useNotifications() {
         else setState({ status: "error", message: failure(e), config: e instanceof ServiceConfigError });
       });
     return () => { cancelled = true; };
-  }, [tick]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `range` is read through `rangeKey`
+  }, [tick, rangeKey]);
 
   // A new notification arrived live (the bell's stream): read the list again without the loading state, so it simply appears.
   useEffect(() => {
@@ -116,7 +143,7 @@ export function useNotifications() {
     try {
       await (await getNotificationService()).markRead(id);
       setState((s) => (s.status === "ready" ? { status: "ready", items: s.items.map((n) => (n.id === id ? { ...n, read: true } : n)) } : s));
-      unread.decrease(1, id);
+      unread.decrease(1, id, { kind: row.kind, slug: row.conference?.slug ?? null });
       setAnnouncement("Marked as read.");
       return true;
     } catch (e) {
@@ -188,5 +215,30 @@ export function useNotifications() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `unread.setUnread` is stable
   }, [unread.setUnread]);
 
-  return { state, emailsError, retry, pending, markingAll, actionError, clearError: () => setActionError(""), announcement, markRead, markUnread, markAll, dismiss, dismissed, chairOf, unreadCount: unread.unread };
+  /** Reads the next page of older notifications and emails (the ones that have more). */
+  const loadOlder = useCallback(async () => {
+    if (loadingOlder || (older.notifications === null && older.emails === null)) return;
+    setLoadingOlder(true);
+    setActionError("");
+    try {
+      const service = await getNotificationService();
+      const [n, m] = await Promise.all([
+        older.notifications !== null && service.listPage ? service.listPage(older.notifications, range) : Promise.resolve(null),
+        older.emails !== null && service.listEmailsPage ? service.listEmailsPage(older.emails, range) : Promise.resolve(null),
+      ]);
+      setState((s) => {
+        if (s.status !== "ready") return s;
+        const have = new Set(s.items.map((x) => x.id));
+        return { status: "ready", items: [...s.items, ...[...(n?.items ?? []), ...(m?.items ?? [])].filter((x) => !have.has(x.id))] };
+      });
+      setOlder({ notifications: n ? n.next : older.notifications, emails: m ? m.next : older.emails });
+    } catch (e) {
+      if (!sessionEnded(e)) setActionError(updateFailure(e, "load older notifications"));
+    } finally {
+      setLoadingOlder(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `range` is read through `rangeKey`
+  }, [loadingOlder, older, rangeKey]);
+
+  return { state, emailsError, retry, hasOlder: older.notifications !== null || older.emails !== null, loadingOlder, loadOlder, pending, markingAll, actionError, clearError: () => setActionError(""), announcement, markRead, markUnread, markAll, dismiss, dismissed, chairOf, unreadCount: unread.unread };
 }

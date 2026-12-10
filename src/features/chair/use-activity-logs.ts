@@ -4,19 +4,19 @@ import { useCallback, useEffect, useState } from "react";
 import { getChairService } from "@/services/chair";
 import { getConferenceService } from "@/services/conferences";
 import { AuthRequiredError, ServiceConfigError } from "@/services/errors";
-import type { ChairActivityLog } from "@/types/chair";
+import type { ChairActivityLog, LogPage } from "@/types/chair";
 import type { Conference, ConferenceRole } from "@/types/conference";
 import type { Screening } from "./stage";
 
 export type ActivityLogsState =
   | { status: "loading" }
-  | { status: "ready"; conference: Conference; roles: ConferenceRole[]; others: Conference[]; screening: Screening; logs: ChairActivityLog[] }
+  | { status: "ready"; conference: Conference; roles: ConferenceRole[]; others: Conference[]; screening: Screening; first: LogPage<ChairActivityLog> }
   /** The conference does not exist, or the account is not a chair of it. */
   | { status: "missing" }
   | { status: "auth" }
   | { status: "error"; message: string; config: boolean };
 
-/** Loads the conference frame and what was done in it (Settings › Activity Logs). */
+/** Loads the conference frame and the newest page of what was done in it (Settings › Activity Logs); older pages come with `useOlderRows`. */
 export function useActivityLogs(slug: string) {
   const [state, setState] = useState<ActivityLogsState>({ status: "loading" });
   const [tick, setTick] = useState(0);
@@ -27,8 +27,8 @@ export function useActivityLogs(slug: string) {
         const { source } = await conferences.loadDashboard();
         const mine = source.conferences.find((c) => c.conference.id === slug && c.roles.includes("chair"));
         if (!mine) return { status: "missing" };
-        const [data, logs] = await Promise.all([chair.loadConference(slug), chair.loadActivityLogs(slug)]);
-        return { status: "ready", conference: mine.conference, roles: mine.roles, others: source.conferences.filter((c) => c.conference.id !== slug && c.roles.includes("chair")).map((c) => c.conference), screening: data.screening, logs };
+        const [data, first] = await Promise.all([(chair.loadConferenceLite ? chair.loadConferenceLite(slug) : chair.loadConference(slug)), chair.loadActivityPage ? chair.loadActivityPage(slug) : chair.loadActivityLogs(slug).then((rows) => ({ rows, next: null }))]);
+        return { status: "ready", conference: mine.conference, roles: mine.roles, others: source.conferences.filter((c) => c.conference.id !== slug && c.roles.includes("chair")).map((c) => c.conference), screening: data.screening, first };
       })
       .then((next) => { if (!cancelled) setState(next); })
       .catch((e: unknown) => {

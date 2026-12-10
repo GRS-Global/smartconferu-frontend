@@ -204,6 +204,39 @@ export interface AuthorRow {
   record: RegistrationRecord | null;
 }
 
+/** The Registration page's search and filters (GET /conferences/{id}/registration-rows). */
+export interface RegistrationRowsQuery {
+  q: string;
+  payment: "all" | "paid" | "not_paid" | "waived" | "unregistered";
+  attends: "all" | "physical" | "virtual" | "unknown";
+  /** Registered on or after / on or before, YYYY-MM-DD; "" = no limit. */
+  from: string;
+  to: string;
+}
+
+/** The figures of the whole conference (the tiles), whatever the filters. */
+export interface RegistrationFacets {
+  authors: number;
+  registered: number;
+  paid: number;
+  waived: number;
+  forms: number;
+  settled: number;
+  /** Authors the search and filters keep. */
+  matching: number;
+  received: { currency: string; total: number }[];
+  taxes: { name: string; rate: number }[];
+}
+
+/** An accepted paper with all its authors; `shown` are the ones the filters keep. */
+export interface PaperRows {
+  submissionId: string;
+  paperId: string;
+  paperTitle: string;
+  all: AuthorRow[];
+  shown: AuthorRow[];
+}
+
 /** A payment-receipt design of the conference, made in the design studio. */
 export interface ReceiptDesign {
   id: string;

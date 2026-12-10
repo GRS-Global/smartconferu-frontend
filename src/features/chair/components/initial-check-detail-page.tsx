@@ -17,6 +17,7 @@ import { DEFAULT_SCREENING_REMINDERS, type ChairPaper, type ScreeningFile } from
 import { CHECK_DECISIONS, COLUMN_OPTIONS, EMAILED, checkOf, columnOk, evaluateCheck, inDays, lengthState, toIsoDay, pageRange, todayLabel, withCheckPatch, withOutcome } from "../screening";
 import { checkDecisionOf, inPeerReview, screeningStageOf } from "../stage";
 import { useChairConference } from "../use-chair-conference";
+import { usePaperQueue } from "../use-paper-queue";
 import { useScreeningSave } from "../use-screening-save";
 import { ReopenModal, SendDialog } from "./initial-check-page";
 import type { ScreeningSendInput } from "./screening-email-form";
@@ -36,7 +37,8 @@ import {
 
 export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; paperLabel: string }) {
   const router = useRouter();
-  const { state, retry, reload } = useChairConference(slug, { files: true, settings: true });
+  const { state, retry, reload } = useChairConference(slug, { files: true, settings: true, paper: paperLabel });
+  const labels = usePaperQueue(slug, "initial", state.status === "ready" ? state.data : null);
   const [draft, setDraft] = useState(false);
   const [draftKind, setDraftKind] = useState<"main" | "last">("main");
   const [reopen, setReopen] = useState<string | null>(null);
@@ -93,10 +95,11 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
 
   // The papers the table lists, in its order: for Previous / Next.
   const clearOf = (p: ChairPaper) => (screeningStageOf({ ...p, screening: { ...p.screening, [String(versionsOf(p))]: recOf(p, versionsOf(p)) ?? {} } }, data.screening) === "clear" ? 1 : 0);
-  const queue = data.papers.filter((p) => !p.withdrawn && p.outcome !== "upload_pending").sort((a, b) => clearOf(a) - clearOf(b) || a.id.localeCompare(b.id, undefined, { numeric: true }));
-  const at = queue.findIndex((p) => p.id === paper.id);
-  const prev = at > 0 ? queue[at - 1].id : null;
-  const next = at >= 0 && at < queue.length - 1 ? queue[at + 1].id : null;
+  // From the server (it sends only the ids in the table's order); a data source that cannot, works it out from the papers it has.
+  const queue = labels ?? data.papers.filter((p) => !p.withdrawn && p.outcome !== "upload_pending").sort((a, b) => clearOf(a) - clearOf(b) || a.id.localeCompare(b.id, undefined, { numeric: true })).map((p) => p.id);
+  const at = queue.indexOf(paper.id);
+  const prev = at > 0 ? queue[at - 1] : null;
+  const next = at >= 0 && at < queue.length - 1 ? queue[at + 1] : null;
 
   const edit = (patch: Parameters<typeof withCheckPatch>[3]) => { void persist(paper, n, withCheckPatch(rec, auto, criteria, patch)); };
   const decide = (decision: string, confirmed = false) => {

@@ -249,7 +249,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
 
   useEffect(() => {
     let cancelled = false;
-    getChairService().then((s) => s.loadEmailLogs(p.slug)).then((l) => { if (!cancelled) setHistory(l.filter((x) => x.submissionId === p.paperDbId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))); }).catch(() => { if (!cancelled) setHistory([]); });
+    getChairService().then(async (s) => (s.loadPaperEmails ? s.loadPaperEmails(p.slug, p.paperDbId) : (await s.loadEmailLogs(p.slug)).filter((x) => x.submissionId === p.paperDbId))).then((l) => { if (!cancelled) setHistory(l.sort((a, b) => b.createdAt.localeCompare(a.createdAt))); }).catch(() => { if (!cancelled) setHistory([]); });
     return () => { cancelled = true; };
   }, [p.slug, p.paperDbId]);
 

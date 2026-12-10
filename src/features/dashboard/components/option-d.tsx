@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CheckList, ClearLink, FilterPopover, PopoverTitle, TextFilter } from "@/components/ui/filter-popover";
 import { SearchField } from "@/components/ui/search-field";
+import { PagedRows } from "@/components/ui/scroll-paging";
 import { cn } from "@/lib/cn";
 import type { Conference, ConferenceRole } from "@/types/conference";
 import { buildRoleColumns, type RoleColumn } from "../columns";
@@ -590,7 +591,7 @@ export function OptionD({ rows, onEnter, onRegister, onOpenCertificates, banner,
                   )}
                 </thead>
                 <tbody>
-                  {filtered.map((row, ri) => {
+                  <PagedRows rows={filtered} resetKey={`${roleFilter}|${status}|${search}|${JSON.stringify(filters)}`} noun="conferences" colSpan={30}>{(shownRows) => shownRows.map((row, ri) => {
                     const active = isActiveRow(row);
                     return (
                       <tr key={row.conf.id} onClick={() => handleRowClick(row)} className={cn("cursor-pointer border-b border-muted transition-colors", ri % 2 === 1 && "ui-row-alt")}>
@@ -621,7 +622,7 @@ export function OptionD({ rows, onEnter, onRegister, onOpenCertificates, banner,
                         <td className="px-3 py-3.5 align-top"><ChevronRight size={16} className={active ? "text-line-strong" : "text-line-strong"} aria-hidden="true" /></td>
                       </tr>
                     );
-                  })}
+                  })}</PagedRows>
                 </tbody>
               </table>
             </div>

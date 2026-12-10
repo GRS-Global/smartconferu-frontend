@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { LoadMore } from "@/components/ui/load-more";
 import { COUNTRIES } from "@/lib/country-codes";
 import { RESEARCH_AREA_GROUPS } from "@/lib/research-areas";
+import { useMasterDataVersion } from "@/lib/master-data";
 import { getAccountExtrasService } from "@/services/account-extras";
 import type { ProposalConference } from "@/types/account";
 import { CardHeader, FormStepper, ResearchAreaOptions } from "./form-parts";
@@ -102,6 +103,7 @@ const PROPOSAL_INITIAL_FORM: ProposalFormState = {
 const PROPOSAL_ELIGIBLE_YEARS_BACK = 2;
 
 export function PublishPage() {
+  useMasterDataVersion("areas"); // render again when the lists arrive from the backend
   const [conferences, setConferences] = useState<ProposalConference[] | null>(null);
   const [problem, setProblem] = useState("");
   const [tick, setTick] = useState(0);

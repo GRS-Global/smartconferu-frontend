@@ -23,6 +23,7 @@ import { sendActionEmails } from "@/services/action-emails";
 import { autoCheckOf, startAutoCheck } from "@/lib/auto-check";
 import { fillFromPdf, type FilledAuthor, type FilledPaper } from "@/lib/paper-extraction";
 import { COUNTRY_SOURCE_HINT } from "@/lib/country-inference";
+import { useMasterDataVersion } from "@/lib/master-data";
 import { requestPaperIngest } from "@/services/paper-ai";
 import { getAuthorSubmissionService } from "@/services/author-submissions";
 import { AuthRequiredError, ServiceConfigError } from "@/services/errors";
@@ -81,6 +82,7 @@ function Section({ title, hint, n, busy = false, children }: { title: string; hi
 }
 
 export function SubmitPaperPage({ slug, behalf = false }: { slug: string; behalf?: boolean }) {
+  useMasterDataVersion("institutions"); // render again when the lists arrive from the backend
   const [form, setForm] = useState<FormState>({ status: "loading" });
   const [tick, setTick] = useState(0);
   useEffect(() => {

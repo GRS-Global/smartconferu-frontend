@@ -2,11 +2,10 @@
 /* License Extensions and CFP Page Review (the prototype's queues.jsx 2 and 3), on the shared QueuePage. */
 import { useMemo } from "react";
 import { AlertTriangle, Check, FileCheck2, Hourglass, Send, X } from "lucide-react";
-import { decideCfp, decideLicenseRequest, loadCfps, loadConferences, loadLicenseRequests, type AdminCfp, type AdminConference, type LicenseRequest } from "../services";
-import { useData } from "../use-data";
+import { decideCfp, decideLicenseRequest, loadCfpRows, loadLicenseRequest, loadLicenseRows, type AdminCfp, type AdminConference, type LicenseRequest } from "../services";
 import { CfpReviewDetail } from "./cfp-review-detail";
 import { QueuePage, type QueueConfig } from "./queue-page";
-import { Avatar, Badge, daysSince, Failed, Fields, fmtDate, Loading, Section } from "./ui";
+import { Avatar, Badge, daysSince, Fields, fmtDate, Section } from "./ui";
 import { cfpAddress } from "../site-address";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -55,15 +54,9 @@ function CheckRow({ ok, label, detail }: { ok: boolean; label: string; detail?: 
 
 // ---------- License Extensions ----------
 
-type LicenseItem = LicenseRequest & { conference: AdminConference | null };
 
 export function LicenseRequestsPage() {
-  const { data, error, loading, reload } = useData(async () => {
-    const [conferences, ...lists] = await Promise.all([loadConferences(), loadLicenseRequests("pending"), loadLicenseRequests("approved"), loadLicenseRequests("declined"), loadLicenseRequests("withdrawn")]);
-    const byId = new Map(conferences.map((c) => [c.id, c]));
-    return lists.flat().map((r) => ({ ...r, conference: byId.get(r.conferenceId) ?? null }));
-  });
-  const config = useMemo<QueueConfig<LicenseItem>>(
+  const config = useMemo<QueueConfig<LicenseRequest>>(
     () => ({
       queueKey: "licenses",
       title: "License Extensions",
@@ -73,15 +66,15 @@ export function LicenseRequestsPage() {
       statusOf: (r) => r.status,
       since: (r) => r.createdAt,
       resolution: (r) => (r.status === "approved" && r.newExpiry ? `Extended to ${fmtDate(r.newExpiry)}` : r.decisionReason),
-      search: (r) => `${r.conferenceTitle} ${r.conferenceAcronym} ${r.requestedByName}`,
+      loadOne: (id) => loadLicenseRequest(id),
       columns: [
-        { label: "Conference", sort: (r) => r.conferenceAcronym, render: (r) => <TitleCell title={r.conferenceAcronym} sub={r.conferenceTitle} /> },
-        { label: "Chair", sort: (r) => r.requestedByName, render: (r) => <Person name={r.requestedByName} /> },
+        { label: "Conference", sortKey: "conference", render: (r) => <TitleCell title={r.conferenceAcronym} sub={r.conferenceTitle} /> },
+        { label: "Chair", sortKey: "chair", render: (r) => <Person name={r.requestedByName} /> },
         {
           label: "Expires",
-          sort: (r) => r.conference?.licenseExpiry ?? "",
+          sortKey: "expires",
           render: (r) => {
-            const expiry = r.conference?.licenseExpiry;
+            const expiry = r.licenseExpiry;
             if (!expiry) return "—";
             const left = daysUntil(expiry);
             return (
@@ -98,7 +91,7 @@ export function LicenseRequestsPage() {
         },
         {
           label: "Asked for",
-          sort: (r) => r.requestedDate,
+          sortKey: "asked",
           render: (r) => (
             <span className="whitespace-nowrap font-semibold" style={{ color: "var(--text)" }}>
               {fmtDate(r.requestedDate)}
@@ -109,16 +102,16 @@ export function LicenseRequestsPage() {
       drawerTitle: (r) => `${r.conferenceAcronym} — license extension`,
       drawerSubtitle: (r) => r.conferenceTitle,
       detail: (r) => {
-        const current = r.conference?.licenseExpiry ?? r.currentExpiry;
+        const current = r.licenseExpiry;
         return (
           <>
             <Section title="Request">
               <Fields
                 rows={[
-                  ["Current expiry", current ? `${fmtDate(current)}${r.conference?.onTrial ? " (30-day trial)" : ""}` : "—"],
+                  ["Current expiry", current ? `${fmtDate(current)}${r.onTrial ? " (30-day trial)" : ""}` : "—"],
                   ["Asked for", fmtDate(r.requestedDate)],
                   ["Extra time", current ? `${daysBetween(current, r.requestedDate)} days` : "—"],
-                  ["Submissions so far", r.conference ? String(r.conference.papers) : "—"],
+                  ["Submissions so far", String(r.papers)],
                   ["Chair", `${r.requestedByName}${r.requestedByEmail ? ` · ${r.requestedByEmail}` : ""}`],
                 ]}
               />
@@ -165,9 +158,7 @@ export function LicenseRequestsPage() {
     }),
     [],
   );
-  if (loading && !data) return <Loading />;
-  if (error || !data) return <Failed error={error} onRetry={reload} />;
-  return <QueuePage config={config} items={data} onChanged={reload} />;
+  return <QueuePage config={config} load={loadLicenseRows} />;
 }
 
 // ---------- CFP Page Review ----------
@@ -181,12 +172,11 @@ const cfpFlags = (c: AdminConference) => {
   return flags;
 };
 
+/** What the queue calls a page: waiting (sent for approval), published, or sent back. */
+const cfpStateOf = (c: AdminCfp) => (c.cfpStatus === "in_review" ? "pending" : c.cfpStatus === "rejected" ? "sent_back" : "published");
+
 export function CfpReviewPage() {
-  const { data, error, loading, reload } = useData(async () => {
-    const [waiting, published, rejected] = await Promise.all([loadCfps("in_review"), loadCfps("published"), loadCfps("rejected")]);
-    return [...waiting.map((c) => ({ ...c, cfpState: "pending" })), ...published.map((c) => ({ ...c, cfpState: "published" })), ...rejected.map((c) => ({ ...c, cfpState: "sent_back" }))];
-  });
-  const config = useMemo<QueueConfig<AdminCfp & { cfpState: string }>>(
+  const config = useMemo<QueueConfig<AdminCfp>>(
     () => ({
       queueKey: "cfps",
       title: "CFP Page Review",
@@ -194,16 +184,17 @@ export function CfpReviewPage() {
       noun: "page",
       idOf: (c) => c.id,
       altIdOf: (c) => c.slug,
-      statusOf: (c) => c.cfpState,
+      statusOf: cfpStateOf,
       since: (c) => c.cfpSubmittedAt ?? c.createdAt ?? "",
-      search: (c) => `${c.title} ${c.acronym} ${c.slug} ${c.cfpPage ?? ""}`,
+      // `?open=` is the conference's id or slug: found by searching the pages for it.
+      loadOne: (ref) => loadCfpRows({ tab: "all", search: ref, offset: 0 }).then((p) => p.rows.find((c) => c.id === ref || c.slug === ref) ?? null),
       columns: [
-        { label: "CFP page", sort: (c) => c.acronym, render: (c) => <TitleCell title={c.acronym} sub={c.cfpPage ? cfpAddress(c.cfpPage) : "No CFP page chosen yet"} /> },
-        { label: "Chair", sort: (c) => c.requester?.name ?? "", render: (c) => <Person name={c.requester?.name ?? "—"} /> },
-        { label: "Deadline", sort: (c) => c.submissionDeadline ?? "", render: (c) => <span className="whitespace-nowrap">{fmtDate(c.submissionDeadline)}</span> },
+        { label: "CFP page", sortKey: "page", render: (c) => <TitleCell title={c.acronym} sub={c.cfpPage ? cfpAddress(c.cfpPage) : "No CFP page chosen yet"} /> },
+        { label: "Chair", sortKey: "chair", render: (c) => <Person name={c.requester?.name ?? "—"} /> },
+        { label: "Deadline", sortKey: "deadline", render: (c) => <span className="whitespace-nowrap">{fmtDate(c.submissionDeadline)}</span> },
         {
           label: "Checks",
-          sort: (c) => cfpFlags(c).length,
+          sortKey: "checks",
           render: (c) => {
             const n = cfpFlags(c).length;
             return n ? (
@@ -235,7 +226,7 @@ export function CfpReviewPage() {
                 <CheckRow ok={!flags.includes("Mentions an external payment")} label="No external payment links" />
               </ul>
             </Section>
-            {c.cfpState === "pending" && daysSince(c.createdAt ?? "") > 30 && (
+            {cfpStateOf(c) === "pending" && daysSince(c.createdAt ?? "") > 30 && (
               <p className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
                 Conference created {fmtDate(c.createdAt)}.
               </p>
@@ -271,7 +262,5 @@ export function CfpReviewPage() {
     }),
     [],
   );
-  if (loading && !data) return <Loading />;
-  if (error || !data) return <Failed error={error} onRetry={reload} />;
-  return <QueuePage config={config} items={data} onChanged={reload} />;
+  return <QueuePage config={config} load={loadCfpRows} />;
 }

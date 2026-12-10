@@ -1,6 +1,6 @@
 import { DATA_SOURCE } from "@/lib/config";
 import type { ReviewValues } from "@/types/reviewer";
-import type { DeletionRequest, CfpFacts, LicenseRequest, ChairActivityLog, ChairConference, PaperPageResult, PaperQuery, ReviewRowsPage, ReviewRowsQuery, ReviewerRowsPage, ReviewerRowsQuery, ChairEmailLog, ChairPaperDetail, ReviewSetup, ConferenceInfo, ConferenceSettings, ConferenceTrack, ReviewLimits, ReviewTimeline, ScreeningReminders, SubmissionPolicy, ReviewPolicy, ScreeningCriteria, ConferenceTemplate, EmailTemplates, DecisionType, InviteResult, ScreeningFile, PoolReviewer, ReviewBoard, ReviewerPool } from "@/types/chair";
+import type { DeletionRequest, CfpFacts, LicenseRequest, ChairActivityLog, ChairConference, PaperPageResult, PaperQuery, ReviewRowsPage, ReviewRowsQuery, ReviewerRowsPage, ReviewerRowsQuery, ChairEmailLog, ChairDashboard, LogPage, ChairPaperDetail, ReviewSetup, ConferenceInfo, ConferenceSettings, ConferenceTrack, ReviewLimits, ReviewTimeline, ScreeningReminders, SubmissionPolicy, ReviewPolicy, ScreeningCriteria, ConferenceTemplate, EmailTemplates, DecisionType, InviteResult, ScreeningFile, PoolReviewer, ReviewBoard, ReviewerPool } from "@/types/chair";
 // The own backend is the data source: loaded with the page, not as a separate request when first used (it sits on every page's first data read).
 import { apiChairService } from "./api/chair";
 
@@ -28,19 +28,23 @@ export interface ScreeningEmailPreview {
 }
 
 export interface ChairService {
-  /** Every submitted paper of a conference (by its slug) as its chair sees it, the conference's decision types and its screening
+  /** Every submitted paper of a conference (by its slug) as its chair sees it (with `paper`: only that paper, "ICX-12", for its own page), the conference's decision types and its screening
    *  steps. Row Level Security returns them only to the conference's chairs. */
-  loadConference(conferenceSlug: string): Promise<ChairConference>;
+  loadConference(conferenceSlug: string, options?: { paper?: string }): Promise<ChairConference>;
   /** Only which screening steps the conference runs (what the sidebar needs), without the papers. Own backend only; other sources answer with `loadConference(...).screening`. */
   loadScreeningSteps?(conferenceSlug: string): Promise<ChairConference["screening"]>;
   /** The same as `loadConference` but with no papers (`papers: []`): for the pages that read their papers a page at a time. Own backend only. */
   loadConferenceLite?(conferenceSlug: string): Promise<ChairConference>;
+  /** The chair's Dashboard figures, worked out on the server (own backend only; other data sources work them out from every paper). */
+  loadDashboard?(conferenceSlug: string): Promise<ChairDashboard>;
   /** One page of the paper list (stage, filters and sort worked out by the server), 50 papers by default; `facets` also answers the stage counts and dropdown options. Own backend only. */
   loadReviewerRows?(conferenceSlug: string, query: ReviewerRowsQuery, options: { offset: number; limit?: number }): Promise<ReviewerRowsPage>;
   loadReviewRows?(conferenceSlug: string, query: ReviewRowsQuery, options: { offset: number; limit?: number; facets?: boolean }): Promise<ReviewRowsPage>;
   loadPaperPage?(conferenceSlug: string, query: PaperQuery, options: { offset: number; limit?: number; facets?: boolean; board?: boolean }): Promise<PaperPageResult>;
   /** The id of every paper that matches the query (select all). Own backend only. */
   loadPaperIds?(conferenceSlug: string, query: PaperQuery): Promise<string[]>;
+  /** The paper id ("ICX-12") of every paper that matches the query, in the list's order: Previous / Next on a paper's own page. Own backend only. */
+  loadPaperLabels?(conferenceSlug: string, query: PaperQuery): Promise<string[]>;
   /** Only the Call for Papers' state (what the setup checklist needs), without the papers. Own backend only; other sources answer with `loadConference(...).cfpStatus`. */
   loadCfpStatus?(conferenceSlug: string): Promise<ChairConference["cfpStatus"]>;
   /** One paper (by its label, "ISBM-680") with its reviewers, their reviews, files and the decision note; null when there is no such paper
@@ -60,7 +64,7 @@ export interface ChairService {
   /** Gives papers to a reviewer. Someone without an account yet gets them queued on their committee invitation. Returns the papers given. */
   assignPapers(reviewer: PoolReviewer, paperDbIds: string[], dueISO: string | null): Promise<string[]>;
   /** Every paper's uploaded versions (newest last) with what the PDF check found, for the Initial Check and Plagiarism Check pages. By the paper's database id. */
-  loadScreeningFiles(conferenceSlug: string): Promise<Record<string, ScreeningFile[]>>;
+  loadScreeningFiles(conferenceSlug: string, options?: { paper?: string }): Promise<Record<string, ScreeningFile[]>>;
   /** Saves the chair's screening record of one version (`save_screening`; the database refuses anyone who is not a chair of the conference). */
   saveScreening(paperDbId: string, version: number, record: unknown): Promise<void>;
   /** Stores an iThenticate report PDF next to the paper (`<conference id>/<paper id>/<file>` in the papers bucket; only the conference's chairs may) and returns its name and storage path. */
@@ -87,6 +91,15 @@ export interface ChairService {
   loadEmailLogs(conferenceSlug: string, maxPages?: number): Promise<ChairEmailLog[]>;
   /** What was done in the conference (Activity Logs). The database keeps no such log yet, so the real service answers an empty list. */
   loadActivityLogs(conferenceSlug: string): Promise<ChairActivityLog[]>;
+  /** One page (newest first) of the Activity Logs, and of the email log: the own backend reads them page by page, the other services have no `next` and answer everything at once (the hooks fall back to loadActivityLogs / loadEmailLogs). */
+  loadActivityPage?(conferenceSlug: string, before?: string | null): Promise<LogPage<ChairActivityLog>>;
+  loadEmailLogPage?(conferenceSlug: string, cursor?: string | null, filter?: { submissionId?: string }): Promise<LogPage<ChairEmailLog>>;
+  /** Every email about one paper, newest first (the server filters by paper; the page asks again for older ones). Own backend only. */
+  loadPaperEmails?(conferenceSlug: string, paperDbId: string): Promise<ChairEmailLog[]>;
+  /** How many people each Send Email audience holds, and the chosen ones together. Own backend only. */
+  loadEmailAudiences?(conferenceSlug: string, audiences: string[]): Promise<{ counts: Record<string, number>; total: number }>;
+  /** The emails sent from Email Communication, grouped by subject and minute, newest first (the latest 50 groups). Own backend only. */
+  loadSentEmails?(conferenceSlug: string): Promise<Array<{ subject: string; at: string; people: number; failed: number; template: string }>>;
   /** The platform's emails and this conference's own copies. Empty until migration 0005_email_templates.sql is run. */
   loadEmailTemplates(conferenceSlug: string): Promise<EmailTemplates>;
   /** Saves the conference's copy of one email (or a custom email); only its chairs may. */

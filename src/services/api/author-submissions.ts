@@ -355,8 +355,8 @@ const implemented: AuthorSubmissionService = {
 
   async listForConference(slug) {
     try {
-      const all = await api<SubmissionDto[]>(`/conferences/${encodeURIComponent(slug)}/submissions`);
-      // The list also holds papers given to the person to review: only their own are listed here.
+      const all = await api<SubmissionDto[]>(`/conferences/${encodeURIComponent(slug)}/submissions`, { query: { mine: true } });
+      // `mine=true`: the server sends only the papers the person is an author of (a chair no longer gets the whole conference).
       // Only the person's papers as an author (myPaper): never one a chair submitted on an author's behalf.
       const mine = all.filter((s) => s.view === "author" || (s.myPaper ?? s.mySubmission)).sort((a, b) => a.paperNo - b.paperNo);
       const labels = mine.length ? await statusLabelsOf(slug) : {};
