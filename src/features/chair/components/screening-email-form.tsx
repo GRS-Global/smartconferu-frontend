@@ -221,8 +221,11 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   // Once the first email has gone, the window opens on the step that follows (Reminder 1; the History below then moves it on to the step after the last one sent).
   // (The pages always pass "main" unless the chair pressed "Send last chance": only an explicit other step is a choice.)
   const askedKind = p.startKind && p.startKind !== "main" ? p.startKind : undefined;
-  const startKind: EmailKind = askedKind ?? (p.sent && !p.reject ? "reminder" : "main");
-  const [kind, setKind] = useState<EmailKind>(startKind === "reminder" && p.reminder?.reminder1Enabled === false ? "main" : startKind === "reminder2" && p.reminder?.reminder2Enabled === false ? "main" : startKind);
+  // A reminder switched off in the timeline is skipped: the window goes to the next step that is on.
+  const stepOn = (k: EmailKind) => !((k === "reminder" && p.reminder?.reminder1Enabled === false) || (k === "reminder2" && p.reminder?.reminder2Enabled === false));
+  const stepOrder: EmailKind[] = ["main", "reminder", "reminder2", "last"];
+  const firstOnFrom = (from: number): EmailKind => stepOrder.slice(from).find(stepOn) ?? "last";
+  const [kind, setKind] = useState<EmailKind>(askedKind ? (stepOn(askedKind) ? askedKind : "main") : p.sent && !p.reject ? firstOnFrom(1) : "main");
   const touchedKind = useRef(false);
   const [due, setDue] = useState(toIsoDay(p.defaultDue));
   // The report always goes with a Plagiarism Check email when one was added (attached, and shown on the author's page).
@@ -258,12 +261,12 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const stepKeys = SCREENING_EMAIL_KEYS[p.stage].slice(0, 4);
   const sentLogs = (history ?? []).filter((l) => l.status !== "failed" && stepKeys.includes(l.templateKey ?? ""));
   const mainSentAt = sentLogs.filter((l) => l.templateKey === stepKeys[0]).map((l) => l.createdAt).sort().at(-1);
+  const stepSentAt = (k: EmailKind) => sentLogs.filter((l) => l.templateKey === stepKeys[stepOrder.indexOf(k)]).map((l) => l.createdAt).sort().at(-1);
   const lastStep = sentLogs.reduce((n, l) => Math.max(n, stepKeys.indexOf(l.templateKey ?? "")), -1);
   useEffect(() => {
     if (!history || !p.sent || p.reject || askedKind || touchedKind.current || lastStep < 0) return;
-    const order: EmailKind[] = ["main", "reminder", "reminder2", "last"];
-    const next = order[Math.min(lastStep + 1, 3)];
-    if (next === kind || (next === "reminder" && p.reminder?.reminder1Enabled === false) || (next === "reminder2" && p.reminder?.reminder2Enabled === false)) return;
+    const next = firstOnFrom(Math.min(lastStep + 1, 3));
+    if (next === kind) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setKind(next); redo(next, due, share);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -320,6 +323,18 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const autoDays = kind === "reminder" ? p.reminder?.reminder1Days ?? 0 : p.reminder?.reminder2Days ?? 0;
   const label = p.stage === "initial" ? "Initial check" : "Plagiarism check";
   const attached = p.stage === "plag" ? orderedFiles.filter((name) => !dropped.includes(name)) : [];
+  // The paper itself goes with the email when the template's "Attach the paper (PDF)" is on: shown in the Attached row like the reports.
+  const paperFiles = live ? (server?.attachments ?? []).filter((n) => !orderedFiles.includes(n)) : [];
+  const paperChips = paperFiles.length > 0 && (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {paperFiles.map((name) => (
+        <span key={name} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-white py-1.5 pl-2 pr-3 text-[12.5px]">
+          <span aria-hidden="true" className="flex h-7 w-6 shrink-0 items-center justify-center rounded bg-danger-ink text-[8.5px] font-bold text-white">PDF</span>
+          <span className="min-w-0"><span className="block truncate font-semibold text-ink">{name}</span><span className="block text-[11px] text-ink-muted">The paper</span></span>
+        </span>
+      ))}
+    </div>
+  );
   const previewDoc = () => emailDoc(live ? server.html : frameEmailHtml(paragraphs(body), { conferenceName: p.confName, conferenceAcronym: p.acronym, title: subject.replace(/^\[[^\]]*\]\s*/, "") }));
   // The greeting names the first author; every author is greeted by their own name.
   const send = () => {
@@ -372,8 +387,10 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
                   {dropped.length > 0 && <p className="mt-1.5 text-xs text-ink-muted">{attached.length === 0 ? "No report goes with this email; it stays on the author’s paper page. " : ""}<button type="button" onClick={() => setDropped([])} className="cursor-pointer font-semibold text-primary hover:underline">Attach the removed {dropped.length === 1 ? "file" : "files"} again</button></p>}
                 </>
               )}
+              {paperChips}
             </HeadRow>
           )}
+          {p.stage === "initial" && paperFiles.length > 0 && <HeadRow label="Attached">{paperChips}</HeadRow>}
           {p.stage === "initial" && (p.items?.length ?? 0) > 0 && (
             <HeadRow label="Report">
               <ul className="grid gap-x-4 sm:grid-cols-2">
@@ -413,7 +430,6 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
             )}
             {!auto && <p className="mt-1.5 text-[11px] text-ink-faint">Each author gets their own copy, greeted by name.</p>}
             {live && server && server.attachPaper === false && <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-ink-faint"><Paperclip size={12} aria-hidden="true" /> The paper is not sent with this email. Switch on “Attach the paper (PDF)” in <a href={templateHref} target="_blank" rel="noopener" className="font-semibold text-primary hover:underline">Edit wording</a>.</p>}
-            {live && server?.attachments && server.attachments.length > 0 && <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-ink-muted"><Paperclip size={12} aria-hidden="true" /> Goes with this email: {server.attachments.map((n) => <span key={n} className="rounded-md bg-muted px-1.5 py-0.5 font-semibold text-ink-soft">{n}</span>)}</p>}
           </div>
         </section>
 
@@ -429,6 +445,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
                 })}
               </div>
               {p.sent && <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-success-soft px-2.5 py-1.5 text-[11.5px] font-semibold text-success-ink"><Check size={13} aria-hidden="true" /> First email sent{mainSentAt ? ` on ${stamp(mainSentAt)}` : ""}</p>}
+              {kind !== "main" && stepSentAt(kind) && <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-success-soft px-2.5 py-1.5 text-[11.5px] font-semibold text-success-ink"><Check size={13} aria-hidden="true" /> {EMAIL_KINDS.find((o) => o.key === kind)?.label} already sent on {stamp(stepSentAt(kind)!)}</p>}
               {p.sent && kind === "main" && <p className="mt-1.5 text-[11.5px] font-semibold text-warning-ink">The author already has this email. Sending it again emails them a second time.</p>}
               <p className="mt-1.5 text-[11.5px] text-ink-faint">{EMAIL_KINDS.find((o) => o.key === kind)?.hint}{!p.sent && kind !== "main" ? <span className="font-semibold text-warning-ink"> · The first email hasn&apos;t been sent yet.</span> : null}</p>
             </div>
