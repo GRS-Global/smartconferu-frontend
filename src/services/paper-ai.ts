@@ -149,7 +149,7 @@ export async function writePaperSummary(submissionId: string): Promise<PaperSumm
   return api<PaperSummary>(`/submissions/${submissionId}/ai/summary`, { method: "POST" });
 }
 
-export type EmailTone = "formal" | "friendly" | "short";
+export type EmailTone = "formal" | "friendly" | "short" | "polite" | "urgent" | "encouraging" | "appreciative" | "apologetic";
 export interface EmailDraft { subject: string; body: string; removedFields: string[] }
 /** "Write with AI" for Email Templates: a new email, or a better version of the one being edited (own backend only). Nothing is saved; throws an Error ready to show. */
 export async function writeEmailTemplate(input: { conferenceId: string; emailKey?: string; label?: string; about?: string; instruction?: string; tone?: EmailTone; currentSubject?: string; currentBody?: string }, signal?: AbortSignal): Promise<EmailDraft> {

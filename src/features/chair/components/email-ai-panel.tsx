@@ -40,14 +40,23 @@ function WritingLoader({ improving }: { improving: boolean }) {
   );
 }
 
-const TONES: Array<[EmailTone, string]> = [["formal", "Formal"], ["friendly", "Friendly"], ["short", "Short"]];
+const TONES: Array<[EmailTone, string]> = [["formal", "Formal"], ["friendly", "Friendly"], ["short", "Short"], ["polite", "Polite"], ["urgent", "Urgent"], ["encouraging", "Encouraging"], ["appreciative", "Appreciative"], ["apologetic", "Apologetic"]];
 
 /** "Write with AI" for an email in Email Templates: the chair says what the email is for (and the tone), Smart Assist writes the subject and message with this email's merge fields, and it is only put into the editor when the chair clicks "Use this email" (nothing is saved until Save). */
-export function EmailAiPanel({ conferenceId, emailKey, label, about, subject, body, conferenceName, acronym, onUse }: {
-  conferenceId: string; emailKey: string; label: string; about: string; subject: string; body: string; conferenceName: string; acronym: string;
+/** The eye-catching button that opens the panel (top right of the message, level with Edit / Preview). */
+export function EmailAiButton({ open, hasText, onClick }: { open: boolean; hasText: boolean; onClick: () => void }) {
+  if (DATA_SOURCE !== "api") return null;
+  return (
+    <button type="button" onClick={onClick} aria-expanded={open} className="group inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-[#9b5cf6] px-4 text-[13px] font-bold text-white shadow-md shadow-primary/30 transition-all hover:-translate-y-px hover:shadow-lg hover:shadow-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+      <Sparkles size={15} aria-hidden="true" className="transition-transform group-hover:rotate-12" /> {open ? "Hide AI writer" : hasText ? "Improve or write with AI" : "Write with AI"}
+    </button>
+  );
+}
+
+export function EmailAiPanel({ open, onOpenChange, conferenceId, emailKey, label, about, subject, body, conferenceName, acronym, onUse }: {
+  open: boolean; onOpenChange: (open: boolean) => void; conferenceId: string; emailKey: string; label: string; about: string; subject: string; body: string; conferenceName: string; acronym: string;
   onUse: (draft: { subject: string; body: string }) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [instruction, setInstruction] = useState("");
   const [tone, setTone] = useState<EmailTone>("formal");
   // With text already in the editor the chair can improve it or write a fresh email instead.
@@ -56,8 +65,6 @@ export function EmailAiPanel({ conferenceId, emailKey, label, about, subject, bo
   const [state, setState] = useState<{ status: "idle" | "loading" | "error"; message: string }>({ status: "idle", message: "" });
   const [draft, setDraft] = useState<EmailDraft | null>(null);
   const run = useRef(0);
-  if (DATA_SOURCE !== "api") return null;
-
   const improving = hasText && improve;
   const generate = async () => {
     const id = ++run.current;
@@ -72,15 +79,9 @@ export function EmailAiPanel({ conferenceId, emailKey, label, about, subject, bo
       setState({ status: "error", message: e instanceof Error ? e.message : "Smart Assist couldn't write this email. Please try again." });
     }
   };
-  const close = () => { run.current++; setOpen(false); setDraft(null); setState({ status: "idle", message: "" }); };
+  const close = () => { run.current++; onOpenChange(false); setDraft(null); setState({ status: "idle", message: "" }); };
 
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} className="mb-4 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1.5 text-xs font-semibold text-primary transition-opacity hover:opacity-80">
-        <Sparkles size={13} aria-hidden="true" /> {hasText ? "Improve or write with AI" : "Write with AI"}
-      </button>
-    );
-  }
+  if (!open) return null;
   const loading = state.status === "loading";
   const needsText = !improving && !instruction.trim();
   return (
@@ -98,7 +99,7 @@ export function EmailAiPanel({ conferenceId, emailKey, label, about, subject, bo
       <textarea id="et-ai-ask" value={instruction} maxLength={2000} rows={3} onChange={(e) => setInstruction(e.target.value)} placeholder={improving ? "Make it shorter and friendlier, and mention the deadline" : "Remind authors that camera-ready papers are due, and tell them where to upload"} className={`${INPUT_CLASS} resize-y`} />
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold text-ink-muted">Tone</span>
-        <div role="group" aria-label="Tone" className="inline-flex gap-1 rounded-lg border border-line bg-white p-0.5">
+        <div role="group" aria-label="Tone" className="inline-flex flex-wrap gap-1 rounded-lg border border-line bg-white p-0.5">
           {TONES.map(([v, t]) => <button key={v} type="button" aria-pressed={tone === v} onClick={() => setTone(v)} className={`h-6 cursor-pointer rounded-md px-3 text-[11.5px] font-bold ${tone === v ? "bg-navy text-white" : "text-ink-muted hover:text-navy"}`}>{t}</button>)}
         </div>
         <Button onClick={() => void generate()} disabled={loading || needsText} className="ml-auto">{loading ? <><Loader2 size={14} className="animate-spin" aria-hidden="true" /> {improving ? "Improving…" : "Writing…"}</> : draft ? "Write again" : improving ? "Improve" : "Write email"}</Button>
