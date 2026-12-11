@@ -110,14 +110,14 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
     if (decision === "revision") setToast({ title: "Decision saved", text: `Send the email so the author of ${showPaperId(paper.id)} knows what to fix.` });
     if (decision === "reject") setToast({ title: "Decision saved", text: `Send the email to tell the author of ${showPaperId(paper.id)}.` });
   };
-  const send = async ({ note, deadline: dueLabel, co, kind, subject, body }: ScreeningSendInput) => {
+  const send = async ({ note, deadline: dueLabel, co, kind, subject, body, emailVersion }: ScreeningSendInput) => {
     setBusy({ label: "Sending the email to the author…", hint: "The author is emailed and notified. Please don't close or refresh the page." }); setError("");
     try {
       const at2 = todayLabel();
       const nextRec = { ...(rec ?? {}), check: { ...check, comment: note, emailedAt: at2 } };
       if (check.decision === "revision") nextRec.correction = { reasons: problems, note, deadline: dueLabel, at: at2, by: "Conference Chair", emailedAt: at2 };
       await persist(paper, n, nextRec, true);
-      const mail = await sendActionEmails("screening_notified", { submissionId: paper.dbId, version: n, stage: check.decision === "reject" ? "reject" : "correction", coAuthors: co, kind, subject, body });
+      const mail = await sendActionEmails("screening_notified", { submissionId: paper.dbId, version: n, stage: check.decision === "reject" ? "reject" : "correction", coAuthors: co, kind, subject, body, emailVersion });
       setToast({ title: "Email sent", text: mail ?? `The author of ${showPaperId(paper.id)} was emailed and notified${co ? ", plus the co-authors" : ""}.` });
       setDraft(false);
     } catch (err) { setError(err instanceof Error ? err.message : "Something went wrong."); } finally { setBusy(null); }

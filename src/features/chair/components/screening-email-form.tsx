@@ -1,7 +1,7 @@
 "use client";
 
-import { AlertTriangle, Check, ChevronDown, ExternalLink, Mail, RefreshCw, Send, X } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { AlertTriangle, Check, ChevronDown, ExternalLink, Mail, Paperclip, Plus, RefreshCw, Send, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { frameEmailHtml } from "@/lib/email-frame";
 import { reportKindOfName } from "@/lib/paper-files";
@@ -169,7 +169,7 @@ const noFigures = (f: ScreeningEmailPreview["figures"]) => Boolean(f) && f!.simi
 
 /** Emails with versions (Plagiarism Check revision, Initial Check correction): the reason, i.e. which version goes to the author. The one
  *  that fits the check is picked first; the chair can choose another. */
-function ReasonPicker({ versions, shown, suggested, figures, note, fromLabel, busy, onPick }: { versions: NonNullable<ScreeningEmailPreview["versions"]>; shown: PlagiarismEmailVersion; suggested?: PlagiarismEmailVersion; figures: ScreeningEmailPreview["figures"]; note?: string; fromLabel: string; busy: boolean; onPick: (v: PlagiarismEmailVersion) => void }) {
+function ReasonPicker({ addHref, versions, shown, suggested, figures, note, fromLabel, busy, onPick }: { addHref: string; versions: NonNullable<ScreeningEmailPreview["versions"]>; shown: PlagiarismEmailVersion; suggested?: PlagiarismEmailVersion; figures: ScreeningEmailPreview["figures"]; note?: string; fromLabel: string; busy: boolean; onPick: (v: PlagiarismEmailVersion) => void }) {
   return (
     <div>
       <SideTitle>Reason</SideTitle>
@@ -184,6 +184,7 @@ function ReasonPicker({ versions, shown, suggested, figures, note, fromLabel, bu
             </button>
           );
         })}
+        <a href={addHref} target="_blank" rel="noopener" title="Opens Email Templates with the new reason form open (a new tab); come back here and the list updates" className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-primary text-[12.5px] font-semibold text-primary hover:bg-primary-soft"><Plus size={14} aria-hidden="true" /> Add a reason</a>
       </div>
       <p className={`mt-2 rounded-lg px-2.5 py-2 text-[11.5px] leading-relaxed ${!note && noFigures(figures) ? "bg-warning-soft font-semibold text-warning-ink" : "text-ink-muted"}`}>
         {suggestionReason(figures, note)}
@@ -217,7 +218,15 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const to = primaries.length ? primaries : p.authors.filter((a) => a.email).slice(0, 1);
   const coAuthors = p.authors.filter((a) => a.email && !to.includes(a));
   const greet = firstOf(to[0]?.name ?? "");
-  const [kind, setKind] = useState<EmailKind>(p.startKind === "reminder" && p.reminder?.reminder1Enabled === false ? "main" : p.startKind === "reminder2" && p.reminder?.reminder2Enabled === false ? "main" : p.startKind ?? "main");
+  // Once the first email has gone, the window opens on the step that follows (Reminder 1; the History below then moves it on to the step after the last one sent).
+  // (The pages always pass "main" unless the chair pressed "Send last chance": only an explicit other step is a choice.)
+  const askedKind = p.startKind && p.startKind !== "main" ? p.startKind : undefined;
+  // A reminder switched off in the timeline is skipped: the window goes to the next step that is on.
+  const stepOn = (k: EmailKind) => !((k === "reminder" && p.reminder?.reminder1Enabled === false) || (k === "reminder2" && p.reminder?.reminder2Enabled === false));
+  const stepOrder: EmailKind[] = ["main", "reminder", "reminder2", "last"];
+  const firstOnFrom = (from: number): EmailKind => stepOrder.slice(from).find(stepOn) ?? "last";
+  const [kind, setKind] = useState<EmailKind>(askedKind ? (stepOn(askedKind) ? askedKind : "main") : p.sent && !p.reject ? firstOnFrom(1) : "main");
+  const touchedKind = useRef(false);
   const [due, setDue] = useState(toIsoDay(p.defaultDue));
   // The report always goes with a Plagiarism Check email when one was added (attached, and shown on the author's page).
   const share = p.hasReport;
@@ -234,7 +243,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
     reject: p.reject, kind: k, greet, paperId: p.paperId, n: p.n, title: p.title, acronym: p.acronym, problems: p.problems,
     due: p.reject || !dueIso ? "" : fromIsoDay(dueIso), reportFiles: shareReport ? p.reportFiles : [],
   }));
-  const first = compose(p.startKind ?? "main", due, p.hasReport);
+  const first = compose(kind, due, p.hasReport);
   const [subject, setSubject] = useState(first.subject);
   const [body, setBody] = useState(first.body);
 
@@ -243,9 +252,25 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const changeDue = (iso: string) => { setDue(iso); if (!edited) redo(kind, iso, share); };
   const changeKind = (k: EmailKind) => {
     if (k === kind) return;
+    touchedKind.current = true;
     if (edited && !window.confirm("Switching the email type rewrites the message and drops your edits. Continue?")) return;
     setKind(k); setEdited(false); redo(k, due, share);
   };
+
+  // The steps already sent (from the paper's email history): the window opens on the next one.
+  const stepKeys = SCREENING_EMAIL_KEYS[p.stage].slice(0, 4);
+  const sentLogs = (history ?? []).filter((l) => l.status !== "failed" && stepKeys.includes(l.templateKey ?? ""));
+  const mainSentAt = sentLogs.filter((l) => l.templateKey === stepKeys[0]).map((l) => l.createdAt).sort().at(-1);
+  const stepSentAt = (k: EmailKind) => sentLogs.filter((l) => l.templateKey === stepKeys[stepOrder.indexOf(k)]).map((l) => l.createdAt).sort().at(-1);
+  const lastStep = sentLogs.reduce((n, l) => Math.max(n, stepKeys.indexOf(l.templateKey ?? "")), -1);
+  useEffect(() => {
+    if (!history || !p.sent || p.reject || askedKind || touchedKind.current || lastStep < 0) return;
+    const next = firstOnFrom(Math.min(lastStep + 1, 3));
+    if (next === kind) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setKind(next); redo(next, due, share);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [history]);
 
   useEffect(() => {
     let cancelled = false;
@@ -276,6 +301,14 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
     }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [p.paperDbId, p.n, serverStage, serverKind, previewDue, reload, pick]);
+  // "Edit wording" opens the email's template in another tab (a new wording, or a new reason of your own): coming back to this one reads the email and its reasons again.
+  useEffect(() => {
+    let last = Date.now();
+    const again = () => { if (document.visibilityState !== "visible" || Date.now() - last < 1500) return; last = Date.now(); setReload((r) => r + 1); };
+    window.addEventListener("focus", again);
+    document.addEventListener("visibilitychange", again);
+    return () => { window.removeEventListener("focus", again); document.removeEventListener("visibilitychange", again); };
+  }, []);
   const live = server !== null && !server.off; // the server's email is shown (read-only)
   const shownSubject = live ? server.subject : subject;
   const templateKey = p.reject ? "deskRejection" : `${p.stage === "plag" ? "screeningRevision" : "screeningCorrection"}${{ main: "", reminder: "Reminder", reminder2: "LastChance", last: p.stage === "plag" ? "Final" : "LastChance" }[kind]}`;
@@ -290,6 +323,18 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const autoDays = kind === "reminder" ? p.reminder?.reminder1Days ?? 0 : p.reminder?.reminder2Days ?? 0;
   const label = p.stage === "initial" ? "Initial check" : "Plagiarism check";
   const attached = p.stage === "plag" ? orderedFiles.filter((name) => !dropped.includes(name)) : [];
+  // The paper itself goes with the email when the template's "Attach the paper (PDF)" is on: shown in the Attached row like the reports.
+  const paperFiles = live ? (server?.attachments ?? []).filter((n) => !orderedFiles.includes(n)) : [];
+  const paperChips = paperFiles.length > 0 && (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {paperFiles.map((name) => (
+        <span key={name} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-white py-1.5 pl-2 pr-3 text-[12.5px]">
+          <span aria-hidden="true" className="flex h-7 w-6 shrink-0 items-center justify-center rounded bg-danger-ink text-[8.5px] font-bold text-white">PDF</span>
+          <span className="min-w-0"><span className="block truncate font-semibold text-ink">{name}</span><span className="block text-[11px] text-ink-muted">The paper</span></span>
+        </span>
+      ))}
+    </div>
+  );
   const previewDoc = () => emailDoc(live ? server.html : frameEmailHtml(paragraphs(body), { conferenceName: p.confName, conferenceAcronym: p.acronym, title: subject.replace(/^\[[^\]]*\]\s*/, "") }));
   // The greeting names the first author; every author is greeted by their own name.
   const send = () => {
@@ -311,7 +356,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
             {!p.reject && coAuthors.length > 0 && (
               <label className="mt-2 flex cursor-pointer items-start gap-2 text-[12.5px] text-ink-muted">
                 <input type="checkbox" checked={co} onChange={(e) => setCo(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--primary)]" />
-                <span>Also send a copy to the {coAuthors.length} co-author{coAuthors.length === 1 ? "" : "s"} <span className="text-ink-faint">(for their information)</span></span>
+                <span>Also send this same email to the {coAuthors.length} co-author{coAuthors.length === 1 ? "" : "s"} <span className="text-ink-faint">(each greeted by name)</span></span>
               </label>
             )}
             {co && !p.reject && <div className="mt-2 flex flex-wrap gap-1.5">{coAuthors.map((a) => <Person key={a.email} a={a} />)}</div>}
@@ -342,8 +387,10 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
                   {dropped.length > 0 && <p className="mt-1.5 text-xs text-ink-muted">{attached.length === 0 ? "No report goes with this email; it stays on the author’s paper page. " : ""}<button type="button" onClick={() => setDropped([])} className="cursor-pointer font-semibold text-primary hover:underline">Attach the removed {dropped.length === 1 ? "file" : "files"} again</button></p>}
                 </>
               )}
+              {paperChips}
             </HeadRow>
           )}
+          {p.stage === "initial" && paperFiles.length > 0 && <HeadRow label="Attached">{paperChips}</HeadRow>}
           {p.stage === "initial" && (p.items?.length ?? 0) > 0 && (
             <HeadRow label="Report">
               <ul className="grid gap-x-4 sm:grid-cols-2">
@@ -382,6 +429,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
               <textarea value={body} onChange={(e) => { setBody(e.target.value); setEdited(true); }} maxLength={20000} aria-label="Message" className={`${FIELD} min-h-0 flex-1 resize-none px-4 py-3 leading-relaxed`} />
             )}
             {!auto && <p className="mt-1.5 text-[11px] text-ink-faint">Each author gets their own copy, greeted by name.</p>}
+            {live && server && server.attachPaper === false && <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-ink-faint"><Paperclip size={12} aria-hidden="true" /> The paper is not sent with this email. Switch on “Attach the paper (PDF)” in <a href={templateHref} target="_blank" rel="noopener" className="font-semibold text-primary hover:underline">Edit wording</a>.</p>}
           </div>
         </section>
 
@@ -396,11 +444,14 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
                   return <button key={o.key} type="button" role="radio" aria-checked={on} onClick={() => changeKind(o.key)} title={o.hint} className={`h-9 cursor-pointer truncate rounded-lg border px-2.5 text-[12.5px] font-semibold transition-colors ${on ? "border-primary bg-white text-navy shadow-[inset_0_0_0_1px_var(--primary)]" : "border-line bg-white text-ink-soft hover:border-primary"}`}>{o.key === "main" ? "First email" : o.label}</button>;
                 })}
               </div>
+              {p.sent && <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-success-soft px-2.5 py-1.5 text-[11.5px] font-semibold text-success-ink"><Check size={13} aria-hidden="true" /> First email sent{mainSentAt ? ` on ${stamp(mainSentAt)}` : ""}</p>}
+              {kind !== "main" && stepSentAt(kind) && <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-success-soft px-2.5 py-1.5 text-[11.5px] font-semibold text-success-ink"><Check size={13} aria-hidden="true" /> {EMAIL_KINDS.find((o) => o.key === kind)?.label} already sent on {stamp(stepSentAt(kind)!)}</p>}
+              {p.sent && kind === "main" && <p className="mt-1.5 text-[11.5px] font-semibold text-warning-ink">The author already has this email. Sending it again emails them a second time.</p>}
               <p className="mt-1.5 text-[11.5px] text-ink-faint">{EMAIL_KINDS.find((o) => o.key === kind)?.hint}{!p.sent && kind !== "main" ? <span className="font-semibold text-warning-ink"> · The first email hasn&apos;t been sent yet.</span> : null}</p>
             </div>
           )}
 
-          {!auto && server?.versions && server.version && <ReasonPicker versions={server.versions} shown={server.version} suggested={server.suggestedVersion} figures={server.figures} note={server.suggestionNote} fromLabel={p.stage === "plag" ? "From report" : "From check"} busy={serverState === "loading"} onPick={setPick} />}
+          {!auto && server?.versions && server.version && <ReasonPicker addHref={`${templateHref}&add=1`} versions={server.versions} shown={server.version} suggested={server.suggestedVersion} figures={server.figures} note={server.suggestionNote} fromLabel={p.stage === "plag" ? "From report" : "From check"} busy={serverState === "loading"} onPick={setPick} />}
 
           {!p.reject && !auto && (
             <div>

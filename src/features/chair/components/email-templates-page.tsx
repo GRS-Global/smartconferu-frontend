@@ -15,6 +15,7 @@ import { AuthRequiredError } from "@/services/errors";
 import type { ConferenceTemplate, EmailTemplates, PlatformTemplate } from "@/types/chair";
 import { useEmailTemplates } from "../use-email-templates";
 import { EmailTemplateEditor, type EmailVersionDraft } from "./email-template-editor";
+import { settingsCrumbs } from "../settings-crumbs";
 
 /* Conference Settings › Email Templates (the prototype's EmailTemplatesPane): tabs by where an email comes in (All, one per module,
    Custom), every email a card — its name, how it is sent (Automatic / Chair action / Scheduled reminder), an on / off switch, when it goes
@@ -40,10 +41,10 @@ const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " 
 
 interface Editing { rev?: number; key: string; label: string; custom: boolean; isNew: boolean; subject: string; body: string; enabled: boolean; hasCopy: boolean; fields: string[]; def: PlatformTemplate | null;
   /** An email whose wording depends on the case: its versions (tabs), the one shown, and the On/Off it opened with. */
-  versions?: EmailVersionDraft[]; active?: number; startEnabled?: boolean; startLabel?: string }
+  versions?: EmailVersionDraft[]; active?: number; startEnabled?: boolean; startLabel?: string; attachPaper?: boolean }
 
 /** The tabs, cards, rail and dialogs. `authorOnly` shows only the author-facing emails (Email Communication › Email Templates). */
-export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, templates, reload, authorOnly = false, openKey, back }: { slug: string; conferenceName: string; conferenceAcronym: string; templates: EmailTemplates; reload: () => void; authorOnly?: boolean; /** Where "Back to …" leads (the page whose "Edit template" opened this). */ back?: { href: string; label: string } | null; /** A template to open in its editor at once (from "Edit template" on the review settings). */ openKey?: string }) {
+export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, templates, reload, authorOnly = false, openKey, addReason = false, back }: { slug: string; conferenceName: string; conferenceAcronym: string; templates: EmailTemplates; reload: () => void; authorOnly?: boolean; /** Where "Back to …" leads (the page whose "Edit template" opened this). */ back?: { href: string; label: string } | null; /** A template to open in its editor at once (from "Edit template" on the review settings). */ openKey?: string; /** With `openKey`: open its "new reason" form too. */ addReason?: boolean }) {
   const [tab, setTab] = useState("all");
   const [flash, setFlash] = useState<string | null>(null);
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
@@ -76,16 +77,17 @@ export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, te
     rememberScroll();
     const c = effective(t);
     const versions: EmailVersionDraft[] | undefined = t.versions?.map((v) => {
-      const def = v.key === t.key ? t : templates.platform.find((x) => x.key === v.key) ?? t;
+      // A reason the chair added has no platform row: it is worded like the email's "Other reason" and has that version's merge fields.
+      const def = v.key === t.key ? t : templates.platform.find((x) => x.key === v.key) ?? (v.custom ? templates.platform.find((x) => x.key === `${t.key}__other`) : undefined) ?? t;
       const own = templates.mine[v.key];
       const subject = own?.subject.trim() ? own.subject : def.subject;
       const body = own?.body.trim() ? own.body : def.body;
-      return { key: v.key, label: v.label, hint: v.hint, subject, body, start: { subject, body }, def, hasCopy: Boolean(own) };
+      return { key: v.key, label: v.label, hint: v.hint, subject, body, start: { subject, body, label: v.label }, def, hasCopy: Boolean(own), ...(v.custom ? { custom: true } : {}) };
     });
     const active = Math.max(0, versions?.findIndex((v) => v.key === versionKey) ?? 0);
     const shown = versions?.[active];
     const heading = templates.mine[t.key]?.label?.trim() || t.label;
-    setEdit({ key: shown?.key ?? t.key, label: heading, custom: false, isNew: false, subject: shown?.subject ?? c.subject, body: shown?.body ?? c.body, enabled: c.enabled, hasCopy: shown?.hasCopy ?? Boolean(templates.mine[t.key]), fields: tokensOf(t.subject, t.body), def: shown?.def ?? t, ...(versions ? { versions, active, startEnabled: c.enabled, startLabel: heading } : {}) });
+    setEdit({ key: shown?.key ?? t.key, label: heading, custom: false, isNew: false, subject: shown?.subject ?? c.subject, body: shown?.body ?? c.body, enabled: c.enabled, hasCopy: shown?.hasCopy ?? Boolean(templates.mine[t.key]), fields: tokensOf(t.subject, t.body), def: shown?.def ?? t, ...(t.attachPaper !== undefined ? { attachPaper: t.attachPaper } : {}), ...(versions ? { versions, active, startEnabled: c.enabled, startLabel: heading, ...(t.canAddVersions ? { canAddVersions: true } : {}) } : {}) });
     setError("");
   };
   // Closing an email goes back to the list where it was: the page is scrolled to the same place as before it was opened.
@@ -99,6 +101,18 @@ export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, te
     if (y != null) requestAnimationFrame(() => window.scrollTo({ top: y }));
   }, [edit]);
   const opened = useRef("");
+  // The page can be kept alive in the background and come back as it was: showing it again (the menu's Email Templates) starts at the list, not at the email that was open.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setEdit(null);
+    opened.current = "";
+  }, []);
+  // The menu's Email Templates while an email is open (the address loses its ?template=): back to the list.
+  const askedKey = useRef(openKey);
+  useEffect(() => {
+    if (askedKey.current && !openKey) { setEdit(null); opened.current = ""; }
+    askedKey.current = openKey;
+  }, [openKey]);
   useEffect(() => {
     if (!openKey || opened.current === openKey) return;
     // A version's key ("screeningRevision__ai") opens its email on that tab.
@@ -117,10 +131,35 @@ export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, te
   const saveVersions = async (e: Editing & { versions: EmailVersionDraft[] }) => {
     const all = e.versions.map((v, i) => (i === e.active ? { ...v, subject: e.subject, body: e.body } : v));
     if (all.some((v) => !v.subject.trim())) { setError("Every version needs a subject."); return; }
-    const changed = all.filter((v, i) => i === 0 ? v.subject !== v.start.subject || v.body !== v.start.body || e.enabled !== e.startEnabled || e.label !== e.startLabel : v.subject !== v.start.subject || v.body !== v.start.body);
+    // A reason needs a name that no other reason has.
+    const names0 = all.map((v) => v.label.trim().toLowerCase());
+    if (all.some((v) => v.custom && v.label.trim().length < 2)) { setError("Give every reason a name."); return; }
+    if (new Set(names0).size !== names0.length) { setError("Two reasons have the same name. Rename one of them."); return; }
+    const changed = all.filter((v, i) => v.isNew || (v.custom && v.label !== (v.start.label ?? v.label)) || (i === 0 ? v.subject !== v.start.subject || v.body !== v.start.body || e.enabled !== e.startEnabled || e.label !== e.startLabel : v.subject !== v.start.subject || v.body !== v.start.body));
     const names = changed.map((v) => `“${v.label}”`).join(", ");
-    const ok = await run(() => getChairService().then(async (s) => { for (const v of changed) await s.saveEmailTemplate(slug, { key: v.key, label: e.label, enabled: e.enabled, subject: v.subject.trim(), body: v.body, custom: false }); }), { title: "Email saved", text: `${e.label}: ${names} saved for this conference.` });
-    if (ok) setEdit((cur) => cur?.versions ? { ...cur, startEnabled: cur.enabled, startLabel: cur.label, versions: cur.versions.map((v, i) => { const now = i === cur.active ? { ...v, subject: cur.subject, body: cur.body } : v; return changed.some((c) => c.key === v.key) ? { ...now, start: { subject: now.subject, body: now.body }, hasCopy: true } : now; }), hasCopy: cur.hasCopy || changed.some((c) => c.key === cur.key) } : cur);
+    const ok = await run(() => getChairService().then(async (s) => { for (const v of changed) await s.saveEmailTemplate(slug, { key: v.key, label: v.custom ? v.label.trim() : e.label, enabled: v.custom ? true : e.enabled, subject: v.subject.trim(), body: v.body, custom: false }); }), { title: "Email saved", text: `${e.label}: ${names} saved for this conference.` });
+    if (ok) setEdit((cur) => cur?.versions ? { ...cur, startEnabled: cur.enabled, startLabel: cur.label, versions: cur.versions.map((v, i) => { const now = i === cur.active ? { ...v, subject: cur.subject, body: cur.body } : v; return changed.some((c) => c.key === v.key) ? { ...now, start: { subject: now.subject, body: now.body, label: now.label }, hasCopy: true, isNew: false } : now; }), hasCopy: cur.hasCopy || changed.some((c) => c.key === cur.key) } : cur);
+  };
+  /** Deletes the reason being shown (one not saved yet just goes); the email goes back to its first version. */
+  const deleteReason = async () => {
+    if (!edit?.versions) return;
+    const v = edit.versions[edit.active ?? 0];
+    if (!v?.custom) return;
+    if (!v.isNew) {
+      if (!window.confirm(`Delete the reason “${v.label}”? Emails already sent keep their words; you can no longer pick it for an author.`)) return;
+      const ok = await run(() => getChairService().then((s) => s.deleteEmailTemplate(slug, v.key)), { title: "Reason deleted", text: `“${v.label}” was deleted.` });
+      if (!ok) return;
+    }
+    const rest = edit.versions.filter((x) => x.key !== v.key);
+    const first = rest[0];
+    setEdit({ ...edit, versions: rest, active: 0, key: first.key, subject: first.subject, body: first.body, def: first.def, hasCopy: first.hasCopy });
+  };
+  /** "Attach the paper (PDF)": one switch for the email (and all its reasons), saved at once. */
+  const attachPaper = async (on: boolean) => {
+    if (!edit) return;
+    const email = edit.key.split("__")[0];
+    const ok = await run(() => getChairService().then((s) => { if (!s.saveEmailAttachPaper) throw new Error("This needs the own backend."); return s.saveEmailAttachPaper(slug, email, on); }), { title: on ? "Paper will be attached" : "Paper not attached", text: on ? "The author's latest paper (PDF) now goes with this email." : "This email goes without the paper." });
+    if (ok) setEdit((cur) => (cur ? { ...cur, attachPaper: on } : cur));
   };
   const save = async () => {
     if (!edit) return;
@@ -178,7 +217,7 @@ export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, te
     const def = edit.def;
     return (
       <>
-        <EmailTemplateEditor edit={edit} setEdit={setEdit} moduleLabel={MODULES.find(([k]) => k === def?.module)?.[1] ?? ""} sendLabel={SEND_TYPES[def?.sendType ?? ""]?.label ?? ""} conferenceName={conferenceName} acronym={conferenceAcronym} back={back ?? null} busy={busy} error={error} onSave={() => void save()} onReset={() => void reset()} onDelete={() => { setDel({ key: edit.key, label: edit.label }); setEdit(null); }} onClose={() => { if (!busy) { setEdit(null); setError(""); } }} />
+        <EmailTemplateEditor edit={edit} setEdit={setEdit} moduleLabel={MODULES.find(([k]) => k === def?.module)?.[1] ?? ""} sendLabel={SEND_TYPES[def?.sendType ?? ""]?.label ?? ""} conferenceName={conferenceName} acronym={conferenceAcronym} back={back ?? null} busy={busy} error={error} onSave={() => void save()} onReset={() => void reset()} onDelete={() => { setDel({ key: edit.key, label: edit.label }); setEdit(null); }} onDeleteVersion={() => void deleteReason()} onAttachPaper={(on) => void attachPaper(on)} startAdding={addReason && Boolean(openKey) && edit.key.split("__")[0] === openKey?.split("__")[0]} onClose={() => { if (!busy) { setEdit(null); setError(""); } }} />
         <FlowToast toast={toast} onClose={closeToast} />
       </>
     );
@@ -283,8 +322,8 @@ export function EmailTemplatesPage({ slug }: { slug: string }) {
   const backLabel = (asked.get("backLabel") ?? "").slice(0, 60) || "where you were";
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="settings/email-templates" screening={screening}>
-      <PageHeader title="Email Templates" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }, { label: "Conference Settings" }, { label: "Email Templates", strong: true }]} />
-      <div className="hd-page p-8"><EmailTemplatesPane slug={slug} conferenceName={conference.name} conferenceAcronym={conference.acronym} templates={templates} reload={reload} openKey={asked.get("template") ?? undefined} back={backOk ? { href: back, label: backLabel } : null} /></div>
+      <PageHeader title="Email Templates" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, ...settingsCrumbs(conference.id, conference.acronym), { label: "Email Templates", strong: true }]} />
+      <div className="hd-page p-8"><EmailTemplatesPane slug={slug} conferenceName={conference.name} conferenceAcronym={conference.acronym} templates={templates} reload={reload} openKey={asked.get("template") ?? undefined} addReason={asked.get("add") === "1"} back={backOk ? { href: back, label: backLabel } : null} /></div>
     </ConferenceShell>
   );
 }

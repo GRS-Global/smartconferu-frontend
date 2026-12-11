@@ -25,6 +25,10 @@ export interface ScreeningEmailPreview {
   figures?: { similarity: number | null; ai: number | null; similarityLimit: number; aiLimit: number };
   /** Why the suggested version fits, in a line (Initial Check: which checks failed). */
   suggestionNote?: string;
+  /** Names of the files that go with the email (the author's latest paper, when the conference sends it). */
+  attachments?: string[];
+  /** Whether the conference sends the paper with this email (the switch in Email Templates). */
+  attachPaper?: boolean;
 }
 
 export interface ChairService {
@@ -106,6 +110,8 @@ export interface ChairService {
   saveEmailTemplate(conferenceSlug: string, template: ConferenceTemplate): Promise<void>;
   /** Removes the conference's copy: for a custom email it is gone, for a platform email it goes back to the default text. */
   deleteEmailTemplate(conferenceSlug: string, key: string): Promise<void>;
+  /** Own backend: send the author's latest paper (PDF) with an Initial Check / Plagiarism Check email (one switch per email, for all its reasons). */
+  saveEmailAttachPaper?(conferenceSlug: string, emailKey: string, on: boolean): Promise<void>;
   /** The conference's review timeline, reviewer limits, presentation types and tracks. */
   loadSettings(conferenceSlug: string): Promise<ConferenceSettings>;
   /** Saves the review period and timeline (`conferences.settings.reviewTimeline`). */

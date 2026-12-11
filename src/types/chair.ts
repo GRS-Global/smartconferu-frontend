@@ -270,9 +270,13 @@ export interface ChairEmailLog {
 /** One of the platform's emails (`email_templates`): what it is, when it goes out and its default text. */
 export interface PlatformTemplate { key: string; module: string; role: string; label: string; sendType: string; trigger: string; recipients: string; subject: string; body: string; /** The merge fields this email really fills (own backend); absent = not declared, the editor offers its general list. */ fields?: string[]; alsoFilled?: string[];
   /** When the wording depends on the case: this email's versions (each its own template, key "<email>__<id>"; the first is this one), shown as tabs. */
-  versions?: TemplateVersion[] }
+  versions?: TemplateVersion[];
+  /** The Initial Check correction email: the chair can add reasons (versions) of their own to it. */
+  canAddVersions?: boolean;
+  /** Initial Check / Plagiarism Check emails (own backend): the conference sends the author's latest paper (PDF) with this email. Absent = the email cannot. */
+  attachPaper?: boolean }
 /** One version of an email: which template holds its words, its tab name and when it is sent. */
-export interface TemplateVersion { key: string; label: string; hint: string }
+export interface TemplateVersion { key: string; label: string; hint: string; /** A reason this conference added (it can be renamed and deleted). */ custom?: boolean }
 /** The conference's own copy of an email (`conference_email_templates`); a custom email has a key like "custom:<id>". */
 export interface ConferenceTemplate { key: string; label: string; enabled: boolean; subject: string; body: string; custom: boolean }
 export interface EmailTemplates { platform: PlatformTemplate[]; mine: Record<string, ConferenceTemplate> }

@@ -31,6 +31,7 @@ import { setupChanged } from "@/features/tour/use-setup";
 import { isValidEmail } from "@/lib/email";
 import { EMPTY_HYBRID_DATES, hybridProblem, overallRange, type HybridDates } from "@/lib/hybrid-dates";
 import { HybridDateFields } from "@/features/conferences/components/hybrid-date-fields";
+import { settingsCrumbs } from "../settings-crumbs";
 
 /* Conference Settings › Conference Details (the prototype's ChairSettingsPage): a "Profile completeness" bar, the tabs Basic Details / Format &
    Venue / Branding, and a Sections rail. Everything is a column of `conferences`, except the time zone, abstract deadline, summary, language,
@@ -270,7 +271,7 @@ export function ConferenceDetailsPage({ slug }: { slug: string }) {
   };
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="settings/details" screening={screening}>
-      <PageHeader title="Conference Details" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }, { label: "Conference Settings" }, { label: "Conference Details" }, { strong: true, label: ({ basic: "Basic Details", venue: "Format & Venue", branding: "Branding" } as const)[tab] }]} />
+      <PageHeader title="Conference Details" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, ...settingsCrumbs(conference.id, conference.acronym), { label: "Conference Details" }, { strong: true, label: ({ basic: "Basic Details", venue: "Format & Venue", branding: "Branding" } as const)[tab] }]} />
       <div className="hd-page p-8">
         {error && <p role="alert" className="mb-5 rounded-xl border border-danger bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">{error}</p>}
         <Form key={JSON.stringify(info)} initial={info} slug={slug} types={state.settings.presentationTypes} typesSet={state.settings.stored} cfp={cfp} onLogoSaved={reload} busy={busy} onSave={(i) => void save(i)} tab={tab} setTab={setTab} />
