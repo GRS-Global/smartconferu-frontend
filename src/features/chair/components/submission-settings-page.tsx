@@ -12,6 +12,7 @@ import type { ScreeningCriteria } from "@/types/chair";
 import { useConferenceSettings } from "../use-conference-settings";
 import { EmailsPanel, SUBMISSION_EMAILS } from "./policy-cards";
 import { SubmissionSettingsPanel } from "./submission-settings-panel";
+import { settingsCrumbs } from "../settings-crumbs";
 
 /* Conference Settings › Submissions: Paper Screening (which steps run and their limits — the prototype's ScreeningSettingsCard, kept in
    `conferences.settings.screening`, the record its Initial Check and Plagiarism pages read), the Tracks authors submit to (`tracks`) and
@@ -137,7 +138,7 @@ export function SubmissionSettingsPage({ slug }: { slug: string }) {
   };
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="settings/submissions" screening={data.screening}>
-      <PageHeader title="Submissions" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }, { label: "Conference Settings" }, { label: "Submissions", strong: true }]} />
+      <PageHeader title="Submissions" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, ...settingsCrumbs(conference.id, conference.acronym), { label: "Submissions", strong: true }]} />
       <div className="hd-page p-8">
         <div id="ss-screening" data-tour="ss-screening" className="mb-6 scroll-mt-24"><Screening key={`s-${JSON.stringify(data.criteria)}-${data.screening.initialCheck}-${data.screening.plagiarism}-${data.screening.scopeCheck !== false}`} initial={data.criteria} steps={data.screening} busy={busy === "screening"} onSave={(s) => void run("screening", () => getChairService().then((x) => x.saveScreeningSetup(slug, s)), { title: "Screening saved", text: "The sidebar and the screening pages follow it." })} /></div>
         <SubmissionSettingsPanel

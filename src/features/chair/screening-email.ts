@@ -20,7 +20,7 @@ export const EMAIL_KINDS: Array<{ key: EmailKind; label: string; hint: string }>
 
 /** The email-log template keys of each step's emails (what the dialog's history counts first). */
 export const SCREENING_EMAIL_KEYS: Record<"initial" | "plag", string[]> = {
-  initial: ["screeningCorrection", "screeningCorrectionReminder", "screeningCorrectionLastChance", "screeningCoAuthor", "deskRejection"],
+  initial: ["screeningCorrection", "screeningCorrectionReminder", "screeningCorrectionLastChance", "screeningCorrectionFinal", "screeningCoAuthor", "deskRejection"],
   plag: ["screeningRevision", "screeningRevisionReminder", "screeningRevisionLastChance", "screeningRevisionFinal", "screeningCoAuthor", "deskRejection"],
 };
 

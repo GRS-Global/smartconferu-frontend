@@ -14,6 +14,7 @@ import type { ChairActivityLog, LogPage } from "@/types/chair";
 import { useActivityLogs } from "../use-activity-logs";
 import { useOlderRows } from "../use-older-rows";
 import { localTime, localZoneName } from "@/lib/local-time";
+import { settingsCrumbs } from "../settings-crumbs";
 
 /* Conference Settings › Activity Logs (the prototype's ActivityLogsPage, chair view): what was done in the conference, newest first, with filters on module,
    action, person and dates, a search on the activity or the person, 8 a page and a detail window (the previous and new value, and the reviewer, which only
@@ -197,7 +198,7 @@ export function ActivityLogsPage({ slug }: { slug: string }) {
   const { conference, roles, others, screening } = state;
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="settings/activity-logs" screening={screening}>
-      <LogsView logs={older.rows} older={older} chair crumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }, { label: "Conference Settings" }, { label: "Activity Logs", strong: true }]} />
+      <LogsView logs={older.rows} older={older} chair crumbs={[{ label: "My Conferences", href: "/dashboard" }, ...settingsCrumbs(conference.id, conference.acronym), { label: "Activity Logs", strong: true }]} />
     </ConferenceShell>
   );
 }

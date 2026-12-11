@@ -16,6 +16,7 @@ import { EmailsPanel, RECRUITMENT_EMAILS, REVIEW_EMAILS, VisibilityCard } from "
 import { SectionsRail } from "./sections-rail";
 import { HelpLabel } from "./setting-label";
 import { ReviewTimelineEditor } from "./review-timeline-strip";
+import { settingsCrumbs } from "../settings-crumbs";
 
 /* Conference Settings › Review: the review period and timeline (how many days a reviewer has, the two automatic reminders; kept in
    `conferences.settings.reviewTimeline`, which the daily reminder job reads) and the reviewer limits (reviewers per paper, a
@@ -221,7 +222,7 @@ export function ReviewSettingsPage({ slug }: { slug: string }) {
   const { conference, roles, others, data, settings, setup } = state;
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="settings/review" screening={data.screening}>
-      <PageHeader title="Review" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }, { label: "Conference Settings" }, { label: "Review", strong: true }]} />
+      <PageHeader title="Review" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, ...settingsCrumbs(conference.id, conference.acronym), { label: "Review", strong: true }]} />
       <div className="hd-page p-8 [&.hd-page]:!p-8">
         <ReviewSettingsPanel slug={slug} conferenceId={conference.id} conferenceName={conference.name} acronym={conference.acronym} settings={settings} setup={setup} reload={reload} withForm={false} />
       </div>

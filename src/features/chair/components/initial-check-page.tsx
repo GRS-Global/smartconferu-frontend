@@ -246,7 +246,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
     setToast(failed ? { title: `${todo.length - failed} of ${todo.length} authors emailed`, text: `${failed} could not be emailed: send those from the Send Email column.` } : { title: `${todo.length} paper${todo.length === 1 ? "" : "s"} set to ${decision.label}`, text: `All ${todo.length} author${todo.length === 1 ? " was" : "s were"} emailed and notified.` });
   };
 
-  const send = async ({ note, deadline, co, kind, subject, body }: ScreeningSendInput) => {
+  const send = async ({ note, deadline, co, kind, subject, body, emailVersion }: ScreeningSendInput) => {
     if (!draft) return;
     const x = byId.get(draft.paper.dbId);
     if (!x) return;
@@ -259,7 +259,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
       const rec: ScreeningRecord = { ...(v.rec ?? {}), check: { ...v.check, comment: note, emailedAt: at } };
       if (v.check.decision === "revision") rec.correction = { reasons: problems, note, deadline, at, by: "Conference Chair", emailedAt: at };
       await persist(x.p, x.count, rec, true);
-      const mail = await sendActionEmails("screening_notified", { submissionId: x.p.dbId, version: x.count, stage: v.check.decision === "reject" ? "reject" : "correction", coAuthors: co, kind, subject, body });
+      const mail = await sendActionEmails("screening_notified", { submissionId: x.p.dbId, version: x.count, stage: v.check.decision === "reject" ? "reject" : "correction", coAuthors: co, kind, subject, body, emailVersion });
       setToast({ title: "Email sent", text: mail ?? `The author of ${showPaperId(x.p.id)} was emailed and notified${co ? ", plus the co-authors" : ""}.` });
       setDraft(null);
     } catch (err) { setError(err instanceof Error ? err.message : "Something went wrong."); } finally { setBusy(null); }
