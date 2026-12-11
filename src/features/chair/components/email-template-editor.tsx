@@ -1,7 +1,7 @@
 "use client";
 
 import { EMAIL_SUMMARIES } from "../email-summaries";
-import { Bold, ChevronLeft, Italic, Link2, List, ListOrdered, Mail, Tag, Trash2, Underline, Undo2 } from "lucide-react";
+import { Bold, ChevronLeft, Italic, Link2, List, ListOrdered, Mail, Plus, Tag, Trash2, Underline, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -52,26 +52,33 @@ function clean(html: string): string {
 
 export interface EditingEmail { /** Bumped by "Reset to default" so the (uncontrolled) editor reopens with the default text. */ rev?: number; key: string; label: string; custom: boolean; isNew: boolean; subject: string; body: string; enabled: boolean; hasCopy: boolean; fields: string[]; def: PlatformTemplate | null;
   /** An email whose wording depends on the case: its versions, which one is shown (`key`, `subject`, `body`, `def` are that one's), and the On/Off it opened with. */
-  versions?: EmailVersionDraft[]; active?: number; startEnabled?: boolean; startLabel?: string }
+  versions?: EmailVersionDraft[]; active?: number; startEnabled?: boolean; startLabel?: string; /** The chair can add reasons (versions) of their own to this email. */ canAddVersions?: boolean;
+  /** Initial Check / Plagiarism Check emails: the author's latest paper (PDF) goes with it (saved at once by `onAttachPaper`); undefined = this email cannot. */ attachPaper?: boolean }
 /** One version of an email being edited: its words now and when it opened, its default, and whether the conference has its own copy. */
-export interface EmailVersionDraft { key: string; label: string; hint: string; subject: string; body: string; start: { subject: string; body: string }; def: PlatformTemplate; hasCopy: boolean }
+export interface EmailVersionDraft { key: string; label: string; hint: string; subject: string; body: string; start: { subject: string; body: string; label?: string }; def: PlatformTemplate; hasCopy: boolean;
+  /** A reason the chair added (its name can be edited, it can be deleted); `isNew`: not saved yet. */
+  custom?: boolean; isNew?: boolean }
 
 function Tool({ label, onRun, children }: { label: string; onRun: () => void; children: React.ReactNode }) {
   return <button type="button" aria-label={label} title={label} onMouseDown={(e) => e.preventDefault()} onClick={onRun} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-ink hover:bg-white hover:text-primary">{children}</button>;
 }
 
-export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, conferenceName, acronym, back, busy, error, onSave, onReset, onDelete, onClose }: {
+export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, conferenceName, acronym, back, busy, error, onSave, onReset, onDelete, onDeleteVersion, onAttachPaper, onClose, startAdding = false }: {
   edit: EditingEmail; setEdit: (e: EditingEmail) => void; moduleLabel: string; sendLabel: string; conferenceName: string; acronym: string;
-  back: { href: string; label: string } | null; busy: boolean; error: string; onSave: () => void; onReset: () => void; onDelete: () => void; onClose: () => void;
+  back: { href: string; label: string } | null; busy: boolean; error: string; onSave: () => void; onReset: () => void; onDelete: () => void; /** Deletes the reason (version) being shown. */ onDeleteVersion: () => void; /** Switches "send the author's latest paper with this email" (saved at once). */ onAttachPaper: (on: boolean) => void; /** Open with the "new reason" form already open (the "+ Add a reason" link of the Email the Author window). */ startAdding?: boolean; onClose: () => void;
 }) {
   const [mode, setMode] = useState<"edit" | "preview">("edit");
+  // "+" next to the versions: the name of a new reason is asked first.
+  const [adding, setAdding] = useState(startAdding && Boolean(edit.canAddVersions));
+  const [newName, setNewName] = useState("");
+  const [addError, setAddError] = useState("");
   const snap = (e: EditingEmail) => JSON.stringify([e.label, e.subject, e.body.trim(), e.enabled]);
   const openedAs = `${edit.key}#${edit.rev ?? 0}`;
   const [start, setStart] = useState({ at: openedAs, value: snap(edit) });
   // Another email opened, or "Reset to default" put the default text back: that is the new starting point.
   if (start.at !== openedAs) setStart({ at: openedAs, value: snap(edit) });
   // With versions, "changed" is any version's words (or the On/Off) differing from when the email opened.
-  const versionChanged = (v: EmailVersionDraft, i: number) => (i === edit.active ? edit.subject !== v.start.subject || edit.body.trim() !== v.start.body.trim() : v.subject !== v.start.subject || v.body.trim() !== v.start.body.trim());
+  const versionChanged = (v: EmailVersionDraft, i: number) => Boolean(v.isNew) || (v.custom && v.label !== (v.start.label ?? v.label)) || (i === edit.active ? edit.subject !== v.start.subject || edit.body.trim() !== v.start.body.trim() : v.subject !== v.start.subject || v.body.trim() !== v.start.body.trim());
   const changed = edit.versions ? edit.enabled !== edit.startEnabled || edit.label !== edit.startLabel || edit.versions.some(versionChanged) : edit.isNew || snap(edit) !== start.value;
   /** Shows another version: the one being left keeps its edits. */
   const showVersion = (i: number) => {
@@ -80,6 +87,22 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
     const v = versions[i];
     setEdit({ ...edit, versions, active: i, key: v.key, subject: v.subject, body: v.body, def: v.def, hasCopy: v.hasCopy });
   };
+  const shownVersion = edit.versions?.[edit.active ?? 0];
+  const reasonShown = Boolean(shownVersion?.custom);
+  /** Adds a reason: a new tab worded like "Other reason" to start from (saved with the rest). */
+  const addReason = () => {
+    const name = newName.trim();
+    if (!edit.versions) return;
+    if (name.length < 2) { setAddError("Give the reason a name."); return; }
+    if (edit.versions.some((v) => v.label.trim().toLowerCase() === name.toLowerCase())) { setAddError("There is already a reason with this name."); return; }
+    const email = edit.key.split("__")[0];
+    const other = edit.versions.find((v) => v.key === `${email}__other`) ?? edit.versions[edit.versions.length - 1];
+    const keep = edit.versions.map((v, j) => (j === edit.active ? { ...v, subject: edit.subject, body: edit.body } : v));
+    const made: EmailVersionDraft = { key: `${email}__x_${Date.now().toString(36)}`, label: name, hint: "A reason you added: sent when you pick it.", subject: other.subject, body: other.body, start: { subject: "", body: "", label: name }, def: other.def, hasCopy: false, custom: true, isNew: true };
+    setEdit({ ...edit, versions: [...keep, made], active: keep.length, key: made.key, subject: made.subject, body: made.body, def: made.def, hasCopy: false });
+    setAdding(false); setNewName(""); setAddError("");
+  };
+  const renameReason = (label: string) => { if (edit.versions) setEdit({ ...edit, versions: edit.versions.map((v, j) => (j === edit.active ? { ...v, label } : v)) }); };
   const box = useRef<HTMLDivElement>(null);
   // The editor is not a controlled input: its content is set once when this email opens and read back on every change.
   const editing = mode === "edit";
@@ -130,8 +153,10 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
         </div>
         <div className="flex shrink-0 items-center gap-4">
           <label className="flex items-center gap-2 text-xs font-semibold text-ink-muted">{edit.enabled ? "Enabled" : "Disabled"}<Switch label="This email is sent" checked={edit.enabled} onChange={(v) => setEdit({ ...edit, enabled: v })} /></label>
+          {edit.attachPaper !== undefined && <label className="flex items-center gap-2 text-xs font-semibold text-ink-muted" title="The author's latest paper (PDF) goes with this email, for every reason of it. Saved as soon as you switch it.">Attach the paper (PDF)<Switch label="Send the author's latest paper with this email" checked={edit.attachPaper} disabled={busy} onChange={onAttachPaper} /></label>}
           {/* Only an email that was changed has something to go back to (the prototype's isEdited). */}
-          {!edit.custom && edited && <button type="button" disabled={busy} onClick={onReset} title={edit.versions ? "Put back the platform's subject and message for this version" : "Put back the platform's subject and message for this email"} className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-primary hover:underline disabled:opacity-50"><Undo2 size={13} aria-hidden="true" /> {edit.versions ? "Reset this version" : "Reset to default"}</button>}
+          {!edit.custom && !reasonShown && edited && <button type="button" disabled={busy} onClick={onReset} title={edit.versions ? "Put back the platform's subject and message for this version" : "Put back the platform's subject and message for this email"} className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-primary hover:underline disabled:opacity-50"><Undo2 size={13} aria-hidden="true" /> {edit.versions ? "Reset this version" : "Reset to default"}</button>}
+          {reasonShown && <button type="button" disabled={busy} onClick={onDeleteVersion} className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-danger-ink hover:underline disabled:opacity-50"><Trash2 size={13} aria-hidden="true" /> Delete this reason</button>}
           {edit.custom && !edit.isNew && <button type="button" disabled={busy} onClick={onDelete} className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-danger-ink hover:underline disabled:opacity-50"><Trash2 size={13} aria-hidden="true" /> Delete</button>}
         </div>
       </div>
@@ -151,7 +176,22 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
                     </button>
                   );
                 })}
+                {edit.canAddVersions && (
+                  <button type="button" onClick={() => { setAdding((a) => !a); setAddError(""); }} aria-label="Add a reason" aria-expanded={adding} title="Add a reason of your own, with its own email" className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-dashed transition-colors ${adding ? "border-primary bg-white text-primary" : "border-primary text-primary hover:bg-white"}`}><Plus size={15} aria-hidden="true" /></button>
+                )}
               </div>
+              {adding && (
+                <div className="mt-3 rounded-lg border border-line bg-white p-3">
+                  <label htmlFor="et-new-reason" className="mb-1.5 block text-xs font-semibold text-ink-muted">Name of the new reason <span className="font-normal text-ink-faint">— what you pick when you email an author, e.g. Missing references</span></label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input id="et-new-reason" autoFocus value={newName} maxLength={60} placeholder="Missing references" onChange={(e) => { setNewName(e.target.value); setAddError(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addReason(); } if (e.key === "Escape") { setAdding(false); setNewName(""); setAddError(""); } }} className={`${INPUT_CLASS} h-9 min-w-[240px] flex-1`} />
+                    <Button size="sm" onClick={addReason}>Add reason</Button>
+                    <Button size="sm" variant="outline" onClick={() => { setAdding(false); setNewName(""); setAddError(""); }}>Cancel</Button>
+                  </div>
+                  {addError && <p role="alert" className="mt-1.5 text-[11.5px] font-semibold text-danger-ink">{addError}</p>}
+                  <p className="mt-1.5 text-[11.5px] text-ink-faint">It starts with the words of “Other reason” and the same merge fields. Edit them, then Save.</p>
+                </div>
+              )}
               <p className="mt-2 text-[11.5px] text-ink-muted">{edit.versions[edit.active ?? 0]?.hint}</p>
             </div>
           )}
@@ -164,6 +204,12 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
                 <>
                   <label htmlFor="et-heading" className="mb-1.5 block text-xs font-semibold text-ink-muted">Heading in the email <span className="font-normal text-ink-faint">— the large title the author sees at the top{edit.versions ? " (all versions)" : ""}</span></label>
                   <input id="et-heading" value={edit.label} maxLength={200} placeholder={edit.def?.label ?? ""} onChange={(e) => setEdit({ ...edit, label: e.target.value })} className={`${INPUT_CLASS} mb-4`} />
+                </>
+              )}
+              {reasonShown && (
+                <>
+                  <label htmlFor="et-reason-name" className="mb-1.5 block text-xs font-semibold text-ink-muted">Reason name <span className="font-normal text-ink-faint">— as you see it when you email an author</span></label>
+                  <input id="et-reason-name" value={shownVersion?.label ?? ""} maxLength={60} onChange={(e) => renameReason(e.target.value)} className={`${INPUT_CLASS} mb-4`} />
                 </>
               )}
               <label htmlFor="et-subject" className="mb-1.5 block text-xs font-semibold text-ink-muted">Subject</label>

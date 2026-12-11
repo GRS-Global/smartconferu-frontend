@@ -13,6 +13,7 @@ import { Spinner } from "@/components/ui/load-more";
 import { useEmailLogs } from "../use-email-logs";
 import { useOlderRows } from "../use-older-rows";
 import { localTime, localZoneName } from "@/lib/local-time";
+import { settingsCrumbs } from "../settings-crumbs";
 
 /* Conference Settings › Email Logs (the prototype's EmailLogsPage): the history and delivery status of the emails this conference sent
    (`email_log`, written by the email server; chairs can only read it). Filters on status, recipient type, template and dates, a
@@ -103,7 +104,7 @@ export function EmailLogsPage({ slug }: { slug: string }) {
 
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="settings/email-logs" screening={screening}>
-      <PageHeader title="Email Logs" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }, { label: "Conference Settings" }, { label: "Email Logs", strong: true }]} />
+      <PageHeader title="Email Logs" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, ...settingsCrumbs(conference.id, conference.acronym), { label: "Email Logs", strong: true }]} />
       <div className="hd-page p-8">
         <div className="mb-6 max-w-3xl rounded-xl border border-line bg-canvas p-5 text-sm leading-relaxed text-ink-soft">View the history and delivery status of emails sent by this conference. Editing what an email says happens on Email Templates — this is the delivery record only.</div>
         <div data-tour="el-filters" className="mb-4 flex flex-wrap items-center justify-between gap-3">

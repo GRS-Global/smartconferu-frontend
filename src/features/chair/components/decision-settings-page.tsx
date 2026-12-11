@@ -17,6 +17,7 @@ import { DECISION_EMAILS, EmailsPanel } from "./policy-cards";
 import { SectionsRail } from "./sections-rail";
 import { HelpLabel } from "./setting-label";
 import { textColor } from "@/lib/text-color";
+import { settingsCrumbs } from "../settings-crumbs";
 
 /* Conference Settings › Decision (the prototype's ConfSettingsDecisionPage): the outcomes a chair can give a paper — a name, a colour, a
    description and the order they are offered in (the Decision menu on Peer Review and the paper page). Each one has an outcome that
@@ -143,7 +144,7 @@ export function DecisionSettingsPage({ slug }: { slug: string }) {
 
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="settings/decision" screening={data.screening}>
-      <PageHeader title="Decision" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }, { label: "Conference Settings" }, { label: "Decision", strong: true }]} />
+      <PageHeader title="Decision" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, ...settingsCrumbs(conference.id, conference.acronym), { label: "Decision", strong: true }]} />
       <div className="hd-page p-8">
         <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-5">
