@@ -207,7 +207,7 @@ export function EmailCommunicationPage({ slug }: { slug: string }) {
         </div>
         {tab === "templates" ? (
           <>
-            {tpl.state.status === "ready" ? <EmailTemplatesPane slug={slug} conferenceName={conference.name} conferenceAcronym={conference.acronym} templates={tpl.state.templates} reload={tpl.reload} authorOnly /> : tpl.state.status === "loading" ? <div role="status" aria-label="Loading the email templates" className="h-60 animate-pulse rounded-2xl border border-line bg-white" /> : <p role="alert" className="text-sm font-semibold text-danger-ink">Couldn&apos;t load the email templates. <button type="button" onClick={tpl.retry} className="underline">Try again</button></p>}
+            {tpl.state.status === "ready" ? <EmailTemplatesPane slug={slug} conferenceId={conference.id} conferenceName={conference.name} conferenceAcronym={conference.acronym} templates={tpl.state.templates} reload={tpl.reload} authorOnly /> : tpl.state.status === "loading" ? <div role="status" aria-label="Loading the email templates" className="h-60 animate-pulse rounded-2xl border border-line bg-white" /> : <p role="alert" className="text-sm font-semibold text-danger-ink">Couldn&apos;t load the email templates. <button type="button" onClick={tpl.retry} className="underline">Try again</button></p>}
           </>
         ) : (<>
         {/* what has already gone out from here */}

@@ -148,3 +148,15 @@ export async function loadPaperSummary(submissionId: string, signal?: AbortSigna
 export async function writePaperSummary(submissionId: string): Promise<PaperSummary> {
   return api<PaperSummary>(`/submissions/${submissionId}/ai/summary`, { method: "POST" });
 }
+
+export type EmailTone = "formal" | "friendly" | "short";
+export interface EmailDraft { subject: string; body: string; removedFields: string[] }
+/** "Write with AI" for Email Templates: a new email, or a better version of the one being edited (own backend only). Nothing is saved; throws an Error ready to show. */
+export async function writeEmailTemplate(input: { conferenceId: string; emailKey?: string; label?: string; about?: string; instruction?: string; tone?: EmailTone; currentSubject?: string; currentBody?: string }, signal?: AbortSignal): Promise<EmailDraft> {
+  if (DATA_SOURCE !== "api") throw new Error("Writing emails with AI isn't available in this mode.");
+  const r = await api<{ subject?: unknown; body?: unknown; removedFields?: unknown }>("/ai/email-template", { method: "POST", body: input, signal });
+  const subject = typeof r.subject === "string" ? r.subject.trim() : "";
+  const body = typeof r.body === "string" ? r.body.trim() : "";
+  if (!subject || !body) throw new Error("Smart Assist couldn't write this email. Please try again.");
+  return { subject, body, removedFields: Array.isArray(r.removedFields) ? r.removedFields.filter((x): x is string => typeof x === "string") : [] };
+}

@@ -9,6 +9,7 @@ import { INPUT_CLASS } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import type { PlatformTemplate } from "@/types/chair";
 import { emailPreviewDoc } from "../email-preview";
+import { EmailAiPanel } from "./email-ai-panel";
 import { STICKY_SIDE_XL } from "@/components/layout/sticky-side";
 
 /* Email Templates › editing one email, as a page of its own (the prototype's template editor): "Back to <where you came from>" and "All email templates",
@@ -63,7 +64,8 @@ function Tool({ label, onRun, children }: { label: string; onRun: () => void; ch
   return <button type="button" aria-label={label} title={label} onMouseDown={(e) => e.preventDefault()} onClick={onRun} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-ink hover:bg-white hover:text-primary">{children}</button>;
 }
 
-export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, conferenceName, acronym, back, busy, error, onSave, onReset, onDelete, onDeleteVersion, onAttachPaper, onClose, startAdding = false }: {
+export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, conferenceName, acronym, conferenceId, back, busy, error, onSave, onReset, onDelete, onDeleteVersion, onAttachPaper, onClose, startAdding = false }: {
+  /** The conference (for "Write with AI"; absent = no AI button). */ conferenceId?: string;
   edit: EditingEmail; setEdit: (e: EditingEmail) => void; moduleLabel: string; sendLabel: string; conferenceName: string; acronym: string;
   back: { href: string; label: string } | null; busy: boolean; error: string; onSave: () => void; onReset: () => void; onDelete: () => void; /** Deletes the reason (version) being shown. */ onDeleteVersion: () => void; /** Switches "send the author's latest paper with this email" (saved at once). */ onAttachPaper: (on: boolean) => void; /** Open with the "new reason" form already open (the "+ Add a reason" link of the Email the Author window). */ startAdding?: boolean; onClose: () => void;
 }) {
@@ -212,6 +214,7 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
                   <input id="et-reason-name" value={shownVersion?.label ?? ""} maxLength={60} onChange={(e) => renameReason(e.target.value)} className={`${INPUT_CLASS} mb-4`} />
                 </>
               )}
+              {conferenceId && !notSent && <EmailAiPanel conferenceId={conferenceId} emailKey={edit.custom ? "custom" : edit.key} label={edit.label || edit.def?.label || ""} about={[edit.def?.trigger, edit.def?.recipients && `Sent to: ${edit.def.recipients}`].filter(Boolean).join(". ")} subject={edit.subject} body={edit.body} conferenceName={conferenceName} acronym={acronym} onUse={(d) => setEdit({ ...edit, subject: d.subject, body: d.body, rev: (edit.rev ?? 0) + 1 })} />}
               <label htmlFor="et-subject" className="mb-1.5 block text-xs font-semibold text-ink-muted">Subject</label>
               <input id="et-subject" value={edit.subject} maxLength={300} onChange={(e) => setEdit({ ...edit, subject: e.target.value })} className={INPUT_CLASS} />
               <div className="mb-1.5 mt-4 text-xs font-semibold text-ink-muted">Body</div>
