@@ -3,9 +3,11 @@
 import { AlertTriangle, Check, ChevronDown, Mail, Sparkles, UserPlus, X } from "lucide-react";
 import { useState } from "react";
 import { Modal } from "@/components/ui/modal";
+import { PagedRows } from "@/components/ui/scroll-paging";
 import type { PoolReviewer } from "@/types/chair";
-import { loadOf, planAutoAssign, plusDaysISO, rankReviewersFor, type PlanItem } from "../assign-rules";
+import { loadOf, planAutoAssign, plusDaysISO, rankReviewersFor, type LoadSource, type PlanItem } from "../assign-rules";
 import type { PrRow } from "../peer-review";
+import { showPaperId } from "@/lib/paper-id";
 
 /* Peer Review › Auto-assign (the prototype's AutoAssignModal): fills each paper up to the target with the lightest-loaded reviewer who has no conflict and
    is under the limit, and shows the plan to check before anything is sent: totals, "who gets what", "Needs a look" first (an empty slot, or a pick
@@ -15,7 +17,7 @@ import type { PrRow } from "../peer-review";
 const tag = (children: React.ReactNode, title?: string) => <span title={title} style={{ color: "#B45309", background: "var(--warning-soft)" }} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold">{children}</span>;
 const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
 
-export function AutoAssignModal({ rows, all, scope, pool, maxLoad, defaultDeadline, busy, onConfirm, onClose }: { rows: PrRow[]; all: PrRow[]; scope: "selected" | "all"; pool: PoolReviewer[]; maxLoad: number | null; defaultDeadline: string; busy: boolean; onConfirm: (plan: PlanItem[], deadline: string) => void; onClose: () => void }) {
+export function AutoAssignModal({ rows, all, scope, pool, maxLoad, defaultDeadline, busy, onConfirm, onClose }: { rows: PrRow[]; all: LoadSource; scope: "selected" | "all"; pool: PoolReviewer[]; maxLoad: number | null; defaultDeadline: string; busy: boolean; onConfirm: (plan: PlanItem[], deadline: string) => void; onClose: () => void }) {
   const [deadline, setDeadline] = useState(defaultDeadline || plusDaysISO(28));
   const [showGood, setShowGood] = useState(false);
   const [plan, setPlan] = useState<PlanItem[]>(() => planAutoAssign(rows, pool, all, maxLoad));
@@ -53,7 +55,7 @@ export function AutoAssignModal({ rows, all, scope, pool, maxLoad, defaultDeadli
     return (
       <div key={p.dbId} style={{ border: `1px solid ${filled ? "var(--border)" : "#FCD9A8"}` }} className="rounded-xl bg-white">
         <div style={{ borderBottom: "1px solid var(--muted)" }} className="flex items-center gap-2.5 px-3.5 py-2.5">
-          <span className="shrink-0 text-[11.5px] font-bold text-ink-muted">{p.id}</span>
+          <span className="shrink-0 text-[11.5px] font-bold text-ink-muted">{showPaperId(p.id)}</span>
           <span title={p.title} className="min-w-0 flex-1 truncate text-[13px] font-semibold text-navy">{p.title}</span>
           {x.row.reviewers.length > 0 && <span title={`Already reviewing: ${x.row.reviewers.map((r) => r.r.name).join(", ")}`} className="hidden shrink-0 text-[11px] text-ink-faint sm:inline">+{x.row.reviewers.length} already</span>}
           {filled
@@ -78,7 +80,7 @@ export function AutoAssignModal({ rows, all, scope, pool, maxLoad, defaultDeadli
               {options.length ? (
                 <label style={{ border: "1.5px dashed var(--border-strong)" }} className="flex h-9 items-center gap-2.5 rounded-lg px-3 transition-colors hover:border-primary">
                   <UserPlus size={14} aria-hidden="true" className="shrink-0 text-primary" />
-                  <select value="" onChange={(e) => e.target.value && addPick(p.dbId, e.target.value)} aria-label={`Pick a reviewer for ${p.id}`} className="min-w-0 flex-1 cursor-pointer bg-transparent text-[13px] font-semibold text-primary outline-none">
+                  <select value="" onChange={(e) => e.target.value && addPick(p.dbId, e.target.value)} aria-label={`Pick a reviewer for ${showPaperId(p.id)}`} className="min-w-0 flex-1 cursor-pointer bg-transparent text-[13px] font-semibold text-primary outline-none">
                     <option value="">Pick a reviewer — lightest load first</option>
                     {options.map((c) => <option key={c.rev.memberId} value={c.rev.memberId}>{c.rev.name} · {c.load} papers</option>)}
                   </select>
@@ -119,13 +121,13 @@ export function AutoAssignModal({ rows, all, scope, pool, maxLoad, defaultDeadli
           </div>
 
           <div className="flex max-h-[58vh] flex-col gap-2.5 overflow-y-auto pr-1">
-            {needsLook.length > 0 && <>{sectionHead("Needs a look", needsLook.length)}{needsLook.map(card)}</>}
+            {needsLook.length > 0 && <>{sectionHead("Needs a look", needsLook.length)}<PagedRows rows={needsLook} resetKey="look" noun="papers">{(shown) => shown.map(card)}</PagedRows></>}
             {good.length > 0 && (
               <>
                 {sectionHead("Looks good", good.length, needsLook.length > 0 && (
                   <button type="button" onClick={() => setShowGood((o) => !o)} aria-expanded={goodOpen} className="inline-flex cursor-pointer items-center gap-1 text-[12px] font-bold text-primary hover:underline">{goodOpen ? "Hide" : "Show"} <ChevronDown size={13} aria-hidden="true" style={{ transform: goodOpen ? "rotate(180deg)" : "none" }} /></button>
                 ))}
-                {goodOpen ? good.map(card) : <p className="rounded-lg bg-canvas px-3 py-2 text-[12.5px] text-ink-muted">{good.length} paper{good.length === 1 ? " has" : "s have"} every slot filled — nothing to check.</p>}
+                {goodOpen ? <PagedRows rows={good} resetKey="good" noun="papers">{(shown) => shown.map(card)}</PagedRows> : <p className="rounded-lg bg-canvas px-3 py-2 text-[12.5px] text-ink-muted">{good.length} paper{good.length === 1 ? " has" : "s have"} every slot filled — nothing to check.</p>}
               </>
             )}
           </div>

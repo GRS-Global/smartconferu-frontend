@@ -1,73 +1,109 @@
 "use client";
 
-import { CheckCircle2, ClipboardList, Receipt, Search, Send, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { CalendarDays, CheckCircle2, ClipboardList, FileSpreadsheet, Receipt, Search, Send, Settings, Users, Wallet, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
-import { Button } from "@/components/ui/button";
 import { FlowToast, type FlowToastData } from "@/components/ui/flow-toast";
 import { ConferenceShell } from "@/features/workspace/components/conference-shell";
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { registrations } from "@/services/registrations";
 import { PAYMENT_LABELS, type PaymentStatus } from "@/types/chair";
-import type { AuthorRow, RegistrationRecord } from "@/types/registration";
+import { money } from "./authors-table";
+import { receiptNumber, type AuthorRow, type RegistrationRecord, type RegistrationRowsQuery, type TaxValue } from "@/types/registration";
+import { AuthorsTable, withReceipt } from "./authors-table";
+import { IconButton } from "./icon-button";
+import { ImportDialog } from "./import-dialog";
 import { ParticipationDialog } from "./participation-dialog";
 import { PaymentDialog } from "./payment-dialog";
 import { ReceiptDialog } from "./receipt/receipt-dialog";
 import { RegistrationSettingsTab } from "./registration-settings-tab";
-import { AuthorsTable, withReceipt } from "./authors-table";
-import { authorRows, useRegistration } from "./use-registration";
+import { useRegistration } from "./use-registration";
+import { useRegistrationRows } from "./use-registration-rows";
 
 /* Registration (chairs): every author of every accepted paper with their own registration and payment (a paper with five authors shows
-   five rows, all under the same paper id), the receipts (view, download, email one or many) and the participation forms the paid authors
-   sent; and the settings tab (organiser, receipt template, the form switch). Payments are recorded by hand: the conference has no online
-   payment yet. */
+   five rows, all under the same paper id), the receipts (view, download, email one or many), how each author attends and their
+   participation form; an import from a spreadsheet; and the Payment Receipts tab (who issues the receipts, their designs, the form
+   switch). Payments are recorded by hand: the conference has no online payment yet. */
 
 const CARD = { border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" } as const;
-const SELECT = "cursor-pointer rounded-lg border border-line bg-canvas px-3 py-2 text-xs font-semibold text-ink outline-none";
-type Tab = "authors" | "settings";
+const SELECT = "cursor-pointer rounded-lg border border-line bg-white px-3 py-2 text-xs font-semibold text-ink outline-none focus:border-primary";
+type Tab = "authors" | "receipts";
 type PaymentFilter = "all" | PaymentStatus | "unregistered";
+type AttendsFilter = "all" | "physical" | "virtual" | "unknown";
+type DateFilter = "any" | "today" | "week" | "month" | "custom";
+
+/** "2026-12-07" in the chair's own time zone. */
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** The first and last day the registration-date filter keeps (inclusive), or null for any date. */
+function dateRange(filter: DateFilter, from: string, to: string): [string, string] | null {
+  const now = new Date();
+  const today = isoDay(now);
+  if (filter === "today") return [today, today];
+  if (filter === "week") { const d = new Date(now); d.setDate(d.getDate() - 6); return [isoDay(d), today]; }
+  if (filter === "month") return [`${today.slice(0, 7)}-01`, today];
+  if (filter === "custom" && (from || to)) return [from || "0000-01-01", to || "9999-12-31"];
+  return null;
+}
 
 export function RegistrationPage({ slug }: { slug: string }) {
-  const { state, retry, putRecord, putSettings, putPicture, setSignatures, setDesigns } = useRegistration(slug);
-  // ?tab=settings (the design studio's way back) opens Registration Settings.
-  const [tab, setTab] = useState<Tab>(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "settings" ? "settings" : "authors"));
+  const { state, retry, putSettings, putPicture, setSignatures, setDesigns } = useRegistration(slug);
+  // ?tab=receipts (the design studio's way back; ?tab=settings from older links) opens Payment Receipts.
+  const [tab, setTab] = useState<Tab>(() => {
+    const t = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null;
+    return t === "receipts" || t === "settings" ? "receipts" : "authors";
+  });
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<PaymentFilter>("all");
+  const [payment, setPayment] = useState<PaymentFilter>("all");
+  const [attends, setAttends] = useState<AttendsFilter>("all");
+  const [dates, setDates] = useState<DateFilter>("any");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [editing, setEditing] = useState<AuthorRow | null>(null);
   const [viewing, setViewing] = useState<AuthorRow | null>(null);
   const [form, setForm] = useState<AuthorRow | null>(null);
+  const [importing, setImporting] = useState(false);
   const [sending, setSending] = useState(false);
   const [toast, setToast] = useState<FlowToastData | null>(null);
 
-  const rows = useMemo(() => (state.status === "ready" ? authorRows(state.papers, state.records) : []), [state]);
+  // The search waits for a pause in typing; every other filter applies at once. The server keeps the matching papers and pages them.
+  const [searchNow, setSearchNow] = useState("");
+  useEffect(() => { const id = setTimeout(() => setSearchNow(search), 300); return () => clearTimeout(id); }, [search]);
+  const range = dateRange(dates, from, to);
+  const rangeFrom = range?.[0] ?? "";
+  const rangeTo = range?.[1] ?? "";
+  const query = useMemo<RegistrationRowsQuery>(() => ({ q: searchNow.trim(), payment, attends, from: rangeFrom === "0000-01-01" ? "" : rangeFrom, to: rangeTo === "9999-12-31" ? "" : rangeTo }), [searchNow, payment, attends, rangeFrom, rangeTo]);
+  const list = useRegistrationRows(slug, query, state.status === "ready" && tab === "authors");
+  const { putRecord, facets } = list;
+  const knownTaxes: TaxValue[] = facets?.taxes ?? [];
 
   const gate = workspaceGate(state, retry, { title: "Registration", loadingLabel: "Loading the registrations", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the registrations." });
   if (gate || state.status !== "ready") return gate;
-  const { dbId, conference, roles, others, screening, settings, signatures, pictures, receiptConference, designs, records } = state;
+  const { dbId, conference, roles, others, screening, settings, signatures, pictures, receiptConference, designs } = state;
 
-  const q = search.trim().toLowerCase();
-  const shown = rows.filter((r) => {
-    const payment = r.record?.payment ?? "not_paid";
-    if (filter === "unregistered" ? r.record?.registered : filter !== "all" && payment !== filter) return false;
-    return !q || [r.paperId, r.paperTitle, r.name, r.email].some((x) => x.toLowerCase().includes(q));
-  });
-  const chosen = rows.filter((r) => selected.includes(r.key) && withReceipt(r));
+  const filtering = search.trim() !== "" || payment !== "all" || attends !== "all" || range !== null;
+  const loadedRows = list.papers.flatMap((p) => p.all);
+  const clearFilters = () => { setSearch(""); setPayment("all"); setAttends("all"); setDates("any"); setFrom(""); setTo(""); };
+  const chosen = loadedRows.filter((r) => selected.includes(r.key) && withReceipt(r));
 
-  const counts = {
-    authors: rows.length,
-    registered: rows.filter((r) => r.record?.registered).length,
-    paid: rows.filter((r) => r.record?.payment === "paid").length,
-    forms: rows.filter((r) => r.record?.participation).length,
-  };
+  const f = facets;
+  const tiles = [
+    { icon: Users, label: "Authors", value: f ? String(f.authors) : "…", note: "of accepted papers" },
+    { icon: CheckCircle2, label: "Registered", value: f ? String(f.registered) : "…", note: f ? `of ${f.authors}` : "" },
+    { icon: Receipt, label: "Paid", value: f ? String(f.paid) : "…", note: f ? `${f.waived} waived` : "" },
+    { icon: Wallet, label: "Received", value: f ? f.received.map((r) => money(r.total, r.currency)).join(" · ") || "—" : "…", note: "fees with tax" },
+    { icon: ClipboardList, label: "Participation forms", value: f ? String(f.forms) : "…", note: settings.participationFormOpen ? `of ${f?.settled ?? 0} paid or waived` : "form not open" },
+  ];
 
   /** Takes a payment's own signature off: its receipt then prints the conference's signature. */
   const followConferenceSignature = async (rec: RegistrationRecord) => {
     try {
       const saved = await registrations.save(slug, rec.id, {
         category: rec.category, submissionId: rec.submissionId, name: rec.name, email: rec.email, affiliation: rec.affiliation, country: rec.country,
-        attendance: rec.attendance, registered: rec.registered, payment: rec.payment, amount: rec.amount, currency: rec.currency, method: rec.method,
-        paidOn: rec.paidOn, transactionRef: rec.transactionRef, payerName: rec.payerName, signatureId: null, note: rec.note,
+        attendance: rec.attendance, registered: rec.registered, registeredOn: rec.registeredOn, payment: rec.payment, amount: rec.amount, currency: rec.currency,
+        taxes: rec.taxes.map((t) => ({ name: t.name, rate: t.rate })), method: rec.method, paidOn: rec.paidOn, transactionRef: rec.transactionRef,
+        payerName: rec.payerName, signatureId: null, note: rec.note,
       });
       putRecord(saved);
     } catch (e) {
@@ -84,83 +120,132 @@ export function RegistrationPage({ slug }: { slug: string }) {
       const sentAt = new Date().toISOString();
       for (const r of list) if (r.record && !result.notSent.some((n) => n.participantId === r.record!.id)) putRecord({ ...r.record, receiptSentAt: sentAt });
       setToast(result.notSent.length === 0
-        ? { title: "Receipts sent", text: `${result.sent} receipt${result.sent === 1 ? "" : "s"} emailed.` }
+        ? { title: result.sent === 1 ? "Receipt sent" : "Receipts sent", text: list.length === 1 ? `Emailed to ${list[0].name} (${list[0].email}).` : `${result.sent} receipts emailed.` }
         : { title: `${result.sent} sent, ${result.notSent.length} not sent`, text: result.notSent.map((n) => `${n.name || "A record"}: ${n.reason}`).join(" "), tone: "warning" });
-      setSelected([]);
+      setSelected((s) => s.filter((k) => !list.some((r) => r.key === k)));
     } catch (e) {
-      setToast({ title: "Couldn't send the receipts", text: e instanceof Error ? e.message : "Try again.", tone: "warning" });
+      setToast({ title: "Couldn't send the receipt", text: e instanceof Error ? e.message : "Try again.", tone: "warning" });
     } finally {
       setSending(false);
     }
   };
+
+  const TABS = [["authors", "Authors & Payments", Users], ["receipts", "Payment Receipts", Settings]] as const;
 
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="registration" screening={screening}>
       <PageHeader title="Registration" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }, { label: "Registration", strong: true }]} />
       <div className="hd-page p-8">
         <div role="tablist" aria-label="Registration" className="mb-6 flex items-center gap-2">
-          {([["authors", "Authors & Payments"], ["settings", "Registration Settings"]] as const).map(([key, label]) => (
+          {TABS.map(([key, label, Icon]) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-              className={`rounded-lg px-4 py-2 text-sm font-bold transition-colors ${tab === key ? "bg-navy text-white" : "text-ink-soft hover:bg-canvas hover:text-navy"}`}>
-              {label}
+              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition-colors ${tab === key ? "bg-navy text-white" : "text-ink-soft hover:bg-canvas hover:text-navy"}`}>
+              <Icon size={15} aria-hidden="true" />{label}
             </button>
           ))}
         </div>
 
-        {tab === "settings" ? (
-          <RegistrationSettingsTab slug={slug} dbId={dbId} settings={settings} designs={designs} signatures={signatures} onDesigns={setDesigns} onPicture={putPicture} pictures={pictures} receiptConference={receiptConference} onSaved={(s) => { putSettings(s); setToast({ title: "Settings saved", text: "Receipts and the participation form follow them now." }); }} />
+        {tab === "receipts" ? (
+          <RegistrationSettingsTab slug={slug} dbId={dbId} settings={settings} designs={designs} signatures={signatures} onDesigns={setDesigns} onPicture={putPicture} pictures={pictures} receiptConference={receiptConference} onSaved={putSettings} />
         ) : (
           <>
-            <div className="mb-5 grid gap-3 sm:grid-cols-4">
-              {([[Users, "Authors", counts.authors], [CheckCircle2, "Registered", counts.registered], [Receipt, "Paid", counts.paid], [ClipboardList, "Forms received", counts.forms]] as const).map(([Icon, label, n]) => (
-                <div key={label} style={CARD} className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3.5">
-                  <Icon size={18} aria-hidden="true" className="text-primary" />
-                  <div><div className="text-lg font-extrabold text-navy">{n}</div><div className="text-xs text-ink-muted">{label}</div></div>
+            <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {tiles.map(({ icon: Icon, label, value, note }) => (
+                <div key={label} style={CARD} className="flex min-w-0 items-start gap-3 rounded-2xl bg-white px-4 py-3.5">
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size={16} aria-hidden="true" /></span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-ink-muted">{label}</div>
+                    <div className="truncate text-lg font-extrabold text-navy" title={value}>{value}</div>
+                    <div className="text-[11.5px] text-ink-faint">{note}</div>
+                  </div>
                 </div>
               ))}
             </div>
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <select aria-label="Payment" value={filter} onChange={(e) => setFilter(e.target.value as PaymentFilter)} className={SELECT}>
+                <label className="flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 focus-within:border-primary">
+                  <Search size={15} aria-hidden="true" className="text-ink-faint" />
+                  <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search paper, author or email…" aria-label="Search paper, author or email" className="w-52 bg-transparent text-sm outline-none" />
+                </label>
+                <select aria-label="Payment" value={payment} onChange={(e) => setPayment(e.target.value as PaymentFilter)} className={SELECT}>
                   <option value="all">All payments</option>
                   <option value="paid">Paid</option>
                   <option value="not_paid">Not paid</option>
                   <option value="waived">Waived</option>
                   <option value="unregistered">Not registered</option>
                 </select>
-                <label className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2"><Search size={15} aria-hidden="true" className="text-ink-faint" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search paper, author or email..." aria-label="Search paper, author or email" className="w-56 bg-transparent text-sm outline-none" /></label>
+                <select aria-label="Attends" value={attends} onChange={(e) => setAttends(e.target.value as AttendsFilter)} className={SELECT}>
+                  <option value="all">Physical &amp; virtual</option>
+                  <option value="physical">Physical</option>
+                  <option value="virtual">Virtual</option>
+                  <option value="unknown">Not known yet</option>
+                </select>
+                <span className={`flex items-center gap-1.5 rounded-lg border bg-white pl-2.5 ${dates !== "any" ? "border-primary" : "border-line"}`}>
+                  <CalendarDays size={14} aria-hidden="true" className={dates !== "any" ? "text-primary" : "text-ink-faint"} />
+                  <select aria-label="Registered on" value={dates} onChange={(e) => setDates(e.target.value as DateFilter)} className="cursor-pointer bg-transparent py-2 pr-3 text-xs font-semibold text-ink outline-none">
+                    <option value="any">Registered: any date</option>
+                    <option value="today">Registered today</option>
+                    <option value="week">Registered in the last 7 days</option>
+                    <option value="month">Registered this month</option>
+                    <option value="custom">Registered between…</option>
+                  </select>
+                </span>
+                {dates === "custom" && (
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
+                    <input type="date" aria-label="Registered from" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={SELECT} />
+                    and
+                    <input type="date" aria-label="Registered until" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={SELECT} />
+                  </span>
+                )}
+                {filtering && (
+                  <button type="button" onClick={clearFilters} className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-bold text-primary hover:bg-primary-soft">
+                    <X size={13} aria-hidden="true" />Clear filters
+                  </button>
+                )}
               </div>
-              <Button size="sm" disabled={chosen.length === 0 || sending} onClick={() => { void send(chosen); }}>
-                <Send size={14} aria-hidden="true" />{sending ? "Sending…" : `Send receipts${chosen.length ? ` (${chosen.length})` : ""}`}
-              </Button>
+              <div className="flex items-center gap-2">
+                {filtering && f && <span className="mr-1 text-xs text-ink-faint">{f.matching} of {f.authors} authors</span>}
+                <IconButton icon={FileSpreadsheet} label="Import from a spreadsheet" tip="Import from Excel or CSV" side="bottom" size="lg" onClick={() => setImporting(true)} />
+                <IconButton icon={Send} label={chosen.length ? `Email the ${chosen.length} chosen receipt${chosen.length === 1 ? "" : "s"}` : "Email receipts"} tip={chosen.length ? `Email ${chosen.length} chosen receipt${chosen.length === 1 ? "" : "s"}` : "Tick paid authors to email their receipts"}
+                  side="bottom" size="lg" primary disabled={chosen.length === 0 || sending} badge={chosen.length || undefined} onClick={() => { void send(chosen); }} />
+              </div>
             </div>
 
             <div style={CARD} className="overflow-hidden rounded-2xl bg-white">
-              <AuthorsTable rows={rows} shown={shown} filtering={filter !== "all" || q !== ""} selected={selected} onSelected={setSelected}
-                renderForm={(r) => (r.record?.participation
-                  ? <button type="button" onClick={() => setForm(r)} className="font-semibold text-primary hover:underline">{r.record.participation.mode === "physical" ? "Physical" : "Digital"} · View</button>
-                  : <span className="text-ink-faint">Not yet</span>)}
-                renderActions={(r) => (
-                  <div className="flex items-center justify-end gap-3">
-                    {withReceipt(r) && <button type="button" onClick={() => setViewing(r)} className="text-xs font-semibold text-primary hover:underline">Receipt</button>}
-                    <button type="button" disabled={!r.email} title={r.email ? undefined : "Add the author's email on the paper first."} onClick={() => setEditing(r)} className="text-xs font-semibold text-primary hover:underline disabled:cursor-not-allowed disabled:text-ink-faint disabled:no-underline">{r.record ? "Edit payment" : "Record payment"}</button>
-                  </div>
-                )} />
+              {list.error && <p role="alert" className="border-b border-line px-4 py-3 text-sm font-semibold text-danger-ink">{list.error}</p>}
+              {list.loading && list.papers.length === 0 ? (
+                <p role="status" className="py-14 text-center text-sm font-semibold text-ink-muted">Loading the authors…</p>
+              ) : (
+                <AuthorsTable papers={list.papers} anyAuthors={(f?.authors ?? 0) > 0} paging={{ shown: list.papers.length, total: list.total, hasMore: list.hasMore, more: list.more, busy: list.loadingMore }}
+                  formOpen={settings.participationFormOpen} selected={selected} onSelected={setSelected} sending={sending}
+                  onView={setViewing} onSend={(r) => { void send([r]); }} onEdit={setEditing} onForm={setForm} />
+              )}
             </div>
+            {filtering && !list.loading && list.total === 0 && (f?.authors ?? 0) > 0 && (
+              <p className="mt-3 text-center text-xs"><button type="button" onClick={clearFilters} className="font-bold text-primary hover:underline">Clear the filters</button></p>
+            )}
           </>
         )}
       </div>
 
+      {importing && (
+        <ImportDialog slug={slug} acronym={conference.acronym} authorCount={f?.authors ?? 0} loadRows={() => registrations.allAuthors(slug)} onClose={() => setImporting(false)}
+          onDone={async (result) => {
+            list.reload();
+            setImporting(false);
+            setToast({ title: "Import saved", text: `${result.counts.new} new and ${result.counts.update} changed registration${result.counts.new + result.counts.update === 1 ? "" : "s"}.` });
+          }} />
+      )}
       {editing && (
-        <PaymentDialog slug={slug} row={editing} conferenceCurrency={receiptConference.currency} signatures={signatures} onSignatures={setSignatures}
+        <PaymentDialog slug={slug} row={editing} conferenceCurrency={receiptConference.currency} signatures={signatures} knownTaxes={knownTaxes} onSignatures={setSignatures}
           onClose={() => setEditing(null)}
-          onSaved={(saved) => { putRecord(saved); setEditing(null); setToast({ title: "Payment saved", text: `${editing.paperId} · ${editing.name}: ${PAYMENT_LABELS[saved.payment]}${saved.receiptNo && saved.payment === "paid" ? ` (receipt no. ${saved.receiptNo})` : ""}.` }); }} />
+          onSaved={(saved) => { putRecord(saved); setEditing(null); setToast({ title: "Payment saved", text: `${editing.paperId} · ${editing.name}: ${PAYMENT_LABELS[saved.payment]}${saved.receiptNo && saved.payment === "paid" ? ` (receipt ${receiptNumber(saved.receiptNo)})` : ""}.` }); }} />
       )}
       {viewing?.record && (
         <ReceiptDialog title={`Receipt · ${viewing.name}`} load={() => registrations.receipt(slug, viewing.record!.id)} onClose={() => setViewing(null)} onSend={() => send([viewing])}
           signatureNote={(r, reload) => {
-            const rec = records.find((x) => x.id === viewing.record!.id) ?? viewing.record!;
+            const rec = loadedRows.find((x) => x.record?.id === viewing.record!.id)?.record ?? viewing.record!;
             const conferenceSig = signatures.find((s) => s.isDefault);
             const own = rec.signatureId !== null && rec.signatureId !== conferenceSig?.id;
             return (

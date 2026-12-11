@@ -28,9 +28,11 @@ export function useReviewDetail(slug: string, label: string) {
         const { source } = await conferences.loadDashboard();
         const mine = source.conferences.find((c) => c.conference.id === slug && c.roles.includes("reviewer"));
         if (!mine) return { status: "missing" };
-        const detail = await reviewer.loadReview(slug, label);
+        // The paper's page walks the first page of the list (what needs the reviewer first); the other data sources send the whole list.
+        const assignments = reviewer.listAssignmentPage ? await reviewer.listAssignmentPage(slug, { sort: "status" }) : await reviewer.listAssignments(slug);
+        const detail = await reviewer.loadReview(slug, label, assignments.papers.some((p) => p.id === label) || !reviewer.listAssignmentPage ? assignments : undefined);
         if (!detail) return { status: "missing" };
-        const { papers } = await reviewer.listAssignments(slug);
+        const { papers } = assignments;
         const queue = [...papers.filter((p) => p.response === "pending"), ...papers.filter((p) => p.response === "accepted")];
         return { status: "ready", conference: mine.conference, roles: mine.roles, others: source.conferences.filter((c) => c.conference.id !== slug && c.roles.includes("reviewer")).map((c) => c.conference), detail, queue };
       })

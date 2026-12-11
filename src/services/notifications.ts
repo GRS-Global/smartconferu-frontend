@@ -11,16 +11,23 @@ export const NOTIFICATIONS_LIMIT = 100;
 
 /** The contract the Notifications page and the header bell depend on. Failures throw: AuthRequiredError (no session),
  *  ServiceConfigError (Supabase not configured) or ServiceError (a request failed, with a message ready to show). */
+/** A range of days (YYYY-MM-DD, either end empty = no limit) the Notifications page can narrow its list to. */
+export interface DayRange { from: string; to: string }
+
 export interface NotificationService {
   /** The signed-in user's latest notifications, newest first. */
   list(): Promise<AppNotification[]>;
   /** The emails the platform sent to the signed-in user (the Emails tab), newest first, as items of kind "email". They are
    *  read-only copies: read / unread for them is kept by the page, for the visit. */
   listEmails(): Promise<AppNotification[]>;
+  /** One page (100) of the notifications, newest first, with where the next page starts (null = no more). Own backend only; the page then opens with the newest 100 and reads older ones on request. */
+  listPage?(cursor: string | null, range?: DayRange): Promise<{ items: AppNotification[]; next: string | null }>;
+  /** One page (100) of the emails, newest first, `next` = where the next page starts (null = no more). Own backend only. */
+  listEmailsPage?(offset: number, range?: DayRange): Promise<{ items: AppNotification[]; next: number | null }>;
   /** How many of the signed-in user's notifications are unread (all of them, not only the latest 100). */
   unreadCount(): Promise<number>;
   /** The user's unread notifications, each reduced to what the header bell needs to count them inside one conference: its id, its kind and its
-   *  conference's slug (null when it has none). The newest 500. */
+   *  conference's slug (null when it has none). Own backend: counted by the server by conference and kind (placeholders stand in for the rows). */
   unreadList(): Promise<UnreadRow[]>;
   /** Marks one of the user's own notifications read. Resolves only when the update went through. */
   markRead(id: string): Promise<void>;

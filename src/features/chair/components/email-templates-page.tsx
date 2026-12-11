@@ -14,7 +14,7 @@ import { getChairService } from "@/services/chair";
 import { AuthRequiredError } from "@/services/errors";
 import type { ConferenceTemplate, EmailTemplates, PlatformTemplate } from "@/types/chair";
 import { useEmailTemplates } from "../use-email-templates";
-import { EmailTemplateEditor } from "./email-template-editor";
+import { EmailTemplateEditor, type EmailVersionDraft } from "./email-template-editor";
 
 /* Conference Settings › Email Templates (the prototype's EmailTemplatesPane): tabs by where an email comes in (All, one per module,
    Custom), every email a card — its name, how it is sent (Automatic / Chair action / Scheduled reminder), an on / off switch, when it goes
@@ -23,6 +23,9 @@ import { EmailTemplateEditor } from "./email-template-editor";
    "Reset to default" removes it); custom emails (key \`custom:<id>\`) live in the same table. The text is edited as the email's HTML with
    merge fields and a sandboxed preview; the prototype's rich-text editor (CKEditor) is not ported. Reads "No email templates yet" until
    migration 0005_email_templates.sql is run. The same pane is the Templates tab of Email Communication (\`authorOnly\`). */
+
+/** Where the list was scrolled when an email was opened (closing the email scrolls back there). */
+let listScrollY: number | null = null;
 
 const CARD = { border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" } as const;
 const MODULES: Array<[string, string]> = [["account", "Account & security"], ["team", "Organization & team"], ["setup", "Conference setup"], ["submission", "Call for Papers & submission"], ["recruitment", "Reviewer recruitment"], ["reviewing", "Review assignment & reviewing"], ["decision", "Decision"], ["after", "Registration & camera-ready"]];
@@ -35,7 +38,9 @@ const SEND_TYPES: Record<string, { label: string; cls: string }> = {
 const tokensOf = (...texts: string[]) => [...new Set(texts.flatMap((t) => [...t.matchAll(/{{\s*(\w+)\s*}}/g)].map((m) => m[1])))];
 const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 
-interface Editing { rev?: number; key: string; label: string; custom: boolean; isNew: boolean; subject: string; body: string; enabled: boolean; hasCopy: boolean; fields: string[]; def: PlatformTemplate | null }
+interface Editing { rev?: number; key: string; label: string; custom: boolean; isNew: boolean; subject: string; body: string; enabled: boolean; hasCopy: boolean; fields: string[]; def: PlatformTemplate | null;
+  /** An email whose wording depends on the case: its versions (tabs), the one shown, and the On/Off it opened with. */
+  versions?: EmailVersionDraft[]; active?: number; startEnabled?: boolean; startLabel?: string }
 
 /** The tabs, cards, rail and dialogs. `authorOnly` shows only the author-facing emails (Email Communication › Email Templates). */
 export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, templates, reload, authorOnly = false, openKey, back }: { slug: string; conferenceName: string; conferenceAcronym: string; templates: EmailTemplates; reload: () => void; authorOnly?: boolean; /** Where "Back to …" leads (the page whose "Edit template" opened this). */ back?: { href: string; label: string } | null; /** A template to open in its editor at once (from "Edit template" on the review settings). */ openKey?: string }) {
@@ -50,7 +55,8 @@ export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, te
   const closeToast = useCallback(() => setToast(null), []);
 
 
-  const platform = templates.platform.filter((t) => t.module !== "account" && (!authorOnly || t.role === "author"));
+  // A version of an email ("<email>__<id>") is a tab of that email, not a card of its own.
+  const platform = templates.platform.filter((t) => !t.key.includes("__") && t.module !== "account" && (!authorOnly || t.role === "author"));
   const customs = Object.values(templates.mine).filter((t) => t.custom);
   const effective = (t: PlatformTemplate): ConferenceTemplate => templates.mine[t.key] ?? { key: t.key, label: t.label, enabled: true, subject: t.subject, body: t.body, custom: false };
   const mods = MODULES.map(([key, label]) => ({ key, label, list: platform.filter((t) => t.module === key) })).filter((m) => m.list.length);
@@ -65,30 +71,67 @@ export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, te
       return false;
     } finally { setBusy(false); }
   };
-  const openPlatform = (t: PlatformTemplate) => { const c = effective(t); setEdit({ key: t.key, label: t.label, custom: false, isNew: false, subject: c.subject, body: c.body, enabled: c.enabled, hasCopy: Boolean(templates.mine[t.key]), fields: tokensOf(t.subject, t.body), def: t }); setError(""); };
+  /** Opens an email (on the version `versionKey`, when it has versions). */
+  const openPlatform = (t: PlatformTemplate, versionKey?: string) => {
+    rememberScroll();
+    const c = effective(t);
+    const versions: EmailVersionDraft[] | undefined = t.versions?.map((v) => {
+      const def = v.key === t.key ? t : templates.platform.find((x) => x.key === v.key) ?? t;
+      const own = templates.mine[v.key];
+      const subject = own?.subject.trim() ? own.subject : def.subject;
+      const body = own?.body.trim() ? own.body : def.body;
+      return { key: v.key, label: v.label, hint: v.hint, subject, body, start: { subject, body }, def, hasCopy: Boolean(own) };
+    });
+    const active = Math.max(0, versions?.findIndex((v) => v.key === versionKey) ?? 0);
+    const shown = versions?.[active];
+    const heading = templates.mine[t.key]?.label?.trim() || t.label;
+    setEdit({ key: shown?.key ?? t.key, label: heading, custom: false, isNew: false, subject: shown?.subject ?? c.subject, body: shown?.body ?? c.body, enabled: c.enabled, hasCopy: shown?.hasCopy ?? Boolean(templates.mine[t.key]), fields: tokensOf(t.subject, t.body), def: shown?.def ?? t, ...(versions ? { versions, active, startEnabled: c.enabled, startLabel: heading } : {}) });
+    setError("");
+  };
+  // Closing an email goes back to the list where it was: the page is scrolled to the same place as before it was opened.
+  const wasEditing = useRef(false);
+  const rememberScroll = () => { if (!edit) listScrollY = window.scrollY; };
+  useEffect(() => {
+    if (edit) { wasEditing.current = true; return; }
+    if (!wasEditing.current) return;
+    wasEditing.current = false;
+    const y = listScrollY;
+    if (y != null) requestAnimationFrame(() => window.scrollTo({ top: y }));
+  }, [edit]);
   const opened = useRef("");
   useEffect(() => {
     if (!openKey || opened.current === openKey) return;
-    const t = templates.platform.find((x) => x.key === openKey);
+    // A version's key ("screeningRevision__ai") opens its email on that tab.
+    const t = templates.platform.find((x) => x.key === openKey.split("__")[0]);
     opened.current = openKey;
     // Opening the editor the page was asked for is the effect: the dialog is state, set once on arrival.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (t) { openPlatform(t); requestAnimationFrame(() => document.getElementById(`et-${t.key}`)?.scrollIntoView({ block: "center" })); }
+    if (t) { openPlatform(t, openKey); requestAnimationFrame(() => document.getElementById(`et-${t.key}`)?.scrollIntoView({ block: "center" })); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openKey, templates]);
-  const openCustom = (t: ConferenceTemplate) => { setEdit({ key: t.key, label: t.label, custom: true, isNew: false, subject: t.subject, body: t.body, enabled: t.enabled, hasCopy: true, fields: [], def: null }); setError(""); };
+  const openCustom = (t: ConferenceTemplate) => { rememberScroll(); setEdit({ key: t.key, label: t.label, custom: true, isNew: false, subject: t.subject, body: t.body, enabled: t.enabled, hasCopy: true, fields: [], def: null }); setError(""); };
   const openNew = () => { setEdit({ key: `custom:${Date.now().toString(36)}`, label: "", custom: true, isNew: true, subject: "", body: "<p>Hi {{first_name}},</p><p></p>", enabled: true, hasCopy: false, fields: [], def: null }); setError(""); };
-  const toggle = (t: PlatformTemplate, on: boolean) => { const c = effective(t); void run(() => getChairService().then((s) => s.saveEmailTemplate(slug, { ...c, label: t.label, enabled: on })), { title: on ? "Email turned on" : "Email turned off", text: `${t.label} ${on ? "is sent" : "is not sent"} for this conference.` }); };
+  const toggle = (t: PlatformTemplate, on: boolean) => { const c = effective(t); void run(() => getChairService().then((s) => s.saveEmailTemplate(slug, { ...c, enabled: on })), { title: on ? "Email turned on" : "Email turned off", text: `${t.label} ${on ? "is sent" : "is not sent"} for this conference.` }); };
   const toggleCustom = (t: ConferenceTemplate, on: boolean) => { void run(() => getChairService().then((s) => s.saveEmailTemplate(slug, { ...t, enabled: on })), { title: on ? "Email turned on" : "Email turned off", text: `${t.label || "Untitled Email"} is ${on ? "available" : "hidden"} in Send Email.` }); };
+  /** Saves every version that changed (and the On/Off with the email's own one). */
+  const saveVersions = async (e: Editing & { versions: EmailVersionDraft[] }) => {
+    const all = e.versions.map((v, i) => (i === e.active ? { ...v, subject: e.subject, body: e.body } : v));
+    if (all.some((v) => !v.subject.trim())) { setError("Every version needs a subject."); return; }
+    const changed = all.filter((v, i) => i === 0 ? v.subject !== v.start.subject || v.body !== v.start.body || e.enabled !== e.startEnabled || e.label !== e.startLabel : v.subject !== v.start.subject || v.body !== v.start.body);
+    const names = changed.map((v) => `“${v.label}”`).join(", ");
+    const ok = await run(() => getChairService().then(async (s) => { for (const v of changed) await s.saveEmailTemplate(slug, { key: v.key, label: e.label, enabled: e.enabled, subject: v.subject.trim(), body: v.body, custom: false }); }), { title: "Email saved", text: `${e.label}: ${names} saved for this conference.` });
+    if (ok) setEdit((cur) => cur?.versions ? { ...cur, startEnabled: cur.enabled, startLabel: cur.label, versions: cur.versions.map((v, i) => { const now = i === cur.active ? { ...v, subject: cur.subject, body: cur.body } : v; return changed.some((c) => c.key === v.key) ? { ...now, start: { subject: now.subject, body: now.body }, hasCopy: true } : now; }), hasCopy: cur.hasCopy || changed.some((c) => c.key === cur.key) } : cur);
+  };
   const save = async () => {
     if (!edit) return;
+    if (edit.versions) { await saveVersions(edit as Editing & { versions: EmailVersionDraft[] }); return; }
     if (edit.custom && !edit.label.trim()) { setError("Give this email a name."); return; }
     if (!edit.subject.trim()) { setError("The email needs a subject."); return; }
-    if (await run(() => getChairService().then((s) => s.saveEmailTemplate(slug, { key: edit.key, label: edit.custom ? edit.label.trim() : edit.label, enabled: edit.enabled, subject: edit.subject.trim(), body: edit.body, custom: edit.custom })), { title: "Email saved", text: `${edit.label || "The email"} was saved for this conference.` })) setEdit((e) => (e ? { ...e, hasCopy: true, isNew: false } : e));
+    if (await run(() => getChairService().then((s) => s.saveEmailTemplate(slug, { key: edit.key, label: edit.label.trim() || (edit.custom ? "" : edit.def?.label ?? ""), enabled: edit.enabled, subject: edit.subject.trim(), body: edit.body, custom: edit.custom })), { title: "Email saved", text: `${edit.label || "The email"} was saved for this conference.` })) setEdit((e) => (e ? { ...e, hasCopy: true, isNew: false } : e));
   };
   const reset = async () => {
     if (!edit || edit.custom) return;
-    if (await run(() => getChairService().then((s) => s.deleteEmailTemplate(slug, edit.key)), { title: "Back to the default", text: `${edit.label} uses the platform's text again.` })) setEdit((e) => (e && e.def ? { ...e, subject: e.def.subject, body: e.def.body, enabled: true, hasCopy: false, rev: (e.rev ?? 0) + 1 } : null));
+    if (await run(() => getChairService().then((s) => s.deleteEmailTemplate(slug, edit.key)), { title: "Back to the default", text: `${edit.label} uses the platform's text again.` })) setEdit((e) => (e && e.def ? { ...e, subject: e.def.subject, body: e.def.body, enabled: e.versions ? e.enabled : true, hasCopy: false, rev: (e.rev ?? 0) + 1, ...(e.versions ? { versions: e.versions.map((v, i) => (i === e.active ? { ...v, subject: v.def.subject, body: v.def.body, start: { subject: v.def.subject, body: v.def.body }, hasCopy: false } : v)) } : {}) } : null));
   };
   const removeCustom = async () => {
     if (!del) return;

@@ -7,6 +7,7 @@ import { AuthRequiredError } from "@/services/errors";
 import { getReviewerService } from "@/services/reviewer";
 import { DECLINE_ASSIGNMENT_REASONS, type ReviewerPaper } from "@/types/reviewer";
 import { fmtDay } from "@/features/author/format";
+import { showPaperId } from "@/lib/paper-id";
 
 /* Accept or decline an assignment (the prototype's AcceptAssignmentModal and DeclineAssignmentModal). Both save through the database's
    respond_to_assignment (the chair is told when a paper is declined) and say so in the dialog when that fails. */
@@ -95,10 +96,10 @@ export function AssignmentDialogs({ respond, onClose, onDone, onSessionEnded }: 
   const due = paper?.due ? fmtDay(paper.due, { day: "numeric", month: "short", year: "numeric" }) : "—";
   return (
     <>
-      <Dialog open={kind === "accept"} onClose={onClose} title="Accept this paper?" description={paper ? `${paper.id} · review due ${due}` : undefined} icon={FileCheck} size="md">
+      <Dialog open={kind === "accept"} onClose={onClose} title="Accept this paper?" description={paper ? `${showPaperId(paper.id)} · review due ${due}` : undefined} icon={FileCheck} size="md">
         {paper && kind === "accept" && <AcceptForm paper={paper} onClose={onClose} onDone={(r) => onDone(paper, r)} onSessionEnded={onSessionEnded} />}
       </Dialog>
-      <Dialog open={kind === "decline"} onClose={onClose} title="Decline this paper?" description={paper ? `${paper.id} · the chair is told so they can reassign it` : undefined} icon={XCircle} size="md">
+      <Dialog open={kind === "decline"} onClose={onClose} title="Decline this paper?" description={paper ? `${showPaperId(paper.id)} · the chair is told so they can reassign it` : undefined} icon={XCircle} size="md">
         {paper && kind === "decline" && <DeclineForm paper={paper} onClose={onClose} onDone={(r) => onDone(paper, r)} onSessionEnded={onSessionEnded} />}
       </Dialog>
     </>

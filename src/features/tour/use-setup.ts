@@ -49,7 +49,8 @@ export function useConferenceSetup(slug: string, enabled: boolean): ConferenceSe
   useEffect(() => {
     if (!enabled) return undefined;
     let cancelled = false;
-    void getChairService().then((c) => Promise.all([c.loadConference(slug), c.loadInfo(slug), c.loadSettings(slug)])).then(([data, info, settings]) => {
+    // Only the CFP's state is needed from the conference, so the papers are not downloaded for the menu on every chair page (own backend).
+    void getChairService().then((c) => Promise.all([c.loadCfpStatus ? c.loadCfpStatus(slug) : c.loadConference(slug).then((d) => d.cfpStatus), c.loadInfo(slug), c.loadSettings(slug)])).then(([cfpStatus, info, settings]) => {
       if (cancelled) return;
       const open = missingDetails(info, tracksReady(settings));
       // Tracks switched off (Settings › Submissions): not a setup item at all.
@@ -62,7 +63,7 @@ export function useConferenceSetup(slug: string, enabled: boolean): ConferenceSe
         return { ...d, done, status: attention ? "attention" : done ? "completed" : partial ? "in_progress" : "not_started", issue: attention ? "The abstract deadline is after the submission deadline." : "" };
       });
       const doneCount = tasks.filter((t) => t.done).length;
-      const published = data.cfpStatus === "published" || data.cfpStatus === "closed";
+      const published = cfpStatus === "published" || cfpStatus === "closed";
       const next: ConferenceSetup = { ready: true, tasks, done: doneCount, total: tasks.length, left: tasks.length - doneCount, published, minutesLeft: Math.max(1, Math.round(tasks.filter((t) => !t.done).reduce((n, t) => n + t.minutes, 0))), info };
       LAST.set(slug, next);
       setState(next);

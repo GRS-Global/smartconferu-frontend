@@ -3,10 +3,9 @@
    on the list (they show "Pending review" on the member's profile). The Super Admin approves one into the list right here,
    links it to an entry already listed, or rejects it with a reason. People who typed the same name are one item. */
 import { useMemo, useState } from "react";
-import { Check, X } from "lucide-react";
+import { Check, Sparkles, X } from "lucide-react";
 import {
   approveProfileRequest,
-  loadInstitutions,
   loadProfileRequests,
   loadResearchAreas,
   loadSocieties,
@@ -14,6 +13,8 @@ import {
   type ProfileRequest,
 } from "../services";
 import { useData } from "../use-data";
+import { InstitutionRequestDrawer } from "./institution-request-drawer";
+import { InstitutionSearchSelect } from "./institution-search";
 import { Badge, Button, Drawer, Empty, errorText, ExtLink, fmtDate, Pagination, TextField, Toast, usePaging, waitingLabel } from "./ui";
 
 type Mode = "add" | "link" | "reject";
@@ -21,12 +22,12 @@ type Option = { id: string; label: string };
 
 const NOUN = { institution: "institution", society: "society", research_area: "research area" } as const;
 const LIST_NAME = { institution: "Institutions", society: "Societies", research_area: "Research Areas" } as const;
-const people = (r: ProfileRequest) => (r.requesters.length === 1 ? r.requesters[0].name : `${r.requesters[0].name} +${r.requesters.length - 1} more`);
 
 /** The entries a request can be linked to ("same as one already on the list"). */
 async function listedOptions(r: ProfileRequest): Promise<{ options: Option[]; groups: string[] }> {
   if (r.kind === "society") return { groups: [], options: (await loadSocieties()).filter((x) => x.status === "active").map((x) => ({ id: x.id, label: `${x.name} (${x.acronym})` })) };
-  if (r.kind === "institution") return { groups: [], options: (await loadInstitutions()).filter((x) => x.status === "active").map((x) => ({ id: x.id, label: x.name })) };
+  // Institutions are picked by searching the list (InstitutionSearchSelect), never read whole.
+  if (r.kind === "institution") return { groups: [], options: [] };
   const groups = await loadResearchAreas();
   const secondary = Boolean(r.parentName);
   return {
@@ -45,6 +46,7 @@ function Decision({ request, onClose, onDone }: { request: ProfileRequest; onClo
   const [country, setCountry] = useState("");
   const [group, setGroup] = useState("");
   const [intoId, setIntoId] = useState("");
+  const [intoName, setIntoName] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -165,22 +167,26 @@ function Decision({ request, onClose, onDone }: { request: ProfileRequest; onClo
             </>
           )}
           {mode === "link" && (
-            <label className="mb-4 block">
+            <div className="mb-4 block">
               <span className="mb-1.5 block text-[13px] font-semibold" style={{ color: "var(--text)" }}>
                 Which entry is it?
               </span>
-              <select className="sa-input cursor-pointer" value={intoId} onChange={(e) => setIntoId(e.target.value)}>
-                <option value="">Choose…</option>
-                {options.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+              {kind === "institution" ? (
+                <InstitutionSearchSelect value={intoId ? { id: intoId, name: intoName || "The chosen institution" } : null} onChange={(v) => { setIntoId(v?.id ?? ""); setIntoName(v?.name ?? ""); }} />
+              ) : (
+                <select className="sa-input cursor-pointer" value={intoId} onChange={(e) => setIntoId(e.target.value)}>
+                  <option value="">Choose…</option>
+                  {options.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              )}
               <span className="mt-1 block text-[12px]" style={{ color: "var(--text-muted)" }}>
                 The member&apos;s profile will show the listed name.
               </span>
-            </label>
+            </div>
           )}
           {mode === "reject" && (
             <label className="mb-4 block">
@@ -213,12 +219,21 @@ export type ProfileRequestsState = ReturnType<typeof useProfileRequests>;
 /** The "New requests" tab of a master-data page: Waiting / Answered, one row per name (people who typed the same name are one row). */
 export function ProfileRequestsPanel({ kind, reqs, query = "", onApproved }: { kind: ProfileRequest["kind"]; reqs: ProfileRequestsState; query?: string; onApproved?: () => void }) {
   const [view, setView] = useState<"waiting" | "answered">("waiting");
-  const [open, setOpen] = useState<ProfileRequest | null>(null);
+  const [open, setOpen] = useState<ProfileRequest[] | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const q = query.trim().toLowerCase();
   const source = view === "waiting" ? reqs.pending : reqs.resolved;
-  const rows = source.filter((r) => !q || `${r.name} ${r.parentName ?? ""} ${r.requesters.map((p) => p.name).join(" ")}`.toLowerCase().includes(q));
+  // Waiting institutions: spellings of the same place are one row (the server groups them).
+  const grouped = useMemo(() => {
+    const out = new Map<string, ProfileRequest[]>();
+    for (const r of source) {
+      const k = kind === "institution" && r.status === "pending" ? r.cluster : r.id;
+      out.set(k, [...(out.get(k) ?? []), r]);
+    }
+    return [...out.values()];
+  }, [source, kind]);
+  const rows = grouped.filter((g) => !q || g.some((r) => `${r.name} ${r.parentName ?? ""} ${r.requesters.map((p) => p.name).join(" ")}`.toLowerCase().includes(q)));
   const paging = usePaging(rows, `${view}|${q}`);
   const done = (text: string) => {
     setOpen(null);
@@ -246,8 +261,8 @@ export function ProfileRequestsPanel({ kind, reqs, query = "", onApproved }: { k
       {rows.length === 0 ? (
         <Empty>{view === "waiting" ? (reqs.pending.length ? "No request matches your search." : "All caught up — nothing is waiting for review.") : reqs.resolved.length ? "No request matches your search." : "Nothing answered yet."}</Empty>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="sa-table">
+        <div>
+          <table className="sa-table sa-fit">
             <thead>
               <tr>
                 <th className="!pl-6">Name typed</th>
@@ -257,17 +272,39 @@ export function ProfileRequestsPanel({ kind, reqs, query = "", onApproved }: { k
               </tr>
             </thead>
             <tbody>
-              {paging.rows.map((r) => (
-                <tr key={r.id} className="cursor-pointer" onClick={() => setOpen(r)}>
+              {paging.rows.map((g) => {
+                const r = g[0];
+                const others = g.slice(1);
+                const everyone = g.flatMap((x) => x.requesters);
+                const oldest = g.reduce((a, x) => (x.createdAt < a ? x.createdAt : a), r.createdAt);
+                const onList = g.find((x) => x.onList)?.onList;
+                const looked = g.some((x) => x.lookup);
+                return (
+                <tr key={r.id} className="cursor-pointer" onClick={() => setOpen(g)}>
                   <td className="!pl-6">
                     <span className="font-semibold" style={{ color: "var(--text)" }}>{r.name}</span>
                     {r.parentName && <span className="block text-[12.5px]" style={{ color: "var(--text-muted)" }}>under {r.parentName}</span>}
+                    {others.length > 0 && (
+                      <span className="block truncate text-[12.5px]" style={{ color: "var(--text-muted)" }} title={others.map((x) => x.name).join(", ")}>
+                        also typed as {others.map((x) => `“${x.name}”`).join(", ")}
+                      </span>
+                    )}
+                    {(onList || looked) && (
+                      <span className="mt-1 flex flex-wrap gap-1">
+                        {onList && (
+                          <Badge tone="warning" className="max-w-full min-w-0">
+                            <span className="truncate" title={onList.name}>Looks like {onList.name}</span>
+                          </Badge>
+                        )}
+                        {looked && <Badge tone="primary"><Sparkles size={11} className="mr-1 inline" aria-hidden="true" />Looked up</Badge>}
+                      </span>
+                    )}
                   </td>
-                  <td className="text-[13px]">{people(r)}</td>
-                  <td className="text-[13px]">{r.status === "pending" ? waitingLabel(r.createdAt) : fmtDate(r.resolvedAt)}</td>
+                  <td className="text-[13px]">{everyone.length === 1 ? everyone[0].name : `${everyone[0].name} +${everyone.length - 1} more`}</td>
+                  <td className="text-[13px]">{r.status === "pending" ? waitingLabel(oldest) : fmtDate(r.resolvedAt)}</td>
                   <td className="pr-6 text-right">
                     {r.status === "pending" ? (
-                      <Button variant="soft" onClick={() => setOpen(r)}>Review</Button>
+                      <Button variant="soft" onClick={() => setOpen(g)}>Review</Button>
                     ) : r.status === "approved" ? (
                       <Badge tone="success"><Check size={12} className="mr-1 inline" aria-hidden="true" />Approved</Badge>
                     ) : (
@@ -275,13 +312,14 @@ export function ProfileRequestsPanel({ kind, reqs, query = "", onApproved }: { k
                     )}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
       <Pagination paging={paging} />
-      {open && <Decision request={open} onClose={() => setOpen(null)} onDone={done} />}
+      {open && (kind === "institution" && open[0].status === "pending" ? <InstitutionRequestDrawer group={open} onClose={() => setOpen(null)} onDone={done} /> : <Decision request={open[0]} onClose={() => setOpen(null)} onDone={done} />)}
       <Toast text={toast} onDone={() => setToast(null)} />
     </>
   );

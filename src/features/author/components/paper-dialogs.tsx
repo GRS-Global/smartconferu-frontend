@@ -18,6 +18,7 @@ import { COUNTRIES } from "@/lib/country-codes";
 
 const STAR = <span className="text-danger-ink" aria-hidden="true"> *</span>;
 import { KeywordTags } from "@/components/ui/keyword-tags";
+import { showPaperId } from "@/lib/paper-id";
 
 /* The ways an author changes their paper (the prototype's EditPaperDetailsModal, EditAuthorsModal and the withdraw
    confirmation, src/author-journey.jsx). Each saves through the service (the database checks who may change the paper and
@@ -137,7 +138,7 @@ function DetailsForm({ paper, onClose, onSaved, onSessionEnded }: Omit<CommonPro
 
 export function EditDetailsDialog(props: CommonProps) {
   return (
-    <Dialog open={props.open} onClose={props.onClose} title="Update submission" description={`${props.paper.id} · title, abstract & keywords`} icon={Pencil} size="lg">
+    <Dialog open={props.open} onClose={props.onClose} title="Update submission" description={`${showPaperId(props.paper.id)} · title, abstract & keywords`} icon={Pencil} size="lg">
       <DetailsForm paper={props.paper} onClose={props.onClose} onSaved={props.onSaved} onSessionEnded={props.onSessionEnded} />
     </Dialog>
   );
@@ -304,10 +305,37 @@ export function WithdrawDialog(props: CommonProps) {
   );
 }
 
+/* ---------------- bring a withdrawn paper back (a chair) ---------------- */
+
+export function RestoreDialog(props: CommonProps) {
+  return (
+    <Dialog open={props.open} onClose={props.onClose} title="Bring this paper back?" size="md">
+      <RestoreForm paper={props.paper} onClose={props.onClose} onSaved={props.onSaved} onSessionEnded={props.onSessionEnded} />
+    </Dialog>
+  );
+}
+
+function RestoreForm({ paper, onClose, onSaved, onSessionEnded }: Omit<CommonProps, "open">) {
+  const { saving, error, run } = useSave(onClose, onSaved, onSessionEnded);
+  return (
+    <>
+      <p className="text-sm leading-relaxed text-ink-soft">&quot;{paper.title}&quot; will be a submitted paper again, and its authors are told. The reviewers who were taken off it when it was withdrawn are not brought back: assign them again from Peer Review.</p>
+      <Error_ message={error} />
+      <Actions
+        onCancel={onClose} saving={saving} saveLabel="Bring paper back"
+        onSave={() => run(async () => {
+          await (await getAuthorSubmissionService()).restore(paper.dbId);
+          return { notice: "The paper is back. Its authors are told." };
+        })}
+      />
+    </>
+  );
+}
+
 /* ---------------- files: a new version, or a supporting document ---------------- */
 
 const ACCEPT = ".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-const MAX_BYTES = 26214400;
+const MAX_BYTES = 104857600;
 const mb = (n: number) => `${(n / 1048576).toFixed(n < 10485760 ? 1 : 0)} MB`;
 
 /** The problem with a picked file, in words, or "" when it can go. (The database and storage check again.) */
@@ -315,7 +343,7 @@ function fileProblem(f: File): string {
   const ext = (f.name.split(".").pop() || "").toLowerCase();
   if (!["pdf", "doc", "docx"].includes(ext)) return "Only PDF or Word files can be uploaded.";
   if (f.size === 0) return "That file is empty.";
-  if (f.size > MAX_BYTES) return "That file is too large — the limit is 25 MB.";
+  if (f.size > MAX_BYTES) return "That file is too large — the limit is 100 MB.";
   return "";
 }
 
@@ -333,7 +361,7 @@ function FileField({ id, file, onFile }: { id: string; file: File | null; onFile
       >
         <FileUp size={22} aria-hidden="true" className="text-primary" />
         <span className="text-sm font-semibold text-navy">{file ? file.name : "Drop a file here, or click to choose one"}</span>
-        <span className="text-[11px] text-ink-faint">{file ? mb(file.size) : "PDF or DOCX, up to 25 MB"}</span>
+        <span className="text-[11px] text-ink-faint">{file ? mb(file.size) : "PDF or DOCX, up to 100 MB"}</span>
       </label>
       <input id={id} type="file" accept={ACCEPT} className="sr-only" onChange={(e) => { onFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
       {file && (
@@ -441,7 +469,7 @@ function FilesForm({ paper, initialTab, onOpenFile, onClose, onSaved, onSessionE
 
 export function UpdateFilesDialog({ initialTab, onOpenFile, ...props }: CommonProps & { initialTab: "paper" | "supporting"; onOpenFile: OpenFile }) {
   return (
-    <Dialog open={props.open} onClose={props.onClose} title="Update files" description={props.asChair ? `${props.paper.id} · add the revised paper (or other documents) for the authors` : `${props.paper.id} · replace your paper or add other documents`} icon={FileUp} size="lg">
+    <Dialog open={props.open} onClose={props.onClose} title="Update files" description={props.asChair ? `${showPaperId(props.paper.id)} · add the revised paper (or other documents) for the authors` : `${showPaperId(props.paper.id)} · replace your paper or add other documents`} icon={FileUp} size="lg">
       <FilesForm paper={props.paper} initialTab={initialTab} onOpenFile={onOpenFile} onClose={props.onClose} onSaved={props.onSaved} onSessionEnded={props.onSessionEnded} />
     </Dialog>
   );

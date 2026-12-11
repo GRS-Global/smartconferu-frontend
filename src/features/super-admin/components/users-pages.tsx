@@ -1,27 +1,30 @@
 "use client";
-/* Users (the prototype's UsersPage + UserDetailPage): everyone with an account, their roles and
-   status; suspend (a quiet button, red only on hover) / reactivate. Your own row is tagged "You" and
-   can't be suspended. The list is paged by the API (50 at a time, "Load more").
+/* Users (the prototype's UsersPage + UserDetailPage): everyone with an account, what they do on the
+   platform, how their account stands and when they were last here. The counts on top come from the
+   server and filter the list (role, account state, when they joined: filtered by the API, 50 at a
+   time, "Load more"). Suspend is a quiet button (red only on hover); your own row is tagged "You".
    "View as user", "Reset 2-step", "Merge accounts" and signed-in devices need backend work: shown,
    disabled, "Coming soon". */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiError } from "../api";
-import { useEffect, useMemo, useState } from "react";
-import { Ban, Eye, GitMerge, KeyRound, LogOut, Monitor, RotateCcw, Smartphone, Users as UsersIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { publicFileUrl } from "@/lib/api-client";
+import { Ban, Download, Eye, GitMerge, KeyRound, LogOut, Monitor, RotateCcw, Smartphone, Users as UsersIcon } from "lucide-react";
 import { useAdmin } from "../session";
-import { loadConferences, loadDeletionRequests, loadUser, loadUserSessions, loadUsers, mergeUsers, reactivateUser, resetUserMfa, revokeUserSession, suspendUser, type AdminSession, type AdminUser } from "../services";
+import { loadConferencePage, loadDeletionRequests, loadUser, loadUserSessions, loadUsers, loadUsersSummary, mergeUsers, reactivateUser, resetUserMfa, revokeUserSession, suspendUser, type AdminSession, type AdminUser, type UserRoleFilter, type UserSeenFilter, type UserStateFilter } from "../services";
+import { DateRange } from "./date-range";
 import { ViewAsPanel } from "./view-as";
 import { useData } from "../use-data";
 import { CONF_STATUS } from "./conferences-page";
-import { Avatar, Badge, Button, Card, CardTitle, errorText, Failed, fmtDate, fmtDateTime, Loading, PageTitle, SortTh, Toast, Toolbar, useSort, type Tone } from "./ui";
+import { Avatar, Badge, Button, Card, CardTitle, downloadCsv, ScrollMore, errorText, Failed, FilterTile, fmtDate, fmtDateTime, fmtNum, Loading, PageTitle, SelectFilter, seenLabel, SortTh, Toast, useSort, type Tone, deviceOf } from "./ui";
 
 const ROLE_LABEL: Record<string, [string, Tone]> = {
-  author: ["Author", "primary"],
+  super_admin: ["Super admin", "neutral"],
+  chair: ["Chair", "primary"],
+  cfp_manager: ["CFP manager", "warning"],
   reviewer: ["Reviewer", "accent"],
-  chair: ["Chair", "secondary"],
-  cfp_manager: ["CFP Manager", "warning"],
-  super_admin: ["Super Admin", "neutral"],
+  author: ["Author", "secondary"],
 };
 const RoleBadges = ({ roles }: { roles: string[] }) => (
   <div className="flex gap-1 flex-wrap">
@@ -38,15 +41,33 @@ const RoleBadges = ({ roles }: { roles: string[] }) => (
 );
 const StatusBadge = ({ status }: { status: AdminUser["status"] }) => (status === "disabled" ? <Badge tone="danger">Suspended</Badge> : <Badge tone="success">Active</Badge>);
 
-type Tab = "all" | "author" | "reviewer" | "chair" | "suspended";
-/** "Chrome on Windows" from a user agent, for the devices list. */
-function deviceOf(ua: string | null): { label: string; phone: boolean } {
-  if (!ua) return { label: "Unknown device", phone: false };
-  const browser = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Browser";
-  const os = /iPhone|iPad/.test(ua) ? "iPhone" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "";
-  return { label: os ? `${browser} on ${os}` : browser, phone: /iPhone|Android|Mobile/.test(ua) };
+const plural = (n: number, one: string, many = `${one}s`) => `${fmtNum(n)} ${n === 1 ? one : many}`;
+/** "Chairs 2 conferences · 6 papers (2 accepted) · 18 reviews, 2 overdue" — what they do here. */
+function WorkCell({ u }: { u: AdminUser }) {
+  const w = u.work;
+  const parts: React.ReactNode[] = [];
+  if (w.chairs) parts.push(<span key="c">Chairs {plural(w.chairs, "conference")}</span>);
+  if (w.papers) parts.push(<span key="p">{plural(w.papers, "paper")}{w.accepted ? ` (${fmtNum(w.accepted)} accepted)` : ""}</span>);
+  if (w.reviews || w.overdue)
+    parts.push(
+      <span key="r">
+        {plural(w.reviews, "review")}
+        {w.overdue > 0 && <b style={{ color: "var(--danger-ink)" }}>, {fmtNum(w.overdue)} overdue</b>}
+      </span>,
+    );
+  if (parts.length === 0) return <span style={{ color: "var(--text-faint)" }}>Nothing yet</span>;
+  return <span className="text-[13px] leading-snug" style={{ color: "var(--text-soft)" }}>{parts.flatMap((p, i) => (i ? [<span key={`s${i}`}> · </span>, p] : [p]))}</span>;
+}
+/** The account column: can they sign in, and how well is it protected. */
+function accountOf(u: AdminUser): { label: string; tone: Tone; note: string } {
+  if (u.status === "disabled") return { label: "Suspended", tone: "danger", note: "Can't sign in" };
+  if (!u.emailVerified) return { label: "Email not verified", tone: "warning", note: "Can't submit yet" };
+  return { label: "Active", tone: "success", note: u.twoStepOn ? "2-step on" : "Password only" };
 }
 
+/* The counts on top; each filters the list. */
+type Tile = "all" | "chair" | "reviewer" | "author" | "unverified" | "suspended";
+type JoinedFilter = "any" | "7" | "30" | "365";
 /** Suspend / reactivate straight away (as in the prototype); calls back with the updated user. */
 function useStatusToggle(onDone: (u: AdminUser) => void, onError: (text: string) => void) {
   const [busy, setBusy] = useState<string | null>(null);
@@ -63,20 +84,29 @@ function useStatusToggle(onDone: (u: AdminUser) => void, onError: (text: string)
   return { busy, toggle };
 }
 
+const USERS_EXPORT_MAX = 5000;
+
 export function UsersPage() {
   const router = useRouter();
   const { me } = useAdmin();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
-  const [tab, setTab] = useState<Tab>("all");
+  const [role, setRole] = useState<"any" | UserRoleFilter>("any");
+  const [state, setState] = useState<"any" | UserStateFilter>("any");
+  const [joined, setJoined] = useState<JoinedFilter>("any");
+  const [joinedRange, setJoinedRange] = useState({ from: "", to: "" });
+  const [seen, setSeen] = useState<UserSeenFilter | "any">("any");
   const [rows, setRows] = useState<AdminUser[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [more, setMore] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const summary = useData(loadUsersSummary);
   const { busy, toggle: toggleStatus } = useStatusToggle(
     (next) => {
-      setRows((r) => r.map((x) => (x.id === next.id ? next : x)));
-      setToast(next.status === "disabled" ? `${next.name} suspended` : `${next.name} reactivated`);
+      setRows((r) => r.map((x) => (x.id === next.id ? { ...next, work: next.work ?? x.work } : x)));
+      setToast(next.status === "disabled" ? `${next.name} is suspended` : `${next.name} can sign in again`);
+      summary.reload();
     },
     (text) => setToast(text),
   );
@@ -86,56 +116,101 @@ export function UsersPage() {
     return () => clearTimeout(t);
   }, [query]);
 
+  const filters = { search: search || undefined, role: role === "any" ? undefined : role, state: state === "any" ? undefined : state, joinedDays: joined === "any" ? undefined : Number(joined), joinedFrom: joinedRange.from || undefined, joinedTo: joinedRange.to || undefined, lastSeen: seen === "any" ? undefined : seen };
   const { error, loading, reload } = useData(async () => {
-    const page = await loadUsers({ search });
+    const page = await loadUsers(filters);
     setRows(page.data);
     setCursor(page.nextCursor);
     return page;
-  }, [search]);
+  }, [search, role, state, joined, joinedRange.from, joinedRange.to, seen]);
 
   const loadMore = async () => {
     if (!cursor) return;
     setMore(true);
     try {
-      const page = await loadUsers({ search, cursor });
+      const page = await loadUsers({ ...filters, cursor });
       setRows((r) => [...r, ...page.data]);
       setCursor(page.nextCursor);
+    } catch (e) {
+      setToast(errorText(e));
     } finally {
       setMore(false);
     }
   };
 
-  const inTab = (u: AdminUser, t: Tab) => (t === "all" ? true : t === "suspended" ? u.status === "disabled" : u.roles.includes(t));
-  const shown = useMemo(() => rows.filter((u) => inTab(u, tab)), [rows, tab]);
-  const count = (t: Tab) => rows.filter((u) => inTab(u, t)).length;
-  const { sorted, sort, toggle } = useSort(shown, {
+  /** The users matching the filters (the first 5,000, a page at a time), as a spreadsheet. */
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const everyone: AdminUser[] = [];
+      let next: string | undefined;
+      do {
+        const page = await loadUsers({ ...filters, limit: 100, cursor: next });
+        everyone.push(...page.data);
+        next = page.nextCursor ?? undefined;
+      } while (next && everyone.length < USERS_EXPORT_MAX);
+      downloadCsv(
+        `users-${new Date().toISOString().slice(0, 10)}.csv`,
+        ["Name", "Email", "Institution", "Country", "Roles", "Conferences chaired", "Papers", "Accepted", "Reviews done", "Reviews overdue", "Account", "Two-step", "Last signed in", "Joined"],
+        everyone.map((u) => [u.name, u.email, u.affiliation, u.country, u.roles.map((r) => (ROLE_LABEL[r] ?? [r])[0]).join(", "), u.work.chairs, u.work.papers, u.work.accepted, u.work.reviews, u.work.overdue, accountOf(u).label, u.twoStepOn ? "On" : "Off", u.lastSignInAt?.slice(0, 10), u.createdAt.slice(0, 10)]),
+      );
+    } catch (e) {
+      setToast(errorText(e));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const { sorted, sort, toggle } = useSort(rows, {
     user: { get: (u) => u.name },
     institution: { get: (u) => u.affiliation ?? "" },
-    roles: { get: (u) => u.roles.length, first: "desc" },
-    joined: { get: (u) => u.createdAt, first: "desc" },
-    status: { get: (u) => u.status },
+    work: { get: (u) => u.work.chairs * 1000 + u.work.papers + u.work.reviews, first: "desc" },
+    seen: { get: (u) => u.lastSignInAt ?? "", first: "desc" },
   });
   const th = (label: string, key: string, className?: string) => <SortTh label={label} sortKey={key} sort={sort} onSort={toggle} className={className} />;
   const isMe = (u: AdminUser) => u.id === me.id;
 
+  const sum = summary.data;
+  const tile: Tile = state === "unverified" ? "unverified" : state === "suspended" ? "suspended" : role === "chair" || role === "reviewer" || role === "author" ? role : "all";
+  const pickTile = (t: Tile) => {
+    const next = tile === t ? "all" : t;
+    setRole(next === "chair" || next === "reviewer" || next === "author" ? next : "any");
+    setState(next === "unverified" || next === "suspended" ? next : "any");
+  };
+  const tiles: { t: Tile; label: string; n: number | undefined; note: string }[] = [
+    { t: "all", label: "All users", n: sum?.total, note: sum ? `+${fmtNum(sum.joinedWeek)} this week` : "" },
+    { t: "chair", label: "Chairs", n: sum?.chairs, note: "Chair or track chair" },
+    { t: "reviewer", label: "Reviewers", n: sum?.reviewers, note: sum ? `${fmtNum(sum.activeReviewers)} reviewed this year` : "" },
+    { t: "author", label: "Authors", n: sum?.authors, note: "On at least one paper" },
+    { t: "unverified", label: "Email not verified", n: sum?.unverified, note: "Can't submit yet" },
+    { t: "suspended", label: "Suspended", n: sum?.suspended, note: "Can't sign in" },
+  ];
+  const filtered = !!search || role !== "any" || state !== "any" || joined !== "any" || Boolean(joinedRange.from || joinedRange.to) || seen !== "any";
+
   return (
     <>
-      <PageTitle title="Users" icon={UsersIcon} />
+      <PageTitle
+        title="Users"
+        icon={UsersIcon}
+        description="Everyone with an account: what they do on the platform, how their account stands and when they were last here."
+        actions={<Button variant="outline" tone="neutral" busy={exporting} onClick={() => void exportCsv()}><Download size={15} aria-hidden="true" />Export CSV</Button>}
+      />
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-5">
+        {tiles.map((x) => (
+          <FilterTile key={x.t} label={x.label} n={x.n === undefined ? "…" : fmtNum(x.n)} note={x.note} active={tile === x.t} onClick={() => pickTile(x.t)} />
+        ))}
+      </div>
       <Card className="!p-0">
-        <Toolbar<Tab>
-          tabs={[
-            ["all", "All", count("all")],
-            ["author", "Authors", count("author")],
-            ["reviewer", "Reviewers", count("reviewer")],
-            ["chair", "Chairs", count("chair")],
-            ["suspended", "Suspended", count("suspended")],
-          ]}
-          tab={tab}
-          setTab={setTab}
-          query={query}
-          setQuery={setQuery}
-          placeholder="Search name, email, institution"
-        />
+        <div className="flex flex-wrap items-center gap-2 px-5 py-4" style={{ borderBottom: "1px solid var(--border)" }}>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, email or institution" aria-label="Search users" className="sa-input !w-full sm:!w-72" />
+          <SelectFilter<"any" | UserRoleFilter> label="Role" value={role} onChange={(v) => setRole(v)} options={[["any", "Every role"], ["chair", "Chairs"], ["reviewer", "Reviewers"], ["author", "Authors"]]} />
+          <SelectFilter<"any" | UserStateFilter> label="Account" value={state} onChange={(v) => setState(v)} options={[["any", "Any account"], ["active", "Active"], ["unverified", "Email not verified"], ["suspended", "Suspended"]]} />
+          <SelectFilter<JoinedFilter> label="Joined" value={joined} onChange={setJoined} options={[["any", "Joined any time"], ["7", "This week"], ["30", "Last 30 days"], ["365", "This year"]]} />
+          <DateRange label="Joined" from={joinedRange.from} to={joinedRange.to} onChange={(from, to) => setJoinedRange({ from, to })} />
+          <SelectFilter<UserSeenFilter | "any"> label="Last seen" value={seen} onChange={setSeen} options={[["any", "Last seen any time"], ["week", "Signed in this week"], ["quiet30", "Not for 30 days"], ["quiet90", "Not for 90 days"], ["never", "Never signed in"]]} />
+          {filtered && <button type="button" className="text-[13px] font-semibold cursor-pointer px-2" style={{ color: "var(--primary)" }} onClick={() => { setQuery(""); setRole("any"); setState("any"); setJoined("any"); setJoinedRange({ from: "", to: "" }); setSeen("any"); }}>Clear filters</button>}
+          <span className="ml-auto text-[13px]" style={{ color: "var(--text-muted)" }}>{filtered ? `${fmtNum(rows.length)}${cursor ? "+" : ""} found` : sum ? `${fmtNum(sum.total)} users` : ""}</span>
+        </div>
         {error ? (
           <div className="p-6">
             <Failed error={error} onRetry={reload} />
@@ -143,77 +218,84 @@ export function UsersPage() {
         ) : loading && rows.length === 0 ? (
           <Loading />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="sa-table">
-              <thead>
-                <tr>
-                  {th("User", "user", "!pl-6")}
-                  {th("Institution", "institution")}
-                  {th("Roles", "roles")}
-                  {th("Joined", "joined")}
-                  {th("Status", "status")}
-                  <th aria-label="Actions" />
-                </tr>
-              </thead>
-              <tbody>
-                {sorted.map((u) => (
-                  <tr key={u.id} className="sa-clickable cursor-pointer" onClick={() => router.push(`/super-admin/users/${u.id}`)} style={u.status === "disabled" ? { opacity: 0.7 } : undefined}>
-                    <td className="!pl-6">
-                      <div className="flex items-center gap-3">
-                        <Avatar name={u.name} />
+          <table className="sa-table sa-fit">
+            <thead>
+              <tr>
+                {th("User", "user", "!pl-5 w-[34%] xl:w-[24%]")}
+                {th("Institution", "institution", "hidden xl:table-cell w-[16%]")}
+                <th className="w-[14%] xl:w-[11%]">Roles</th>
+                {th("Work on the platform", "work", "w-[20%] xl:w-[18%]")}
+                <th className="w-[15%] xl:w-[12%]">Account</th>
+                {th("Last seen", "seen", "w-[12%] xl:w-[13%]")}
+                <th className="!pr-5 w-[56px]" aria-label="Actions" />
+              </tr>
+            </thead>
+            <tbody>
+              {sorted.map((u) => {
+                const acc = accountOf(u);
+                const place = [u.affiliation, u.country].filter(Boolean).join(" · ");
+                return (
+                  <tr key={u.id} className="sa-clickable cursor-pointer" onClick={() => router.push(`/super-admin/users/${u.id}`)} style={u.status === "disabled" ? { opacity: 0.75 } : undefined}>
+                    <td className="!pl-5">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Avatar name={u.name} photoUrl={publicFileUrl(u.photoPath)} />
                         <div className="min-w-0">
-                          <p className="font-semibold flex items-center gap-1.5" style={{ color: "var(--text)" }}>
-                            {u.name}
+                          <p className="font-semibold flex items-center gap-1.5 min-w-0" style={{ color: "var(--text)" }}>
+                            <span className="truncate">{u.name}</span>
                             {isMe(u) && <Badge tone="primary">You</Badge>}
                           </p>
-                          <p className="text-[12.5px] truncate" style={{ color: "var(--text-muted)" }}>
-                            {u.email ?? "no email"}
+                          <p className="text-[12.5px] truncate" style={{ color: "var(--text-muted)" }} title={u.email ?? undefined}>
+                            {u.email ?? "No email"}
                           </p>
+                          {/* Below xl the institution sits here (its column is hidden). */}
+                          {place && <p className="xl:hidden text-[12px] truncate" style={{ color: "var(--text-faint)" }} title={place}>{place}</p>}
                         </div>
                       </div>
                     </td>
-                    <td className="text-[13px] max-w-[260px] truncate">{u.affiliation ?? "—"}</td>
+                    <td className="hidden xl:table-cell">
+                      <p className="text-[13px] line-clamp-2" style={{ color: u.affiliation ? "var(--text)" : "var(--text-faint)" }} title={u.affiliation ?? undefined}>{u.affiliation ?? "Not given"}</p>
+                      {u.country && <p className="text-[12px] truncate" style={{ color: "var(--text-muted)" }}>{u.country}</p>}
+                    </td>
                     <td>
                       <RoleBadges roles={u.roles} />
                     </td>
-                    <td className="whitespace-nowrap">{fmtDate(u.createdAt)}</td>
                     <td>
-                      <StatusBadge status={u.status} />
+                      <WorkCell u={u} />
                     </td>
-                    <td className="pr-6 text-right" onClick={(e) => e.stopPropagation()}>
-                      {/* Suspend is a quiet action (red only on hover), so it isn't mistaken for the user's status. */}
-                      {isMe(u) || u.roles.includes("super_admin") ? null : u.status === "active" ? (
-                        <Button tone="neutral" variant="outline" busy={busy === u.id} className="!px-3 !py-1.5 !text-[12.5px] hover:!text-[var(--danger)] hover:!border-[var(--danger)]" onClick={() => void toggleStatus(u)} title={`Suspend ${u.name}`}>
-                          <Ban size={14} />
-                          Suspend
-                        </Button>
+                    <td>
+                      <Badge tone={acc.tone}>{acc.label}</Badge>
+                      <p className="text-[12px] mt-1" style={{ color: "var(--text-muted)" }}>{acc.note}</p>
+                    </td>
+                    <td className="text-[13px]">
+                      <span style={{ color: u.lastSignInAt ? "var(--text-soft)" : "var(--text-faint)" }}>{seenLabel(u.lastSignInAt)}</span>
+                      <span className="block text-[12px]" style={{ color: "var(--text-muted)" }}>Joined {fmtDate(u.createdAt)}</span>
+                    </td>
+                    <td className="!pr-5 text-right" onClick={(e) => e.stopPropagation()}>
+                      {/* Suspend is a quiet icon (red only on hover), so it isn't mistaken for the user's status. */}
+                      {isMe(u) ? null : u.status === "active" ? (
+                        <button type="button" disabled={busy === u.id} onClick={() => void toggleStatus(u)} title={`Suspend ${u.name}`} aria-label={`Suspend ${u.name}`} className="sa-icon-btn hover:!text-[var(--danger)]">
+                          <Ban size={16} />
+                        </button>
                       ) : (
-                        <Button tone="success" variant="soft" busy={busy === u.id} className="!px-3 !py-1.5 !text-[12.5px]" onClick={() => void toggleStatus(u)}>
-                          <RotateCcw size={14} />
-                          Reactivate
-                        </Button>
+                        <button type="button" disabled={busy === u.id} onClick={() => void toggleStatus(u)} title={`Let ${u.name} sign in again`} aria-label={`Reactivate ${u.name}`} className="sa-icon-btn" style={{ color: "var(--success-ink)" }}>
+                          <RotateCcw size={16} />
+                        </button>
                       )}
                     </td>
                   </tr>
-                ))}
-                {sorted.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="!pl-6 py-8 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
-                      {search ? "No one matches your search." : "No users here."}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                );
+              })}
+              {sorted.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="!pl-5 py-8 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
+                    {filtered ? "No one matches these filters." : "No users yet."}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         )}
-        {cursor && (
-          <div className="flex justify-center p-4" style={{ borderTop: "1px solid var(--border)" }}>
-            <Button variant="soft" busy={more} onClick={() => void loadMore()}>
-              Load more
-            </Button>
-          </div>
-        )}
+        <ScrollMore shown={rows.length} total={filtered ? undefined : sum?.total} hasMore={!!cursor} busy={more} onMore={() => void loadMore()} noun="users" />
       </Card>
       <Toast text={toast} onDone={() => setToast(null)} />
     </>
@@ -232,7 +314,7 @@ export function UserDetailPage({ id }: { id: string }) {
   const router = useRouter();
   const { me } = useAdmin();
   const { data, error, loading, reload, setData } = useData(async () => {
-    const [user, conferences, deletions] = await Promise.all([loadUser(id), loadConferences().catch(() => []), loadDeletionRequests().catch(() => [])]);
+    const [user, conferences, deletions] = await Promise.all([loadUser(id), loadConferencePage({ requesterId: id, limit: 200 }).then((p) => p.rows).catch(() => []), loadDeletionRequests(undefined, id).catch(() => [])]);
     // What this person asked for: conference requests and deletion requests.
     const requests = [
       ...conferences
@@ -295,7 +377,16 @@ export function UserDetailPage({ id }: { id: string }) {
   }
   if (error || !data) return <Failed error={error} onRetry={reload} />;
   const u = data.user;
-  const chairs = u.conferences.filter((c) => c.roles.includes("chair"));
+  const acc = accountOf(u);
+  // Chaired first, then the rest, each by name.
+  const theirs = [...u.conferences].sort((a, b) => Number(b.roles.includes("chair")) - Number(a.roles.includes("chair")) || a.acronym.localeCompare(b.acronym));
+  const figures: [string, string, string, Tone?][] = [
+    ["Conferences chaired", fmtNum(u.work.chairs), u.conferences.length > u.work.chairs ? `On ${plural(u.conferences.length, "conference")} in all` : ""],
+    ["Papers", fmtNum(u.work.papers), u.work.papers ? `${fmtNum(u.work.accepted)} accepted` : "None yet"],
+    ["Reviews handed in", fmtNum(u.work.reviews), u.work.overdue ? `${fmtNum(u.work.overdue)} overdue` : "None overdue", u.work.overdue ? "danger" : undefined],
+    ["Account", acc.label, acc.note, acc.tone === "success" ? undefined : acc.tone],
+    ["Last seen", seenLabel(u.lastSignInAt), `Joined ${fmtDate(u.createdAt)}`],
+  ];
   const outcome: Record<string, [string, Tone]> = {
     pending: ["Pending", "warning"],
     approved: ["Approved", "success"],
@@ -311,7 +402,7 @@ export function UserDetailPage({ id }: { id: string }) {
       <Card className="mb-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
-            <Avatar name={u.name} size={56} />
+            <Avatar name={u.name} size={56} photoUrl={publicFileUrl(u.photoPath)} />
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-[19px] font-bold" style={{ color: "var(--text)" }}>
@@ -320,13 +411,10 @@ export function UserDetailPage({ id }: { id: string }) {
                 <StatusBadge status={u.status} />
               </div>
               <p className="text-[13.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
-                {[u.email ?? "no email", u.affiliation].filter(Boolean).join(" · ")}
+                {[u.email ?? "No email", u.affiliation, u.country].filter(Boolean).join(" · ")}
               </p>
               <div className="flex gap-1 mt-2 items-center flex-wrap">
                 <RoleBadges roles={u.roles} />
-                <span className="text-[12.5px] ml-2" style={{ color: "var(--text-muted)" }}>
-                  Joined {fmtDate(u.createdAt)}
-                </span>
               </div>
             </div>
           </div>
@@ -355,6 +443,15 @@ export function UserDetailPage({ id }: { id: string }) {
               </Button>
             )}
           </div>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mt-5">
+          {figures.map(([label, value, note, tone]) => (
+            <div key={label} className="rounded-xl p-4" style={{ background: "var(--canvas)", border: "1px solid var(--border)" }}>
+              <p className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>{label}</p>
+              <p className="text-[19px] font-bold mt-1" style={{ color: "var(--text)" }}>{value}</p>
+              {note && <p className="text-[12px] mt-0.5 font-medium" style={{ color: tone === "danger" ? "var(--danger-ink)" : tone === "warning" ? "var(--warning-ink)" : "var(--text-muted)" }}>{note}</p>}
+            </div>
+          ))}
         </div>
         {panel === "view" && <ViewAsPanel who={u.name} userId={u.id} next="/dashboard" onCancel={() => setPanel(null)} onStarted={(text) => { setPanel(null); setToast(text); }} />}
         {panel === "merge" && (
@@ -408,16 +505,20 @@ export function UserDetailPage({ id }: { id: string }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
-          <CardTitle title="Conferences they chair" />
-          {chairs.length ? (
-            chairs.map((c) => {
+          <CardTitle title="Their conferences" subtitle="Where they chair, review or have a paper." />
+          {theirs.length ? (
+            theirs.map((c) => {
               const [label, tone] = CONF_STATUS[c.status as keyof typeof CONF_STATUS] ?? [c.status, "neutral"];
               return (
                 <button key={c.id} onClick={() => router.push(`/super-admin/conferences/${c.id}`)} className="w-full flex items-center justify-between gap-3 py-2.5 border-t first:border-t-0 text-left hover:bg-[var(--row-hover)] cursor-pointer" style={{ borderColor: "var(--border)" }}>
-                  <span className="text-[13.5px]">
+                  <span className="text-[13.5px] min-w-0">
                     <b style={{ color: "var(--text)" }}>{c.acronym}</b>
-                    <span className="block text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+                    <span className="block text-[12.5px] truncate" style={{ color: "var(--text-muted)" }}>
                       {c.title}
+                    </span>
+                    <span className="flex items-center gap-1.5 mt-1 flex-wrap">
+                      <RoleBadges roles={c.roles} />
+                      {c.papers > 0 && <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>{plural(c.papers, "paper")}</span>}
                     </span>
                   </span>
                   <Badge tone={tone}>{label}</Badge>
@@ -425,7 +526,7 @@ export function UserDetailPage({ id }: { id: string }) {
               );
             })
           ) : (
-            <Empty>None.</Empty>
+            <Empty>Not on any conference yet.</Empty>
           )}
         </Card>
         <Card>

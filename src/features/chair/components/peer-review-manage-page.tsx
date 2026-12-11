@@ -1,9 +1,11 @@
 "use client";
 
+import { ListScrollEnd } from "@/components/ui/scroll-paging";
+import { useDebounced } from "@/lib/use-debounced";
 import { paperNo } from "@/lib/paper-id";
 import { Check, Download, Layers, Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -11,8 +13,10 @@ import { ConferenceShell } from "@/features/workspace/components/conference-shel
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { useIdSort } from "@/lib/use-id-sort";
 import { useRangeSelect } from "@/lib/use-range-select";
-import { prRowOf, type ReviewerState } from "../peer-review";
+import type { ReviewerState } from "../peer-review";
+import type { ReviewRow, ReviewRowsQuery } from "@/types/chair";
 import { useChairConference } from "../use-chair-conference";
+import { useReviewRows } from "../use-review-rows";
 import { IdSortLabel } from "./screening-ui";
 import { ReviewFormPreview } from "./review-form-preview";
 import { ReviewFormBuilder } from "./review-form-builder";
@@ -36,9 +40,10 @@ const REVIEW_STATUS: Record<ReviewerState, { label: string; color: string; bg: s
   invite: { label: "Invitation pending", color: "#B45309", bg: "var(--warning-soft)" },
 };
 const csvCell = (c: unknown) => `"${String(c).replace(/"/g, '""')}"`;
+const dayLabel = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
 
 export function PeerReviewManagePage({ slug }: { slug: string }) {
-  const { state, retry, reload } = useChairConference(slug, { board: true, setup: true, settings: true });
+  const { state, retry, reload } = useChairConference(slug, { lite: true, setup: true, settings: true });
   const router = useRouter();
   const asked = useSearchParams().get("tab");
   const tab = asked === "reviews" ? "reviews" : "form";
@@ -53,35 +58,62 @@ export function PeerReviewManagePage({ slug }: { slug: string }) {
   const [selected, setSelected] = useState<string[]>([]);
   const idSort = useIdSort();
   const range = useRangeSelect();
+  const [exporting, setExporting] = useState(false);
+  // The reviews are read from the server a page (50 rows) at a time; a search waits a moment after typing.
+  const reviewQuery = useDebounced<ReviewRowsQuery>({ search, status, reviewer, dir: idSort.dir }, 300);
+  const paged = useReviewRows(slug, reviewQuery, state.status === "ready" && tab === "reviews");
+  // A paper to try the form on (the Form tab's "try it" link).
+  const [tryLabel, setTryLabel] = useState<string | null>(null);
+  const ready0 = state.status === "ready";
+  useEffect(() => {
+    if (!ready0) return;
+    let current = true;
+    getChairService()
+      .then((svc) => svc.loadPaperPage!(slug, { stage: "all", sort: null, dir: "asc", filters: {}, from: "", to: "" }, { offset: 0, limit: 1 }))
+      .then((res) => { if (current) setTryLabel(res.papers[0]?.id ?? null); })
+      .catch(() => undefined);
+    return () => { current = false; };
+  }, [slug, ready0]);
 
   const gate = workspaceGate(state, retry, { title: "Peer Review", loadingLabel: "Loading peer review", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load peer review." });
-  if (gate || state.status !== "ready" || !state.board || !state.setup) return gate;
-  const { conference, roles, others, data, board, setup } = state;
+  if (gate || state.status !== "ready" || !state.setup) return gate;
+  const { conference, roles, others, data, setup } = state;
   const COLUMN_FIELDS = setup.form.flatMap((s) => s.fields).filter((f) => f.type !== "long_text");
   const e = encodeURIComponent(conference.id);
   const visible = COLUMN_FIELDS.filter((f) => !hidden.includes(f.id));
 
-  const rows = data.papers.filter((p) => !p.withdrawn).flatMap((p) => prRowOf(p, board, data.screening).reviewers.map((x) => ({ key: `${p.id}-${x.r.assignmentId}`, paper: p, reviewer: x.r.name, state: x.state as ReviewerState, review: x.r.review })));
-  const names = [...new Set(rows.map((r) => r.reviewer))];
-  const q = search.trim().toLowerCase();
-  const filtered = idSort.sort(rows.filter((r) => (status === "all" || r.state === status) && (reviewer === "all" || r.reviewer === reviewer) && (!q || r.paper.title.toLowerCase().includes(q) || r.paper.id.toLowerCase().includes(q) || r.reviewer.toLowerCase().includes(q)))
-  , (r) => r.paper.id);
+  const rows = paged.rows;
+  const names = paged.reviewers;
+  const filtered = rows;
   const pick = range({ ids: filtered.map((r) => r.key), isSelected: (k) => selected.includes(k), setMany: (ids, on) => setSelected((l) => (on ? [...new Set([...l, ...ids])] : l.filter((x) => !ids.includes(x)))) });
-  const cell = (r: (typeof rows)[number], id: string): string | number | null => {
+  const cell = (r: ReviewRow, id: string): string | number | null => {
     const v = r.review;
     if (!v) return null;
     const a = v.answers[id];
     if (Array.isArray(a)) return a.join(", ");
     if (a !== undefined && a !== null && a !== "") return a as string | number;
     if (id === "f-score" && typeof v.score === "number") return v.score;
-    if (id === "f-confidence" && v.confidence) return v.confidence;
+    if (id === "f-confidence" && v.confidence) return v.confidence[0].toUpperCase() + v.confidence.slice(1);
     return null;
   };
   const allSel = filtered.length > 0 && filtered.every((r) => selected.includes(r.key));
-  const exportCsv = () => {
-    const pick = selected.length ? filtered.filter((r) => selected.includes(r.key)) : filtered;
+  const exportCsv = async () => {
+    // The selected rows, or every row that matches the filters (read from the server a page at a time).
+    let pick = filtered.filter((r) => selected.includes(r.key));
+    if (!selected.length) {
+      setExporting(true);
+      try {
+        const svc = await getChairService();
+        pick = [];
+        for (let offset = 0; ; offset += 100) {
+          const res = await svc.loadReviewRows!(slug, reviewQuery, { offset, limit: 100 });
+          pick.push(...res.rows);
+          if (res.rows.length < 100 || pick.length >= res.total) break;
+        }
+      } catch { return; } finally { setExporting(false); }
+    }
     const header = ["Title", "Submission number", "Reviewer", "Review status", "Last modified", ...visible.map((f) => f.label)];
-    const body = pick.map((r) => [r.paper.title, r.paper.id, r.reviewer, REVIEW_STATUS[r.state].label, r.review?.submittedAt || "—", ...visible.map((f) => { const v = cell(r, f.id); return v == null ? "" : `${v}${f.type === "score" ? `/${f.max ?? 5}` : ""}`; })]);
+    const body = pick.map((r) => [r.title, r.paperId, r.reviewer, REVIEW_STATUS[r.state].label, dayLabel(r.review?.submittedAt) || "—", ...visible.map((f) => { const v = cell(r, f.id); return v == null ? "" : `${v}${f.type === "score" ? `/${f.max ?? 5}` : ""}`; })]);
     const csv = [header, ...body].map((row) => row.map(csvCell).join(",")).join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
     const a = document.createElement("a");
@@ -106,7 +138,7 @@ export function PeerReviewManagePage({ slug }: { slug: string }) {
             </div>
             {sub === "settings" && state.settings && <ReviewSettingsPanel slug={slug} conferenceId={conference.id} conferenceName={conference.name} acronym={conference.acronym} settings={state.settings} setup={setup} reload={reload} withForm={false} links={[{ label: "Reviewers & PC", desc: "Invite reviewers, see current load", href: `/chair/${e}/peer-review/reviewers` }, { label: "Conference Settings › Review", desc: "The same settings, from Conference Settings", href: `/chair/${e}/settings/review` }]} />}
             {sub === "form" && editing && <ReviewFormBuilder initial={setup.form} acronym={conference.acronym} instructions={setup.instructions} hiddenFields={state.settings?.review.hiddenFields ?? []} custom={setup.custom} onSave={(sections) => getChairService().then((x) => x.saveReviewForm(slug, sections))} onReset={() => getChairService().then((x) => x.saveReviewForm(slug, null))} onDone={() => { setEditing(false); reload(); }} />}
-            {sub === "form" && !editing && <ReviewFormPreview acronym={conference.acronym} instructions={setup.instructions} form={setup.form} hiddenFields={state.settings?.review.hiddenFields ?? []} onEdit={state.settings ? () => setEditing(true) : undefined} editHref={`/chair/${e}/settings/review`} tryHref={data.papers[0] ? `/submissions/${encodeURIComponent(data.papers[0].id)}/chair` : undefined} tryLabel={data.papers[0]?.id} />}
+            {sub === "form" && !editing && <ReviewFormPreview acronym={conference.acronym} instructions={setup.instructions} form={setup.form} hiddenFields={state.settings?.review.hiddenFields ?? []} onEdit={state.settings ? () => setEditing(true) : undefined} editHref={`/chair/${e}/settings/review`} tryHref={tryLabel ? `/submissions/${encodeURIComponent(tryLabel)}/chair` : undefined} tryLabel={tryLabel ?? undefined} />}
           </>
         )}
 
@@ -120,7 +152,7 @@ export function PeerReviewManagePage({ slug }: { slug: string }) {
               </div>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={() => setColsOpen(true)} className="flex items-center gap-1.5 rounded-lg border border-line px-3.5 py-2 text-xs font-semibold text-ink-muted hover:bg-canvas"><Layers size={13} aria-hidden="true" /> Columns</button>
-                <button type="button" onClick={exportCsv} disabled={filtered.length === 0} className="flex items-center gap-1.5 rounded-lg border border-line px-3.5 py-2 text-xs font-semibold text-ink-muted hover:bg-canvas disabled:opacity-50"><Download size={13} aria-hidden="true" /> Export{selected.length ? ` (${selected.length})` : " CSV"}</button>
+                <button type="button" onClick={() => void exportCsv()} disabled={paged.total === 0 || exporting} className="flex items-center gap-1.5 rounded-lg border border-line px-3.5 py-2 text-xs font-semibold text-ink-muted hover:bg-canvas disabled:opacity-50"><Download size={13} aria-hidden="true" /> {exporting ? "Exporting…" : `Export${selected.length ? ` (${selected.length})` : " CSV"}`}</button>
               </div>
             </div>
             <div style={CARD} className="overflow-x-auto rounded-2xl bg-white">
@@ -141,22 +173,23 @@ export function PeerReviewManagePage({ slug }: { slug: string }) {
                     const on = selected.includes(r.key);
                     const m = REVIEW_STATUS[r.state];
                     return (
-                      <tr key={r.key} {...pick.row(r.key)} onClick={() => router.push(chairPaperHref(slug, r.paper.id, "review"))} className={`cursor-pointer transition-colors hover:bg-canvas ${on ? "bg-primary-soft" : ""}`}>
-                        <td className="sticky left-0 z-[1] w-11 min-w-[44px] bg-inherit py-3 pl-4" onClick={(ev) => ev.stopPropagation()}><input type="checkbox" checked={on} aria-label={`Select ${r.paper.title}`} {...pick.box(r.key)} /></td>
-                        <td title={r.paper.title} className="sticky left-11 z-[1] min-w-[260px] max-w-[260px] truncate bg-inherit px-4 py-3 font-semibold text-primary shadow-[2px_0_4px_-2px_rgba(15,23,42,0.12)]">{r.paper.title}</td>
-                        <td className="whitespace-nowrap px-5 py-3 text-ink-faint">{paperNo(r.paper.id)}</td>
+                      <tr key={r.key} {...pick.row(r.key)} onClick={() => router.push(chairPaperHref(slug, r.paperId, "review"))} className={`cursor-pointer transition-colors hover:bg-canvas ${on ? "bg-primary-soft" : ""}`}>
+                        <td className="sticky left-0 z-[1] w-11 min-w-[44px] bg-inherit py-3 pl-4" onClick={(ev) => ev.stopPropagation()}><input type="checkbox" checked={on} aria-label={`Select ${r.title}`} {...pick.box(r.key)} /></td>
+                        <td title={r.title} className="sticky left-11 z-[1] min-w-[260px] max-w-[260px] truncate bg-inherit px-4 py-3 font-semibold text-primary shadow-[2px_0_4px_-2px_rgba(15,23,42,0.12)]">{r.title}</td>
+                        <td className="whitespace-nowrap px-5 py-3 text-ink-faint">{paperNo(r.paperId)}</td>
                         <td className="whitespace-nowrap px-5 py-3 text-ink">{r.reviewer}</td>
                         <td className="whitespace-nowrap px-5 py-3"><span style={{ color: m.color, background: m.bg }} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold">{r.state === "done" && <Check size={11} strokeWidth={2.5} aria-hidden="true" />} {m.label}</span></td>
-                        <td className="whitespace-nowrap px-5 py-3 text-ink-muted">{r.review?.submittedAt || "—"}</td>
+                        <td className="whitespace-nowrap px-5 py-3 text-ink-muted">{dayLabel(r.review?.submittedAt) || "—"}</td>
                         {visible.map((f) => { const v = cell(r, f.id); return <td key={f.id} className={`whitespace-nowrap px-5 py-3 ${v == null ? "text-ink-faint" : "text-ink"}`}>{v == null ? "—" : f.type === "score" ? <span className="font-semibold">{v}<span className="font-normal text-ink-faint">/{f.max ?? 5}</span></span> : v}</td>; })}
                       </tr>
                     );
                   })}
-                  {filtered.length === 0 && <tr><td colSpan={visible.length + 6} className="py-10 text-center text-ink-faint">{rows.length === 0 ? "No reviews yet — assign reviewers from the Peer Review list." : "No reviews match your filters."}</td></tr>}
+                  <ListScrollEnd paging={{ shown: paged.rows.length, total: paged.total, hasMore: paged.hasMore, more: paged.more, busy: paged.loadingMore }} noun="reviews" colSpan={visible.length + 6} />
+                  {filtered.length === 0 && <tr><td colSpan={visible.length + 6} className="py-10 text-center text-ink-faint">{paged.error ?? (paged.loading ? "Loading the reviews…" : paged.all === 0 ? "No reviews yet — assign reviewers from the Peer Review list." : "No reviews match your filters.")}</td></tr>}
                 </tbody>
               </table>
             </div>
-            <div className="mt-3 text-xs font-medium text-ink-faint">Total: {filtered.length}{selected.length ? ` · ${selected.length} selected` : ""}</div>
+            <div className="mt-3 text-xs font-medium text-ink-faint">Total: {paged.total}{selected.length ? ` · ${selected.length} selected` : ""}</div>
           </>
         )}
       </div>

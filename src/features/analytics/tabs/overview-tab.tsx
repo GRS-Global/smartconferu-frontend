@@ -1,15 +1,19 @@
 import { Fragment } from "react";
 import type { AnalyticsData } from "../data";
 import type { Conference } from "@/types/conference";
-import { FileText, CheckCircle2, Users, Globe2, Sparkles, MapPin, Calendar, ChevronRight } from "lucide-react";
+import { FileText, CheckCircle2, XCircle, HelpCircle, Users, Globe2, Sparkles, MapPin, Calendar, ChevronRight } from "lucide-react";
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { legendText } from "../chart-theme";
+import { ZoomChart } from "../zoom-chart";
 import { AnalyticsCard, AnalyticsStatCard, AnalyticsEmptyState } from "../components";
-import { CHART_COLORS, TOOLTIP_STYLE, AXIS_STYLE, STATUS_TONE, type Tone } from "../chart-theme";
+import { CHART_COLORS, TOOLTIP_STYLE, AXIS_STYLE, GRID, STATUS_TONE, type Tone } from "../chart-theme";
 
 export default function OverviewTab({ conference, data, onTabChange = () => {} }: { conference: Conference; data: AnalyticsData; onTabChange?: (tab: string) => void }) {
   const s = data.summary;
   const hasDomInt = s.domesticPapers != null;
+  // The decisions the chair set up, other than accept / reject / still open, shown as small chips under the main cards.
+  const noDecision = data.decisionBreakdown.find((d) => d.outcome === "no_decision")?.count ?? s.awaitingDecision;
+  const otherDecisions = data.decisionBreakdown.filter((d) => !["accept", "registered", "reject", "no_decision"].includes(d.outcome) && d.count > 0);
 
   type GlanceRow = { label: string; count: number; share: string; total?: boolean; tone?: Tone; action?: { label: string; tab: string } };
   const glanceGroups = ([
@@ -18,7 +22,6 @@ export default function OverviewTab({ conference, data, onTabChange = () => {} }
       rows: [
         { label: "Papers Submitted", count: s.totalPapers, share: "100%", total: true, action: { label: "Details", tab: "submissions" } },
         { label: "Accepted", count: s.accepted, share: `${s.acceptanceRate}%`, tone: "success", action: { label: "Decisions", tab: "submissions" } },
-        { label: "Conditionally Accepted", count: s.conditionallyAccepted, share: pct(s.conditionallyAccepted, s.totalPapers), tone: "warning" },
         { label: "Rejected", count: s.rejected, share: pct(s.rejected, s.totalPapers), tone: "danger" },
         { label: "Under Review", count: s.underReview, share: pct(s.underReview, s.totalPapers), tone: "neutral" },
       ],
@@ -49,14 +52,36 @@ export default function OverviewTab({ conference, data, onTabChange = () => {} }
         <AnalyticsStatCard icon={FileText} tone="primary" value={fmt(s.totalPapers)} label="Total Papers"
           sublabel={hasDomInt ? `${s.domesticPct}% domestic · ${s.internationalPct}% intl.` : null} />
         <AnalyticsStatCard icon={CheckCircle2} tone="success" value={fmt(s.accepted)} label="Accepted"
-          sublabel={`${s.acceptanceRate}% acceptance rate`} />
-        <AnalyticsStatCard icon={Users} tone="secondary" value={fmt(s.uniqueAuthors)} label="Unique Authors" />
-        {s.countries != null ? (
-          <AnalyticsStatCard icon={Globe2} tone="accent" value={fmt(s.countries)} label="Countries" sublabel={`${fmt(s.totalPapers)} papers in total`} />
-        ) : (
-          <AnalyticsStatCard icon={Globe2} tone="warning" value="—" label="Countries" sublabel="Not tracked for this conference" />
-        )}
+          title="Acceptance rate = accepted / (accepted + rejected). Papers still without a decision are not counted."
+          onClick={() => onTabChange("submissions")}
+          sublabel={`${pct(s.accepted, s.totalPapers)} of all papers · ${s.acceptanceRate}% acceptance rate`} />
+        <AnalyticsStatCard icon={XCircle} tone="danger" value={fmt(s.rejected)} label="Rejected"
+          onClick={() => onTabChange("submissions")}
+          sublabel={`${pct(s.rejected, s.totalPapers)} of all papers`} />
+        <AnalyticsStatCard icon={HelpCircle} tone="warning" value={fmt(noDecision)} label="No Decision Yet"
+          onClick={() => onTabChange("submissions")}
+          sublabel={`${pct(noDecision, s.totalPapers)} of all papers · still to decide`} />
       </div>
+
+      {(
+        <div className="flex flex-wrap items-center gap-2 -mt-1">
+          {otherDecisions.map((d) => (
+            <span key={d.label} style={{ background: "var(--muted)", color: "var(--ink-soft)", border: "1px solid var(--border)" }}
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold">
+              {d.label} <b style={{ color: "var(--navy)" }}>{fmt(d.count)}</b>
+              <span style={{ color: "var(--ink-faint)" }}>{pct(d.count, s.totalPapers)}</span>
+            </span>
+          ))}
+          <span style={{ background: "var(--muted)", color: "var(--ink-soft)", border: "1px solid var(--border)" }}
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold">
+            <Users size={12} /> Unique Authors <b style={{ color: "var(--navy)" }}>{fmt(s.uniqueAuthors)}</b>
+          </span>
+          <span style={{ background: "var(--muted)", color: "var(--ink-soft)", border: "1px solid var(--border)" }}
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold">
+            <Globe2 size={12} /> Countries <b style={{ color: "var(--navy)" }}>{s.countries != null ? fmt(s.countries) : "—"}</b>
+          </span>
+        </div>
+      )}
 
       <AnalyticsCard>
         <div style={{ color: "var(--primary)" }} className="text-[11px] font-bold uppercase tracking-wide">Summary</div>
@@ -88,23 +113,23 @@ export default function OverviewTab({ conference, data, onTabChange = () => {} }
       <div className="grid sm:grid-cols-2 gap-5">
         <AnalyticsCard title="Submissions Over Time">
           {data.submissionsOverTime ? (
-            <div style={{ height: 220 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data.submissionsOverTime} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+            <ZoomChart data={data.submissionsOverTime} height={220} overviewKey="cumulative">
+              {(v) => (
+                <AreaChart data={v.data} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
                   <defs>
                     <linearGradient id="ovTimeFill" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor={CHART_COLORS.primary} stopOpacity={0.35} />
                       <stop offset="100%" stopColor={CHART_COLORS.primary} stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid vertical={false} stroke={CHART_COLORS.grid} />
-                  <XAxis dataKey="date" {...AXIS_STYLE} />
+                  <CartesianGrid {...GRID} />
+                  <XAxis dataKey="date" {...AXIS_STYLE} interval={v.xInterval} />
                   <YAxis {...AXIS_STYLE} width={40} />
                   <Tooltip {...TOOLTIP_STYLE} />
-                  <Area type="monotone" dataKey="cumulative" name="Submissions" stroke={CHART_COLORS.primary} strokeWidth={2.5} fill="url(#ovTimeFill)" />
+                  <Area type="monotone" dataKey="cumulative" name="Submissions" stroke={CHART_COLORS.primary} strokeWidth={2.5} fill="url(#ovTimeFill)" dot={v.dots ? { r: 3, fill: "#fff", strokeWidth: 2 } : false} activeDot={{ r: 5 }} />
                 </AreaChart>
-              </ResponsiveContainer>
-            </div>
+              )}
+            </ZoomChart>
           ) : (
             <AnalyticsEmptyState icon={Sparkles} title="Not enough data yet" message="Submission timing trends will appear here once this conference has more activity." />
           )}
@@ -118,13 +143,13 @@ export default function OverviewTab({ conference, data, onTabChange = () => {} }
                   { name: "Accepted", Domestic: s.domesticAccepted, International: s.internationalAccepted },
                   { name: "Rejected", Domestic: s.domesticRejected, International: s.internationalRejected },
                 ]} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke={CHART_COLORS.grid} />
+                  <CartesianGrid {...GRID} />
                   <XAxis dataKey="name" {...AXIS_STYLE} />
                   <YAxis {...AXIS_STYLE} width={40} />
                   <Tooltip {...TOOLTIP_STYLE} />
                   <Legend formatter={legendText} wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="Domestic" fill={CHART_COLORS.warning} radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="International" fill={CHART_COLORS.primary} radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="Domestic" fill={CHART_COLORS.warning} radius={[6, 6, 0, 0]} maxBarSize={56} />
+                  <Bar dataKey="International" fill={CHART_COLORS.primary} radius={[6, 6, 0, 0]} maxBarSize={56} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

@@ -23,7 +23,7 @@ export const REQUIRED_ITEMS: Item[] = [
   { key: "firstName", label: "first name", tab: "general" },
   { key: "lastName", label: "last name", tab: "general" },
   { key: "mainEmail", label: "email", tab: "contact" },
-  { key: "affiliation", label: "affiliation", tab: "general" },
+  { key: "affiliation", label: "institute", tab: "general" },
   { key: "designation", label: "designation", tab: "general" },
   { key: "country", label: "country", tab: "general" },
   { key: "city", label: "city", tab: "general" },

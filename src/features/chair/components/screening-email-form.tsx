@@ -1,10 +1,11 @@
 "use client";
 
-import { AlertTriangle, Check, ChevronDown, ClipboardCheck, FileText, Mail, Paperclip, Send, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ExternalLink, Mail, RefreshCw, Send, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { frameEmailHtml } from "@/lib/email-frame";
-import { getChairService } from "@/services/chair";
+import { reportKindOfName } from "@/lib/paper-files";
+import { getChairService, type PlagiarismEmailVersion, type ScreeningEmailPreview } from "@/services/chair";
 import type { ChairAuthor, ChairEmailLog, ScreeningReminder } from "@/types/chair";
 import { fromIsoDay, toIsoDay, type CheckItem } from "../screening";
 import { composeScreeningDraft, EMAIL_KINDS, plagiarismStepOf, SCREENING_EMAIL_KEYS, serverKindOf, type EmailKind } from "../screening-email";
@@ -16,7 +17,8 @@ import { composePlagiarismDraft, type PlagiarismDraftContext } from "../plagiari
    Above the draft: what the authors of this paper were already sent. The email server sends exactly this subject and message; the greeting's
    first name is filled in for each author. */
 
-export interface ScreeningSendInput { note: string; deadline: string; share: boolean; co: boolean; kind: "main" | "reminder" | "last" | "final"; subject: string; body: string }
+export interface ScreeningSendInput { note: string; deadline: string; share: boolean; co: boolean; kind: "main" | "reminder" | "last" | "final"; subject: string; body: string; /** Report files the chair took off this email (they stay on the paper). */ skipFiles: string[];
+  /** Plagiarism revision emails: the version shown and sent (its reminders follow it). */ emailVersion?: PlagiarismEmailVersion }
 
 export interface ScreeningEmailFormProps {
   stage: "initial" | "plag";
@@ -72,35 +74,38 @@ function Pills<T extends string>({ label, value, options, onPick }: { label: str
 }
 type ReactLabel = ReactNode;
 
-/** What was already sent to this paper's authors (the prototype's EmailHistory): a count, the last one, and a switch between this step's emails and all of them. */
-function History({ logs, label, keys }: { logs: ChairEmailLog[]; label: string; keys: string[] }) {
+/** A label of the settings panel. */
+const SideTitle = ({ children }: { children: ReactNode }) => <h3 className="mb-2 text-[12.5px] font-bold text-ink-soft">{children}</h3>;
+
+/** What was already sent to this paper's authors, folded: a count and the last one; opened, this step's emails or all of them. */
+function SentBefore({ logs, label, keys }: { logs: ChairEmailLog[]; label: string; keys: string[] }) {
   const focused = logs.filter((l) => l.templateKey && keys.includes(l.templateKey));
-  const [open, setOpen] = useState(logs.length > 0);
+  const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"focus" | "all">("focus");
-  const last = focused[0] ?? logs[0];
+  const last = logs[0];
   const shown = tab === "focus" ? focused : logs;
   return (
-    <div className="rounded-xl border border-line bg-canvas">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2.5 text-left">
+    <div className="border-t border-line pt-4">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full cursor-pointer items-center gap-2 text-left">
         <Mail size={14} aria-hidden="true" className="shrink-0 text-primary" />
-        <span className="text-xs font-bold text-navy">Emails already sent to the authors of this paper</span>
-        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${focused.length ? "bg-primary-soft text-primary" : "bg-muted text-ink-muted"}`}>{focused.length ? `${focused.length} sent` : "none yet"}</span>
-        {logs.length > focused.length && <span className="text-[11.5px] text-ink-faint">· {logs.length} in all</span>}
-        {last && <span className="truncate text-[11.5px] text-ink-faint">last {stamp(last.createdAt)}</span>}
+        <span className="text-[12.5px] font-bold text-ink">Sent before</span>
+        <span className="truncate text-xs text-ink-muted">{focused.length ? `${focused.length} ${label.toLowerCase()} email${focused.length === 1 ? "" : "s"}` : `none for this step`}{logs.length > focused.length ? ` · ${logs.length} in all` : ""}</span>
         <ChevronDown size={15} aria-hidden="true" style={{ transform: open ? "rotate(180deg)" : "none" }} className="ml-auto shrink-0 text-ink-faint transition-transform" />
       </button>
+      {!open && last && <p className="mt-1 pl-[22px] text-[11.5px] text-ink-faint">Last on {stamp(last.createdAt)}</p>}
       {open && (
-        <div className="px-3.5 pb-3">
-          <Pills label="Which emails" value={tab} onPick={setTab} options={[{ key: "focus", text: <>{label} <span className="opacity-70">{focused.length}</span></> }, { key: "all", text: <>All emails <span className="opacity-70">{logs.length}</span></> }]} />
-          {shown.length === 0 ? <p className="py-2 text-xs text-ink-faint">{tab === "focus" ? `No ${label.toLowerCase()} email has been sent for this paper yet.` : "No email has been sent yet."}</p> : (
+        <div className="mt-2.5">
+          <Pills label="Which emails" value={tab} onPick={setTab} options={[{ key: "focus", text: <>{label} <span className="opacity-70">{focused.length}</span></> }, { key: "all", text: <>All <span className="opacity-70">{logs.length}</span></> }]} />
+          {shown.length === 0 ? <p className="py-1 text-xs text-ink-faint">{tab === "focus" ? `No ${label.toLowerCase()} email sent for this paper yet.` : "No email sent yet."}</p> : (
             <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-white">
               {shown.map((l) => {
                 const ok = l.status !== "failed";
                 return (
-                  <li key={l.id} className="flex items-start gap-3 px-3 py-2.5">
-                    <span className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${ok ? "bg-success-soft text-success-ink" : "bg-danger-soft text-danger-ink"}`}>{ok ? <Check size={11} strokeWidth={3} aria-hidden="true" /> : <X size={11} strokeWidth={3} aria-hidden="true" />}</span>
-                    <div className="min-w-0 flex-1"><div className="break-words text-[12.5px] font-semibold leading-snug text-ink">{l.subject}</div><div className="mt-0.5 break-words text-[11.5px] text-ink-muted">To {l.toName || l.toEmail || "—"}{l.template ? ` · ${l.template}` : ""}</div></div>
-                    <div className="shrink-0 text-right"><div className="whitespace-nowrap text-[11.5px] font-semibold text-ink-soft">{stamp(l.createdAt)}</div><div className={`text-[11px] font-bold ${ok ? "text-success-ink" : "text-danger-ink"}`}>{ok ? "Sent" : "Failed"}</div></div>
+                  <li key={l.id} className="px-3 py-2">
+                    <div className="flex items-start gap-2">
+                      <span className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${ok ? "bg-success-soft text-success-ink" : "bg-danger-soft text-danger-ink"}`}>{ok ? <Check size={10} strokeWidth={3} aria-hidden="true" /> : <X size={10} strokeWidth={3} aria-hidden="true" />}</span>
+                      <div className="min-w-0 flex-1"><div className="break-words text-xs font-semibold leading-snug text-ink">{l.subject}</div><div className="mt-0.5 text-[11px] text-ink-muted">To {l.toName || l.toEmail || "—"} · {stamp(l.createdAt)} · <span className={ok ? "text-success-ink" : "font-semibold text-danger-ink"}>{ok ? "Sent" : "Not sent"}</span></div></div>
+                    </div>
                   </li>
                 );
               })}
@@ -119,68 +124,93 @@ const daysBefore = (iso: string, n: number) => {
   const t = new Date(y, m - 1, d); t.setDate(t.getDate() - n);
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
 };
+const shortDay = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return y ? new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""; };
 
 /**
- * What goes out after this email, without the chair doing anything: the reminders that are ON in the timeline, each with its date
- * (the due date minus its days, so it moves when the due date does), and the Last chance, which is always the chair's own to send.
+ * What happens after this email, as a timeline: this email, the reminders that are ON in the timeline with their dates (the due date
+ * minus their days, so they move with it), and the Last chance, which is always the chair's to send.
  */
-function RemindersPanel({ reminder, due, stage }: { reminder: ScreeningReminder; due: string; stage: "initial" | "plag" }) {
+function NextSteps({ reminder, due, current }: { reminder: ScreeningReminder; due: string; current: EmailKind }) {
   const today = new Date(); const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-  const row = (title: string, on: boolean, days: number) => {
-    const iso = due ? daysBefore(due, days) : "";
-    const past = Boolean(iso) && iso < todayIso;
-    return (
-      <li className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-        <span className={`inline-flex h-4 min-w-[26px] items-center justify-center rounded-full px-1.5 text-[10px] font-extrabold ${on ? "bg-success-soft text-success-ink" : "bg-danger-soft text-danger-ink"}`}>{on ? "ON" : "OFF"}</span>
-        <span className="font-bold text-ink">{title}</span>
-        {on ? <span className="text-ink-soft">{iso ? <b className="text-navy">{fromIsoDay(iso)}</b> : "the day after the due date is set"} · {days === 0 ? "on the last day" : `${days} day${days === 1 ? "" : "s"} before the deadline`}{past ? <span className="ml-1 font-semibold text-warning-ink">(that day has passed, so it will not be sent)</span> : null}</span> : <span className="text-ink-faint">switched off in the timeline</span>}
-      </li>
-    );
-  };
+  const steps: Array<{ key: EmailKind; title: string; detail: string; when: string; state: "now" | "on" | "off" | "manual" }> = [
+    { key: "main", title: "First email", detail: "", when: current === "main" ? "Today" : "", state: current === "main" ? "now" : "on" },
+    ...([[1, reminder.reminder1Enabled, reminder.reminder1Days], [2, reminder.reminder2Enabled, reminder.reminder2Days]] as const).map(([n, on, days]) => {
+      const iso = due && on ? daysBefore(due, days) : "";
+      const passed = Boolean(iso) && iso < todayIso;
+      return { key: (n === 1 ? "reminder" : "reminder2") as EmailKind, title: `Reminder ${n}`, detail: !on ? "off" : passed ? "date passed, not sent" : days === 0 ? "last day" : `${days} day${days === 1 ? "" : "s"} before`, when: iso && !passed ? shortDay(iso) : "", state: (!on || passed ? "off" : "on") as "on" | "off" };
+    }),
+    { key: "last", title: "Last chance", detail: "you send it", when: due ? `after ${shortDay(due)}` : "", state: current === "last" ? "now" : "manual" },
+  ];
   return (
-    <div className="rounded-lg border border-line px-3 py-2.5">
-      <div className="mb-1.5 text-xs font-bold text-ink-soft">Reminders after this email <span className="font-normal text-ink-faint">— they follow the {stage === "plag" ? "Revision" : "Correction"} timeline and move with the due date</span></div>
-      <ul className="space-y-1.5">
-        {row("Reminder 1", reminder.reminder1Enabled, reminder.reminder1Days)}
-        {row("Reminder 2", reminder.reminder2Enabled, reminder.reminder2Days)}
-        <li className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-          <span className="inline-flex h-4 min-w-[26px] items-center justify-center rounded-full bg-primary-soft px-1.5 text-[10px] font-extrabold text-primary">ALWAYS</span>
-          <span className="font-bold text-ink">Last chance</span>
-          <span className="text-ink-soft">you send it by hand once the deadline has passed (Send last chance), as many times as you need</span>
-        </li>
-      </ul>
+    <div>
+      <SideTitle>What happens next</SideTitle>
+      <ol className="space-y-0.5">
+        {steps.map((s) => (
+          <li key={s.key} className={`grid grid-cols-[14px_minmax(0,1fr)_auto] items-baseline gap-2.5 rounded-md px-1 py-1 text-[12.5px] ${s.key === current ? "bg-white" : ""}`}>
+            <span aria-hidden="true" className={`block h-2.5 w-2.5 translate-y-px rounded-full ${s.state === "now" ? "bg-navy" : s.state === "on" ? "bg-primary" : s.state === "manual" ? "border-2 border-primary bg-white" : "bg-line"}`} />
+            <span className={s.state === "off" ? "text-ink-faint" : "text-ink"}><b className="font-semibold">{s.key === current ? "This email" : s.title}</b>{s.key === current && s.title !== "First email" ? <span className="text-ink-faint"> · {s.title}</span> : null}{s.detail ? <span className="text-ink-faint"> · {s.detail}</span> : null}</span>
+            <span className="whitespace-nowrap text-[11.5px] text-ink-faint">{s.when}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-faint">Reminders go by themselves at 8:00 in each author&apos;s time zone, only if no new version has arrived.</p>
     </div>
   );
 }
 
-/** Reminder 1 / Reminder 2: no text to write and nothing to send here; says when the email goes out by itself, to whom, and when it does not. */
-function AutoReminderCard({ kind, reminder, due, stage, slug, preview }: { kind: 1 | 2; reminder: ScreeningReminder; due: string; stage: "initial" | "plag"; slug: string; preview?: { subject: string; body: string } }) {
-  const on = kind === 1 ? reminder.reminder1Enabled : reminder.reminder2Enabled;
-  const days = kind === 1 ? reminder.reminder1Days : reminder.reminder2Days;
-  const iso = due ? daysBefore(due, days) : "";
-  const what = stage === "plag" ? "revised" : "corrected";
+/** Why a version is suggested: the server's line (Initial Check), else the report's figures against the conference's limits. */
+function suggestionReason(f: ScreeningEmailPreview["figures"], note?: string): string {
+  if (note) return note;
+  if (!f || (f.similarity == null && f.ai == null)) return "No figures could be read from the attached report.";
+  const part = (name: string, v: number | null, limit: number) => (v == null ? `${name} not read` : `${name} ${v}% (limit ${limit}%)`);
+  return `Report: ${part("similarity", f.similarity, f.similarityLimit)}, ${part("AI content", f.ai, f.aiLimit)}.`;
+}
+const noFigures = (f: ScreeningEmailPreview["figures"]) => Boolean(f) && f!.similarity == null && f!.ai == null;
+
+/** Emails with versions (Plagiarism Check revision, Initial Check correction): the reason, i.e. which version goes to the author. The one
+ *  that fits the check is picked first; the chair can choose another. */
+function ReasonPicker({ versions, shown, suggested, figures, note, fromLabel, busy, onPick }: { versions: NonNullable<ScreeningEmailPreview["versions"]>; shown: PlagiarismEmailVersion; suggested?: PlagiarismEmailVersion; figures: ScreeningEmailPreview["figures"]; note?: string; fromLabel: string; busy: boolean; onPick: (v: PlagiarismEmailVersion) => void }) {
   return (
-    <div className="space-y-2.5 rounded-xl border border-primary-soft-border bg-primary-soft px-4 py-3.5 text-[13px] text-ink-soft">
-      <div className="flex items-center gap-2 text-sm font-bold text-navy">Reminder {kind} goes out by itself <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${on ? "bg-success-soft text-success-ink" : "bg-danger-soft text-danger-ink"}`}>{on ? "ON" : "OFF"}</span></div>
-      {on ? (
-        <>
-          <p><b className="text-navy">When:</b> {iso ? <b className="text-navy">{fromIsoDay(iso)}</b> : "once a due date is set"} · {days === 0 ? "on the last day" : `${days} day${days === 1 ? "" : "s"} before the deadline`}. It goes at 8:00 in the author&apos;s own time zone, and follows the &ldquo;New Version Due By&rdquo; date, so it moves when that date moves.</p>
-          <p><b className="text-navy">Only if needed:</b> it is sent only if the author has not sent the {what} version by then. If the {what} paper arrives earlier, nothing is sent.</p>
-        </>
-      ) : (
-        <p>It is switched off in the {stage === "plag" ? "Revision" : "Correction"} timeline, so nothing is sent. Switch it on there.</p>
-      )}
-      <p><b className="text-navy">Text:</b> the {kind === 1 ? "“Reminder”" : "“Reminder 2 (last day)”"} email in <a href={`/chair/${encodeURIComponent(slug)}/settings/email-templates?template=${stage === "plag" ? "screeningRevision" : "screeningCorrection"}${kind === 1 ? "Reminder" : "LastChance"}&back=${encodeURIComponent(typeof window === "undefined" ? "" : window.location.pathname)}&backLabel=${encodeURIComponent(stage === "plag" ? "Plagiarism Check" : "Initial Check")}`} className="font-semibold text-primary hover:underline">Email Templates</a>. Nothing to write or send now.</p>
-      {preview && (
-        <div className="rounded-lg border border-line bg-white px-3.5 py-3">
-          <div className="text-[11px] font-bold uppercase tracking-wide text-ink-faint">This is the email the author gets</div>
-          <div className="mt-1 text-xs font-bold text-navy">{preview.subject}</div>
-          <pre className="mt-2 max-h-[300px] overflow-y-auto whitespace-pre-wrap font-sans text-xs leading-relaxed text-ink">{preview.body}</pre>
-        </div>
-      )}
+    <div>
+      <SideTitle>Reason</SideTitle>
+      <div role="radiogroup" aria-label="Reason" className="space-y-1.5">
+        {versions.map((v) => {
+          const on = v.id === shown;
+          return (
+            <button key={v.id} type="button" role="radio" aria-checked={on} disabled={busy} title={v.hint} onClick={() => onPick(v.id)} className={`grid w-full cursor-pointer grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg border bg-white px-3 py-2 text-left text-[13px] font-semibold transition-colors disabled:cursor-wait ${on ? "border-primary text-navy shadow-[inset_0_0_0_1px_var(--primary)]" : "border-line text-ink-soft hover:border-primary"}`}>
+              <span aria-hidden="true" className={`block h-4 w-4 rounded-full border-2 ${on ? "border-[5px] border-primary" : "border-line"}`} />
+              <span className="truncate">{v.label}</span>
+              {v.id === suggested ? <span className="whitespace-nowrap rounded-full bg-success-soft px-2 py-0.5 text-[10.5px] font-bold text-success-ink">{fromLabel}</span> : <span />}
+            </button>
+          );
+        })}
+      </div>
+      <p className={`mt-2 rounded-lg px-2.5 py-2 text-[11.5px] leading-relaxed ${!note && noFigures(figures) ? "bg-warning-soft font-semibold text-warning-ink" : "text-ink-muted"}`}>
+        {suggestionReason(figures, note)}
+        {suggested && shown !== suggested ? " You picked another reason; its reminders will use it too." : ""}
+      </p>
     </div>
   );
 }
+
+/** An email's framed HTML as a sandboxed preview document (no scripts, no outside requests). */
+const emailDoc = (framed: string) => `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'"><base target="_blank"><style>body{margin:0;background:#F8FAFC;font-family:Arial,Helvetica,sans-serif}</style></head><body>${framed}</body></html>`;
+
+/** One line of the email's header: a fixed label column, then its value. */
+const HeadRow = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="grid grid-cols-1 gap-1 border-b border-line py-2.5 sm:grid-cols-[84px_minmax(0,1fr)] sm:gap-3">
+    <span className="pt-0.5 text-[12.5px] font-semibold text-ink-faint">{label}</span>
+    <div className="min-w-0">{children}</div>
+  </div>
+);
+const initials = (name: string) => name.replace(/^(Dr\.?|Prof\.?|Mr\.?|Ms\.?|Mrs\.?)\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
+const Person = ({ a }: { a: ChairAuthor }) => (
+  <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-white py-0.5 pl-0.5 pr-2.5 text-[12.5px]">
+    <span aria-hidden="true" className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-primary-soft text-[10px] font-bold text-primary">{initials(a.name)}</span>
+    <span className="truncate font-semibold text-ink">{a.name}</span>
+    <span className="hidden truncate text-ink-faint md:inline">{a.email}</span>
+  </span>
+);
 
 export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const primaries = p.authors.filter((a) => a.corresponding && a.email);
@@ -192,6 +222,11 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   // The report always goes with a Plagiarism Check email when one was added (attached, and shown on the author's page).
   const share = p.hasReport;
   const [co, setCo] = useState(false);
+  // Report files the chair took off this email with the cross (they stay on the paper and on the author's page).
+  const [dropped, setDropped] = useState<string[]>([]);
+  // The Similarity report first, the AI report second (anything else after them).
+  const reportRank = { similarity: 0, ai: 1, other: 2 } as const;
+  const orderedFiles = [...p.reportFiles].sort((a, b) => reportRank[reportKindOfName(a)] - reportRank[reportKindOfName(b)]);
   const [edited, setEdited] = useState(false);
   const [preview, setPreview] = useState(false);
   const [history, setHistory] = useState<ChairEmailLog[] | null>(null);
@@ -214,109 +249,189 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
 
   useEffect(() => {
     let cancelled = false;
-    getChairService().then((s) => s.loadEmailLogs(p.slug)).then((l) => { if (!cancelled) setHistory(l.filter((x) => x.submissionId === p.paperDbId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))); }).catch(() => { if (!cancelled) setHistory([]); });
+    getChairService().then(async (s) => (s.loadPaperEmails ? s.loadPaperEmails(p.slug, p.paperDbId) : (await s.loadEmailLogs(p.slug)).filter((x) => x.submissionId === p.paperDbId))).then((l) => { if (!cancelled) setHistory(l.sort((a, b) => b.createdAt.localeCompare(a.createdAt))); }).catch(() => { if (!cancelled) setHistory([]); });
     return () => { cancelled = true; };
   }, [p.slug, p.paperDbId]);
+
+  // Own backend: the email shown is the one the server renders from the conference's template, for this email type and due date. A change made in
+  // Email Templates therefore shows here at once, and what is shown is what is sent (the server writes the email; the words here are not sent).
+  const [server, setServer] = useState<ScreeningEmailPreview | null>(null);
+  // The version the chair picked (null: the one the server suggests / the paper was sent before).
+  const [pick, setPick] = useState<PlagiarismEmailVersion | null>(null);
+  const [serverState, setServerState] = useState<"idle" | "loading">("idle");
+  const [reload, setReload] = useState(0);
+  const serverStage = p.reject ? "reject" : p.stage === "plag" ? "revision" : "correction";
+  const serverKind = p.reject ? "main" : serverKindOf(kind);
+  // A reminder goes by the deadline the author was already given; the other emails by the date being chosen here.
+  const previewDue = p.reject || ((kind === "reminder" || kind === "reminder2") && p.sent) ? "" : due;
+  useEffect(() => {
+    let cancelled = false;
+    getChairService().then(async (s) => {
+      if (!s.previewScreeningEmail) return;
+      setServerState("loading");
+      try {
+        const m = await s.previewScreeningEmail(p.paperDbId, p.n, { stage: serverStage, kind: serverKind, deadline: previewDue || undefined, ...(pick ? { emailVersion: pick } : {}) });
+        if (!cancelled) { setServer(m); setServerState("idle"); }
+      } catch { if (!cancelled) { setServer(null); setServerState("idle"); } }
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [p.paperDbId, p.n, serverStage, serverKind, previewDue, reload, pick]);
+  const live = server !== null && !server.off; // the server's email is shown (read-only)
+  const shownSubject = live ? server.subject : subject;
+  const templateKey = p.reject ? "deskRejection" : `${p.stage === "plag" ? "screeningRevision" : "screeningCorrection"}${{ main: "", reminder: "Reminder", reminder2: "LastChance", last: p.stage === "plag" ? "Final" : "LastChance" }[kind]}`;
+  const templateHref = `/chair/${encodeURIComponent(p.slug)}/settings/email-templates?template=${encodeURIComponent(server?.templateKey || templateKey)}&back=${encodeURIComponent(typeof window === "undefined" ? "" : window.location.pathname)}&backLabel=${encodeURIComponent(p.stage === "plag" ? "Plagiarism Check" : "Initial Check")}`;
 
   const count = to.length + (co && !p.reject ? coAuthors.length : 0);
   const k = p.reject ? "main" : kind;
   // Once the main email has gone, the reminders follow the deadline it gave; before that, the date being chosen now.
   const remindDue = p.sent && p.savedDue ? p.savedDue : due;
   const auto = !p.reject && (kind === "reminder" || kind === "reminder2"); // Reminder 1 / 2 go out by themselves (the timeline), nothing to write or send here
+  const autoOn = kind === "reminder" ? p.reminder?.reminder1Enabled !== false : p.reminder?.reminder2Enabled !== false;
+  const autoDays = kind === "reminder" ? p.reminder?.reminder1Days ?? 0 : p.reminder?.reminder2Days ?? 0;
   const label = p.stage === "initial" ? "Initial check" : "Plagiarism check";
-  const previewDoc = () => {
-    const framed = frameEmailHtml(paragraphs(body), { conferenceName: p.confName, conferenceAcronym: p.acronym, title: subject.replace(/^\[[^\]]*\]\s*/, "") });
-    return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'"><base target="_blank"><style>body{margin:0;background:#F8FAFC;font-family:Arial,Helvetica,sans-serif}</style></head><body>${framed}</body></html>`;
-  };
+  const attached = p.stage === "plag" ? orderedFiles.filter((name) => !dropped.includes(name)) : [];
+  const previewDoc = () => emailDoc(live ? server.html : frameEmailHtml(paragraphs(body), { conferenceName: p.confName, conferenceAcronym: p.acronym, title: subject.replace(/^\[[^\]]*\]\s*/, "") }));
   // The greeting names the first author; every author is greeted by their own name.
   const send = () => {
     const mine = `Dear ${greet},`;
     const text = body.startsWith(mine) ? `Dear {{first_name}},${body.slice(mine.length)}` : body;
-    p.onSend({ note: p.note, deadline: p.reject ? "" : fromIsoDay(due), share: p.stage === "plag" && p.hasReport, co: co && !p.reject, kind: serverKindOf(k), subject: subject.trim(), body: text });
+    p.onSend({ note: p.note, deadline: p.reject ? "" : fromIsoDay(due), share: p.stage === "plag" && p.hasReport, co: co && !p.reject, kind: serverKindOf(k), subject: subject.trim(), body: text, skipFiles: dropped, ...(server?.version ? { emailVersion: server.version } : {}) });
   };
+  const kinds = EMAIL_KINDS.filter((o) => !((o.key === "reminder" && p.reminder?.reminder1Enabled === false) || (o.key === "reminder2" && p.reminder?.reminder2Enabled === false)));
+  const sendLabel = p.busy ? "Sending…" : k === "main" ? `Send to ${count} ${count === 1 ? "author" : "authors"}` : k === "last" ? `Send last chance${count > 1 ? ` (${count})` : ""}` : `Send reminder${count > 1 ? ` (${count})` : ""}`;
+
   return (
-    <>
-      <div className="space-y-3.5">
-        {!p.reject && (
-          <div>
-            <div className="mb-1.5 text-xs font-bold text-ink-soft">Email type</div>
-            <div role="radiogroup" aria-label="Email type" className="inline-flex max-w-full gap-0.5 rounded-lg border border-line bg-canvas p-0.5">
-              {EMAIL_KINDS.filter((o) => !((o.key === "reminder" && p.reminder?.reminder1Enabled === false) || (o.key === "reminder2" && p.reminder?.reminder2Enabled === false))).map((o) => {
-                const on = kind === o.key;
-                return <button key={o.key} type="button" role="radio" aria-checked={on} onClick={() => changeKind(o.key)} title={o.hint} className={`h-8 rounded-md px-3.5 text-xs font-semibold ${on ? "bg-primary text-white" : "cursor-pointer text-ink-soft hover:brightness-95"}`}>{o.label}</button>;
-              })}
-            </div>
-            <span className="mt-1 block text-[11px] text-ink-faint">{EMAIL_KINDS.find((o) => o.key === kind)?.hint}{!p.sent && kind !== "main" ? <span className="ml-1 font-semibold text-warning-ink">· The main email has not been sent for this paper yet; a reminder normally follows it.</span> : null}</span>
-          </div>
-        )}
-        {!p.reject && p.reminder && <RemindersPanel reminder={p.reminder} due={remindDue} stage={p.stage} />}
-        <div className="space-y-1.5 rounded-lg bg-canvas px-3 py-2 text-xs text-ink-soft">
-          {to.length === 0 && <div className="font-semibold text-danger-ink">No author of this paper has an email address on file.</div>}
-          {to.map((a) => <div key={a.email}><b>To:</b> {a.name} &lt;{a.email}&gt; <span className="text-ink-faint">· corresponding author{to.length > 1 ? " · gets their own email" : ""}</span></div>)}
-          {!p.reject && coAuthors.length > 0 && (
-            <label className="flex cursor-pointer items-start gap-2">
-              <input type="checkbox" checked={co} onChange={(e) => setCo(e.target.checked)} className="mt-0.5" />
-              <span><b className="text-ink">Also email co-authors ({coAuthors.length})</b> <span className="text-ink-faint">— each gets their own copy by name. It only informs them; the corresponding author is the one asked to act.</span></span>
-            </label>
-          )}
-          {co && !p.reject && coAuthors.map((a) => <div key={a.email} className="pl-6"><span className="font-semibold text-ink">{a.name}</span> <span>&lt;{a.email}&gt;</span></div>)}
-        </div>
-
-        {auto && p.reminder && <AutoReminderCard kind={kind === "reminder" ? 1 : 2} reminder={p.reminder} due={remindDue} stage={p.stage} slug={p.slug} preview={p.plag && p.stage === "plag" ? composePlagiarismDraft({ acronym: p.acronym, paperId: p.paperId, dueIso: remindDue, confName: p.confName, ctx: p.plag, step: plagiarismStepOf(kind) }) : undefined} />}
-        {!auto && <>
-        {history && <History logs={history} label={label} keys={SCREENING_EMAIL_KEYS[p.stage]} />}
-
-        <div className={`grid gap-3 ${p.reject ? "" : "sm:grid-cols-[1fr_200px]"}`}>
-          <label className="block"><span className="mb-1 block text-xs font-bold text-ink-soft">Subject</span><input value={subject} onChange={(e) => { setSubject(e.target.value); setEdited(true); }} maxLength={300} className={`${FIELD} h-9`} /></label>
-          {!p.reject && <label className="block"><span className="mb-1 block text-xs font-bold text-ink-soft">New Version Due By</span><input type="date" value={due} onChange={(e) => changeDue(e.target.value)} className={`${FIELD} h-9`} /></label>}
-        </div>
-
-        {p.stage === "plag" ? (
-          <div>
-            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-ink-soft"><Paperclip size={13} aria-hidden="true" /> Attachments</div>
-            {p.reportFiles.length ? (
-              <>
-                {/* Always sent now: the report goes with every revision / rejection email and is shown on the author's paper page. */}
-                <p className="mb-1.5 text-xs text-ink-soft">The report is attached to this email and shown on the author&apos;s paper page.</p>
-                <div className="flex flex-wrap gap-2">{p.reportFiles.map((name) => <span key={name} className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-primary-soft-border bg-primary-soft px-3 py-1.5 text-xs font-semibold text-primary"><FileText size={13} aria-hidden="true" className="shrink-0" /> <span className="truncate">{name}</span></span>)}</div>
-              </>
-            ) : (
-              <p className="inline-flex items-center gap-1.5 rounded-lg bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-ink"><AlertTriangle size={13} aria-hidden="true" /> No plagiarism report is uploaded for V{p.n} — upload it in the table first so the author can see it.</p>
+    <div className="flex h-full flex-col">
+      {/* The window's body: on a laptop the email and the settings scroll side by side; on a narrow screen it is one column, settings last. */}
+      <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:overflow-hidden">
+        {/* ---- The email, as the author gets it ---- */}
+        <section aria-label="The email" className="flex min-w-0 flex-col px-5 pb-4 pt-1 sm:px-6 lg:overflow-y-auto">
+          <HeadRow label="To">
+            {to.length === 0 ? <span className="text-[13px] font-semibold text-danger-ink">No author of this paper has an email address on file.</span> : <div className="flex flex-wrap gap-1.5">{to.map((a) => <Person key={a.email} a={a} />)}</div>}
+            {!p.reject && coAuthors.length > 0 && (
+              <label className="mt-2 flex cursor-pointer items-start gap-2 text-[12.5px] text-ink-muted">
+                <input type="checkbox" checked={co} onChange={(e) => setCo(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--primary)]" />
+                <span>Also send a copy to the {coAuthors.length} co-author{coAuthors.length === 1 ? "" : "s"} <span className="text-ink-faint">(for their information)</span></span>
+              </label>
             )}
-          </div>
-        ) : (p.items?.length ?? 0) > 0 && (
-          <div>
-            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-ink-soft"><ClipboardCheck size={13} aria-hidden="true" /> Initial Check Report <span className="font-medium text-ink-faint">— included in the email</span></div>
-            <ul className="grid divide-y divide-line rounded-lg border border-line sm:grid-cols-2 sm:divide-y-0">
-              {p.items!.map((it) => (
-                <li key={it.key} className="flex items-center gap-2 px-3 py-2 text-xs">
-                  <span className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${it.ok ? "bg-success-soft text-success-ink" : "bg-danger-soft text-danger-ink"}`}>{it.ok ? <Check size={10} strokeWidth={3} aria-hidden="true" /> : <X size={10} strokeWidth={3} aria-hidden="true" />}</span>
-                  <span className="font-semibold text-ink">{it.label}</span>
-                  <span className={`ml-auto text-right ${it.ok ? "text-ink-muted" : "text-danger-ink"}`}>{it.value}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <div>
-          <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2"><span className="text-xs font-bold text-ink-soft">Message</span><span className="text-[11px] text-ink-faint">{preview ? "This is how the email looks to the author — the header, title, sign-off and footer are added automatically." : edited ? "Edited by you — changing the due date won't rewrite it." : "A ready draft — change any part of it before sending. The header, sign-off and footer are added automatically."}</span></div>
-          <Pills label="Message view" value={preview ? "preview" : "edit"} onPick={(v) => setPreview(v === "preview")} options={[{ key: "edit", text: "Edit" }, { key: "preview", text: "Preview" }]} />
-          {preview ? (
-            <iframe title="Email preview" sandbox="" srcDoc={previewDoc()} className="block h-[420px] w-full rounded-lg border border-line bg-canvas" />
-          ) : (
-            <textarea value={body} onChange={(e) => { setBody(e.target.value); setEdited(true); }} rows={13} maxLength={20000} aria-label="Message" className={`${FIELD} resize-y px-4 py-3 leading-relaxed`} />
+            {co && !p.reject && <div className="mt-2 flex flex-wrap gap-1.5">{coAuthors.map((a) => <Person key={a.email} a={a} />)}</div>}
+          </HeadRow>
+          <HeadRow label="Subject">
+            {server !== null
+              ? <p className="break-words text-[14.5px] font-semibold leading-snug text-navy">{serverState === "loading" && !server.subject ? "Loading…" : shownSubject}</p>
+              : <input value={subject} onChange={(e) => { setSubject(e.target.value); setEdited(true); }} maxLength={300} aria-label="Subject" className={`${FIELD} h-9`} />}
+          </HeadRow>
+          {p.stage === "plag" && (
+            <HeadRow label="Attached">
+              {p.reportFiles.length === 0 ? (
+                <p className="inline-flex items-center gap-1.5 rounded-lg bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-ink"><AlertTriangle size={13} aria-hidden="true" /> No plagiarism report is uploaded for V{p.n}. Upload it in the table first.</p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap gap-2">
+                    {attached.map((name) => {
+                      const warn = noFigures(server?.figures);
+                      return (
+                        <span key={name} className={`inline-flex max-w-full items-center gap-2 rounded-lg border py-1.5 pl-2 pr-1 text-[12.5px] ${warn ? "border-warning-ink/40 bg-warning-soft" : "border-line bg-white"}`}>
+                          <span aria-hidden="true" className="flex h-7 w-6 shrink-0 items-center justify-center rounded bg-danger-ink text-[8.5px] font-bold text-white">PDF</span>
+                          <span className="min-w-0"><span className="block truncate font-semibold text-ink">{name}</span>{warn && <span className="block text-[11px] font-semibold text-warning-ink">No similarity or AI figures found in this file</span>}</span>
+                          <button type="button" onClick={() => setDropped((d) => [...d, name])} aria-label={`Leave ${name} out of this email`} title="Leave out of this email (it stays on the paper)" className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-faint hover:bg-canvas hover:text-danger-ink"><X size={14} aria-hidden="true" /></button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                  {dropped.length > 0 && <p className="mt-1.5 text-xs text-ink-muted">{attached.length === 0 ? "No report goes with this email; it stays on the author’s paper page. " : ""}<button type="button" onClick={() => setDropped([])} className="cursor-pointer font-semibold text-primary hover:underline">Attach the removed {dropped.length === 1 ? "file" : "files"} again</button></p>}
+                </>
+              )}
+            </HeadRow>
           )}
+          {p.stage === "initial" && (p.items?.length ?? 0) > 0 && (
+            <HeadRow label="Report">
+              <ul className="grid gap-x-4 sm:grid-cols-2">
+                {p.items!.map((it) => (
+                  <li key={it.key} className="flex items-center gap-2 py-1 text-xs">
+                    <span className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${it.ok ? "bg-success-soft text-success-ink" : "bg-danger-soft text-danger-ink"}`}>{it.ok ? <Check size={10} strokeWidth={3} aria-hidden="true" /> : <X size={10} strokeWidth={3} aria-hidden="true" />}</span>
+                    <span className="font-semibold text-ink">{it.label}</span>
+                    <span className={`ml-auto text-right ${it.ok ? "text-ink-muted" : "text-danger-ink"}`}>{it.value}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1 text-[11px] text-ink-faint">Included in the email.</p>
+            </HeadRow>
+          )}
+
+          {/* The message fills the rest of the column (at least 340px tall). */}
+          <div className="flex min-h-[420px] flex-1 flex-col pt-3 lg:min-h-[340px]">
+            <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <span className="text-[12.5px] font-semibold text-ink-faint">Message</span>
+              <span className="text-[11.5px] text-ink-faint">{auto ? (autoOn ? "Goes out by itself — nothing to send now" : "Switched off in the timeline") : server !== null ? (serverState === "loading" ? "Loading the email…" : "Exactly as the author receives it") : preview ? "As the author will see it" : edited ? "Edited by you" : "A ready draft — change any part"}</span>
+              <span className="flex-1" />
+              {server !== null && (
+                <>
+                  <a href={templateHref} target="_blank" rel="noopener" title="The words come from this email's template; change them there (opens in a new tab)" className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-bold text-primary hover:bg-primary-soft">Edit wording <ExternalLink size={12} aria-hidden="true" /></a>
+                  <button type="button" onClick={() => setReload((n) => n + 1)} disabled={serverState === "loading"} aria-label="Show the email again" title="Show the email again after changing its wording" className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted hover:bg-canvas hover:text-primary disabled:cursor-wait"><RefreshCw size={14} aria-hidden="true" className={serverState === "loading" ? "animate-spin" : ""} /></button>
+                </>
+              )}
+              {server === null && !auto && <Pills label="Message view" value={preview ? "preview" : "edit"} onPick={(v) => setPreview(v === "preview")} options={[{ key: "edit", text: "Edit" }, { key: "preview", text: "Preview" }]} />}
+            </div>
+            {server?.off && <p className="mb-2 rounded-lg bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-ink">This email is turned off in Email Templates, so nothing is sent. Turn it on there first.</p>}
+            {auto && !autoOn ? (
+              <p className="rounded-lg border border-line bg-canvas px-4 py-6 text-center text-[13px] text-ink-muted">Reminder {kind === "reminder" ? 1 : 2} is switched off in the {p.stage === "plag" ? "Revision" : "Correction"} timeline, so it is not sent.</p>
+            ) : server !== null || preview || auto ? (
+              <iframe title="Email preview" sandbox="" srcDoc={auto && !live && p.plag && p.stage === "plag" ? emailDoc(frameEmailHtml(paragraphs(composePlagiarismDraft({ acronym: p.acronym, paperId: p.paperId, dueIso: remindDue, confName: p.confName, ctx: p.plag, step: plagiarismStepOf(kind) }).body), { conferenceName: p.confName, conferenceAcronym: p.acronym, title: "" })) : previewDoc()} className="block min-h-0 w-full flex-1 rounded-xl border border-line bg-canvas" />
+            ) : (
+              <textarea value={body} onChange={(e) => { setBody(e.target.value); setEdited(true); }} maxLength={20000} aria-label="Message" className={`${FIELD} min-h-0 flex-1 resize-none px-4 py-3 leading-relaxed`} />
+            )}
+            {!auto && <p className="mt-1.5 text-[11px] text-ink-faint">Each author gets their own copy, greeted by name.</p>}
+          </div>
+        </section>
+
+        {/* ---- The settings that decide the email ---- */}
+        <aside aria-label="Email settings" className="space-y-5 border-t border-line bg-canvas px-5 py-4 lg:overflow-y-auto lg:border-l lg:border-t-0">
+          {!p.reject && (
+            <div>
+              <SideTitle>Email</SideTitle>
+              <div role="radiogroup" aria-label="Email" className="grid grid-cols-2 gap-1.5">
+                {kinds.map((o) => {
+                  const on = kind === o.key;
+                  return <button key={o.key} type="button" role="radio" aria-checked={on} onClick={() => changeKind(o.key)} title={o.hint} className={`h-9 cursor-pointer truncate rounded-lg border px-2.5 text-[12.5px] font-semibold transition-colors ${on ? "border-primary bg-white text-navy shadow-[inset_0_0_0_1px_var(--primary)]" : "border-line bg-white text-ink-soft hover:border-primary"}`}>{o.key === "main" ? "First email" : o.label}</button>;
+                })}
+              </div>
+              <p className="mt-1.5 text-[11.5px] text-ink-faint">{EMAIL_KINDS.find((o) => o.key === kind)?.hint}{!p.sent && kind !== "main" ? <span className="font-semibold text-warning-ink"> · The first email hasn&apos;t been sent yet.</span> : null}</p>
+            </div>
+          )}
+
+          {!auto && server?.versions && server.version && <ReasonPicker versions={server.versions} shown={server.version} suggested={server.suggestedVersion} figures={server.figures} note={server.suggestionNote} fromLabel={p.stage === "plag" ? "From report" : "From check"} busy={serverState === "loading"} onPick={setPick} />}
+
+          {!p.reject && !auto && (
+            <div>
+              <SideTitle>New version due by</SideTitle>
+              <input type="date" value={due} onChange={(e) => changeDue(e.target.value)} aria-label="New version due by" className={`${FIELD} h-10 bg-white text-[13.5px] font-semibold`} />
+            </div>
+          )}
+          {auto && autoOn && (
+            <div>
+              <SideTitle>Goes out on</SideTitle>
+              <p className="text-[13px] text-ink"><b>{remindDue ? fromIsoDay(daysBefore(remindDue, autoDays)) : "once a due date is set"}</b> <span className="text-ink-faint">· {autoDays === 0 ? "the last day" : `${autoDays} day${autoDays === 1 ? "" : "s"} before the deadline`}</span></p>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-ink-faint">Only if the author hasn&apos;t sent the {p.stage === "plag" ? "revised" : "corrected"} version by then.</p>
+            </div>
+          )}
+
+          {!p.reject && p.reminder && <NextSteps reminder={p.reminder} due={remindDue} current={kind} />}
+
+          {history && <SentBefore logs={history} label={label} keys={SCREENING_EMAIL_KEYS[p.stage]} />}
+        </aside>
+      </div>
+
+      {/* ---- Always in view ---- */}
+      <div className="shrink-0 border-t border-line bg-white px-5 py-3 sm:px-6">
+        {p.error && <p role="alert" className="mb-2 text-sm font-semibold text-danger-ink">{p.error}</p>}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="hidden text-xs text-ink-muted sm:inline">{auto ? "Sent automatically — nothing to do here." : `${count} email${count === 1 ? "" : "s"}${p.stage === "plag" ? ` · ${attached.length} attachment${attached.length === 1 ? "" : "s"}` : ""}${!p.reject && p.reminder && (p.reminder.reminder1Enabled || p.reminder.reminder2Enabled) ? " · reminders on" : ""}`}</span>
+          <span className="flex-1" />
+          <Button variant="outline" onClick={p.onClose} disabled={p.busy}>{auto ? "Close" : "Cancel"}</Button>
+          {!auto && <Button disabled={p.busy || to.length === 0 || !subject.trim() || !body.trim() || (!p.reject && !due)} onClick={send}><Send size={14} aria-hidden="true" /> {sendLabel}</Button>}
         </div>
-        </>}
       </div>
-      {p.error && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{p.error}</p>}
-      <div className="mt-5 flex justify-end gap-2">
-        <Button variant="outline" onClick={p.onClose} disabled={p.busy}>{auto ? "Close" : "Cancel"}</Button>
-        {!auto && <Button disabled={p.busy || to.length === 0 || !subject.trim() || !body.trim() || (!p.reject && !due)} onClick={send}>
-          <Send size={14} aria-hidden="true" /> {p.busy ? "Sending…" : count > 1 ? `Send ${count} emails` : k === "main" ? "Send to author" : k === "last" ? "Send last chance" : "Send reminder"}
-        </Button>}
-      </div>
-    </>
+    </div>
   );
 }

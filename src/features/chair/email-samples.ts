@@ -77,7 +77,27 @@ export const EMAIL_SAMPLE_VALUES: Record<string, string> = {
  "final_decision_date": "Nov 12, 2026",
  "new_decision": "Accept",
  "decision": "Accept",
- "registration_type": "Physical"
+ "registration_type": "Physical",
+ "paper_version": "2",
+ "registration_link": "https://conference.example.org/register",
+ "admin_note": "The conference still has open submissions.",
+ "kind_note": "Reminder: ",
+ "correction_deadline": "Dec 10, 2026, 11:59 PM (IST)",
+ "problem_list": "<ul><li>The PDF is not editable (it looks scanned).</li><li>The paper is not written in English.</li></ul>",
+ "page_count": "12",
+ "page_min": "6",
+ "page_max": "10",
+ "paper_layout": "single-column",
+ "required_layout": "double-column",
+ // Added with the editable plagiarism wording (backend core/email/email-samples.ts has the same).
+ "full_name": "Mihir Chauhan",
+ "similarity_percent": "34",
+ "similarity_limit": "20",
+ "ai_percent": "28",
+ "ai_limit": "20",
+ "contact_email": "support@ictcs2026.example.org",
+ "conference_location": "New Delhi, India",
+ "corresponding_name": "Dr. Priya Nair"
 };
 
 /** What each way of sending means (the prototype's EMAIL_SEND_TYPES). */

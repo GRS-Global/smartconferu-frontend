@@ -28,7 +28,9 @@ const PER_PAGE = 20;
 
 export function NotificationsPage({ scope }: { scope?: { slug: string; role: "author" | "reviewer"; acronym: string } } = {}) {
   const router = useRouter();
-  const n = useNotifications();
+  // The days the list is kept to (the server keeps to them; empty = every day).
+  const [days, setDays] = useState({ from: "", to: "" });
+  const n = useNotifications(days);
   // The prototype's "How should we tell you?" boxes: its own page state (not saved there either).
   const [prefs, setPrefs] = useState({ email: true, whatsapp: false });
   const [tab, setTab] = useState<TabKey>("all");
@@ -166,6 +168,12 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
               );
             })}
           </div>
+          <div className="flex items-center gap-1.5">
+            <input type="date" aria-label="From date" value={days.from} max={days.to || undefined} onChange={(e) => { setDays((d) => ({ ...d, from: e.target.value })); setPage(1); }} style={{ border: "1px solid var(--border)", color: days.from ? "var(--ink)" : "var(--ink-faint)" }} className="rounded-lg bg-white px-2.5 py-2 text-[13px] outline-none" />
+            <span className="text-xs text-ink-faint">to</span>
+            <input type="date" aria-label="To date" value={days.to} min={days.from || undefined} onChange={(e) => { setDays((d) => ({ ...d, to: e.target.value })); setPage(1); }} style={{ border: "1px solid var(--border)", color: days.to ? "var(--ink)" : "var(--ink-faint)" }} className="rounded-lg bg-white px-2.5 py-2 text-[13px] outline-none" />
+            {(days.from || days.to) && <button type="button" onClick={() => { setDays({ from: "", to: "" }); setPage(1); }} className="text-xs font-bold text-primary hover:underline">Clear dates</button>}
+          </div>
           {!scope && conferences.length > 1 && (
             <label className="flex items-center gap-2 text-[13px] font-semibold text-ink-soft">
               Conference
@@ -217,6 +225,13 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
                 </ul>
               </div>
             ))}
+            {n.hasOlder && (
+              <div style={{ borderTop: "1px solid var(--border)" }} className="flex justify-center px-5 py-3">
+                <button type="button" onClick={() => { void n.loadOlder(); }} disabled={n.loadingOlder} className="text-[13px] font-bold text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline">
+                  {n.loadingOlder ? "Loading older…" : "Load older notifications"}
+                </button>
+              </div>
+            )}
             {shown.length > PER_PAGE && (
               <div style={{ borderTop: "1px solid var(--border)" }} className="flex items-center justify-between px-5 py-3">
                 <span className="text-xs text-ink-faint">Showing {(safe - 1) * PER_PAGE + 1}–{Math.min(safe * PER_PAGE, shown.length)} of {shown.length}</span>

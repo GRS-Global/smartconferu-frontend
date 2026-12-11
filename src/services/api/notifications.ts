@@ -32,6 +32,20 @@ const toNotification = (r: NotificationRow): AppNotification => ({
   conference: r.conferenceSlug && r.conferenceAcronym ? { slug: r.conferenceSlug, acronym: r.conferenceAcronym } : null,
 });
 
+/** An email sent to me as a row of the Emails tab. */
+const toEmailNotification = (r: EmailRow, to: string): AppNotification => ({
+  id: `email-${r.id}`, kind: "email", title: r.subject, body: preview(r.body),
+  // Read / unread is kept by the backend (email_log.recipient_read_at). An older backend sends no readAt: then, like the prototype, one older
+  // than two days counts as read.
+  read: r.readAt !== undefined ? r.readAt !== null : Date.now() - new Date(r.createdAt).getTime() > EMAIL_READ_AFTER_MS,
+  createdAt: r.createdAt, paperLabel: r.paperLabel,
+  conference: r.conferenceSlug && r.conferenceAcronym ? { slug: r.conferenceSlug, acronym: r.conferenceAcronym } : null,
+  email: {
+    subject: r.subject, from: `${r.conferenceAcronym ?? "Smartconferu"} <${r.conferenceContact || NO_REPLY}>`, to, bodyHtml: r.body,
+    template: r.templateLabel ?? "", audience: String(r.recipientType ?? "").toLowerCase() === "reviewer" ? "reviewer" : "author",
+  },
+});
+
 async function me(): Promise<string> {
   const p = await api<{ email: string }>("/me");
   return p.email ?? "";
@@ -59,20 +73,19 @@ export const apiNotificationService: NotificationService = {
     return out;
   },
 
+  async listPage(cursor, range) {
+    const r: NotificationPage = await api<NotificationPage>("/me/notifications", { query: { limit: PAGE, cursor, from: range?.from || null, to: range?.to || null } });
+    return { items: r.data.map(toNotification), next: r.nextCursor };
+  },
+
+  async listEmailsPage(offset, range) {
+    const [rows, to] = await Promise.all([api<EmailRow[]>("/me/emails", { query: { limit: PAGE, offset: offset || null, from: range?.from || null, to: range?.to || null } }), me()]);
+    return { items: rows.map((r) => toEmailNotification(r, to)), next: rows.length === PAGE ? offset + PAGE : null };
+  },
+
   async listEmails() {
     const [rows, to] = await Promise.all([api<EmailRow[]>("/me/emails", { query: { limit: 100 } }), me()]);
-    return rows.map((r): AppNotification => ({
-      id: `email-${r.id}`, kind: "email", title: r.subject, body: preview(r.body),
-      // Read / unread is kept by the backend (email_log.recipient_read_at). An older backend sends no readAt: then, like the prototype, one older
-      // than two days counts as read.
-      read: r.readAt !== undefined ? r.readAt !== null : Date.now() - new Date(r.createdAt).getTime() > EMAIL_READ_AFTER_MS,
-      createdAt: r.createdAt, paperLabel: r.paperLabel,
-      conference: r.conferenceSlug && r.conferenceAcronym ? { slug: r.conferenceSlug, acronym: r.conferenceAcronym } : null,
-      email: {
-        subject: r.subject, from: `${r.conferenceAcronym ?? "Smartconferu"} <${r.conferenceContact || NO_REPLY}>`, to, bodyHtml: r.body,
-        template: r.templateLabel ?? "", audience: String(r.recipientType ?? "").toLowerCase() === "reviewer" ? "reviewer" : "author",
-      },
-    }));
+    return rows.map((r) => toEmailNotification(r, to));
   },
 
   async unreadCount() {
@@ -81,15 +94,11 @@ export const apiNotificationService: NotificationService = {
   },
 
   async unreadList() {
+    // The server counts the unread ones by conference and kind (a few rows however many are unread); the bell only counts them, so the rows are
+    // stood in by that many placeholders (ids "g:<conference>:<kind>:<n>", never a notification's own).
+    const groups = await api<Array<{ conferenceSlug: string | null; kind: string; n: number }>>("/me/notifications/unread-groups");
     const out: UnreadRow[] = [];
-    let cursor: string | null = null;
-    // The newest 500 unread rows, 100 at a time.
-    for (let i = 0; i < 5; i += 1) {
-      const r: NotificationPage = await api<NotificationPage>("/me/notifications", { query: { limit: PAGE, unread: true, cursor } });
-      for (const n of r.data) out.push({ id: n.id, kind: String(n.kind ?? ""), slug: n.conferenceSlug });
-      cursor = r.nextCursor;
-      if (!cursor) break;
-    }
+    for (const g of groups) for (let k = 0; k < Math.min(g.n, 500); k += 1) out.push({ id: `g:${g.conferenceSlug ?? ""}:${g.kind}:${k}`, kind: g.kind, slug: g.conferenceSlug });
     return out;
   },
 

@@ -54,14 +54,16 @@ export function reviewerConflict(rev: Pick<PoolReviewer, "name" | "email" | "aff
 
 /** Whether the reviewer is already on this paper (an assignment, or a queued one waiting on their committee invitation). */
 export const isOnPaper = (rev: PoolReviewer, r: PrRow) => r.reviewers.some((x) => (x.r.awaitingInvite ? x.r.reviewerId === rev.memberId : rev.userId !== null && x.r.reviewerId === rev.userId));
+/** What a reviewer's load is counted from: every paper row, or (when the list is paged and the rows are not all here) the server's count by `u:<user id>` / `m:<member id>`. */
+export type LoadSource = PrRow[] | { loads: Record<string, number> };
 /** Papers a reviewer has in this conference (withdrawn papers are not in `all`). */
-export const loadOf = (rev: PoolReviewer, all: PrRow[]) => all.filter((r) => isOnPaper(rev, r)).length;
+export const loadOf = (rev: PoolReviewer, all: LoadSource) => (Array.isArray(all) ? all.filter((r) => isOnPaper(rev, r)).length : (rev.userId ? (all.loads[`u:${rev.userId}`] ?? 0) : 0) + (all.loads[`m:${rev.memberId}`] ?? 0));
 
 export interface Candidate { rev: PoolReviewer; load: number; conflict: string; full: boolean }
 
 /** Candidates for one paper: not already on it, didn't decline it; conflict-free first, then not at the limit, then lightest workload (the pool's own
  *  order breaks ties). `extra` is the load already given in a plan being built. */
-export function rankReviewersFor(row: PrRow, pool: PoolReviewer[], all: PrRow[], maxLoad: number | null, extra: Record<string, number> = {}): Candidate[] {
+export function rankReviewersFor(row: PrRow, pool: PoolReviewer[], all: LoadSource, maxLoad: number | null, extra: Record<string, number> = {}): Candidate[] {
   const declined = new Set(row.declined.map((d) => d.name.trim().toLowerCase()));
   return pool
     .filter((rev) => rev.status !== "declined" && !isOnPaper(rev, row) && !declined.has(rev.name.trim().toLowerCase()))
@@ -76,7 +78,7 @@ export interface PlanItem { row: PrRow; need: number; reviewers: PoolReviewer[] 
 
 /** Auto-assign: fills each paper up to the target, fewest-reviewers-first, with the lightest-loaded reviewer who has no conflict and is under the limit;
  *  every pick counts toward the next paper's load. */
-export function planAutoAssign(rows: PrRow[], pool: PoolReviewer[], all: PrRow[], maxLoad: number | null): PlanItem[] {
+export function planAutoAssign(rows: PrRow[], pool: PoolReviewer[], all: LoadSource, maxLoad: number | null): PlanItem[] {
   const extra: Record<string, number> = {};
   return [...rows].sort((a, b) => a.reviewers.length - b.reviewers.length).map((row) => {
     const need = Math.max(0, row.target - row.reviewers.length);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Search, Sparkles, type LucideIcon } from "lucide-react";
+import { Search, Sparkles, ChevronsUpDown, ChevronUp, ChevronDown, type LucideIcon } from "lucide-react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { CountryFlag as Flag } from "@/components/ui/country-flag";
 import { countryCodeOf } from "@/lib/country-codes";
@@ -39,12 +39,18 @@ const STAT_TONES = {
 };
 
 // `progress` (0–1) draws a thin coloured fill under the sublabel divider: for a stat that is a share of some total.
-export function AnalyticsStatCard({ icon: Icon, value, label, sublabel, tone = "primary", progress }: { icon?: LucideIcon; value: ReactNode; label: string; sublabel?: string | null; tone?: string; progress?: number }) {
+export function AnalyticsStatCard({ icon: Icon, value, label, sublabel, tone = "primary", progress, onClick, title }: { icon?: LucideIcon; value: ReactNode; label: string; sublabel?: string | null; tone?: string; progress?: number; onClick?: () => void; title?: string }) {
   // A tone this card has no colours for (the decision cards pass "neutral") falls back to primary, as in the prototype.
   const t = (STAT_TONES as Record<string, { bg: string; fg: string }>)[tone] || STAT_TONES.primary;
   return (
     <div
+      title={title}
+      onClick={onClick}
+      onKeyDown={onClick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } } : undefined}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
       style={{
+        cursor: onClick ? "pointer" : undefined,
         borderTop: `3px solid ${t.fg}`,
         borderRight: "1px solid var(--border)", borderBottom: "1px solid var(--border)", borderLeft: "1px solid var(--border)",
         boxShadow: "var(--shadow-card)",
@@ -76,51 +82,131 @@ export function AnalyticsStatCard({ icon: Icon, value, label, sublabel, tone = "
   );
 }
 
-export interface Column<T> { key: string; label: string; align?: "right"; render?: (row: T, i: number) => ReactNode }
+export interface Column<T> {
+  key: string; label: string; align?: "right"; render?: (row: T, i: number) => ReactNode;
+  /** What to sort by when the column shows something other than `row[key]` (a computed %, a range ...). Without it a column sorts by `row[key]` if that is text or a number. */
+  sortValue?: (row: T) => string | number | null | undefined;
+  /** false: the header is plain text (the Sr. No. column). */
+  sortable?: boolean;
+}
 
-export function AnalyticsTable<T extends object>({ columns, rows, rowKey = (_row, i) => i, initialCount = 10 }: { columns: Column<T>[]; rows: T[]; rowKey?: (row: T, i: number) => string | number; initialCount?: number }) {
-  const [expanded, setExpanded] = useState(false);
-  const visible = expanded ? rows : rows.slice(0, initialCount);
+/* Sorting shared by every table of the Analytics page. A header click sorts by that column (numbers: largest first, text: A-Z), a second click
+   reverses it, a third puts the rows back in the order they came in. Empty values always go last. */
+export type SortState = { key: string; dir: "asc" | "desc" } | null;
+type SortKey = string | number | null | undefined;
+
+export function compareSortKeys(a: SortKey, b: SortKey): number {
+  const aEmpty = a == null || a === "";
+  const bEmpty = b == null || b === "";
+  if (aEmpty || bEmpty) return aEmpty === bEmpty ? 0 : aEmpty ? 1 : -1;
+  if (typeof a === "number" && typeof b === "number") return a - b;
+  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });
+}
+
+/** The next sort after a click on a header: first click (numbers largest first, text A-Z), then the other way, then none. */
+export function nextSort(current: SortState, key: string, numeric: boolean): SortState {
+  const first = numeric ? "desc" : "asc";
+  if (!current || current.key !== key) return { key, dir: first };
+  return current.dir === first ? { key, dir: first === "asc" ? "desc" : "asc" } : null;
+}
+
+export function sortRows<T>(rows: T[], sort: SortState, valueOf: (key: string, row: T) => SortKey): T[] {
+  if (!sort) return rows;
+  const sign = sort.dir === "asc" ? 1 : -1;
+  return rows
+    .map((row, i) => ({ row, i, v: valueOf(sort.key, row) }))
+    .sort((a, b) => {
+      const aEmpty = a.v == null || a.v === "";
+      const bEmpty = b.v == null || b.v === "";
+      if (aEmpty || bEmpty) return compareSortKeys(a.v, b.v) || a.i - b.i; // empty last, whatever the direction
+      return compareSortKeys(a.v, b.v) * sign || a.i - b.i;
+    })
+    .map((x) => x.row);
+}
+
+/** A table header cell that sorts when clicked. `sort` / `onSort` are null for a plain header. */
+export function SortTh({ label, id, align, sort, onSort, className = "" }: { label: string; id: string; align?: "right"; sort: SortState; onSort: (() => void) | null; className?: string }) {
+  const active = sort?.key === id;
+  const base = `px-3 py-3 text-[10.5px] font-bold uppercase tracking-wide whitespace-nowrap ${align === "right" ? "text-right" : "text-left"} ${className}`;
+  const style = { color: active ? "var(--primary)" : "var(--ink-muted)", background: "var(--canvas)", borderBottom: "1px solid var(--border)" };
+  if (!onSort) return <th style={style} className={base}>{label}</th>;
+  const Icon = !active ? ChevronsUpDown : sort.dir === "asc" ? ChevronUp : ChevronDown;
   return (
-    <div>
-      <div className="overflow-x-auto -mx-1">
-        <table className="ui-table w-full text-xs min-w-[480px]">
-          <thead>
-            <tr style={{ borderBottom: "1px solid var(--border)" }}>
+    <th style={style} className={base} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+      <button onClick={onSort} title={`Sort by ${label}`} className={`inline-flex items-center gap-1 uppercase tracking-wide font-bold cursor-pointer hover:text-[var(--primary)] ${align === "right" ? "flex-row-reverse" : ""}`}>
+        {label}
+        <Icon size={12} style={{ opacity: active ? 1 : 0.45 }} />
+      </button>
+    </th>
+  );
+}
+
+/** The frame every data table sits in: a rounded, bordered box that scrolls sideways on a narrow screen. */
+export function TableFrame({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+  return (
+    <div style={{ border: "1px solid var(--border)" }} className="rounded-xl overflow-hidden bg-white">
+      <div className="overflow-x-auto">{children}</div>
+      {footer}
+    </div>
+  );
+}
+
+export function AnalyticsTable<T extends object>({ columns, rows, rowKey = (_row, i) => i, initialCount = 10, sortable = true }: { columns: Column<T>[]; rows: T[]; rowKey?: (row: T, i: number) => string | number; initialCount?: number; sortable?: boolean }) {
+  const [expanded, setExpanded] = useState(false);
+  const [sort, setSort] = useState<SortState>(null);
+
+  const valueOf = (key: string, row: T): SortKey => {
+    const col = columns.find((c) => c.key === key);
+    if (col?.sortValue) return col.sortValue(row);
+    const v = (row as Record<string, unknown>)[key];
+    return typeof v === "number" || typeof v === "string" ? v : null;
+  };
+  // A column sorts when it says so, or when its values are text / numbers in the rows.
+  const canSort = (c: Column<T>) => sortable && c.sortable !== false && c.label !== "" && (!!c.sortValue || rows.some((r) => ["number", "string"].includes(typeof (r as Record<string, unknown>)[c.key])));
+  const isNumeric = (c: Column<T>) => typeof rows.map((r) => valueOf(c.key, r)).find((v) => v != null) === "number";
+
+  const sorted = sortRows(rows, sort, valueOf);
+  const visible = expanded ? sorted : sorted.slice(0, initialCount);
+  const footer = rows.length > initialCount && (
+    <div style={{ borderTop: "1px solid var(--border)", background: "var(--canvas)" }} className="flex items-center justify-between gap-3 px-4 py-2.5">
+      <span style={{ color: "var(--ink-faint)" }} className="text-[11px]">Showing {visible.length} of {rows.length}</span>
+      <button onClick={() => setExpanded((v) => !v)} style={{ color: "var(--primary)" }} className="text-xs font-semibold hover:underline cursor-pointer">
+        {expanded ? "Show fewer" : `Show all ${rows.length}`}
+      </button>
+    </div>
+  );
+
+  return (
+    <TableFrame footer={footer || undefined}>
+      <table className="ui-table w-full text-xs min-w-[480px] border-separate" style={{ borderSpacing: 0 }}>
+        <thead>
+          <tr>
+            {columns.map((c, ci) => (
+              <SortTh
+                key={c.key} id={c.key} label={c.label} align={c.align} sort={sort}
+                onSort={canSort(c) ? () => setSort((s) => nextSort(s, c.key, isNumeric(c))) : null}
+                className={ci === 0 && c.key === "sr" ? "w-14" : ""}
+              />
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {visible.map((row, i) => (
+            <tr key={rowKey(row, i)} className="transition-colors">
               {columns.map((c) => (
-                <th
+                <td
                   key={c.key}
-                  style={{ color: "var(--ink-muted)" }}
-                  className={`px-2 py-2 font-semibold whitespace-nowrap ${c.align === "right" ? "text-right" : "text-left"}`}
+                  style={{ color: c.key === "sr" ? "var(--ink-faint)" : "var(--ink)", borderBottom: "1px solid var(--muted)" }}
+                  className={`px-3 py-3 ${c.align === "right" ? "text-right tabular-nums" : "text-left"}`}
                 >
-                  {c.label}
-                </th>
+                  {c.render ? c.render(row, i) : (row as Record<string, ReactNode>)[c.key]}
+                </td>
               ))}
             </tr>
-          </thead>
-          <tbody>
-            {visible.map((row, i) => (
-              <tr key={rowKey(row, i)} style={{ borderBottom: "1px solid var(--muted)" }} className="transition-colors">
-                {columns.map((c) => (
-                  <td key={c.key} style={{ color: "var(--ink)" }} className={`px-2 py-2.5 ${c.align === "right" ? "text-right" : "text-left"}`}>
-                    {c.render ? c.render(row, i) : (row as Record<string, ReactNode>)[c.key]}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {rows.length > initialCount && (
-        <button
-          onClick={() => setExpanded((v) => !v)}
-          style={{ color: "var(--primary)" }}
-          className="text-xs font-semibold hover:underline mt-3 cursor-pointer"
-        >
-          {expanded ? "Show fewer" : `Show all ${rows.length}`}
-        </button>
-      )}
-    </div>
+          ))}
+        </tbody>
+      </table>
+    </TableFrame>
   );
 }
 

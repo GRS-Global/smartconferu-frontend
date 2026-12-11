@@ -1,4 +1,4 @@
-import { api, publicFileUrl } from "@/lib/api-client";
+import { api, ApiError, publicFileUrl } from "@/lib/api-client";
 import type { Affiliation, EmailSlot, PastAffiliation, Profile, ProfilePatch, ProfileVerification, TimelineEntry, VerificationRequest } from "@/types/profile";
 import { ServiceError } from "../errors";
 import type { ProfileService } from "../profile";
@@ -14,6 +14,7 @@ interface MeResponse {
   email: string | null;
   hasPassword?: boolean;
   isSuperAdmin?: boolean;
+  adminOnly?: boolean;
   firstName: string;
   lastName: string;
   designation: string | null;
@@ -23,6 +24,19 @@ interface MeResponse {
   photoPath: string | null;
   details: Record<string, unknown>;
   createdAt: string;
+}
+
+/** `GET public/profiles/:slug`. */
+interface PublicProfileDto {
+  firstName: string;
+  lastName: string;
+  designation: string | null;
+  affiliation: string | null;
+  country: string | null;
+  orcidId: string | null;
+  photoPath: string | null;
+  createdAt: string;
+  details: Record<string, unknown>;
 }
 
 /** The row shape the shared mapping below was written for. */
@@ -151,7 +165,7 @@ function toProfile(row: ProfileRow, d: Data): Profile {
 const fromMe = (me: MeResponse): Profile => ({ ...toProfile({
   id: me.id, email: me.email ?? "", first_name: me.firstName, last_name: me.lastName, designation: me.designation,
   affiliation: me.affiliation, country: me.country, orcid_id: me.orcidId, photo_path: me.photoPath, created_at: me.createdAt,
-}, me.details ?? {}), hasPassword: me.hasPassword, isSuperAdmin: me.isSuperAdmin === true });
+}, me.details ?? {}), hasPassword: me.hasPassword, isSuperAdmin: me.isSuperAdmin === true, adminOnly: me.adminOnly === true });
 
 /** Adds where the member's "Verify my profile" request stands (kept by the server, apart from the profile JSON). A failure leaves it out. */
 async function withVerification(profile: Profile): Promise<Profile> {
@@ -208,6 +222,18 @@ export const apiProfileService: ProfileService = {
   save,
   uploadPhoto,
   async resendEmailVerification(slot) { await api("/auth/profile-emails/verify", { method: "POST", body: { slot } }); },
-  // Public profiles (/author/<slug>) have no backend endpoint yet: they read as "no public profile".
-  async loadPublic() { return null; },
+  // Public profiles (/author/<slug>): `GET public/profiles/:slug`, no sign-in; 404 = private or no such address. The backend sends no email, phone or address.
+  async loadPublic(slug) {
+    if (!/^[a-z0-9-]{1,200}$/.test(slug)) return null;
+    try {
+      const p = await api<PublicProfileDto>(`/public/profiles/${encodeURIComponent(slug)}`, { auth: false });
+      return toProfile({
+        id: "", email: "", first_name: p.firstName, last_name: p.lastName, designation: p.designation, affiliation: p.affiliation,
+        country: p.country, orcid_id: p.orcidId, photo_path: p.photoPath, created_at: p.createdAt,
+      }, { ...p.details, publicProfileEnabled: true });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  },
 };

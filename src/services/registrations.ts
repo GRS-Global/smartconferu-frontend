@@ -1,7 +1,7 @@
 import { api, apiBlob } from "@/lib/api-client";
 import { DATA_SOURCE } from "@/lib/config";
 import type {
-  ParticipationAnswers, ParticipationInput, ParticipationState, ReceiptData, ReceiptDesign, ReceiptSignature, RecordInput, RegistrationRecord, RegistrationSettings, SendReceiptsResult,
+  AuthorRow, ImportResult, PaperRows, RegistrationFacets, RegistrationRowsQuery, ParticipationAnswers, ParticipationInput, ParticipationState, ReceiptData, ReceiptDesign, ReceiptSignature, RecordInput, RegistrationRecord, RegistrationSettings, SendReceiptsResult,
 } from "@/types/registration";
 import { ServiceError } from "./errors";
 
@@ -25,10 +25,42 @@ function tracked<T>(p: Promise<T>): Promise<T> {
 }
 const settled = () => Promise.allSettled([...inFlight]);
 
+interface RowsDto {
+  papers: Array<{ submissionId: string; paperId: string; paperTitle: string; authors: Array<{ position: number; name: string; email: string; affiliation: string; country: string; corresponding: boolean; record: RegistrationRecord | null; match: boolean }> }>;
+  total: number;
+  facets: RegistrationFacets;
+}
+
+function toPaperRows(dto: RowsDto): PaperRows[] {
+  return dto.papers.map((p) => {
+    const all: AuthorRow[] = p.authors.map((a) => ({ key: `${p.submissionId}:${a.position}`, submissionId: p.submissionId, paperId: p.paperId, paperTitle: p.paperTitle, position: a.position, name: a.name, email: a.email, affiliation: a.affiliation, country: a.country, corresponding: a.corresponding, record: a.record }));
+    return { submissionId: p.submissionId, paperId: p.paperId, paperTitle: p.paperTitle, all, shown: all.filter((_, i) => p.authors[i].match) };
+  });
+}
+
 export const registrations = {
-  list(slug: string): Promise<RegistrationRecord[]> {
+  /** One page of accepted papers (with all their authors) that have an author the filters keep, and the figures of the whole conference. */
+  async rowsPage(slug: string, q: RegistrationRowsQuery, offset: number, limit = 25): Promise<{ papers: PaperRows[]; total: number; facets: RegistrationFacets }> {
     needApi();
-    return api<RegistrationRecord[]>(`/conferences/${e(slug)}/participants`);
+    const query: Record<string, string | number> = { limit, offset };
+    if (q.q.trim()) query.q = q.q.trim();
+    if (q.payment !== "all") query.payment = q.payment;
+    if (q.attends !== "all") query.attends = q.attends;
+    if (q.from) query.from = q.from;
+    if (q.to) query.to = q.to;
+    const dto = await api<RowsDto>(`/conferences/${e(slug)}/registration-rows`, { query });
+    return { papers: toPaperRows(dto), total: dto.total, facets: dto.facets };
+  },
+  /** Every author of every accepted paper (for the import sheet), read a page at a time. */
+  async allAuthors(slug: string): Promise<AuthorRow[]> {
+    needApi();
+    const none: RegistrationRowsQuery = { q: "", payment: "all", attends: "all", from: "", to: "" };
+    const rows: AuthorRow[] = [];
+    for (let offset = 0; ; offset += 100) {
+      const page = await this.rowsPage(slug, none, offset, 100);
+      for (const p of page.papers) rows.push(...p.all);
+      if (offset + 100 >= page.total) return rows;
+    }
   },
   save(slug: string, id: string | null, input: RecordInput): Promise<RegistrationRecord> {
     needApi();
@@ -110,6 +142,11 @@ export const registrations = {
   publicReceipt(token: string): Promise<ReceiptData> {
     needApi();
     return api<ReceiptData>(`/receipts/${e(token)}`, { auth: false });
+  },
+  /** A sheet's rows (cell text keyed by column). apply false: only check them; true: save all, or none while any has an error. */
+  importRows(slug: string, rows: Array<Record<string, string | number>>, apply: boolean): Promise<ImportResult> {
+    needApi();
+    return api<ImportResult>(`/conferences/${e(slug)}/registrations/import`, { method: "POST", body: { kind: "participants", rows, apply } });
   },
   sendReceipts(slug: string, ids: string[]): Promise<SendReceiptsResult> {
     needApi();

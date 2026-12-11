@@ -260,6 +260,10 @@ export const supabaseAuthorSubmissionService: AuthorSubmissionService = {
     if (error) fail(error, "change the authors of this paper");
   },
 
+  async restore() {
+    throw new ServiceError("Bringing a withdrawn paper back needs the own backend (DATA_SOURCE=api).");
+  },
+
   async withdraw(paperDbId) {
     if (!UUID.test(paperDbId)) throw bad();
     const db: SupabaseClient = getSupabase();

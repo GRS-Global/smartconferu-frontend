@@ -91,6 +91,10 @@ export const mockAuthorSubmissionService: AuthorSubmissionService = {
     const p = byDbId(dbId);
     if (p) changes.set(p.id, { ...changes.get(p.id), withdrawn: true });
   },
+  async restore(dbId) {
+    const p = byDbId(dbId);
+    if (p) changes.set(p.id, { ...changes.get(p.id), withdrawn: false });
+  },
   async fileUrl() {
     if (PARITY) return "/__qa-paper.pdf"; // visual QA serves a small PDF at this address
     throw new Error("Files are not available in mock data mode.");

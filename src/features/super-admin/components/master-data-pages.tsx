@@ -4,32 +4,36 @@
    research areas retired (and can come back). Society logo upload waits for file storage (S3): the
    shipped logos (public/societies/<key>.*) are shown, else the acronym tile. A society's member
    count needs backend work. */
-import { useMemo, useState } from "react";
-import { Building2, GitMerge, Landmark, Network, Pencil, Plus, Power, RotateCcw, Upload } from "lucide-react";
+import { useState } from "react";
+import { Building2, GitMerge, Landmark, Network, Pencil, Plus, Power, RefreshCw, RotateCcw, Sparkles, Upload } from "lucide-react";
 import { SOCIETIES } from "@/lib/societies";
 import {
   createInstitution,
   createResearchArea,
   createSociety,
-  loadInstitutions,
-  loadResearchAreas,
-  loadSocieties,
+  loadInstitutionPage,
+  loadPrimaryAreas,
+  loadSubareaPage,
+  loadSocietyPage,
   mergeInstitution,
+  suggestInstitution,
   updateInstitution,
   updateResearchArea,
   updateSociety,
   type Institution,
-  type PrimaryArea,
+  type InstitutionLookup,
   type SecondaryArea,
   type Society,
 } from "../services";
 import { useData } from "../use-data";
+import { useDebounced, usePagedList, useServerSort } from "../use-paged-list";
+import { InstitutionSearchSelect } from "./institution-search";
 import { ProfileRequestsPanel, useProfileRequests } from "./profile-requests-section";
 import { useSearchParams } from "next/navigation";
-import { Badge, Button, Card, CardTitle, Pagination, usePaging, Drawer, errorText, ExtLink, Failed, Loading, PageTitle, SortTh, TextField, Toast, Toolbar, useSort } from "./ui";
+import { TagsInput } from "./tags-input";
+import { Badge, Button, Card, CardTitle, ScrollMore, Drawer, errorText, ExtLink, Failed, Loading, PageTitle, SortTh, TextField, Toast, Toolbar } from "./ui";
 
 const LOGOS = new Map(SOCIETIES.map((s) => [s.id, s.logo]));
-const splitList = (text: string) => text.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 function DrawerFooter({ onCancel, onSave, label, busy, disabled }: { onCancel: () => void; onSave: () => void; label: string; busy: boolean; disabled?: boolean }) {
@@ -146,32 +150,32 @@ function SocietyDrawer({ society, existing, onClose, onSaved }: { society: Socie
 }
 
 export function SocietiesPage() {
-  const { data, error, loading, reload, setData } = useData(loadSocieties);
   const reqs = useProfileRequests("society");
   const [tab, setTab] = useState<"active" | "inactive" | "all" | "requests">(useSearchParams().get("tab") === "requests" ? "requests" : "active");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Society | "new" | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const all = useMemo(() => data ?? [], [data]);
-  const rows = useMemo(() => {
-    const q = query.toLowerCase();
-    return all.filter((s) => (tab === "all" || s.status === tab) && (!q || `${s.name} ${s.acronym}`.toLowerCase().includes(q))).sort((a, b) => a.acronym.localeCompare(b.acronym));
-  }, [all, tab, query]);
-  const { sorted, sort, toggle: sortBy } = useSort(rows, {
-    society: { get: (s) => s.acronym },
-    website: { get: (s) => s.url ?? "" },
-    status: { get: (s) => s.status },
-  });
-  const paging = usePaging(sorted, `${tab}|${query}|${sort.key}|${sort.dir}`);
-  if (loading && !data) return <Loading />;
-  if (error || !data) return <Failed error={error} onRetry={reload} />;
-  const count = (k: typeof tab) => all.filter((s) => k === "all" || s.status === k).length;
+  // The server searches, filters by tab, sorts, counts and pages the list (50 at a time); the search waits for a pause in typing.
+  const searched = useDebounced(query, 300);
+  const { sort, toggle: sortBy } = useServerSort({ key: "society", dir: "asc" });
+  const status = tab === "requests" ? "all" : tab;
+  const list = usePagedList<Society, { all: number; active: number; inactive: number }>(
+    `${status}|${searched}|${sort.key}|${sort.dir}`,
+    (offset) => loadSocietyPage({ search: searched, status, sort: sort.key, dir: sort.dir, offset }).then((p) => ({ rows: p.rows, total: p.total, extra: p.counts })),
+    tab !== "requests",
+  );
+  const rows = list.rows;
+  const reload = list.reload;
+  if (tab !== "requests" && list.extra === null && list.loading) return <Loading />;
+  if (tab !== "requests" && list.extra === null && list.error) return <Failed error={list.error} onRetry={list.reload} />;
+  const count = (k: typeof tab) => (k === "requests" ? reqs.waiting : list.extra?.[k] ?? 0);
   const th = (label: string, key: string, className?: string) => <SortTh label={label} sortKey={key} sort={sort} onSort={sortBy} className={className} />;
-  const replace = (s: Society) => setData([...all.filter((x) => x.id !== s.id), s].sort((a, b) => a.acronym.localeCompare(b.acronym)));
+  // A saved change can move a row to another tab, change a count or the order: read the list again.
+  const replace = () => list.reload();
   const toggle = async (s: Society) => {
     try {
       const next = await updateSociety(s.id, { status: s.status === "active" ? "inactive" : "active" });
-      replace(next);
+      replace();
       setToast(next.status === "active" ? `${s.acronym} is back in the dropdown` : `${s.acronym} hidden from new memberships`);
     } catch (e) {
       setToast(errorText(e));
@@ -215,7 +219,7 @@ export function SocietiesPage() {
               </tr>
             </thead>
             <tbody>
-              {paging.rows.map((s) => (
+              {rows.map((s) => (
                 <tr key={s.id} style={s.status === "inactive" ? { opacity: 0.65 } : undefined}>
                   <td className="!pl-6">
                     <div className="flex items-center gap-3">
@@ -261,7 +265,7 @@ export function SocietiesPage() {
             </tbody>
           </table>
         </div>
-            <Pagination paging={paging} />
+            <ScrollMore shown={rows.length} total={list.total} hasMore={list.hasMore} onMore={list.more} busy={list.loadingMore} noun="societies" />
           </>
         )}
       </Card>
@@ -269,10 +273,10 @@ export function SocietiesPage() {
       {editing && (
         <SocietyDrawer
           society={editing}
-          existing={all}
+          existing={rows}
           onClose={() => setEditing(null)}
           onSaved={(s, isNew) => {
-            replace(s);
+            replace();
             setEditing(null);
             setToast(isNew ? `${s.acronym} added to the list` : `${s.acronym} saved`);
           }}
@@ -285,26 +289,46 @@ export function SocietiesPage() {
 
 // ---------- Institutions ----------
 
-function InstitutionDrawer({ institution, all, onClose, onSaved }: { institution: Institution | "new"; all: Institution[]; onClose: () => void; onSaved: (i: Institution, isNew: boolean) => void }) {
+function InstitutionDrawer({ institution, onClose, onSaved }: { institution: Institution | "new"; onClose: () => void; onSaved: (i: Institution, isNew: boolean) => void }) {
   const isNew = institution === "new";
   const [form, setForm] = useState({
     name: isNew ? "" : institution.name,
-    aliases: isNew ? "" : institution.aliases.join(", "),
+    aliases: isNew ? ([] as string[]) : institution.aliases,
     country: isNew ? "" : (institution.country ?? ""),
+    city: isNew ? "" : (institution.city ?? ""),
+    website: isNew ? "" : (institution.website ?? ""),
     departments: isNew ? "" : institution.departments.join("\n"),
   });
   const { busy, error, save } = useSave();
-  const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k: Exclude<keyof typeof form, "aliases">) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const [ai, setAi] = useState<InstitutionLookup | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const askAi = async (refresh: boolean) => {
+    setAsking(true);
+    setAiError(null);
+    try {
+      setAi(await suggestInstitution(form.name.trim(), refresh));
+    } catch (e) {
+      setAiError(errorText(e));
+    } finally {
+      setAsking(false);
+    }
+  };
+  const aiSuggestions = ai?.found ? [...(norm(ai.name) !== norm(form.name) ? [ai.name] : []), ...ai.aliases].filter((a) => norm(a) !== norm(form.name)) : [];
+  const aiCity = ai?.found ? [ai.city, ai.state].filter(Boolean).join(", ") : "";
+  // What the AI can fill in that is still empty in the form.
+  const aiFill = ai?.found ? { city: form.city.trim() ? "" : aiCity, country: form.country.trim() ? "" : ai.country, website: form.website.trim() ? "" : ai.website } : null;
+  const canFill = Boolean(aiFill && (aiFill.city || aiFill.country || aiFill.website));
   // One per line; duplicates (by normalized name) are dropped, first spelling kept.
   const departments = form.departments
     .split("\n")
     .map((d) => d.trim())
     .filter(Boolean)
     .filter((d, i, list) => list.findIndex((x) => norm(x) === norm(d)) === i);
-  const clash = all.some((i) => (isNew || i.id !== institution.id) && norm(i.name) === norm(form.name));
   const submit = () =>
     void save(async () => {
-      const values = { name: form.name.trim(), aliases: splitList(form.aliases), country: form.country.trim() || null, departments };
+      const values = { name: form.name.trim(), aliases: form.aliases, country: form.country.trim() || null, city: form.city.trim() || null, website: form.website.trim() || null, departments };
       onSaved(isNew ? await createInstitution(values) : await updateInstitution(institution.id, values), isNew);
     });
   return (
@@ -312,13 +336,58 @@ function InstitutionDrawer({ institution, all, onClose, onSaved }: { institution
       open
       onClose={onClose}
       title={isNew ? "Add an institution" : `Edit ${institution.name}`}
-      subtitle="One official name, the short forms people type, and its verified departments."
-      footer={<DrawerFooter onCancel={onClose} onSave={submit} label={isNew ? "Add institution" : "Save changes"} busy={busy} disabled={!form.name.trim() || clash} />}
+      subtitle="One official name, the other names people type, and its verified departments."
+      footer={<DrawerFooter onCancel={onClose} onSave={submit} label={isNew ? "Add institution" : "Save changes"} busy={busy} disabled={!form.name.trim()} />}
     >
       <TextField label="Official name" value={form.name} onChange={set("name")} placeholder="e.g. Indian Institute of Technology Bombay" required hint="Full name, no abbreviations; add the city only to tell campuses apart." />
-      {clash && <FormError error="This institution is already in the list." />}
-      <TextField label="Short forms" value={form.aliases} onChange={set("aliases")} placeholder="IIT Bombay, IITB" hint="Comma-separated. Searching for any of them finds this institution." />
-      <TextField label="Country" value={form.country} onChange={set("country")} placeholder="e.g. India" />
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+          Not sure of its other names? Let the AI search the web.
+        </span>
+        <Button variant="soft" onClick={() => void askAi(Boolean(ai))} busy={asking} disabled={form.name.trim().length < 2}>
+          {ai ? <RefreshCw size={14} aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
+          {asking ? "Searching the web…" : ai ? "Suggest again" : "Suggest with AI"}
+        </Button>
+      </div>
+      {aiError && <FormError error={aiError} />}
+      {ai && !ai.found && (
+        <p className="mb-3 rounded-lg px-3 py-2 text-[12.5px]" style={{ background: "var(--muted)", color: "var(--text-muted)" }}>
+          The AI found no institution by this name.{ai.note ? ` ${ai.note}` : ""}
+        </p>
+      )}
+      {ai?.found && norm(ai.name) !== norm(form.name) && (
+        <p className="mb-3 rounded-lg px-3 py-2 text-[12.5px]" style={{ background: "var(--warning-soft)", color: "var(--text)" }}>
+          Its official name may be <b>{ai.name}</b>.{" "}
+          <button type="button" className="cursor-pointer font-semibold hover:underline" style={{ color: "var(--primary)" }} onClick={() => setForm((f) => ({ ...f, name: ai.name, aliases: f.aliases.some((a) => norm(a) === norm(f.name)) || !f.name.trim() ? f.aliases : [...f.aliases, f.name.trim()] }))}>
+            Use this name
+          </button>
+        </p>
+      )}
+      <TagsInput
+        label="Other names people use"
+        value={form.aliases}
+        onChange={(aliases) => setForm((f) => ({ ...f, aliases }))}
+        placeholder="e.g. IIT Bombay, then press Enter"
+        hint="Short forms, old names, other spellings. A member searching any of them finds this institution."
+        suggestions={aiSuggestions}
+        suggestionsLabel="Suggested by AI — click to add"
+      />
+      {canFill && aiFill && (
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-[12.5px]" style={{ background: "#FAFAFF", border: "1px dashed var(--border)" }}>
+          <span className="min-w-0" style={{ color: "var(--text)" }}>
+            <span style={{ color: "var(--text-muted)" }}>Suggested place and website: </span>
+            {[aiFill.city, aiFill.country, aiFill.website.replace(/^https?:\/\//, "")].filter(Boolean).join(" · ")}
+          </span>
+          <button type="button" className="shrink-0 cursor-pointer font-semibold hover:underline" style={{ color: "var(--primary)" }} onClick={() => setForm((f) => ({ ...f, city: f.city.trim() || aiCity, country: f.country.trim() || ai?.country || "", website: f.website.trim() || ai?.website || "" }))}>
+            Fill in
+          </button>
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-3">
+        <TextField label="City" value={form.city} onChange={set("city")} placeholder="e.g. Mumbai" />
+        <TextField label="Country" value={form.country} onChange={set("country")} placeholder="e.g. India" />
+      </div>
+      <TextField label="Website" value={form.website} onChange={set("website")} placeholder="https://" />
       <label className="block mb-4">
         <span className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
           Departments{" "}
@@ -336,11 +405,10 @@ function InstitutionDrawer({ institution, all, onClose, onSaved }: { institution
   );
 }
 
-function MergeDrawer({ institution, all, onClose, onMerged }: { institution: Institution; all: Institution[]; onClose: () => void; onMerged: (kept: Institution) => void }) {
-  const options = all.filter((i) => i.id !== institution.id && i.status === "active").sort((a, b) => a.name.localeCompare(b.name));
-  const [into, setInto] = useState(options[0]?.id ?? "");
+function MergeDrawer({ institution, onClose, onMerged }: { institution: Institution; onClose: () => void; onMerged: (kept: Institution) => void }) {
+  const [target, setTarget] = useState<{ id: string; name: string } | null>(null);
+  const into = target?.id ?? "";
   const { busy, error, save } = useSave();
-  const target = options.find((i) => i.id === into);
   return (
     <Drawer
       open
@@ -353,13 +421,7 @@ function MergeDrawer({ institution, all, onClose, onMerged }: { institution: Ins
         <span className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
           Keep this one
         </span>
-        <select className="sa-input cursor-pointer" value={into} onChange={(e) => setInto(e.target.value)}>
-          {options.map((i) => (
-            <option key={i.id} value={i.id}>
-              {i.name}
-            </option>
-          ))}
-        </select>
+        <InstitutionSearchSelect value={target} onChange={setTarget} excludeId={institution.id} />
       </label>
       {target && (
         <p className="text-[13px] mt-4 rounded-xl p-4" style={{ background: "var(--muted)", color: "var(--text-soft)" }}>
@@ -373,36 +435,37 @@ function MergeDrawer({ institution, all, onClose, onMerged }: { institution: Ins
   );
 }
 
+/** Columns that start with the biggest first when clicked (counts). */
+const DESC_FIRST = ["aliases", "departments", "people"] as const;
+
 export function InstitutionsPage() {
-  const { data, error, loading, reload, setData } = useData(loadInstitutions);
   const reqs = useProfileRequests("institution");
   const [tab, setTab] = useState<"active" | "retired" | "all" | "requests">(useSearchParams().get("tab") === "requests" ? "requests" : "active");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<{ mode: "new" } | { mode: "edit" | "merge"; institution: Institution } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const all = useMemo(() => data ?? [], [data]);
-  const rows = useMemo(() => {
-    const q = norm(query);
-    return all.filter((i) => (tab === "all" || i.status === tab) && (!q || [i.name, ...i.aliases, i.country ?? ""].some((f) => norm(f).includes(q)))).sort((a, b) => a.name.localeCompare(b.name));
-  }, [all, tab, query]);
-  const { sorted, sort, toggle: sortBy } = useSort(rows, {
-    institution: { get: (i) => i.name },
-    aliases: { get: (i) => i.aliases.length, first: "desc" },
-    country: { get: (i) => i.country ?? "" },
-    departments: { get: (i) => i.departments.length, first: "desc" },
-    people: { get: (i) => (i.status === "retired" ? null : i.people), first: "desc" },
-    status: { get: (i) => i.status },
-  });
-  const paging = usePaging(sorted, `${tab}|${query}|${sort.key}|${sort.dir}`);
-  if (loading && !data) return <Loading />;
-  if (error || !data) return <Failed error={error} onRetry={reload} />;
-  const count = (k: typeof tab) => all.filter((i) => k === "all" || i.status === k).length;
+  // The server searches, filters by tab, sorts, counts and pages the list (50 at a time); the search waits for a pause in typing.
+  const searched = useDebounced(query, 300);
+  const { sort, toggle: sortBy } = useServerSort({ key: "institution", dir: "asc" }, DESC_FIRST);
+  const status = tab === "requests" ? "all" : tab;
+  const list = usePagedList<Institution, { all: number; active: number; retired: number }>(
+    `${status}|${searched}|${sort.key}|${sort.dir}`,
+    (offset) => loadInstitutionPage({ search: searched, status, sort: sort.key, dir: sort.dir, offset }).then((p) => ({ rows: p.rows, total: p.total, extra: p.counts })),
+    tab !== "requests",
+  );
+  const rows = list.rows;
+  const paging = { rows };
+  const reload = list.reload;
+  if (tab !== "requests" && list.extra === null && list.loading) return <Loading />;
+  if (tab !== "requests" && list.extra === null && list.error) return <Failed error={list.error} onRetry={list.reload} />;
+  const count = (k: typeof tab) => (k === "requests" ? reqs.waiting : list.extra?.[k] ?? 0);
   const th = (label: string, key: string, className?: string) => <SortTh label={label} sortKey={key} sort={sort} onSort={sortBy} className={className} />;
-  const replace = (i: Institution) => setData(all.map((x) => (x.id === i.id ? Object.assign({}, x, i, { people: x.people }) : x)).concat(all.some((x) => x.id === i.id) ? [] : [i]));
+  // A saved change can move a row to another tab, change a count or the order: read the list again.
+  const replace = () => list.reload();
   const toggle = async (i: Institution) => {
     try {
       const next = await updateInstitution(i.id, { status: i.status === "active" ? "retired" : "active" });
-      replace(next);
+      replace();
       setToast(next.status === "active" ? `${i.name} restored` : `${i.name} retired`);
     } catch (e) {
       setToast(errorText(e));
@@ -440,8 +503,8 @@ export function InstitutionsPage() {
             <thead>
               <tr>
                 {th("Institution", "institution", "!pl-6")}
-                {th("Short forms", "aliases")}
-                {th("Country", "country")}
+                {th("Other names", "aliases")}
+                {th("Where", "country")}
                 {th("Departments", "departments")}
                 {th("People", "people")}
                 {th("Status", "status")}
@@ -455,6 +518,11 @@ export function InstitutionsPage() {
                     <p className="font-semibold" style={{ color: "var(--text)" }}>
                       {i.name}
                     </p>
+                    {i.website && (
+                      <p className="text-[12px]">
+                        <ExtLink href={i.website} />
+                      </p>
+                    )}
                     {i.mergedInto && (
                       <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
                         Merged into {i.mergedInto.name}
@@ -462,10 +530,12 @@ export function InstitutionsPage() {
                     )}
                   </td>
                   <td>
-                    <div className="flex flex-wrap gap-1 max-w-[280px]">
+                    <div className="flex flex-wrap gap-1 max-w-[280px] min-w-0">
                       {i.aliases.slice(0, 4).map((a) => (
-                        <Badge key={a} tone="neutral">
-                          {a}
+                        <Badge key={a} tone="neutral" className="max-w-full min-w-0">
+                          <span className="truncate" title={a}>
+                            {a}
+                          </span>
                         </Badge>
                       ))}
                       {i.aliases.length > 4 && <Badge tone="neutral">+{i.aliases.length - 4}</Badge>}
@@ -476,7 +546,7 @@ export function InstitutionsPage() {
                       )}
                     </div>
                   </td>
-                  <td className="text-[13px]">{i.country ?? "—"}</td>
+                  <td className="text-[13px]">{[i.city, i.country].filter(Boolean).join(", ") || "—"}</td>
                   <td>
                     {i.departments.length ? (
                       <span title={i.departments.join("\n")}>
@@ -523,7 +593,7 @@ export function InstitutionsPage() {
             </tbody>
           </table>
         </div>
-            <Pagination paging={paging} />
+            <ScrollMore shown={rows.length} total={list.total} hasMore={list.hasMore} onMore={list.more} busy={list.loadingMore} noun="institutions" />
           </>
         )}
       </Card>
@@ -531,10 +601,9 @@ export function InstitutionsPage() {
       {editing?.mode === "new" && (
         <InstitutionDrawer
           institution="new"
-          all={all}
           onClose={() => setEditing(null)}
           onSaved={(i) => {
-            replace(i);
+            replace();
             setEditing(null);
             setToast(`${i.name} added`);
           }}
@@ -543,10 +612,9 @@ export function InstitutionsPage() {
       {editing?.mode === "edit" && (
         <InstitutionDrawer
           institution={editing.institution}
-          all={all}
           onClose={() => setEditing(null)}
           onSaved={(i) => {
-            replace(i);
+            replace();
             setEditing(null);
             setToast(`${i.name} saved`);
           }}
@@ -555,7 +623,6 @@ export function InstitutionsPage() {
       {editing?.mode === "merge" && (
         <MergeDrawer
           institution={editing.institution}
-          all={all}
           onClose={() => setEditing(null)}
           onMerged={(kept) => {
             setEditing(null);
@@ -572,7 +639,8 @@ export function InstitutionsPage() {
 // ---------- Research areas ----------
 
 export function ResearchAreasPage() {
-  const { data, error, loading, reload } = useData(loadResearchAreas);
+  // The page reads the primary areas (with counts) once, and the secondary areas of the chosen primary 50 at a time.
+  const { data, error, loading, reload: reloadPrimaries } = useData(loadPrimaryAreas);
   const reqs = useProfileRequests("research_area");
   const [view, setView] = useState<"areas" | "requests">(useSearchParams().get("tab") === "requests" ? "requests" : "areas");
   const [selected, setSelected] = useState<string | null>(null);
@@ -581,15 +649,26 @@ export function ResearchAreasPage() {
   const [newSub, setNewSub] = useState("");
   const [newPrimary, setNewPrimary] = useState<{ group: string | null; name: string }>({ group: null, name: "" });
   const [toast, setToast] = useState<string | null>(null);
+  const [subQuery, setSubQuery] = useState("");
   const { error: saveError, setError, save } = useSave();
+  const primaries = (data ?? []).flatMap((g) => g.areas.map((a) => ({ ...a, group: g.label })));
+  const current = primaries.find((p) => p.id === selected) ?? primaries[0];
+  const subSearched = useDebounced(subQuery, 300);
+  const subs = usePagedList<SecondaryArea>(
+    `${current?.id}|${subSearched}`,
+    (offset) => loadSubareaPage(current!.id, { search: subSearched, offset }),
+    view === "areas" && !!current,
+  );
+  const reload = () => {
+    reloadPrimaries();
+    subs.reload();
+  };
   if (loading && !data) return <Loading />;
   if (error || !data) return <Failed error={error} onRetry={reload} />;
-  const primaries = data.flatMap((g) => g.areas.map((a) => ({ ...a, group: g.label })));
-  const current = primaries.find((p) => p.id === selected) ?? primaries[0];
-  const totalSubs = primaries.reduce((n, a) => n + a.subareas.filter((s) => s.status === "active").length, 0);
+  const totalSubs = primaries.reduce((n, a) => n + a.activeSubareas, 0);
   const group = newPrimary.group ?? data[0]?.label ?? "Other";
 
-  const rename = (area: SecondaryArea | PrimaryArea) => {
+  const rename = (area: SecondaryArea) => {
     const name = draft.trim();
     setRenaming(null);
     if (!name || name === area.name) return;
@@ -599,7 +678,7 @@ export function ResearchAreasPage() {
       reload();
     });
   };
-  const toggleRetire = (area: SecondaryArea | PrimaryArea) =>
+  const toggleRetire = (area: SecondaryArea) =>
     void save(async () => {
       await updateResearchArea(area.id, { status: area.status === "active" ? "retired" : "active" });
       setToast(area.status === "active" ? `${area.name} retired — existing conferences keep it, new ones can't pick it` : `${area.name} restored`);
@@ -607,7 +686,7 @@ export function ResearchAreasPage() {
     });
   const addSub = () => {
     const name = newSub.trim();
-    if (!current || !name || current.subareas.some((s) => s.name.toLowerCase() === name.toLowerCase())) return;
+    if (!current || !name || subs.rows.some((s) => s.name.toLowerCase() === name.toLowerCase())) return;
     void save(async () => {
       await createResearchArea({ name, parentId: current.id });
       setToast(`${name} added under ${current.name}`);
@@ -626,7 +705,7 @@ export function ResearchAreasPage() {
       reload();
     });
   };
-  const nameCell = (area: SecondaryArea | PrimaryArea, big = false) =>
+  const nameCell = (area: SecondaryArea, big = false) =>
     renaming === area.id ? (
       <input
         className="sa-input flex-1"
@@ -701,6 +780,7 @@ export function ResearchAreasPage() {
                     key={a.id}
                     onClick={() => {
                       setSelected(a.id);
+                      setSubQuery("");
                       setRenaming(null);
                     }}
                     className="w-full flex items-center justify-between gap-2 px-5 py-2 text-left text-[13.5px] cursor-pointer"
@@ -708,7 +788,7 @@ export function ResearchAreasPage() {
                   >
                     <span className="truncate">{a.name}</span>
                     <span className="text-[12px] shrink-0" style={{ color: "var(--text-faint)" }}>
-                      {a.subareas.filter((s) => s.status === "active").length}
+                      {a.activeSubareas}
                     </span>
                   </button>
                 ))}
@@ -737,7 +817,7 @@ export function ResearchAreasPage() {
           <Card>
             <CardTitle
               title={nameCell(current, true)}
-              subtitle={`${current.subareas.filter((s) => s.status === "active").length} secondary areas · used by ${current.conferences} conference${current.conferences === 1 ? "" : "s"}`}
+              subtitle={`${current.activeSubareas} secondary areas · used by ${current.conferences} conference${current.conferences === 1 ? "" : "s"}`}
               right={
                 <div className="flex gap-1 shrink-0">
                   <button
@@ -757,8 +837,11 @@ export function ResearchAreasPage() {
                 </div>
               }
             />
+            {(current.totalSubareas > 50 || subQuery) && (
+              <input className="sa-input mb-3" placeholder={`Search the secondary areas of ${current.name}`} value={subQuery} onChange={(e) => setSubQuery(e.target.value)} aria-label="Search secondary areas" />
+            )}
             <ul className="divide-y divide-[var(--border)]">
-              {current.subareas.map((s) => (
+              {subs.rows.map((s) => (
                 <li key={s.id} className="flex items-center gap-3 py-2.5" style={s.status === "retired" ? { opacity: 0.55 } : undefined}>
                   {nameCell(s)}
                   <span className="text-[12px] w-[96px] text-right shrink-0" style={{ color: "var(--text-muted)" }}>
@@ -780,12 +863,18 @@ export function ResearchAreasPage() {
                   </button>
                 </li>
               ))}
-              {current.subareas.length === 0 && (
+              {!subs.loading && subs.rows.length === 0 && (
                 <li className="py-3 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
-                  No secondary areas yet.
+                  {subSearched ? "No secondary area matches this search." : "No secondary areas yet."}
+                </li>
+              )}
+              {subs.loading && subs.rows.length === 0 && (
+                <li className="py-3 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
+                  Loading…
                 </li>
               )}
             </ul>
+            <ScrollMore shown={subs.rows.length} total={subs.total} hasMore={subs.hasMore} onMore={subs.more} busy={subs.loadingMore} noun="secondary areas" />
             <div className="flex gap-2 mt-4">
               <input className="sa-input" placeholder={`Add a secondary area under ${current.name}`} value={newSub} onChange={(e) => setNewSub(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addSub()} aria-label="New secondary area" />
               <Button onClick={addSub} disabled={!newSub.trim()}>

@@ -5,8 +5,13 @@ export type Affiliation = {
   institutionId: string | null;
   /** Typed by the user, not in the approved list yet. */
   pending: boolean;
+  /** The first of `departments` (kept for everything that shows one department, e.g. a paper's author row). */
   department: string;
+  /** Every department the member picked or typed. Older profiles only have `department`. */
+  departments?: string[];
   departmentPending?: boolean;
+  /** The typed departments not on the institute's list yet. */
+  departmentsPending?: string[];
   /** The Super Admin did not accept the typed institution: why (shown to the owner). */
   rejectReason?: string;
   location: string;
@@ -59,6 +64,7 @@ export type PastAffiliation = {
   institution: string;
   relationship: string;
   department: string;
+  departments?: string[];
   location: string;
   startMonth: string;
   startYear: string;
@@ -81,6 +87,8 @@ export type Profile = {
   hasPassword?: boolean;
   /** Own backend only: this account is a Super Admin. Its place is the admin console, so the user app's pages send it there (see SuperAdminGate). */
   isSuperAdmin?: boolean;
+  /** An admin account that exists only for the admin console (a user made admin keeps the user app). */
+  adminOnly?: boolean;
   // profiles columns
   firstName: string;
   lastName: string;

@@ -2,7 +2,7 @@
    prototype's pendingAll). Used by the sidebar counts, the bell, the review-promise strip, Ctrl K
    and the dashboard. */
 import { CalendarPlus, FileCheck2, Hourglass, Trash2 } from "lucide-react";
-import { loadCfps, loadConferences, loadDeletionRequests, loadLicenseRequests, type AdminCfp, type AdminConference, type DeletionRequest, type LicenseRequest } from "./services";
+import { loadDeletionRequests, loadLicenseRequests, loadPendingConferences, type DeletionRequest, type LicenseRequest, type PendingConference } from "./services";
 import { daysSince, SLA_DAYS, type Icon } from "./components/ui";
 
 export type QueueKey = "requests" | "deletions" | "licenses" | "cfps";
@@ -29,17 +29,16 @@ export interface PendingItem {
 
 export const isLate = (p: { since: string }) => daysSince(p.since) > SLA_DAYS;
 
-export function pendingFrom(requests: AdminConference[], deletions: DeletionRequest[], licenses: LicenseRequest[] = [], cfps: AdminCfp[] = []): PendingItem[] {
+export function pendingFrom(requests: PendingConference[], deletions: DeletionRequest[], licenses: LicenseRequest[] = [], cfps: PendingConference[] = []): PendingItem[] {
   return [
     ...requests
-      .filter((c) => c.status === "pending_approval")
       .map((c) => ({
         queue: "requests" as const,
         id: c.id,
         acronym: c.acronym,
         title: c.title,
-        person: c.requester?.name ?? "—",
-        since: c.createdAt ?? new Date().toISOString(),
+        person: c.person || "—",
+        since: c.since,
         href: `/super-admin/conference-requests?open=${c.id}`,
       })),
     ...deletions
@@ -69,14 +68,14 @@ export function pendingFrom(requests: AdminConference[], deletions: DeletionRequ
       id: c.id,
       acronym: c.acronym,
       title: c.title,
-      person: c.requester?.name ?? "—",
-      since: c.cfpSubmittedAt ?? c.createdAt ?? new Date().toISOString(),
+      person: c.person || "—",
+      since: c.since,
       href: `/super-admin/cfp-review?open=${c.id}`,
     })),
   ].sort((a, b) => a.since.localeCompare(b.since));
 }
 
 export async function loadPending(): Promise<PendingItem[]> {
-  const [requests, deletions, licenses, cfps] = await Promise.all([loadConferences("pending_approval"), loadDeletionRequests("pending"), loadLicenseRequests("pending").catch(() => []), loadCfps("in_review").catch(() => [])]);
-  return pendingFrom(requests, deletions, licenses, cfps);
+  const [conferences, deletions, licenses] = await Promise.all([loadPendingConferences(), loadDeletionRequests("pending"), loadLicenseRequests("pending").catch(() => [])]);
+  return pendingFrom(conferences.requests, deletions, licenses, conferences.cfps);
 }

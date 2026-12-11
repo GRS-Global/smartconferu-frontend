@@ -1,7 +1,7 @@
 "use client";
 
 import { viewPdf } from "@/components/ui/pdf-popup";
-import { AlignLeft, Check, ChevronRight, Download, Eye, FilePlus, FileText, FileUp, MessageSquare, Paperclip, Pencil, Tag, UserPlus, Users, XCircle } from "lucide-react";
+import { AlignLeft, Check, ChevronRight, Download, Eye, FilePlus, FileText, FileUp, MessageSquare, Paperclip, Pencil, RotateCcw, Tag, UserPlus, Users, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { chairPaperHref } from "@/lib/routes";
@@ -129,6 +129,8 @@ export function toAuthorPaper(detail: ChairPaperDetail): AuthorPaper {
   const { paper } = detail;
   return {
     dbId: paper.dbId, id: paper.id, title: paper.title, abstract: detail.abstract, keywords: detail.keywords,
+    // Update submission reads the conference (to list its tracks) and the paper's track.
+    conference: { id: paper.conferenceId, acronym: "", name: "", status: "active", startDate: "", endDate: "" }, track: paper.track,
     status: paper.outcome === "accept" || paper.outcome === "registered" ? "accepted" : paper.outcome === "reject" ? "rejected" : "under_review",
     result: paper.outcome === "registered" ? "registered" : null,
     authors: paper.authors.map((a) => ({ ...a, isMe: false })), myEmails: [],
@@ -149,7 +151,7 @@ function ActionRow({ icon: Icon, title, subtitle, onClick, disabled }: { icon: t
 }
 
 /** Manage submission: the chair changes the paper for its authors (the changes are shared with them straight away). */
-export function ManageCard({ detail, onDetails, onAuthors, onFiles, onWithdraw }: { detail: ChairPaperDetail; onDetails: () => void; onAuthors: () => void; onFiles: () => void; onWithdraw: () => void }) {
+export function ManageCard({ detail, onDetails, onAuthors, onFiles, onWithdraw, onRestore }: { detail: ChairPaperDetail; onDetails: () => void; onAuthors: () => void; onFiles: () => void; onWithdraw: () => void; onRestore?: (() => void) | null }) {
   const { paper } = detail;
   const lead = paper.authors.filter((a) => a.corresponding).map((a) => a.name).join(", ") || "—";
   const closed = paper.withdrawn;
@@ -161,17 +163,23 @@ export function ManageCard({ detail, onDetails, onAuthors, onFiles, onWithdraw }
         <ActionRow icon={UserPlus} title="Update / add authors" subtitle={`${paper.authors.length} author${paper.authors.length === 1 ? "" : "s"} · ${lead} corresponding`} onClick={onAuthors} disabled={closed} />
         <ActionRow icon={FileUp} title="Update files" subtitle="New paper version or supporting docs" onClick={onFiles} disabled={closed} />
       </div>
+      {closed && onRestore && (
+        <div className="border-t border-muted p-5">
+          <button type="button" onClick={onRestore} className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-[var(--primary-soft-border)] bg-white py-2.5 text-sm font-bold text-primary transition-colors hover:bg-primary-soft"><RotateCcw size={14} aria-hidden="true" /> Bring this paper back</button>
+          <p className="mt-1.5 text-center text-[10.5px] text-ink-faint">Withdrawn {paper.withdrawnBy === "chair" ? "by a chair" : "by the author"}. It becomes a normal submission again; its reviewers must be assigned again.</p>
+        </div>
+      )}
       {!closed && (
         <div className="border-t border-muted p-5">
           <button type="button" onClick={onWithdraw} className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-danger-soft bg-white py-2.5 text-sm font-bold text-danger-ink transition-colors hover:bg-danger-soft"><XCircle size={14} aria-hidden="true" /> Withdraw for the authors</button>
-          <p className="mt-1.5 text-center text-[10.5px] text-ink-faint">Only when the authors ask. The authors are emailed. This can&apos;t be undone.</p>
+          <p className="mt-1.5 text-center text-[10.5px] text-ink-faint">Only when the authors ask. The authors are emailed. You can bring the paper back later.</p>
         </div>
       )}
     </div>
   );
 }
 
-export function FilesCard({ detail, onNotice, onAddSupporting }: { detail: ChairPaperDetail; onNotice: (title: string, text: string) => void; onAddSupporting?: (() => void) | null }) {
+export function FilesCard({ detail, onNotice, onAddSupporting, onAddVersion }: { detail: ChairPaperDetail; onNotice: (title: string, text: string) => void; onAddSupporting?: (() => void) | null; /** Opens Update files on its New paper version tab (the same as the author's upload). */ onAddVersion?: (() => void) | null }) {
   const [busy, setBusy] = useState("");
   const rows: Array<{ f: ChairFile; type: string; latest: boolean }> = [
     ...detail.files.map((f, i) => ({ f, type: `Paper`, latest: i === detail.files.length - 1 })),
@@ -185,7 +193,7 @@ export function FilesCard({ detail, onNotice, onAddSupporting }: { detail: Chair
   };
   return (
     <section style={CARD} className="rounded-2xl bg-white p-6">
-      <div className="mb-3 flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-[15px] font-extrabold text-navy"><FileText size={15} aria-hidden="true" className="text-primary" /> Files</h2>{onAddSupporting && <button type="button" onClick={onAddSupporting} className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline"><FilePlus size={13} aria-hidden="true" /> Add supporting document</button>}</div>
+      <div className="mb-3 flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-[15px] font-extrabold text-navy"><FileText size={15} aria-hidden="true" className="text-primary" /> Files</h2><div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">{onAddVersion && <button type="button" onClick={onAddVersion} className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline"><FileUp size={13} aria-hidden="true" /> Add new paper version</button>}{onAddSupporting && <button type="button" onClick={onAddSupporting} className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline"><FilePlus size={13} aria-hidden="true" /> Add supporting document</button>}</div></div>
       <div className="overflow-x-auto">
         <table className="w-full text-[13px]">
           <thead><tr className="text-left text-[11.5px] font-semibold text-ink-muted"><th className="py-2 pr-3 font-semibold">S.No.</th><th className="py-2 pr-3 font-semibold">File type</th><th className="py-2 pr-3 font-semibold">File name</th><th className="py-2 pr-3 font-semibold">Date</th><th className="py-2 text-right font-semibold">Actions</th></tr></thead>

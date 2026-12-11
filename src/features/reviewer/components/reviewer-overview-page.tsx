@@ -2,7 +2,8 @@
 
 import { AlarmClock, ArrowRight, Award, Calendar, CalendarPlus, CheckCircle2, Eye, EyeOff, FileCheck, History, Inbox, LayoutGrid, Lock, PenLine, Rows3, Search, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { ListScrollEnd } from "@/components/ui/scroll-paging";
 import { PageHeader } from "@/components/layout/page-header";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { FlowToast, type FlowToastData } from "@/components/ui/flow-toast";
@@ -15,10 +16,12 @@ import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { openPrototypePage } from "@/lib/navigation";
 import type { ReviewerPaper } from "@/types/reviewer";
 import { reviewDest, reviewerActivityDest, reviewerCertificatesDest } from "../links";
-import { REVIEW_STATUS_ORDER, reviewRows, reviewerNumbers, type ReviewRow, type ReviewerNumbers } from "../status";
+import { numbersFromFacets, reviewRows, type ReviewRow, type ReviewerNumbers } from "../status";
+import { useDebouncedValue, useReviewerList } from "../use-reviewer-list";
 import { useReviewerWorkspace } from "../use-reviewer-workspace";
 import { AssignmentDialogs, type Respond } from "./assignment-dialogs";
-import { ReviewCard, ReviewsTable } from "./review-parts";
+import { ReviewCard, ReviewsTable, useReviewsTable } from "./review-parts";
+import { showPaperId } from "@/lib/paper-id";
 
 /* Reviewer · conference Dashboard (the prototype's ReviewerHome) — built around the reviewer's questions: what do I do next and by
    when, how much is left, which paper. So: the conference in one line (details and "Add to calendar" beside it); "Your next step" —
@@ -33,6 +36,7 @@ const FILTERS = [
   { key: "sent", label: "Reviewed", test: (r: ReviewRow) => !!r.paper.review },
 ] as const;
 const DEFAULT_TRACKS = ["General Track"];
+const WAITING = { tab: "respond" } as const;
 const ACCEPT_WITHIN_DAYS = 3;
 
 const fmtDue = (iso: string) => (iso ? toDate(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
@@ -52,7 +56,7 @@ function NextStep({ nextRow, awaitingCount, total, sent, onOpen }: { nextRow: Re
     const late = nextRow.status.key === "overdue";
     tone = late ? "danger" : d != null && d <= 7 ? "warning" : "primary";
     Icon = late ? AlarmClock : nextRow.paper.draft ? PenLine : Eye;
-    title = `${nextRow.paper.id} · ${late ? `was due ${fmtDue(nextRow.paper.due)}` : `due ${fmtDue(nextRow.paper.due)}`}`;
+    title = `${showPaperId(nextRow.paper.id)} · ${late ? `was due ${fmtDue(nextRow.paper.due)}` : `due ${fmtDue(nextRow.paper.due)}`}`;
     sub = [late && d != null ? `${-d} day${d === -1 ? "" : "s"} late` : d === 0 ? "due today" : d != null ? `in ${d} day${d === 1 ? "" : "s"}` : "", nextRow.paper.draft ? "draft saved" : "not started"].filter(Boolean).join(" · ");
     action = { label: nextRow.paper.draft ? "Continue review" : late ? "Review now" : "Start review", onClick: () => onOpen(nextRow.paper) };
   } else if (total > 0) {
@@ -102,7 +106,7 @@ function PendingCard({ paper, onOpen, onAccept, onDecline }: { paper: ReviewerPa
     <div className="flex flex-wrap items-start gap-4 rounded-xl border-[1.5px] border-primary-soft-border bg-white p-4">
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-semibold text-ink-faint">{paper.id}</span>
+          <span className="text-[11px] font-semibold text-ink-faint">{showPaperId(paper.id)}</span>
           <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[10.5px] font-bold text-warning-ink">Waiting for your response</span>
           {paper.track && <span className="text-[11px] text-ink-faint">{paper.track}</span>}
         </div>
@@ -132,26 +136,34 @@ export function ReviewerOverviewPage({ slug }: { slug: string }) {
   const [respond, setRespond] = useState<Respond>(null);
   const [toast, setToast] = useState<FlowToastData | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
-
-  const gate = workspaceGate(state, retry, { title: "Dashboard", loadingLabel: "Loading your dashboard", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a reviewer in it. Pick one from My Conferences.", errorTitle: "Couldn't load your dashboard." });
+  const table = useReviewsTable();
+  const searched = useDebouncedValue(query.trim(), 300);
+  const ready = state.status === "ready";
+  const finished = state.status === "ready" ? conferenceOver(state.conference) : false;
+  const tableMode = view === "table";
+  // The server filters, sorts and counts. The table lists every paper (waiting ones first); the cards list the accepted ones, and the ones waiting for an answer have their own section.
+  const mainQuery = useMemo(() => (tableMode ? { ...table.query, ...(table.query.sort ? {} : { sort: "statusdue" as const }) } : { accepted: true, tab: filter, ...(searched ? { search: searched } : {}), sort: "statusdue" as const }), [tableMode, table.query, filter, searched]);
+  const main = useReviewerList(slug, mainQuery, finished, ready);
+  const waiting = useReviewerList(slug, WAITING, finished, ready && !tableMode);
+  const gateState = state.status !== "ready" ? state : main.error && !main.facets ? { status: main.error.auth ? "auth" : "error", message: main.error.message, config: main.error.config } : !main.facets ? { status: "loading" } : state;
+  const gate = workspaceGate(gateState, state.status === "ready" ? main.reload : retry, { title: "Dashboard", loadingLabel: "Loading your dashboard", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a reviewer in it. Pick one from My Conferences.", errorTitle: "Couldn't load your dashboard." });
   if (gate || state.status !== "ready") return gate;
 
-  const { conference, roles, others, assignments, details } = state;
-  const finished = conferenceOver(conference);
-  const all = reviewRows(assignments.papers, finished);
-  const accepted = all.filter((r) => r.paper.response === "accepted");
-  const awaiting = all.filter((r) => r.paper.response === "pending");
-  // Most urgent first: by status (overdue, draft, to do, sent), then the soonest deadline.
-  const rows = [...accepted].sort((a, b) => REVIEW_STATUS_ORDER.indexOf(a.status.key) - REVIEW_STATUS_ORDER.indexOf(b.status.key) || a.paper.due.localeCompare(b.paper.due));
-  const sent = rows.filter((r) => r.paper.review).length;
-  const scores = rows.map((r) => r.paper.review?.score).filter((n): n is number => typeof n === "number");
-  const avg = scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null;
-  const nextRow = rows.find((r) => !r.paper.review) ?? null;
-  const numbers = reviewerNumbers(assignments.papers, assignments.declined, conference.status === "archived");
-  const q = query.trim().toLowerCase();
-  const active = FILTERS.find((f) => f.key === filter) ?? FILTERS[0];
-  const tableMode = view === "table";
-  const shown = rows.filter((r) => active.test(r) && (!q || [r.paper.id, r.paper.title, r.paper.track, ...r.paper.keywords].some((v) => (v || "").toLowerCase().includes(q))));
+  const { conference, roles, others, details } = state;
+  const facets = main.facets;
+  if (!facets) return null;
+  const rowsOf = (papers: ReviewerPaper[]): ReviewRow[] => { const by = new Map(reviewRows(papers, finished).map((r) => [r.paper.assignmentId, r])); return papers.flatMap((p) => by.get(p.assignmentId) ?? []); };
+  const shown = rowsOf(main.papers);
+  const awaiting = rowsOf(waiting.papers);
+  const awaitingCount = facets.counts.respond;
+  const acceptedCount = facets.accepted;
+  const sent = facets.sent;
+  const avg = facets.averageScore;
+  const nextRow = main.next ? reviewRows([main.next], finished)[0] : null;
+  const numbers = numbersFromFacets(facets, conference.status === "archived");
+  const mainEnd = <ListScrollEnd paging={{ shown: main.papers.length, total: main.total, hasMore: main.hasMore, more: main.more, busy: main.loadingMore }} noun="papers" />;
+  const waitingEnd = <ListScrollEnd paging={{ shown: waiting.papers.length, total: waiting.total, hasMore: waiting.hasMore, more: waiting.more, busy: waiting.loadingMore }} noun="papers" />;
+  const chipCount = (key: (typeof FILTERS)[number]["key"]) => (key === "all" ? acceptedCount : key === "todo" ? facets.counts.todo + facets.counts.draft + facets.counts.overdue : facets.counts.sent);
 
   const open = (p: ReviewerPaper) => {
     const d = reviewDest(conference.id, p.id);
@@ -164,19 +176,19 @@ export function ReviewerOverviewPage({ slug }: { slug: string }) {
   // The reviewer's calendar: each paper still to review on its own deadline (with a reminder two days before), and the conference days.
   const addAll = () => downloadIcs(
     [
-      ...rows.filter((r) => !r.paper.review).map((r) => ({ title: `Review ${r.paper.id} due (${conference.acronym})`, date: r.paper.due, location: "", description: r.paper.title, remindDays: 2 })),
+      ...facets.calendar.map((c) => ({ title: `Review ${showPaperId(c.paperId)} due (${conference.acronym})`, date: c.due, location: "", description: c.title, remindDays: 2 })),
       ...(conference.startDate ? [{ title: conference.acronym, date: conference.startDate, endDate: conference.endDate, location: place, description: conference.name }] : []),
     ].filter((e) => e.date),
     `${conference.acronym.replace(/\s+/g, "-")}-my-review-dates.ics`,
   );
   const done = (paper: ReviewerPaper, result: "accepted" | "declined") => {
-    setToast(result === "accepted" ? { title: "Paper accepted", text: `${paper.id} is now in your review list below.` } : { title: "Paper declined", text: `The chair has been told so they can reassign ${paper.id}.` });
+    setToast(result === "accepted" ? { title: "Paper accepted", text: `${showPaperId(paper.id)} is now in your review list below.` } : { title: "Paper declined", text: `The chair has been told so they can reassign ${showPaperId(paper.id)}.` });
     reload();
   };
 
   const WRAP = [
     { key: "cert", icon: Award, tone: "var(--ink-faint)", bg: "var(--muted)", title: sent ? `${sent} review${sent === 1 ? "" : "s"} on record` : "No certificate yet", sub: sent ? "Certificates of Appreciation are not issued by this app yet." : "Reviewers get a certificate for each paper they review. You didn't send a review here.", cta: "Open certificates", dest: certDest },
-    { key: "reviews", icon: FileCheck, tone: "var(--success)", bg: "var(--success-soft)", title: `You reviewed ${sent} of ${rows.length} paper${rows.length === 1 ? "" : "s"}`, sub: avg != null ? `Your average score was ${avg}/5.` : "Your reviews are listed below.", cta: "", dest: null },
+    { key: "reviews", icon: FileCheck, tone: "var(--success)", bg: "var(--success-soft)", title: `You reviewed ${sent} of ${acceptedCount} paper${acceptedCount === 1 ? "" : "s"}`, sub: avg != null ? `Your average score was ${avg}/5.` : "Your reviews are listed below.", cta: "", dest: null },
     { key: "log", icon: History, tone: "var(--cat-virtual)", bg: "var(--cat-virtual-soft)", title: "Your activity", sub: "Every review you sent or changed, with dates.", cta: "Open activity log", dest: logDest },
   ];
 
@@ -190,7 +202,7 @@ export function ReviewerOverviewPage({ slug }: { slug: string }) {
         </ConferenceHero>
 
         {/* 2 · Your next step — one thing */}
-        {!finished && <NextStep nextRow={nextRow} awaitingCount={awaiting.length} total={rows.length} sent={sent} onOpen={open} />}
+        {!finished && <NextStep nextRow={nextRow} awaitingCount={awaitingCount} total={acceptedCount} sent={sent} onOpen={open} />}
 
         {/* 3 · The numbers (same as My Conferences) */}
         {numbers.assigned > 0 && <NumbersStrip n={numbers} />}
@@ -216,13 +228,14 @@ export function ReviewerOverviewPage({ slug }: { slug: string }) {
           </section>
         )}
 
-        {!tableMode && awaiting.length > 0 && (
+        {!tableMode && awaitingCount > 0 && (
           <section aria-label="Waiting for your response" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-[17px] font-extrabold text-navy">Waiting for your response <span className="font-semibold text-ink-faint">({awaiting.length})</span></h2>
+              <h2 className="text-[17px] font-extrabold text-navy">Waiting for your response <span className="font-semibold text-ink-faint">({awaitingCount})</span></h2>
               <span className="text-xs text-ink-muted">Accept or decline within {ACCEPT_WITHIN_DAYS} days so the chair can plan.</span>
             </div>
             {awaiting.map((r) => <PendingCard key={r.paper.assignmentId} paper={r.paper} onOpen={() => open(r.paper)} onAccept={() => setRespond({ paper: r.paper, kind: "accept" })} onDecline={() => setRespond({ paper: r.paper, kind: "decline" })} />)}
+            {waitingEnd}
           </section>
         )}
 
@@ -230,23 +243,23 @@ export function ReviewerOverviewPage({ slug }: { slug: string }) {
         <section aria-label="Papers to review" style={rise(3)} className="hd-rise flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-[17px] font-extrabold text-navy">Papers to review <span className="font-semibold text-ink-faint">({tableMode ? rows.length + awaiting.length : rows.length})</span></h2>
-              {rows.length > 0 && (
+              <h2 className="text-[17px] font-extrabold text-navy">Papers to review <span className="font-semibold text-ink-faint">({tableMode ? facets.total : acceptedCount})</span></h2>
+              {acceptedCount > 0 && (
                 <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white py-1 pl-2.5 pr-3">
-                  <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"><span style={{ width: `${(sent / rows.length) * 100}%`, background: sent === rows.length ? "var(--success)" : "var(--gradient-accent)" }} className="hd-fill block h-full rounded-full" /></span>
-                  <span className="text-[12px] font-bold text-ink-soft">{sent} of {rows.length} reviewed</span>
+                  <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"><span style={{ width: `${(sent / acceptedCount) * 100}%`, background: sent === acceptedCount ? "var(--success)" : "var(--gradient-accent)" }} className="hd-fill block h-full rounded-full" /></span>
+                  <span className="text-[12px] font-bold text-ink-soft">{sent} of {acceptedCount} reviewed</span>
                 </span>
               )}
               <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-ink-muted"><Lock size={12} aria-hidden="true" /> Double-blind · author names are hidden</span>
             </div>
-            {rows.length > 0 && (
+            {facets.total > 0 && (
               <div className="flex flex-wrap items-center gap-2">
                 {/* The table has its own search and filters under its column titles, so these are for the cards. */}
                 {view === "cards" && (
                   <>
                     <div role="radiogroup" aria-label="Show" className="flex flex-wrap gap-1.5">
                       {FILTERS.map((f) => {
-                        const n = rows.filter(f.test).length;
+                        const n = chipCount(f.key);
                         const on = filter === f.key;
                         return <button key={f.key} type="button" role="radio" aria-checked={on} onClick={() => setFilter(f.key)} className={`rounded-full border px-3 py-1 text-[12.5px] font-bold transition-colors ${on ? "border-navy bg-navy text-white" : "border-line bg-white text-ink-soft"}`}>{f.label} <span className="opacity-65">{n}</span></button>;
                       })}
@@ -268,16 +281,21 @@ export function ReviewerOverviewPage({ slug }: { slug: string }) {
             )}
           </div>
 
-          {rows.length === 0 && !(tableMode && awaiting.length) ? (
+          {facets.total === 0 ? (
             <div className="rounded-xl border-[1.5px] border-dashed border-primary bg-primary-soft p-8 text-center">
               <Eye size={24} aria-hidden="true" className="mx-auto mb-2 text-primary" />
-              <p className="mb-1 text-sm font-semibold text-navy">{awaiting.length > 0 ? "Accept a paper above to start reviewing" : "No papers assigned to you yet"}</p>
-              <p className="text-xs text-ink-muted">{awaiting.length > 0 ? "Papers you accept appear here with their due dates." : "The chair will assign papers to you. They'll appear here."}</p>
+              <p className="mb-1 text-sm font-semibold text-navy">{awaitingCount > 0 ? "Accept a paper above to start reviewing" : "No papers assigned to you yet"}</p>
+              <p className="text-xs text-ink-muted">{awaitingCount > 0 ? "Papers you accept appear here with their due dates." : "The chair will assign papers to you. They'll appear here."}</p>
             </div>
           ) : tableMode ? (
-            <ReviewsTable rows={[...awaiting, ...shown]} onOpen={open} onAccept={(p) => setRespond({ paper: p, kind: "accept" })} onDecline={(p) => setRespond({ paper: p, kind: "decline" })} />
-          ) : shown.map((row, i) => <ReviewCard key={row.paper.assignmentId} row={row} index={i} onOpen={open} />)}
-          {rows.length > 0 && shown.length === 0 && (
+            <ReviewsTable rows={shown} controls={table} counts={facets.counts} total={facets.total} onOpen={open} onAccept={(p) => setRespond({ paper: p, kind: "accept" })} onDecline={(p) => setRespond({ paper: p, kind: "decline" })} footer={mainEnd} />
+          ) : (
+            <>
+              {shown.map((row, i) => <ReviewCard key={row.paper.assignmentId} row={row} index={i} onOpen={open} />)}
+              {mainEnd}
+            </>
+          )}
+          {!tableMode && acceptedCount > 0 && shown.length === 0 && (
             <div style={CARD} className="rounded-2xl bg-white py-10 text-center">
               <p className="mb-1 text-sm font-semibold text-navy">No papers match.</p>
               <button type="button" onClick={() => { setFilter("all"); setQuery(""); }} className="text-sm font-bold text-primary hover:underline">Show all papers</button>

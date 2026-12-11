@@ -234,6 +234,9 @@ export interface ReviewerPool { reviewers: PoolReviewer[]; /** The conference's 
 export interface InviteResult { memberId: string; userId: string | null; created: boolean }
 
 /** One thing somebody did in a conference (Settings › Activity Logs). The database keeps no activity log yet, so this is empty outside mock mode. */
+/** One page of a log read from the server, newest first; `next` is the cursor of the next (older) page, null at the end. */
+export interface LogPage<T> { rows: T[]; next: string | null }
+
 export interface ChairActivityLog {
   id: string; datetime: string; actorName: string; actorRole: "chair" | "author" | "reviewer" | "system";
   action: string; module: string; description: string; status: "success" | "failed";
@@ -265,7 +268,11 @@ export interface ChairEmailLog {
 }
 
 /** One of the platform's emails (`email_templates`): what it is, when it goes out and its default text. */
-export interface PlatformTemplate { key: string; module: string; role: string; label: string; sendType: string; trigger: string; recipients: string; subject: string; body: string }
+export interface PlatformTemplate { key: string; module: string; role: string; label: string; sendType: string; trigger: string; recipients: string; subject: string; body: string; /** The merge fields this email really fills (own backend); absent = not declared, the editor offers its general list. */ fields?: string[]; alsoFilled?: string[];
+  /** When the wording depends on the case: this email's versions (each its own template, key "<email>__<id>"; the first is this one), shown as tabs. */
+  versions?: TemplateVersion[] }
+/** One version of an email: which template holds its words, its tab name and when it is sent. */
+export interface TemplateVersion { key: string; label: string; hint: string }
 /** The conference's own copy of an email (`conference_email_templates`); a custom email has a key like "custom:<id>". */
 export interface ConferenceTemplate { key: string; label: string; enabled: boolean; subject: string; body: string; custom: boolean }
 export interface EmailTemplates { platform: PlatformTemplate[]; mine: Record<string, ConferenceTemplate> }
@@ -290,10 +297,10 @@ export interface SubmissionPolicy {
 }
 export const DEFAULT_SUBMISSION_POLICY: SubmissionPolicy = { accepting: true, opensAt: "", allowUpdates: true, allowMultiple: true, editAfterAccept: false, idFormat: "numeric", startNumber: null, maxSubmissions: null, maxPerAuthor: null, guidelines: DEFAULT_SUBMISSION_GUIDELINES, tracksOn: true, typesOn: true };
 /** The Review settings toggles beyond the limits and the review mode (`conferences.settings.reviewPolicy`). `hiddenFields` are review-form field ids reviewers do not see. */
-export interface ReviewPolicy { unassignedAccess: boolean; abstractFirst: boolean; presenterRequired: boolean; shareResults: boolean; hiddenFields: string[];
+export interface ReviewPolicy { abstractFirst: boolean; presenterRequired: boolean; shareResults: boolean; hiddenFields: string[];
   /** After a Revision, the new version goes back to the reviewers of the earlier one by itself once it has cleared its checks (default off: the chair sends it; on: it goes by itself). */
   sameReviewersForRevision: boolean }
-export const DEFAULT_REVIEW_POLICY: ReviewPolicy = { unassignedAccess: false, abstractFirst: true, presenterRequired: true, shareResults: true, hiddenFields: [], sameReviewersForRevision: false };
+export const DEFAULT_REVIEW_POLICY: ReviewPolicy = { abstractFirst: true, presenterRequired: true, shareResults: true, hiddenFields: [], sameReviewersForRevision: false };
 /** The automatic reminders to authors who owe a corrected (Initial Check) or revised (Plagiarism Check) version: like the review reminders, N days before the
  *  deadline the chair gave and on its last day (0). The days the authors get are the screening criteria's correctionDays / revisionDays. */
 export interface ScreeningReminder { reminder1Enabled: boolean; reminder1Days: number; reminder2Enabled: boolean; reminder2Days: number }
@@ -332,3 +339,142 @@ export interface ReviewSetup { form: import("@/features/reviewer/form-schema").R
 /** A reviewer-instructions PDF: its own file name and its address. `load` (own backend): the file needs sign-in, so it is read through the API and `url`
     only tells two files apart. */
 export interface InstructionsPdf { name: string; url: string; load?: () => Promise<Blob> }
+
+/** A page of the chair's paper list, worked out by the server (`GET conferences/:id/chair-papers`). */
+export type PaperStage = "all" | "initial" | "plagiarism" | "review" | "decision" | "registration" | "withdrawn";
+export type PaperSortKey = "id" | "submittedAt" | "updatedAt" | "reviewProgress" | "avgScore";
+export interface PaperQuery {
+  stage: PaperStage;
+  sort: PaperSortKey | null;
+  dir: "asc" | "desc";
+  /** Column filters by key (id, title, track, type, status, decision, submittedAt, updatedAt, reviewProgress, avgScore, payment, attendance, presenter); empty or "all" = none. */
+  filters: Record<string, string>;
+  /** "Submitted between" (yyyy-mm-dd, empty = no limit). */
+  from: string;
+  to: string;
+  /** Another list than Submissions: "initial" = the Initial Check list, with its own filters (`initial`: id, title, submitted, editable, english, scope, column, length, decision, email; "all" = none). */
+  list?: "initial" | "plagiarism" | "peer";
+  initial?: Record<string, string>;
+  /** The Peer Review list: the bucket (`filter`), track, id / title search, reviewers / due / score / decision / initial check (`ic`) / plagiarism (`pl`) filters, the papers just worked on (`keep`), and its own sort. */
+  peer?: { filter: string; track: string; id: string; title: string; /** One box for the paper id, title and track. */ q?: string; reviewers: string; due: string; score: string; decision: string; ic: string; pl: string; keep: string[]; sort: "id" | "avg" | "due" | null; /** Only these papers (database ids), whatever the filters say: how the bulk actions read the selected papers. */ only?: string[] };
+  /** The Plagiarism Check list's own filters (id, title, submitted, initial, report, figures, decision, email) and which group: in the step (default) or not cleared by the initial check. */
+  plagiarism?: Record<string, string>;
+  group?: "in" | "out";
+}
+/** The Peer Review list's counts and what its page needs beside the rows (the buckets and chips, track and screening options, the papers that need a decision, the decisions not sent, the overdue reviews and every reviewer's load). */
+export interface PeerFacets {
+  target: number;
+  deadline: string;
+  buckets: Record<string, number>;
+  tracks: string[];
+  icCounts: Record<string, number>;
+  icTotal: number;
+  plCounts: Record<string, number>;
+  plTotal: number;
+  ready: Array<{ id: string; avg: number | null }>;
+  acceptedNow: number;
+  decidedNow: number;
+  unsent: Array<{ id: string; paperId: string; title: string; typeLabel: string; shared: number }>;
+  overdueReviews: Array<{ id: string; paperId: string; assignmentId: string; name: string }>;
+  askingForTime: number;
+  loads: Record<string, number>;
+}
+/** The Plagiarism Check list's counts: papers in the step per decision (and overdue), the papers the initial check has not cleared, and every paper by its initial check decision. */
+export interface PlagFacets { decisions: Record<string, number>; overdue: number; all: number; notPassed: number; initial: Record<string, number>; everyone: number }
+/** The Initial Check list's counts over every paper on it, whatever the filters. */
+export interface InitialFacets { decisions: Record<string, number>; all: number; toSend: number; overdue: number }
+export interface PaperFacets {
+  stages: Record<PaperStage, number>;
+  /** The dropdown options under the column titles, for the papers of the chosen stage. */
+  options: Record<string, Array<{ value: string; count: number }>>;
+  registration: { payment: Record<string, number>; attendance: Record<string, number> };
+}
+/** One row of Peer Review > Manage > Reviews: a reviewer of a paper, their status and (once sent) their review. */
+export interface ReviewRow {
+  key: string;
+  paperId: string;
+  paperDbId: string;
+  title: string;
+  reviewer: string;
+  state: "done" | "active" | "waiting" | "invite" | "overdue";
+  review: { submittedAt: string | null; score: number | null; confidence: string | null; answers: Record<string, unknown> } | null;
+}
+export interface ReviewRowsQuery { search: string; status: string; reviewer: string; dir: "asc" | "desc" | null }
+export interface ReviewRowsPage { total: number; all: number; offset: number; rows: ReviewRow[]; reviewers: string[] | null }
+/** One committee member on the Reviewers page: their papers (with where each stands) and workload. */
+export interface ReviewerRow {
+  memberId: string;
+  userId: string | null;
+  name: string;
+  email: string;
+  affiliation: string;
+  tracks: string[];
+  status: "invited" | "active" | "declined";
+  invitedAt: string;
+  papers: Array<{ paperId: string; paperDbId: string; title: string; state: "done" | "active" | "waiting" | "invite" | "overdue"; due: string; submittedAt: string | null; decided: boolean }>;
+  assigned: number;
+  done: number;
+  reviewStatus: "not_started" | "in_progress" | "completed";
+  sent: number;
+  onTime: number;
+  rate: number | null;
+  helpful: number;
+  overdueNow: number;
+}
+export interface ReviewerRowsQuery { search: string; track: string; load: string; ontime: string; helpful: string; status: string; sort: "name" | "assigned" | "ontime" | "helpful" | null; dir: "asc" | "desc" }
+export interface ReviewerRowsPage { total: number; all: number; offset: number; rows: ReviewerRow[]; canAssign: boolean }
+export interface PaperPageResult {
+  /** Papers that match (all pages), and every paper of the conference. */
+  total: number;
+  all: number;
+  offset: number;
+  papers: ChairPaper[];
+  /** The page's papers' uploaded versions, by paper label (what "Download papers" needs). */
+  files: Record<string, ScreeningFile[]>;
+  /** The page's papers' reviewers (only when asked for). */
+  board: ReviewBoard | null;
+  facets: PaperFacets | null;
+  /** The Initial Check list's counts (with `facets`, `list: "initial"`). */
+  initial: InitialFacets | null;
+  /** The Plagiarism Check list's counts (with `facets`, `list: "plagiarism"`). */
+  plag: PlagFacets | null;
+  /** The Peer Review list's counts (with `facets`, `list: "peer"`). */
+  peer: PeerFacets | null;
+}
+
+/** The chair's Dashboard in short (GET /conferences/{id}/chair-papers/dashboard): the figures and short lists the page draws, so the browser never
+ *  reads the conference's papers. */
+export interface ChairDashboard {
+  /** Submitted papers, withdrawn included. */
+  submitted: number;
+  /** Papers per stage card, by stage key. */
+  stageCounts: Record<string, number>;
+  accepted: number;
+  rejected: number;
+  /** Papers still in the conference (not withdrawn). */
+  active: number;
+  /** Reviewers on papers / reviews in. */
+  expected: number;
+  received: number;
+  needs: number;
+  ready: number;
+  queue: { total: number; items: Array<{ id: string; paperId: string; title: string; decide: boolean }> };
+  /** Papers by average score rounded to 1..5 (index 0 = 1). */
+  scoreBuckets: number[];
+  scored: number;
+  overall: number | null;
+  tally: Record<"Accept" | "Re-review" | "Reject", number>;
+  reviewsIn: number;
+  borderline: { total: number; items: Array<{ id: string; paperId: string; title: string; avg: number | null; split: boolean }> };
+  /** Papers submitted per day (yyyy-mm-dd, UTC). */
+  submittedDays: Array<{ day: string; count: number }>;
+  recent: Array<{ id: string; paperId: string; title: string; authors: string[]; statusKey: string; reviewers: number; reviewsIn: number }>;
+  topics: Array<{ topic: string; count: number }>;
+  /** Papers and finished reviews per reviewer (`u:<user id>` / `m:<member id>`). */
+  workload: Record<string, { assigned: number; done: number }>;
+  /** The reviewer committee in figures (own backend: the server works them out, so no reviewer is read). Other sources leave it out and the page uses the pool. */
+  reviewers?: { total: number; top: Array<{ name: string; assigned: number; done: number }>; withLoad: number; heaviest: number; lightest: number; loadTotal: number };
+  everyPaperHasReviewers: boolean;
+  everyPaperDecided: boolean;
+  everyDecisionSent: boolean;
+}

@@ -4,6 +4,7 @@ import { FileText, RefreshCw, Sparkles, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { loadPaperSummary, writePaperSummary, type PaperSummary } from "@/services/paper-ai";
 import type { ChatPaper } from "./paper-chat";
+import { showPaperId } from "@/lib/paper-id";
 
 /* "Summary" of the paper (own backend): what the AI wrote when the paper was given to a reviewer, read from the database. It names no author (the review may be
    blind) and only says what the paper itself states. When it has not been written yet, or the authors uploaded a newer version, the reviewer can have it written
@@ -48,7 +49,7 @@ export function PaperSummaryPanel({ paper, onClose }: { paper: ChatPaper; onClos
     <section role="dialog" aria-modal="true" aria-label="Summary of this paper" style={{ boxShadow: "0 24px 64px rgba(11,16,32,0.35)" }} className="flex max-h-[86vh] w-full max-w-[760px] flex-col overflow-hidden rounded-2xl bg-white">
       <div style={{ background: "linear-gradient(135deg, var(--primary-soft), #FFFFFF 70%)" }} className="flex items-start gap-3 border-b border-line px-6 py-4">
         <span aria-hidden="true" style={{ background: "linear-gradient(135deg, var(--primary), var(--secondary))" }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"><FileText size={18} /></span>
-        <div className="min-w-0 flex-1"><h2 className="text-[15px] font-extrabold text-navy">Summary of this paper</h2><p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] text-ink-muted"><span className="shrink-0 rounded-md bg-white px-1.5 py-0.5 font-bold text-primary" style={{ border: "1px solid var(--primary-soft-border)" }}>{paper.id}</span><span className="truncate">{paper.title}</span></p></div>
+        <div className="min-w-0 flex-1"><h2 className="text-[15px] font-extrabold text-navy">Summary of this paper</h2><p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] text-ink-muted"><span className="shrink-0 rounded-md bg-white px-1.5 py-0.5 font-bold text-primary" style={{ border: "1px solid var(--primary-soft-border)" }}>{showPaperId(paper.id)}</span><span className="truncate">{paper.title}</span></p></div>
         <button type="button" onClick={onClose} aria-label="Close" title="Close (Esc)" className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted hover:bg-white"><X size={17} aria-hidden="true" /></button>
       </div>
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">

@@ -4,7 +4,7 @@
    Reviewers' confidential comments to the chair are never shown, and decisions stay with the chair. */
 import Link from "next/link";
 import { AlertTriangle, FileText, Library, ShieldCheck } from "lucide-react";
-import { loadConferencePapers, loadConferences } from "../services";
+import { loadConference, loadConferencePaper } from "../services";
 import { useData } from "../use-data";
 import { recommendationLabel, REVIEWER_STATE, reviewerState } from "../review-health";
 import { StageBadge } from "./review-card";
@@ -14,8 +14,8 @@ const STATE_ORDER = ["overdue", "waiting", "active", "done", "declined"];
 
 export function PaperDetailPage({ conferenceId, paperId }: { conferenceId: string; paperId: string }) {
   const { data, error, loading, reload } = useData(async () => {
-    const [conferences, papers] = await Promise.all([loadConferences(), loadConferencePapers(conferenceId)]);
-    return { conference: conferences.find((c) => c.id === conferenceId) ?? null, paper: papers.find((p) => p.id === paperId) ?? null };
+    const [conference, paper] = await Promise.all([loadConference(conferenceId).catch(() => null), loadConferencePaper(conferenceId, paperId).catch(() => null)]);
+    return { conference, paper };
   }, [conferenceId, paperId]);
   const reviewersAll = data?.paper?.reviewers ?? [];
   const active = reviewersAll.filter((r) => r.status !== "declined" && r.status !== "removed");

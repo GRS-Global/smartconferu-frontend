@@ -24,13 +24,21 @@ export const CHART_COLORS = {
 // Categorical series palette, used in order for multi-series bar / line / pie charts.
 export const CHART_CATEGORICAL = [T.primary, T.accent, T.secondary, T.success, T.warning, T.primaryHover, "#EC4899", "#0EA5E9"];
 
+/** The grid behind every Cartesian chart: faint dashed horizontal lines (vertical lines only add noise). */
+export const GRID = { vertical: false, stroke: CHART_COLORS.grid, strokeDasharray: "3 4" } as const;
+
 export const TOOLTIP_STYLE = {
+  // Numbers with thousands separators; a soft band behind the hovered bar; no focus outline on the box.
+  formatter: (v: unknown) => (typeof v === "number" ? v.toLocaleString() : String(v)),
+  cursor: { fill: "rgba(124,58,237,0.07)", stroke: "rgba(124,58,237,0.25)", strokeDasharray: "3 3" },
+  wrapperStyle: { outline: "none", zIndex: 20 },
   contentStyle: {
     background: CHART_COLORS.tooltipBg,
     border: `1px solid ${CHART_COLORS.tooltipBorder}`,
     borderRadius: "0.7rem",
     fontSize: 12,
-    boxShadow: "0 4px 20px rgba(11,16,32,0.08)",
+    boxShadow: "0 8px 28px rgba(11,16,32,0.12)",
+    padding: "8px 12px",
   },
   labelStyle: { color: T.navy, fontWeight: 700, marginBottom: 2 },
   itemStyle: { fontSize: 12 },

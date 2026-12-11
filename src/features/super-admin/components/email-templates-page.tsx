@@ -30,22 +30,27 @@ const varsOf = (...texts: string[]) => [...new Set(texts.join(" ").match(/{{\s*\
 const SEND_TYPES: Record<string, [string, Tone]> = { auto: ["Automatic", "primary"], chair: ["Chair action", "secondary"], scheduled: ["Scheduled reminder", "warning"], bulk: ["Bulk / manual", "neutral"] };
 const MODULE_LABEL = (m: string | null) => (m ? m.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase()) : "Other");
 
+/** Formatting plain text can't keep (lists, bold, links): such an email is edited as its HTML, so nothing is lost on save. */
+const isRich = (html: string) => /<(ul|ol|li|b|strong|i|em|u|a)\b/i.test(html);
+
 function TemplateEditor({ template, onSaved }: { template: EmailTemplate; onSaved: (t: EmailTemplate, toast: string) => void }) {
   const { me } = useAdmin();
-  const initial = { subject: template.subject, body: htmlToText(template.body) };
+  const rich = isRich(template.body);
+  const toHtml = (text: string) => (rich ? text.trim() : textToHtml(text));
+  const initial = { subject: template.subject, body: rich ? template.body : htmlToText(template.body) };
   const [subject, setSubject] = useState(initial.subject);
   const [body, setBody] = useState(initial.body);
   const [busy, setBusy] = useState<"save" | "test" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const dirty = subject !== initial.subject || body !== initial.body;
   const vars = varsOf(template.subject, template.body);
-  const preview = emailPreviewDoc(subject, textToHtml(body), "International Conference X 2027", "ICX 2027");
+  const preview = emailPreviewDoc(subject, toHtml(body), "International Conference X 2027", "ICX 2027");
 
   const save = async () => {
     setBusy("save");
     setError(null);
     try {
-      onSaved(await saveEmailTemplate(template.key, { subject: subject.trim(), body: textToHtml(body) }), `“${template.label}” saved`);
+      onSaved(await saveEmailTemplate(template.key, { subject: subject.trim(), body: toHtml(body) }), `“${template.label}” saved`);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -56,7 +61,7 @@ function TemplateEditor({ template, onSaved }: { template: EmailTemplate; onSave
     setBusy("test");
     setError(null);
     try {
-      await testEmailTemplate(template.key, { subject, body: textToHtml(body) });
+      await testEmailTemplate(template.key, { subject, body: toHtml(body) });
       onSaved(template, `Test sent to ${me.email}: “${emailSubject(subject, "International Conference X 2027", "ICX 2027")}”`);
     } catch (e) {
       setError(errorText(e));
@@ -88,8 +93,13 @@ function TemplateEditor({ template, onSaved }: { template: EmailTemplate; onSave
           </label>
           <label className="block">
             <span className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
-              Body
+              Body{rich ? " (HTML)" : ""}
             </span>
+            {rich && (
+              <span className="block text-[12px] mb-1.5" style={{ color: "var(--text-muted)" }}>
+                This email has formatting (lists, bold or links), so it is edited as HTML and nothing is lost on save.
+              </span>
+            )}
             <textarea className="sa-input font-mono !text-[12.5px] leading-relaxed" rows={14} value={body} onChange={(e) => setBody(e.target.value)} />
           </label>
           {vars.length > 0 && (
@@ -109,6 +119,7 @@ function TemplateEditor({ template, onSaved }: { template: EmailTemplate; onSave
           <p className="text-[12px] font-semibold mb-1.5" style={{ color: "var(--text-muted)" }}>
             Preview with sample values
           </p>
+
           <iframe title="Email preview" sandbox="" srcDoc={preview} className="w-full h-[460px] rounded-xl" style={{ border: "1px solid var(--border)", background: "#FFFFFF" }} />
         </div>
       </div>

@@ -22,7 +22,7 @@ interface UnreadValue {
   /** Sets the number (after "Mark all as read": 0). */
   setUnread: (n: number) => void;
   /** One or more notifications were marked read (`id`: which one, so the conference count follows). */
-  decrease: (by?: number, id?: string) => void;
+  decrease: (by?: number, id?: string, row?: { kind: string; slug: string | null }) => void;
   /** One or more notifications were marked unread again (`row`: which one). */
   increase: (by?: number, row?: UnreadRow) => void;
   /** The page's own count (of the rows it loaded), used only when the header's count query failed. */
@@ -82,9 +82,15 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setUnread = useCallback((n: number) => { setUnreadState(Math.max(0, n)); if (n === 0) setRows([]); }, []);
-  const decrease = useCallback((by = 1, id?: string) => {
+  const decrease = useCallback((by = 1, id?: string, row?: { kind: string; slug: string | null }) => {
     setUnreadState((u) => (u === null ? u : Math.max(0, u - by)));
-    if (id) setRows((r) => (r ? r.filter((x) => x.id !== id) : r));
+    // With the own backend the rows are the server's counts by conference and kind (placeholders), so one of the same kind and conference goes.
+    if (id) setRows((r) => {
+      if (!r) return r;
+      if (r.some((x) => x.id === id)) return r.filter((x) => x.id !== id);
+      const at = row ? r.findIndex((x) => x.kind === row.kind && x.slug === row.slug) : -1;
+      return at < 0 ? r : r.filter((_, k) => k !== at);
+    });
   }, []);
   const increase = useCallback((by = 1, row?: UnreadRow) => {
     setUnreadState((u) => (u === null ? u : u + by));

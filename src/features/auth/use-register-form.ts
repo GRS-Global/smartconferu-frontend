@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { withPrimaryAffiliation, type InstitutionValue } from "@/features/profile/affiliations";
+import { resolveInstitutionValue, withPrimaryAffiliation, type InstitutionValue } from "@/features/profile/affiliations";
+import { keepDepartmentsOf } from "@/features/profile/components/institution-fields";
 import { validateProfileForm, type FormValues } from "@/features/profile/validation";
 import type { SignUpInput } from "@/services/auth";
 
@@ -15,7 +16,7 @@ export type RegisterProblems = Partial<Record<RegisterKey, string>>;
 
 /** What is still needed, named the way the prototype's hint line names it. */
 export const REQUIRED_LABELS: Record<RegisterKey, string> = {
-  firstName: "first name", lastName: "last name", mainEmail: "email", affiliation: "affiliation", designation: "designation",
+  firstName: "first name", lastName: "last name", mainEmail: "email", affiliation: "institute", designation: "designation",
   country: "country", state: "state / region", city: "city", gender: "gender", webPage: "a valid website (or leave it empty)", phone: "a valid mobile number (or leave it empty)",
   password: "password", password2: "retyped password",
 };
@@ -30,8 +31,13 @@ const NO_AFFILIATIONS = {
 
 export function useRegisterForm() {
   const [values, setValues] = useState({ firstName: "", lastName: "", mainEmail: "", designation: "", country: "", state: "", city: "", gender: "", webPage: "", phone: "", notifyChannels: [] as string[] });
-  const [inst, setInst] = useState<InstitutionValue>({ name: "", institutionId: null, pending: false });
-  const [department, setDepartment] = useState("");
+  const [inst, setInstValue] = useState<InstitutionValue>({ name: "", institutionId: null, pending: false });
+  const [department, setDepartment] = useState<string[]>([]);
+  /** A different institute picked: keep only the departments it also lists. */
+  const setInst = (v: InstitutionValue) => {
+    if (resolveInstitutionValue(v).institutionId !== resolveInstitutionValue(inst).institutionId) setDepartment((d) => keepDepartmentsOf(v, d));
+    setInstValue(v);
+  };
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
   // Consent is explicit: the Terms start unticked, and Continue stays disabled until the person ticks them.

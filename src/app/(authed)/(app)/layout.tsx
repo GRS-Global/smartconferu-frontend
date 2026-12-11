@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PaperIdGate } from "@/components/paper-id-gate";
 import { AppHeader } from "@/components/layout/app-header";
 import { NotificationsProvider } from "@/features/notifications/notifications-context";
 import { ProfileGate } from "@/features/profile/components/profile-gate";
@@ -13,7 +14,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <AppHeader />
         {/* On a very wide screen (over 1920px) a page stops at 1920px and sits in the middle. A conference page (menu + page) is left to its shell: the menu stays at the screen's left edge and only the page is centred. */}
         <main className="mx-auto w-full max-w-[1920px] has-[[data-conference-shell]]:max-w-none">
-          <ProfileGate>{children}</ProfileGate>
+          <ProfileGate><PaperIdGate>{children}</PaperIdGate></ProfileGate>
         </main>
       </div>
     </NotificationsProvider>

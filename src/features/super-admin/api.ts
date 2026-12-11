@@ -4,6 +4,7 @@
    HTTPS; errors arrive as { statusCode, code, message, details?, requestId }. */
 
 import { refreshWithRetry, UNREACHABLE_MESSAGE } from "@/lib/session-refresh";
+import { GATEWAY_DOWN, serverMaybeDown, UPDATING_MESSAGE } from "@/features/system-status/store";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const BASE = `${API_URL}/api/v1`;
@@ -45,12 +46,17 @@ async function send(path: string, init: RequestInit & { json?: unknown } = {}): 
       credentials: "include",
     });
   } catch {
-    throw new ApiError(0, "NETWORK", "Couldn't reach the Smartconferu API. Check your connection and that the API is running.");
+    serverMaybeDown();
+    throw new ApiError(0, "NETWORK", UPDATING_MESSAGE);
   }
 }
 
 async function errorOf(res: Response): Promise<ApiError> {
   const body = (await res.json().catch(() => null)) as { code?: string; message?: string | string[]; details?: unknown } | null;
+  if (GATEWAY_DOWN.has(res.status) && !body?.code) {
+    serverMaybeDown();
+    return new ApiError(res.status, "UNREACHABLE", UPDATING_MESSAGE);
+  }
   const message = Array.isArray(body?.message) ? body.message.join(" ") : body?.message;
   return new ApiError(res.status, body?.code ?? "UNKNOWN", message || `Request failed (${res.status}).`, body?.details);
 }

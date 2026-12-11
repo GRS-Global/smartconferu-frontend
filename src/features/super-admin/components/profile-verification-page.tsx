@@ -1,13 +1,12 @@
 "use client";
 /* Super Admin › Profile Verification: members who asked for their profile to be verified. Approving puts the green tick on the
    member's profile; rejecting needs a reason. The member is emailed either way. */
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { BadgeCheck, Check, X } from "lucide-react";
-import { approveProfileVerification, loadProfileVerifications, rejectProfileVerification, type ProfileVerificationRequest } from "../services";
-import { useData } from "../use-data";
-import { Avatar, Badge, Button, Card, Drawer, Empty, errorText, ExtLink, Failed, fmtDate, Loading, PageTitle, SortTh, Toast, Toolbar, useSort, waitingLabel } from "./ui";
-
-type Tab = "pending" | "resolved";
+import { approveProfileVerification, loadVerificationRows, rejectProfileVerification, type ProfileVerificationRequest } from "../services";
+import { DateRange } from "./date-range";
+import { useQueueRows } from "../use-queue-rows";
+import { Avatar, Badge, Button, Card, Drawer, Empty, errorText, ExtLink, Failed, fmtDate, Loading, PageTitle, ScrollMore, SortTh, Toast, Toolbar, waitingLabel } from "./ui";
 
 function Signal({ ok, label }: { ok: boolean; label: string }) {
   return (
@@ -125,32 +124,20 @@ function Decision({ request, onClose, onDone }: { request: ProfileVerificationRe
 }
 
 export function ProfileVerificationPage() {
-  const pending = useData(() => loadProfileVerifications("pending"));
-  const resolved = useData(() => loadProfileVerifications("resolved"));
-  const [tab, setTab] = useState<Tab>("pending");
-  const [query, setQuery] = useState("");
+  const { tab, setTab, query, setQuery, sort, toggle: sortBy, from, to, setRange, list } = useQueueRows(loadVerificationRows);
   const [open, setOpen] = useState<ProfileVerificationRequest | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  const all = tab === "pending" ? pending : resolved;
-  const rows = useMemo(() => {
-    const q = query.toLowerCase();
-    return (all.data ?? []).filter((r) => !q || `${r.person.name} ${r.person.email ?? ""} ${r.person.affiliation ?? ""}`.toLowerCase().includes(q));
-  }, [all.data, query]);
-  const { sorted, sort, toggle: sortBy } = useSort(rows, {
-    name: { get: (r) => r.person.name },
-    affiliation: { get: (r) => r.person.affiliation ?? "" },
-    since: { get: (r) => r.createdAt, first: "asc" },
-  });
+  const sorted = list.rows;
+  const counts = list.extra ?? { pending: 0, resolved: 0, all: 0 };
 
-  if ((pending.loading && !pending.data) || (resolved.loading && !resolved.data)) return <Loading />;
-  if (pending.error || !pending.data) return <Failed error={pending.error} onRetry={pending.reload} />;
+  if (list.extra === null && list.loading) return <Loading />;
+  if (list.extra === null) return <Failed error={list.error} onRetry={list.reload} />;
   const th = (label: string, key: string, className?: string) => <SortTh label={label} sortKey={key} sort={sort} onSort={sortBy} className={className} />;
   const done = (text: string) => {
     setOpen(null);
     setToast(text);
-    pending.reload();
-    resolved.reload();
+    list.reload();
   };
 
   return (
@@ -159,14 +146,16 @@ export function ProfileVerificationPage() {
       <Card className="!p-0">
         <Toolbar
           tabs={[
-            ["pending", "Pending", pending.data.length],
-            ["resolved", "Resolved", resolved.data?.length ?? 0],
+            ["pending", "Pending", counts.pending],
+            ["resolved", "Resolved", counts.resolved],
+            ["all", "All", counts.all],
           ]}
           tab={tab}
           setTab={setTab}
           query={query}
           setQuery={setQuery}
           placeholder="Search name, email or affiliation"
+          right={<DateRange label="Asked" from={from} to={to} onChange={setRange} />}
         />
         {sorted.length === 0 ? (
           <Empty>{tab === "pending" ? "All caught up — nobody is waiting for verification." : "Nothing resolved yet."}</Empty>
@@ -177,7 +166,7 @@ export function ProfileVerificationPage() {
                 <tr>
                   {th("Member", "name", "!pl-6")}
                   {th("Affiliation", "affiliation")}
-                  {th(tab === "pending" ? "Waiting" : "Resolved", "since")}
+                  {th(tab === "pending" ? "Waiting" : tab === "resolved" ? "Resolved" : "Status", "waiting")}
                   <th aria-label="Actions" />
                 </tr>
               </thead>
@@ -210,6 +199,7 @@ export function ProfileVerificationPage() {
             </table>
           </div>
         )}
+        <ScrollMore shown={sorted.length} total={list.total} hasMore={list.hasMore} onMore={list.more} busy={list.loadingMore} noun="requests" />
       </Card>
       {open && <Decision request={open} onClose={() => setOpen(null)} onDone={done} />}
       <Toast text={toast} onDone={() => setToast(null)} />

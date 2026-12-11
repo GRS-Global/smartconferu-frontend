@@ -4,7 +4,7 @@ import type { AnalyticsData } from "../data";
 import { Users, Repeat, UserCheck, User, Database, BarChart3, Globe2 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { AnalyticsCard, AnalyticsStatCard, AnalyticsEmptyState, CountryFlag, SectionLabel, StatChip, FilteredTable } from "../components";
-import { CHART_COLORS, TOOLTIP_STYLE, AXIS_STYLE } from "../chart-theme";
+import { CHART_COLORS, TOOLTIP_STYLE, AXIS_STYLE, GRID } from "../chart-theme";
 
 function fmt(n: number | string | null | undefined) {
   return typeof n === "number" ? n.toLocaleString() : n;
@@ -88,11 +88,11 @@ export default function AuthorsTab({ data }: { data: AnalyticsData }) {
           <div style={{ height: 180 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={a.submissionsPerAuthorHistogram} margin={{ top: 8, right: 8, left: -20, bottom: 16 }}>
-                <CartesianGrid vertical={false} stroke={CHART_COLORS.grid} />
+                <CartesianGrid {...GRID} />
                 <XAxis dataKey="bucket" {...AXIS_STYLE} label={{ value: "Submissions", position: "insideBottom", offset: -4, fontSize: 11, fill: CHART_COLORS.axisText }} />
                 <YAxis {...AXIS_STYLE} width={44} label={{ value: "Authors", angle: -90, position: "insideLeft", fontSize: 11, fill: CHART_COLORS.axisText }} />
                 <Tooltip {...TOOLTIP_STYLE} />
-                <Bar dataKey="authors" name="Authors" fill={CHART_COLORS.primary} radius={[6, 6, 0, 0]} />
+                <Bar dataKey="authors" name="Authors" fill={CHART_COLORS.primary} radius={[6, 6, 0, 0]} maxBarSize={56} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -119,11 +119,11 @@ export default function AuthorsTab({ data }: { data: AnalyticsData }) {
           <div style={{ height: 180 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={a.authorsPerSubmissionHistogram} margin={{ top: 8, right: 8, left: -20, bottom: 16 }}>
-                <CartesianGrid vertical={false} stroke={CHART_COLORS.grid} />
+                <CartesianGrid {...GRID} />
                 <XAxis dataKey="bucket" {...AXIS_STYLE} label={{ value: "Authors", position: "insideBottom", offset: -4, fontSize: 11, fill: CHART_COLORS.axisText }} />
                 <YAxis {...AXIS_STYLE} width={44} label={{ value: "Papers", angle: -90, position: "insideLeft", fontSize: 11, fill: CHART_COLORS.axisText }} />
                 <Tooltip {...TOOLTIP_STYLE} />
-                <Bar dataKey="papers" name="Papers" fill={CHART_COLORS.secondary} radius={[6, 6, 0, 0]} />
+                <Bar dataKey="papers" name="Papers" fill={CHART_COLORS.secondary} radius={[6, 6, 0, 0]} maxBarSize={56} />
               </BarChart>
             </ResponsiveContainer>
           </div>

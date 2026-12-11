@@ -1,5 +1,5 @@
 import { AlarmClock, CircleDashed, FileCheck, Inbox, PenLine, TimerOff, type LucideIcon } from "lucide-react";
-import type { ReviewerPaper } from "@/types/reviewer";
+import type { ReviewerFacets, ReviewerPaper } from "@/types/reviewer";
 
 /* A reviewer's status on one assigned paper, and the next step it leads to — shared by the reviewer's Dashboard and My Reviews, so
    both show the same card for the same paper (the prototype's src/author-module/reviewerStatus.js). */
@@ -56,4 +56,14 @@ export function reviewerNumbers(papers: ReviewerPaper[], declinedCount: number, 
   const today = new Date();
   const overdue = pending > 0 && !archived && papers.some((p) => !p.review && p.response === "accepted" && p.due && new Date(`${p.due}T23:59:59`) < today);
   return { assigned, done, pending, declined, overdue };
+}
+
+/** The same figures from the counts the server sends with the list (no paper rows needed). */
+export function numbersFromFacets(f: ReviewerFacets, archived: boolean): ReviewerNumbers {
+  const assigned = f.total + f.declined;
+  const done = f.sent;
+  let declined = f.declined;
+  let pending = Math.max(0, assigned - done - declined);
+  if (archived) { declined += pending; pending = 0; }
+  return { assigned, done, pending, declined, overdue: pending > 0 && !archived && f.counts.overdue > 0 };
 }

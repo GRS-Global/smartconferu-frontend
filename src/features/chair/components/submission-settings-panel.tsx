@@ -248,7 +248,7 @@ export function SubmissionSettingsPanel({ slug, acronym, received, lastNumber, s
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {toggleRow("allowUpdates", "Allow Submission Updates", "Authors may revise their submission until the submission deadline.")}
               {toggleRow("allowMultiple", "Allow Multiple Submissions per Author", "When off, each author may submit only one paper.")}
-              {toggleRow("editAfterAccept", "Allow Edits After Acceptance", "Authors may modify accepted submissions, e.g. to correct metadata.")}
+              {/* "Allow Edits After Acceptance" (editAfterAccept) is hidden for now; the setting and the backend rule stay. */}
             </div>
           </div>
         ))}

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { PagedRows } from "@/components/ui/scroll-paging";
 import { openPrototypePage } from "@/lib/navigation";
 import { roleLanding } from "@/features/workspace/menus";
 import { SessionEnded } from "@/features/auth/components/session-ended";
@@ -75,7 +76,7 @@ export function MyRequestsPage() {
             <table className="ui-table w-full text-sm">
               <thead><tr className="border-b border-line bg-canvas">{["Acronym", "Title", "Submitted", "Status"].map((h) => <th key={h} className="px-5 py-3 text-left text-xs font-semibold text-ink-muted">{h}</th>)}<th className="px-5 py-3" /></tr></thead>
               <tbody>
-                {rows.map((r, i) => {
+                <PagedRows rows={rows} resetKey="requests" noun="requests" colSpan={5}>{(page) => page.map((r, i) => {
                   const cfg = STATUS[r.status];
                   return (
                     <tr key={r.id} tabIndex={0} role="link" aria-label={r.status === "approved" ? `Open the conference ${r.acronym || r.title}` : `Open the request for ${r.acronym || r.title}`} onClick={() => open(r)} onKeyDown={(e) => { if (e.key === "Enter") open(r); }} className={`cursor-pointer transition-colors ${i < rows.length - 1 ? "border-b border-muted" : ""}`}>
@@ -86,7 +87,7 @@ export function MyRequestsPage() {
                       <td className="px-5 py-4 text-right"><ChevronRight size={16} className="text-ink-faint" aria-hidden="true" /></td>
                     </tr>
                   );
-                })}
+                })}</PagedRows>
               </tbody>
             </table>
           </div>

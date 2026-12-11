@@ -200,9 +200,13 @@ summary {
   outline: none !important;
 }
 
-/* Register page (prototype RegisterPage): on screens at least 640px tall the page stays put, and the logo, the card's header and
-   its footer stay in view while only the form between them scrolls. Shorter screens scroll the whole page. */
-@media (min-height: 640px) {
+/* Register page (prototype RegisterPage): on tall screens (at least 1000px) the page stays put, and the logo, the card's header and
+   its footer stay in view while only the form between them scrolls. On shorter screens (a laptop, or 125%/150% display scaling)
+   that middle part would be a thin strip, so the whole page scrolls instead and only the footer (the button) stays at the bottom. */
+@media (max-height: 999.98px) {
+  .reg-foot { position: sticky; bottom: 0; z-index: 5; box-shadow: 0 -6px 16px rgba(15, 23, 42, 0.06); }
+}
+@media (min-height: 1000px) {
   .reg-page { height: 100vh; height: 100dvh; overflow: hidden; }
   .reg-card { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .reg-form { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }

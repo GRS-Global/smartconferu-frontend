@@ -7,9 +7,12 @@ import { Dialog } from "@/components/ui/dialog";
 import { ConferenceShell } from "@/features/workspace/components/conference-shell";
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { useConferenceFrame } from "@/features/workspace/use-conference-frame";
-import { loadMyActivityLogs } from "@/services/activity";
-import type { ChairActivityLog } from "@/types/chair";
+import { Spinner } from "@/components/ui/load-more";
+import { loadMyActivityPage } from "@/services/activity";
+import { getChairService } from "@/services/chair";
+import type { ChairActivityLog, LogPage } from "@/types/chair";
 import { useActivityLogs } from "../use-activity-logs";
+import { useOlderRows } from "../use-older-rows";
 import { localTime, localZoneName } from "@/lib/local-time";
 
 /* Conference Settings › Activity Logs (the prototype's ActivityLogsPage, chair view): what was done in the conference, newest first, with filters on module,
@@ -83,7 +86,7 @@ function Detail({ log, onClose, chair }: { log: ChairActivityLog | null; onClose
 
 /** The page itself (filters, table, paging, details), shared by the chair's Conference Settings › Activity Logs and the author's Activity Log. The chair sees
  *  everything and can filter by person; an author sees only their own entries (see `my_activity_log`, migration 0040), so there is no "All Users" filter. */
-function LogsView({ logs, chair, crumbs }: { logs: ChairActivityLog[]; chair: boolean; crumbs: Array<{ label: string; href?: string; strong?: boolean }> }) {
+function LogsView({ logs, chair, crumbs, older }: { logs: ChairActivityLog[]; chair: boolean; crumbs: Array<{ label: string; href?: string; strong?: boolean }>; older: { hasMore: boolean; loading: boolean; error: string; load: () => Promise<void> } }) {
   const [search, setSearch] = useState("");
   const [module, setModule] = useState("all");
   const [action, setAction] = useState("all");
@@ -174,6 +177,11 @@ function LogsView({ logs, chair, crumbs }: { logs: ChairActivityLog[]; chair: bo
             </div>
           )}
         </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-faint" aria-live="polite">
+          <span>{logs.length} {logs.length === 1 ? "entry" : "entries"} loaded, newest first.{older.hasMore ? " Filters and search look through the entries loaded so far." : " That is everything."}</span>
+          {older.hasMore && <button type="button" onClick={() => void older.load()} disabled={older.loading} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60">{older.loading && <Spinner size={13} label="Loading older activity" />} {older.loading ? "Loading…" : "Load older activity"}</button>}
+          {older.error && <span role="alert" className="font-semibold text-danger-ink">{older.error}</span>}
+        </div>
       </div>
       <Detail log={open} onClose={() => setOpen(null)} chair={chair} />
     </>
@@ -183,12 +191,13 @@ function LogsView({ logs, chair, crumbs }: { logs: ChairActivityLog[]; chair: bo
 /** Conference Settings › Activity Logs (the chair). */
 export function ActivityLogsPage({ slug }: { slug: string }) {
   const { state, retry } = useActivityLogs(slug);
+  const older = useOlderRows(state.status === "ready" ? state.first : null, (cursor) => getChairService().then((s) => s.loadActivityPage!(slug, cursor)));
   const gate = workspaceGate(state, retry, { title: "Activity Logs", loadingLabel: "Loading the activity logs", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the activity logs." });
   if (gate || state.status !== "ready") return gate;
-  const { conference, roles, others, screening, logs } = state;
+  const { conference, roles, others, screening } = state;
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="settings/activity-logs" screening={screening}>
-      <LogsView logs={logs} chair crumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }, { label: "Conference Settings" }, { label: "Activity Logs", strong: true }]} />
+      <LogsView logs={older.rows} older={older} chair crumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }, { label: "Conference Settings" }, { label: "Activity Logs", strong: true }]} />
     </ConferenceShell>
   );
 }
@@ -197,13 +206,15 @@ export function ActivityLogsPage({ slug }: { slug: string }) {
  *  their reviews and the chair assigning or removing them). */
 export function MyActivityLogsPage({ slug, role }: { slug: string; role: "author" | "reviewer" }) {
   const { state, retry } = useConferenceFrame(slug, role);
-  const [logs, setLogs] = useState<ChairActivityLog[] | null>(null);
+  const [first, setFirst] = useState<LogPage<ChairActivityLog> | null>(null);
   const [problem, setProblem] = useState("");
   useEffect(() => {
     let alive = true;
-    loadMyActivityLogs(slug, role).then((l) => { if (alive) setLogs(l); }, (e: unknown) => { if (alive) setProblem(e instanceof Error ? e.message : "Something went wrong."); });
+    loadMyActivityPage(slug, role).then((p) => { if (alive) setFirst(p); }, (e: unknown) => { if (alive) setProblem(e instanceof Error ? e.message : "Something went wrong."); });
     return () => { alive = false; };
   }, [slug, role]);
+  const older = useOlderRows(first, (cursor) => loadMyActivityPage(slug, role, cursor));
+  const logs = first ? older.rows : null;
   const gate = workspaceGate(state, retry, { title: "Activity Logs", loadingLabel: "Loading the activity log", missingTitle: "We couldn't find that conference.", missingText: `It doesn't exist, or you hold no ${role} role in it. Pick one from My Conferences.`, errorTitle: "Couldn't load the activity log." });
   if (gate || state.status !== "ready") return gate;
   const { conference, roles, others } = state;
@@ -214,7 +225,7 @@ export function MyActivityLogsPage({ slug, role }: { slug: string; role: "author
       ) : logs === null ? (
         <><PageHeader title="Activity Logs" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} /><div role="status" aria-label="Loading the activity log" className="p-8"><div className="h-48 animate-pulse rounded-2xl border border-line bg-white" /></div></>
       ) : (
-        <LogsView logs={logs} chair={false} crumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} />
+        <LogsView logs={logs} older={older} chair={false} crumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} />
       )}
     </ConferenceShell>
   );

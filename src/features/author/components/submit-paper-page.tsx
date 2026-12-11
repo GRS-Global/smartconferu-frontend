@@ -23,6 +23,7 @@ import { sendActionEmails } from "@/services/action-emails";
 import { autoCheckOf, startAutoCheck } from "@/lib/auto-check";
 import { fillFromPdf, type FilledAuthor, type FilledPaper } from "@/lib/paper-extraction";
 import { COUNTRY_SOURCE_HINT } from "@/lib/country-inference";
+import { useMasterDataVersion } from "@/lib/master-data";
 import { requestPaperIngest } from "@/services/paper-ai";
 import { getAuthorSubmissionService } from "@/services/author-submissions";
 import { AuthRequiredError, ServiceConfigError } from "@/services/errors";
@@ -45,7 +46,7 @@ type Stage = (typeof STEPS)[number]["key"];
 const nameKey = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "");
 
 const CARD = { border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" } as const;
-const MAX_BYTES = 26214400;
+const MAX_BYTES = 104857600;
 const LABEL = "mb-1 block text-xs font-bold text-ink-soft";
 // The prototype's New Submission form label (EnhancedSchemaForm): 14 px / 600, 6 px below, --text; it turns danger-red when a required field is still empty after a submit attempt.
 const FIELD_LABEL = "mb-1.5 block text-sm font-semibold";
@@ -81,6 +82,7 @@ function Section({ title, hint, n, busy = false, children }: { title: string; hi
 }
 
 export function SubmitPaperPage({ slug, behalf = false }: { slug: string; behalf?: boolean }) {
+  useMasterDataVersion("institutions"); // render again when the lists arrive from the backend
   const [form, setForm] = useState<FormState>({ status: "loading" });
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -166,6 +168,7 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
   const [toast, setToast] = useState<FlowToastData | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const errorBox = useRef<HTMLParagraphElement | null>(null);
   const [over, setOver] = useState(false);
   const [showGuide, setShowGuide] = useState(true);
   // Auto-fill from the PDF: while it runs the form is locked (so nothing typed is overwritten a second later).
@@ -175,6 +178,9 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
   const [fillNote, setFillNote] = useState<{ tone: "ok" | "warn"; text: string } | null>(null);
   const [hints, setHints] = useState<Record<number, string>>({}); // how a worked-out country was found, per author row
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  // A refusal from the server (e.g. "one paper per author") shows below the form: bring it into view. The page-wide ScrollToError is told to
+  // leave it alone (data-no-scroll-error): it takes the message for a field message and jumps to the first input of the form (the file picker, at the top).
+  useEffect(() => { if (error) errorBox.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [error]);
   const rowsRef = useRef<Row[]>([]); // the author rows as they are now, for the auto-fill that lands a few seconds after the file was picked
   useEffect(() => { rowsRef.current = rows; }, [rows]);
   useEffect(() => {
@@ -294,7 +300,7 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
     const ext = (f.name.split(".").pop() || "").toLowerCase();
     if (!["pdf", "doc", "docx"].includes(ext)) setFileProblem("Only PDF or Word files can be uploaded.");
     else if (f.size === 0) setFileProblem("That file is empty.");
-    else if (f.size > MAX_BYTES) setFileProblem("That file is too large — the limit is 25 MB.");
+    else if (f.size > MAX_BYTES) setFileProblem("That file is too large — the limit is 100 MB.");
     else {
       setFile(f); startAutoCheck(f); // the automatic check starts at once, so it is usually done by the time Submit is pressed
       if (ext === "pdf") void runFill(f); // the title, abstract, keywords and authors are read from the PDF
@@ -368,7 +374,7 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
         {behalf && <div className="rounded-xl bg-primary-soft px-4 py-3 text-sm text-ink-soft">Submitting on behalf of the authors. Upload the paper and its authors are filled in from the PDF; check them and mark the <b className="text-navy">corresponding author</b>, who gets the confirmation email.</div>}
 
         <section style={{ border: "1.5px solid var(--primary)" }} className="rounded-2xl bg-white p-5 sm:p-6">
-          <div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-soft text-primary"><Sparkles size={16} aria-hidden="true" /></span><div><h2 className="text-sm font-bold text-navy">Auto-fill from your paper</h2><p className="text-[11px] text-ink-faint">Upload your paper (PDF or Word, up to 25 MB) and we&apos;ll fill in the title, abstract, keywords and authors below for you.</p></div></div>
+          <div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-soft text-primary"><Sparkles size={16} aria-hidden="true" /></span><div><h2 className="text-sm font-bold text-navy">Auto-fill from your paper</h2><p className="text-[11px] text-ink-faint">Upload your paper (PDF or Word, up to 100 MB) and we&apos;ll fill in the title, abstract, keywords and authors below for you.</p></div></div>
           {filling ? (
             <div role="status" aria-live="polite" style={{ background: "linear-gradient(135deg, var(--primary-soft), #FFFFFF 60%, var(--primary-soft))", border: "1.5px solid var(--primary-soft-border)" }} className="mt-4 flex flex-col items-center rounded-2xl px-6 py-8 text-center">
               {/* The orbiting AI mark: a pulsing glow, a turning ring, and the sparkle in a gradient disc. */}
@@ -409,7 +415,7 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
           <label htmlFor="paper-file" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); pick(e.dataTransfer.files[0] ?? null); }} className={`mt-4 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-dashed px-4 py-10 text-center transition-colors ${over ? "border-primary bg-primary-soft" : "border-line-strong bg-white hover:bg-canvas"} ${bad(Boolean(file))}`}>
             <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary"><Upload size={20} aria-hidden="true" /></span>
             <span className="text-base font-extrabold text-navy">Drag & Drop Your Paper Here</span>
-            <span className="max-w-sm text-xs text-ink-muted">Drag and drop your paper as a PDF or Word file (max 25 MB) here or browse — we&apos;ll fill in the form for you.</span>
+            <span className="max-w-sm text-xs text-ink-muted">Drag and drop your paper as a PDF or Word file (max 100 MB) here or browse — we&apos;ll fill in the form for you.</span>
             <span className="mt-2 text-xs font-bold text-primary underline">Browse File</span>
           </label>
           )}
@@ -513,7 +519,7 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
 
         </div>
 
-        {error && <p role="alert" className="rounded-xl border border-danger bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">{error}</p>}
+        {error && <p ref={errorBox} tabIndex={-1} role="alert" data-no-scroll-error className="scroll-mt-24 rounded-xl border border-danger bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">{error}</p>}
         {hasRichText(info.guidelines) && (
           <section style={CARD} className="overflow-hidden rounded-2xl bg-white">
             <div className="flex items-center gap-3 bg-primary-soft/60 px-5 py-3.5">
@@ -525,7 +531,7 @@ function SubmitForm({ info, behalf, title }: { info: SubmitFormInfo; behalf: boo
           </section>
         )}
         <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-3 shadow-[0_8px_24px_rgba(15,23,42,0.10)]">
-          <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold", filling ? "text-primary" : "text-ink-muted")}>{filling && <Spinner size={15} tone="current" />}{filling ? "Smart Fill is filling in your form — hold on a moment" : `${done} of ${required.length} required fields answered${tried && !canSubmit ? ` · still to do: ${required.filter(([, ok]) => !ok).map(([l]) => l).join(", ") || "check the authors"}` : ""}`}</span>
+          <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold", filling ? "text-primary" : "text-ink-muted")}>{filling && <Spinner size={15} tone="current" />}{error && !sending ? <TriangleAlert size={15} aria-hidden="true" className="shrink-0 text-danger-ink" /> : null}{error && !sending ? <span role="status" className="text-danger-ink">{error}</span> : filling ? "Smart Fill is filling in your form — hold on a moment" : `${done} of ${required.length} required fields answered${tried && !canSubmit ? ` · still to do: ${required.filter(([, ok]) => !ok).map(([l]) => l).join(", ") || "check the authors"}` : ""}`}</span>
           <Button disabled={sending || filling || info.closed} title={info.closed ? `Submissions to ${info.acronym} are closed` : undefined} onClick={() => void send()}>{sending ? <Spinner size={15} tone="current" /> : <Check size={15} aria-hidden="true" />} {sending ? "Submitting…" : "Submit paper"}</Button>
         </div>
       </div>

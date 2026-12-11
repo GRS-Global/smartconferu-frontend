@@ -268,13 +268,17 @@ export function buildDashboardRows(source: DashboardSource, today: Date): Dashbo
 
     let chair: ChairFigures | null = null;
     if (roles.includes("chair")) {
-      const papers = source.chairPapers.filter((p) => p.conferenceId === conf.id);
+      // The own backend counts a conference's papers itself; mock and Supabase hand over every paper.
+      const counted = source.chairFigures?.[conf.id];
+      const papers = counted ? [] : source.chairPapers.filter((p) => p.conferenceId === conf.id);
       const open = papers.filter((p) => !p.withdrawn);
-      const acc = open.filter((p) => p.decision === "accepted").length;
-      const rej = open.filter((p) => p.decision === "rejected").length;
+      const received = counted ? counted.received : papers.length;
+      const withdrawn = counted ? counted.withdrawn : papers.length - open.length;
+      const acc = counted ? counted.accepted : open.filter((p) => p.decision === "accepted").length;
+      const rej = counted ? counted.rejected : open.filter((p) => p.decision === "rejected").length;
       const figures = {
-        received: papers.length, accepted: acc, rejected: rej, undecided: open.length - acc - rej,
-        withdrawn: papers.length - open.length, registrations: open.filter((p) => p.registered).length,
+        received, accepted: acc, rejected: rej, undecided: received - withdrawn - acc - rej,
+        withdrawn, registrations: counted ? counted.registered : open.filter((p) => p.registered).length,
       };
       chair = { ...figures, next: chairNext(conf, figures) };
     }

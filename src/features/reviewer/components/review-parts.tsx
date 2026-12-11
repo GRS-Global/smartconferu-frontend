@@ -1,12 +1,12 @@
 "use client";
 
-import { paperNo } from "@/lib/paper-id";
+import { paperNo, showPaperId } from "@/lib/paper-id";
 import { CalendarCheck, Check, ChevronDown, ChevronRight, ChevronsUpDown, ChevronUp, Clock, Lock, Star, Tag, type LucideIcon } from "lucide-react";
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { CertificateBadge } from "@/features/dashboard/components/certificate-badge";
 import { IdTag } from "@/features/author/components/submission-parts";
 import { fmtDay } from "@/features/author/format";
-import type { ReviewerPaper } from "@/types/reviewer";
+import type { ReviewerFacets, ReviewerPageQuery, ReviewerPaper, ReviewStatusName } from "@/types/reviewer";
 import { REVIEW_STATUS, REVIEW_STATUS_ORDER, type ReviewRow, type ReviewStatus } from "../status";
 
 /* The pieces of the reviewer's paper lists (the prototype's src/author-module/ReviewerPapersList.jsx): a card, the table with its
@@ -34,7 +34,7 @@ export function BlindNote({ compact = false }: { compact?: boolean }) {
 export function PaperCertificate({ row }: { row: ReviewRow }) {
   const sent = Boolean(row.paper.review);
   const certificate = sent
-    ? { issued: false, count: 0, title: "Certificate not available yet", reason: `Certificates of Appreciation are not issued by this app yet. Your review of ${row.paper.id} is on record.` }
+    ? { issued: false, count: 0, title: "Certificate not available yet", reason: `Certificates of Appreciation are not issued by this app yet. Your review of ${showPaperId(row.paper.id)} is on record.` }
     : row.paper.response === "pending"
       ? { issued: false, count: 0, title: "No certificate yet", reason: "Accept this paper and send your review to get a Certificate of Appreciation." }
       : row.status.key === "closed"
@@ -63,7 +63,7 @@ export function ReviewCard({ row, index, onOpen }: { row: ReviewRow; index: numb
   const { paper, status, step } = row;
   const Icon = status.icon;
   return (
-    <div {...activate(() => onOpen(paper))} aria-label={`${paper.id}: ${paper.title}`} style={{ ...CARD, borderLeft: `3px solid ${step.tone}`, ["--edge" as string]: step.tone, ...rise(index + 4) }} className="hd-rise hd-card group w-full cursor-pointer flex-col rounded-2xl bg-white text-left flex">
+    <div {...activate(() => onOpen(paper))} aria-label={`${showPaperId(paper.id)}: ${paper.title}`} style={{ ...CARD, borderLeft: `3px solid ${step.tone}`, ["--edge" as string]: step.tone, ...rise(index + 4) }} className="hd-rise hd-card group w-full cursor-pointer flex-col rounded-2xl bg-white text-left flex">
       <div style={{ background: status.bg, borderBottom: `1px solid ${status.border}`, color: status.color }} className="flex items-center gap-2.5 rounded-tl-xl rounded-tr-2xl py-2.5 pl-6 pr-5">
         <span style={{ background: "#FFFFFF", border: `1px solid ${status.border}` }} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"><Icon size={15} strokeWidth={2.4} aria-hidden="true" /></span>
         <span className="text-[13px] font-extrabold uppercase tracking-wide">{status.label}</span>
@@ -104,11 +104,32 @@ export function ReviewCard({ row, index, onOpen }: { row: ReviewRow; index: numb
 /* ---------------- the table ---------------- */
 
 type SortKey = "id" | "due" | "score";
-const SORTS: Record<SortKey, (r: ReviewRow) => string | number | null> = {
-  id: (r) => r.paper.id,
-  due: (r) => (r.paper.due && r.paper.response !== "pending" ? r.paper.due : null),
-  score: (r) => (typeof r.paper.review?.score === "number" ? r.paper.review.score : null),
-};
+/** The table's column filters and sort. The server applies them (the text boxes wait for a pause in typing), so the page passes `query` to the list. */
+export interface TableControls {
+  f: { id: string; title: string; due: string; status: string; score: string };
+  setF: (k: "id" | "title" | "due" | "status" | "score", v: string) => void;
+  sort: { key: SortKey | null; dir: "asc" | "desc" };
+  toggleSort: (k: SortKey) => void;
+  /** What to ask the server for. */
+  query: Pick<ReviewerPageQuery, "id" | "title" | "due" | "status" | "score" | "sort" | "dir">;
+  filtersOn: boolean;
+  clear: () => void;
+}
+const NO_FILTERS = { id: "", title: "", due: "all", status: "all", score: "all" };
+export function useReviewsTable(): TableControls {
+  const [sort, setSort] = useState<{ key: SortKey | null; dir: "asc" | "desc" }>({ key: null, dir: "asc" });
+  const [f, setFilters] = useState(NO_FILTERS);
+  const [typed, setTyped] = useState({ id: "", title: "" });
+  useEffect(() => { const t = setTimeout(() => setTyped({ id: f.id.trim(), title: f.title.trim() }), 300); return () => clearTimeout(t); }, [f.id, f.title]);
+  const toggleSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: SORT_FIRST_DIR[key] }));
+  const query = {
+    ...(typed.id ? { id: typed.id } : {}), ...(typed.title ? { title: typed.title } : {}),
+    ...(f.due !== "all" ? { due: f.due as ReviewerPageQuery["due"] } : {}), ...(f.status !== "all" ? { status: f.status as ReviewStatusName } : {}), ...(f.score !== "all" ? { score: f.score as ReviewerPageQuery["score"] } : {}),
+    ...(sort.key ? { sort: sort.key, dir: sort.dir } : {}),
+  };
+  return { f, setF: (k, v) => setFilters((s) => ({ ...s, [k]: v })), sort, toggleSort, query, filtersOn: Boolean(f.id.trim() || f.title.trim() || f.due !== "all" || f.status !== "all" || f.score !== "all"), clear: () => setFilters(NO_FILTERS) };
+}
+
 const SORT_FIRST_DIR: Record<SortKey, "asc" | "desc"> = { id: "asc", due: "asc", score: "desc" };
 const FILTER_CTL = "h-7 w-full rounded-md border-[1.5px] border-line bg-white text-[11px] normal-case tracking-normal outline-none focus:border-primary";
 
@@ -122,41 +143,12 @@ function StatusPill({ status }: { status: ReviewStatus }) {
   );
 }
 
-export function ReviewsTable({ rows, onOpen, onAccept, onDecline }: { rows: ReviewRow[]; onOpen: (p: ReviewerPaper) => void; onAccept: ((p: ReviewerPaper) => void) | null; onDecline: ((p: ReviewerPaper) => void) | null }) {
-  const [sort, setSort] = useState<{ key: SortKey | null; dir: "asc" | "desc" }>({ key: null, dir: "asc" });
-  const [f, setF] = useState({ id: "", title: "", due: "all", status: "all", score: "all" });
-  const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
-  const toggleSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: SORT_FIRST_DIR[key] }));
-  const idq = f.id.trim().toLowerCase();
-  const tq = f.title.trim().toLowerCase();
-  const dueMatch: Record<string, (r: ReviewRow) => boolean> = {
-    overdue: (r) => r.late,
-    week: (r) => { const d = r.paper.due && r.paper.response !== "pending" && !r.paper.review ? (new Date(`${r.paper.due}T23:59:59`).getTime() - Date.now()) / 86400000 : null; return d != null && d >= 0 && d <= 7; },
-    none: (r) => !r.paper.due || r.paper.response === "pending" || !!r.paper.review,
-  };
-  const scoreMatch: Record<string, (r: ReviewRow) => boolean> = { scored: (r) => typeof r.paper.review?.score === "number", none: (r) => typeof r.paper.review?.score !== "number" };
-  const shown = rows
-    .filter((r) => !idq || r.paper.id.toLowerCase().includes(idq))
-    .filter((r) => !tq || `${r.paper.title} ${r.paper.track}`.toLowerCase().includes(tq))
-    .filter((r) => f.due === "all" || dueMatch[f.due](r))
-    .filter((r) => f.status === "all" || r.status.key === f.status)
-    .filter((r) => f.score === "all" || scoreMatch[f.score](r));
-  if (sort.key) {
-    const sign = sort.dir === "desc" ? -1 : 1;
-    const get = SORTS[sort.key];
-    // A paper without a value (no score yet, nothing due) always sorts last.
-    shown.sort((a, b) => {
-      const va = get(a); const vb = get(b);
-      if (va == null || vb == null) return va == null ? (vb == null ? 0 : 1) : -1;
-      return sign * (typeof va === "string" && typeof vb === "string" ? va.localeCompare(vb, undefined, { numeric: true }) : Number(va) - Number(vb));
-    });
-  }
-  const filtersOn = Boolean(idq || tq || f.due !== "all" || f.status !== "all" || f.score !== "all");
-  const clear = () => setF({ id: "", title: "", due: "all", status: "all", score: "all" });
-
-  const count = (pred: (r: ReviewRow) => boolean) => rows.filter(pred).length;
-  const pick = (current: string, list: Array<[string, string, number]>): Array<[string, string, boolean]> => [["all", `All (${rows.length})`, false], ...list.map(([k, label, n]): [string, string, boolean] => [k, `${label} (${n})`, n === 0 && current !== k])];
-  const statusOptions = pick(f.status, REVIEW_STATUS_ORDER.map((k) => [k, REVIEW_STATUS[k].label, count((r) => r.status.key === k)]));
+export function ReviewsTable({ rows, controls, counts, total, onOpen, onAccept, onDecline, footer }: { rows: ReviewRow[]; controls: TableControls; counts: Record<ReviewStatusName, number> | null; total: number; onOpen: (p: ReviewerPaper) => void; onAccept: ((p: ReviewerPaper) => void) | null; onDecline: ((p: ReviewerPaper) => void) | null; footer?: ReactNode }) {
+  const { f, sort, toggleSort, filtersOn, clear } = controls;
+  const set = (k: keyof typeof f) => (v: string) => controls.setF(k, v);
+  const shown = rows;
+  const pick = (current: string, list: Array<[string, string, number]>): Array<[string, string, boolean]> => [["all", `All (${total})`, false], ...list.map(([k, label, n]): [string, string, boolean] => [k, `${label} (${n})`, n === 0 && current !== k])];
+  const statusOptions = pick(f.status, REVIEW_STATUS_ORDER.map((k) => [k, REVIEW_STATUS[k].label, counts?.[k] ?? 0]));
   const dueOptions: Array<[string, string, boolean]> = [["all", "All", false], ["overdue", "Overdue", false], ["week", "Next 7 days", false], ["none", "Nothing due", false]];
   const scoreOptions: Array<[string, string, boolean]> = [["all", "All", false], ["scored", "Has score", false], ["none", "No score yet", false]];
 
@@ -230,6 +222,7 @@ export function ReviewsTable({ rows, onOpen, onAccept, onDecline }: { rows: Revi
           )}
         </tbody>
       </table>
+      {footer}
     </div>
   );
 }
@@ -237,15 +230,15 @@ export function ReviewsTable({ rows, onOpen, onAccept, onDecline }: { rows: Revi
 /* ---------------- the counts, as filters ----------------
    The same numbers as the Overview's strip (Papers Assigned · Reviewed · Pending · Invitation Rejected), each one filters the list
    below; click the chosen one again to show everything. "Needs response" joins when there are papers waiting for an answer. */
-export function ReviewerFilterStrip({ rows, filter, onChange, assigned, declined }: { rows: ReviewRow[]; filter: FilterKey; onChange: (k: FilterKey) => void; assigned: number; declined: number }) {
-  const test = (key: FilterKey) => FILTERS.find((x) => x.key === key)!.test;
-  const overdue = rows.filter((r) => r.status.key === "overdue").length;
+export function ReviewerFilterStrip({ facets, filter, onChange }: { facets: ReviewerFacets; filter: FilterKey; onChange: (k: FilterKey) => void }) {
+  const c = facets.counts;
+  const overdue = c.overdue;
   const items: Array<{ key: FilterKey | null; label: string; n: number; color: string; warn?: boolean; note?: string; extra?: boolean; fixed?: boolean }> = [
-    { key: "all", label: "Papers Assigned", n: assigned, color: "var(--navy)" },
-    { key: "sent", label: "Reviewed", n: rows.filter(test("sent")).length, color: "var(--success-ink)" },
-    { key: "todo", label: "Pending", n: rows.filter(test("todo")).length, color: overdue ? "var(--danger-ink)" : "var(--warning-ink)", warn: true, note: overdue ? " · overdue" : "" },
-    { key: "respond", label: "Needs response", n: rows.filter(test("respond")).length, color: "#6D28D9", extra: true },
-    { key: null, label: "Invitation Rejected", n: declined, color: "var(--ink-soft)", fixed: true },
+    { key: "all", label: "Papers Assigned", n: facets.total + facets.declined, color: "var(--navy)" },
+    { key: "sent", label: "Reviewed", n: c.sent, color: "var(--success-ink)" },
+    { key: "todo", label: "Pending", n: c.todo + c.draft + c.overdue, color: overdue ? "var(--danger-ink)" : "var(--warning-ink)", warn: true, note: overdue ? " · overdue" : "" },
+    { key: "respond", label: "Needs response", n: c.respond, color: "#6D28D9", extra: true },
+    { key: null, label: "Invitation Rejected", n: facets.declined, color: "var(--ink-soft)", fixed: true },
   ];
   return (
     <div role="radiogroup" aria-label="Filter your reviews" style={CARD} className="sub-strip flex flex-wrap overflow-hidden rounded-2xl bg-white">

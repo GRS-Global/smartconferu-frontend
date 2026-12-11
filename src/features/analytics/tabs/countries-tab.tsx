@@ -4,7 +4,7 @@ import { Globe2, LayoutList, Database } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { legendText } from "../chart-theme";
 import { AnalyticsCard, AnalyticsStatCard, AnalyticsEmptyState, CountryFlag, SectionLabel, StatChip, FilteredTable, MiniTile } from "../components";
-import { CHART_COLORS, TOOLTIP_STYLE, AXIS_STYLE } from "../chart-theme";
+import { CHART_COLORS, TOOLTIP_STYLE, AXIS_STYLE, GRID } from "../chart-theme";
 
 function fmt(n: number | string | null | undefined) {
   return typeof n === "number" ? n.toLocaleString() : n;
@@ -59,13 +59,13 @@ export default function CountriesTab({ data }: { data: AnalyticsData }) {
                 ]}
                 margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
               >
-                <CartesianGrid vertical={false} stroke={CHART_COLORS.grid} />
+                <CartesianGrid {...GRID} />
                 <XAxis dataKey="name" {...AXIS_STYLE} />
                 <YAxis {...AXIS_STYLE} width={40} />
                 <Tooltip {...TOOLTIP_STYLE} />
                 <Legend formatter={legendText} wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="Domestic" name={`Domestic (${s.domesticCountry})`} fill={CHART_COLORS.warning} radius={[6, 6, 0, 0]} />
-                <Bar dataKey="International" fill={CHART_COLORS.primary} radius={[6, 6, 0, 0]} />
+                <Bar dataKey="Domestic" name={`Domestic (${s.domesticCountry})`} fill={CHART_COLORS.warning} radius={[6, 6, 0, 0]} maxBarSize={56} />
+                <Bar dataKey="International" fill={CHART_COLORS.primary} radius={[6, 6, 0, 0]} maxBarSize={56} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -92,7 +92,7 @@ export default function CountriesTab({ data }: { data: AnalyticsData }) {
           <div style={{ height: Math.max(200, others.length * 24) }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={others} layout="vertical" margin={{ top: 4, right: 24, left: 8, bottom: 4 }}>
-                <CartesianGrid horizontal={false} stroke={CHART_COLORS.grid} />
+                <CartesianGrid horizontal={false} stroke={CHART_COLORS.grid} strokeDasharray="3 4" />
                 <XAxis type="number" {...AXIS_STYLE} />
                 <YAxis type="category" dataKey="country" {...AXIS_STYLE} width={100} />
                 <Tooltip {...TOOLTIP_STYLE} />
@@ -127,7 +127,7 @@ export default function CountriesTab({ data }: { data: AnalyticsData }) {
             { key: "authorsAccepted", label: "Authors Accepted", align: "right", render: (r) => fmt(r.authorsAccepted) },
             { key: "papersSubmitted", label: "Papers Submitted", align: "right", render: (r) => fmt(r.papersSubmitted) },
             { key: "papersAccepted", label: "Papers Accepted", align: "right", render: (r) => fmt(r.papersAccepted) },
-            { key: "affiliations", label: "Unique Affiliations", align: "right", render: (r) => fmt(r.affiliations) },
+            { key: "affiliations", label: "Unique Institutions", align: "right", render: (r) => fmt(r.affiliations) },
             { key: "acceptanceRate", label: "Accept %", align: "right", render: (r) => `${r.acceptanceRate}%` },
           ]}
         />

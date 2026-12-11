@@ -80,7 +80,7 @@ export function StepUpHost({ onConfirmed }: { onConfirmed?: () => void }) {
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center px-4" onKeyDown={(e) => e.key === "Escape" && close(false)}>
       <div className="absolute inset-0" style={{ background: "rgba(11,16,32,0.45)" }} onClick={() => close(false)} />
-      <form onSubmit={submit} className="relative w-full max-w-[420px] bg-white rounded-2xl p-6 sa-pop" style={{ boxShadow: "var(--shadow-pop)" }} role="dialog" aria-modal="true" aria-labelledby="sa-stepup-title">
+      <form onSubmit={submit} className="relative w-full max-w-[420px] max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white rounded-2xl p-6 sa-pop" style={{ boxShadow: "var(--shadow-pop)" }} role="dialog" aria-modal="true" aria-labelledby="sa-stepup-title">
         <button type="button" onClick={() => close(false)} className="sa-icon-btn absolute top-3 right-3 cursor-pointer" aria-label="Cancel">
           <X size={18} />
         </button>

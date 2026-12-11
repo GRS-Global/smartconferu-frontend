@@ -449,9 +449,15 @@ export const INSTITUTIONS: Institution[] = [
   }
 ];
 
-// Lower-case, no punctuation, single spaces: "I.I.T. Bombay" and "iit  bombay" compare equal.
+// Lower-case, no punctuation, single spaces, and spelled-out letters joined: "I.I.T. Bombay", "IIT Bombay" and
+// "iit  bombay" compare equal, and so do "G.T.U", "G T U" and "GTU".
 export const normalizeInstitution = (s: string | null | undefined): string =>
-  String(s || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  String(s || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b[a-z](?: [a-z]\b)+/g, (letters) => letters.replace(/ /g, ""));
 
 // "Dept. of CSE", "Department of Computer Science & Engineering" and "computer science and engineering" compare equal enough to catch a duplicate.
 export const normalizeDepartment = (s: string | null | undefined): string =>
