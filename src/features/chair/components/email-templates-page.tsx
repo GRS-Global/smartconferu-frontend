@@ -44,7 +44,7 @@ interface Editing { rev?: number; key: string; label: string; custom: boolean; i
   versions?: EmailVersionDraft[]; active?: number; startEnabled?: boolean; startLabel?: string; attachPaper?: boolean }
 
 /** The tabs, cards, rail and dialogs. `authorOnly` shows only the author-facing emails (Email Communication › Email Templates). */
-export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, templates, reload, authorOnly = false, openKey, addReason = false, back }: { slug: string; conferenceName: string; conferenceAcronym: string; templates: EmailTemplates; reload: () => void; authorOnly?: boolean; /** Where "Back to …" leads (the page whose "Edit template" opened this). */ back?: { href: string; label: string } | null; /** A template to open in its editor at once (from "Edit template" on the review settings). */ openKey?: string; /** With `openKey`: open its "new reason" form too. */ addReason?: boolean }) {
+export function EmailTemplatesPane({ slug, conferenceId, conferenceName, conferenceAcronym, templates, reload, authorOnly = false, openKey, addReason = false, back }: { slug: string; /** The conference's id, for Write with AI (absent = no AI button). */ conferenceId?: string; conferenceName: string; conferenceAcronym: string; templates: EmailTemplates; reload: () => void; authorOnly?: boolean; /** Where "Back to …" leads (the page whose "Edit template" opened this). */ back?: { href: string; label: string } | null; /** A template to open in its editor at once (from "Edit template" on the review settings). */ openKey?: string; /** With `openKey`: open its "new reason" form too. */ addReason?: boolean }) {
   const [tab, setTab] = useState("all");
   const [flash, setFlash] = useState<string | null>(null);
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
@@ -217,7 +217,7 @@ export function EmailTemplatesPane({ slug, conferenceName, conferenceAcronym, te
     const def = edit.def;
     return (
       <>
-        <EmailTemplateEditor edit={edit} setEdit={setEdit} moduleLabel={MODULES.find(([k]) => k === def?.module)?.[1] ?? ""} sendLabel={SEND_TYPES[def?.sendType ?? ""]?.label ?? ""} conferenceName={conferenceName} acronym={conferenceAcronym} back={back ?? null} busy={busy} error={error} onSave={() => void save()} onReset={() => void reset()} onDelete={() => { setDel({ key: edit.key, label: edit.label }); setEdit(null); }} onDeleteVersion={() => void deleteReason()} onAttachPaper={(on) => void attachPaper(on)} startAdding={addReason && Boolean(openKey) && edit.key.split("__")[0] === openKey?.split("__")[0]} onClose={() => { if (!busy) { setEdit(null); setError(""); } }} />
+        <EmailTemplateEditor edit={edit} setEdit={setEdit} moduleLabel={MODULES.find(([k]) => k === def?.module)?.[1] ?? ""} sendLabel={SEND_TYPES[def?.sendType ?? ""]?.label ?? ""} conferenceName={conferenceName} acronym={conferenceAcronym} conferenceId={conferenceId} back={back ?? null} busy={busy} error={error} onSave={() => void save()} onReset={() => void reset()} onDelete={() => { setDel({ key: edit.key, label: edit.label }); setEdit(null); }} onDeleteVersion={() => void deleteReason()} onAttachPaper={(on) => void attachPaper(on)} startAdding={addReason && Boolean(openKey) && edit.key.split("__")[0] === openKey?.split("__")[0]} onClose={() => { if (!busy) { setEdit(null); setError(""); } }} />
         <FlowToast toast={toast} onClose={closeToast} />
       </>
     );
@@ -323,7 +323,7 @@ export function EmailTemplatesPage({ slug }: { slug: string }) {
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="settings/email-templates" screening={screening}>
       <PageHeader title="Email Templates" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, ...settingsCrumbs(conference.id, conference.acronym), { label: "Email Templates", strong: true }]} />
-      <div className="hd-page p-8"><EmailTemplatesPane slug={slug} conferenceName={conference.name} conferenceAcronym={conference.acronym} templates={templates} reload={reload} openKey={asked.get("template") ?? undefined} addReason={asked.get("add") === "1"} back={backOk ? { href: back, label: backLabel } : null} /></div>
+      <div className="hd-page p-8"><EmailTemplatesPane slug={slug} conferenceId={conference.id} conferenceName={conference.name} conferenceAcronym={conference.acronym} templates={templates} reload={reload} openKey={asked.get("template") ?? undefined} addReason={asked.get("add") === "1"} back={backOk ? { href: back, label: backLabel } : null} /></div>
     </ConferenceShell>
   );
 }
