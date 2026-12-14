@@ -4,7 +4,7 @@ import { ChevronLeft, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AuthMessage } from "@/components/ui/auth-message";
 import { PasswordField } from "@/components/ui/password-field";
 import { REGISTER_PATH, safeNext } from "@/lib/auth-redirect";
@@ -69,6 +69,24 @@ export function LoginForm() {
     router.replace(next);
     router.refresh();
   };
+
+  // Next.js keeps a visited page alive (hidden) and shows it again on the next visit, so without this, signing out landed
+  // back on "Signed in — taking you to your conferences…" with a greyed-out "Signing in…" button. Start over instead.
+  useLayoutEffect(
+    () => () => {
+      setDone(false);
+      setBusy(false);
+      setMfa(false);
+      setPassword("");
+      setError("");
+      setEmailError("");
+      setUnconfirmed("");
+      setResend("");
+      setDialog(null);
+      submitting.current = false;
+    },
+    [],
+  );
 
   // A session can arrive without this form: an emailed sign-in link (hash tokens or ?code=) is consumed by the
   // client on load. Once one exists, leave the login page for where the user was going.
