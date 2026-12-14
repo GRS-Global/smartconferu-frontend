@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { AddPick } from "../add-reviewers";
 import type { AssignCandidate } from "./assign-reviewer-popover";
 import { isValidEmail } from "@/lib/email";
+import { tickIds, useRangeSelect } from "@/lib/use-range-select";
 
 /* Peer Review › "Add reviewer" on a paper (the prototype's AddReviewersModal): pick one or more people from the conference's reviewer pool
    (search, lightest load first, conflicts marked) or add someone new by name and email — they join the pool and get this paper. The page does the
@@ -22,12 +23,13 @@ export function AddReviewersModal({ paperLabel, candidates, poolEmails, acronym,
   const [due, setDue] = useState(deadline);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
+  const range = useRangeSelect();
   const [invite, setInvite] = useState({ name: "", email: "", touched: false });
   const blocked = (c: AssignCandidate) => Boolean(c.conflict?.startsWith("Author"));
   const q = query.trim().toLowerCase();
   // Authors of this paper sink to the bottom; lightest load first (the candidates arrive in that order).
   const rows = candidates.filter((c) => !q || `${c.rev.name} ${c.rev.email}`.toLowerCase().includes(q)).sort((a, b) => Number(blocked(a)) - Number(blocked(b)));
-  const toggle = (id: string) => setPicked((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
+  const pick = range({ ids: rows.filter((c) => !blocked(c)).map((c) => c.rev.memberId), isSelected: (id) => picked.includes(id), setMany: (ids, on) => setPicked((l) => tickIds(l, ids, on)) });
   const pickedRows = candidates.filter((c) => picked.includes(c.rev.memberId));
   const warnings = [
     pickedRows.some((c) => c.conflict && !blocked(c)) && "Someone you picked is at the same institution as an author.",
@@ -84,8 +86,8 @@ export function AddReviewersModal({ paperLabel, candidates, poolEmails, acronym,
                 const on = picked.includes(c.rev.memberId);
                 const block = blocked(c);
                 return (
-                  <label key={c.rev.memberId} title={block ? "Can't review a paper they authored" : undefined} className={`flex items-start gap-3 px-4 py-3 transition-colors ${block ? "cursor-not-allowed bg-canvas opacity-70" : `cursor-pointer hover:bg-canvas ${on ? "bg-primary-soft" : "bg-white"}`}`}>
-                    <input type="checkbox" checked={on} disabled={block} onChange={() => toggle(c.rev.memberId)} aria-label={`Select ${c.rev.name}`} className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-primary disabled:cursor-not-allowed" />
+                  <label key={c.rev.memberId} {...(block ? {} : pick.row(c.rev.memberId))} title={block ? "Can't review a paper they authored" : undefined} className={`flex items-start gap-3 px-4 py-3 transition-colors ${block ? "cursor-not-allowed bg-canvas opacity-70" : `cursor-pointer hover:bg-canvas ${on ? "bg-primary-soft" : "bg-white"}`}`}>
+                    <input type="checkbox" checked={on} disabled={block} {...pick.box(c.rev.memberId)} aria-label={`Select ${c.rev.name}`} className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-primary disabled:cursor-not-allowed" />
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold text-ink">{c.rev.name}</span>

@@ -3,6 +3,7 @@
 import { AlertTriangle, Check, Info, Send } from "lucide-react";
 import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
+import { tickIds, useRangeSelect } from "@/lib/use-range-select";
 import { sendEmailEvent } from "@/services/action-emails";
 import type { ChairPaper, DecisionType, PoolReviewer } from "@/types/chair";
 
@@ -74,15 +75,16 @@ export function ContactDialog({ open, papers, onClose }: { open: boolean; papers
 export function AssignReviewersDialog({ open, count, reviewers, defaultDue, busy, error, onAssign, onClose }: { open: boolean; count: number; reviewers: PoolReviewer[]; defaultDue: string; busy: boolean; error: string; onAssign: (members: PoolReviewer[], due: string) => void; onClose: () => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [due, setDue] = useState(defaultDue);
-  const toggle = (id: string) => setPicked((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  const range = useRangeSelect();
+  const pick = range({ ids: reviewers.map((r) => r.memberId), isSelected: (id) => picked.includes(id), setMany: (ids, on) => setPicked((l) => tickIds(l, ids, on)) });
   return (
     <Dialog open={open} onClose={onClose} title="Assign Reviewers" size="lg">
       <p className="mb-4 text-sm text-ink-muted">Assign to {count} selected submission{plural(count)}.</p>
       <div className="mb-5 max-h-64 space-y-1 overflow-y-auto rounded-xl border border-line px-3 py-1.5">
         {reviewers.length === 0 && <p className="text-xs text-ink-faint">No reviewers invited yet — add some from Reviewers first.</p>}
         {reviewers.map((r) => (
-          <label key={r.memberId} className="flex cursor-pointer items-start gap-2.5 py-2 text-sm text-ink">
-            <input type="checkbox" checked={picked.includes(r.memberId)} onChange={() => toggle(r.memberId)} style={{ accentColor: "var(--primary)" }} className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded" />
+          <label key={r.memberId} {...pick.row(r.memberId)} className="flex cursor-pointer items-start gap-2.5 py-2 text-sm text-ink">
+            <input type="checkbox" checked={picked.includes(r.memberId)} {...pick.box(r.memberId)} style={{ accentColor: "var(--primary)" }} className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded" />
             <span className="font-medium">{r.name}</span>
           </label>
         ))}
