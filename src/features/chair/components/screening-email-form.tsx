@@ -335,7 +335,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
       ))}
     </div>
   );
-  const previewDoc = () => emailDoc(live ? server.html : frameEmailHtml(paragraphs(body), { conferenceName: p.confName, conferenceAcronym: p.acronym, title: subject.replace(/^\[[^\]]*\]\s*/, "") }));
+  const previewDoc = () => emailDoc(live ? server.html : frameEmailHtml(paragraphs(body), { title: subject.replace(/^\[[^\]]*\]\s*/, "") }));
   // The greeting names the first author; every author is greeted by their own name.
   const send = () => {
     const mine = `Dear ${greet},`;
@@ -424,7 +424,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
             {auto && !autoOn ? (
               <p className="rounded-lg border border-line bg-canvas px-4 py-6 text-center text-[13px] text-ink-muted">Reminder {kind === "reminder" ? 1 : 2} is switched off in the {p.stage === "plag" ? "Revision" : "Correction"} timeline, so it is not sent.</p>
             ) : server !== null || preview || auto ? (
-              <iframe title="Email preview" sandbox="" srcDoc={auto && !live && p.plag && p.stage === "plag" ? emailDoc(frameEmailHtml(paragraphs(composePlagiarismDraft({ acronym: p.acronym, paperId: p.paperId, dueIso: remindDue, confName: p.confName, ctx: p.plag, step: plagiarismStepOf(kind) }).body), { conferenceName: p.confName, conferenceAcronym: p.acronym, title: "" })) : previewDoc()} className="block min-h-0 w-full flex-1 rounded-xl border border-line bg-canvas" />
+              <iframe title="Email preview" sandbox="" srcDoc={auto && !live && p.plag && p.stage === "plag" ? emailDoc(frameEmailHtml(paragraphs(composePlagiarismDraft({ acronym: p.acronym, paperId: p.paperId, dueIso: remindDue, confName: p.confName, ctx: p.plag, step: plagiarismStepOf(kind) }).body), { title: "" })) : previewDoc()} className="block min-h-0 w-full flex-1 rounded-xl border border-line bg-canvas" />
             ) : (
               <textarea value={body} onChange={(e) => { setBody(e.target.value); setEdited(true); }} maxLength={20000} aria-label="Message" className={`${FIELD} min-h-0 flex-1 resize-none px-4 py-3 leading-relaxed`} />
             )}

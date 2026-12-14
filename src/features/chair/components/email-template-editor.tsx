@@ -132,7 +132,7 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
   const notSent = Boolean(declared && declared.length === 0);
   const inEmail = useMemo(() => declared ? declared : [...new Set([...edit.fields, ...used])], [declared, edit.fields, used]);
   const emptyFields = useMemo(() => declared && !notSent ? used.filter((f) => !declared.includes(f) && !(edit.def?.alsoFilled ?? []).includes(f)) : [], [declared, notSent, used, edit.def]);
-  const preview = useMemo(() => (mode === "preview" ? emailPreviewDoc(edit.subject, edit.body, conferenceName, acronym, edit.custom ? {} : { title: edit.label.trim() || edit.def?.label }) : ""), [mode, edit.subject, edit.body, edit.custom, edit.label, edit.def?.label, conferenceName, acronym]);
+  const preview = useMemo(() => (mode === "preview" ? emailPreviewDoc(edit.subject, edit.body, conferenceName, acronym, edit.custom ? {} : { title: edit.label.trim() }) : ""), [mode, edit.subject, edit.body, edit.custom, edit.label, conferenceName, acronym]);
   // "Reset to default" is only for an email whose text differs from the platform's (the prototype's isEdited).
   const edited = Boolean(edit.def && (edit.subject !== edit.def.subject || edit.body.trim() !== edit.def.body.trim()));
   const tone = ROLE_TONE[edit.custom ? "custom" : edit.def?.role ?? "chair"] ?? ROLE_TONE.chair;
@@ -209,7 +209,7 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
               {!edit.custom && (
                 <>
                   <label htmlFor="et-heading" className="mb-1.5 block text-xs font-semibold text-ink-muted">Heading in the email <span className="font-normal text-ink-faint">— the large title the author sees at the top{edit.versions ? " (all versions)" : ""}</span></label>
-                  <input id="et-heading" value={edit.label} maxLength={200} placeholder={edit.def?.label ?? ""} onChange={(e) => setEdit({ ...edit, label: e.target.value })} className={`${INPUT_CLASS} mb-4`} />
+                  <input id="et-heading" value={edit.label} maxLength={200} placeholder="No heading: the email starts with its message" onChange={(e) => setEdit({ ...edit, label: e.target.value })} className={`${INPUT_CLASS} mb-4`} />
                 </>
               )}
               {reasonShown && (
