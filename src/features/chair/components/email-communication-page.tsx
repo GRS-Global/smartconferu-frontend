@@ -10,6 +10,7 @@ import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { frameEmailHtml } from "@/lib/email-frame";
 import { sendEmailEvent } from "@/services/action-emails";
 import { DATA_SOURCE } from "@/lib/config";
+import { tickIds, useRangeSelect } from "@/lib/use-range-select";
 import { useChairConference } from "../use-chair-conference";
 import { useEmailAudiences, useSentEmails } from "../use-email-page-data";
 import { useEmailTemplates } from "../use-email-templates";
@@ -125,6 +126,7 @@ export function EmailCommunicationPage({ slug }: { slug: string }) {
   const own = DATA_SOURCE === "api";
   const { state, retry } = useChairConference(slug, own ? { lite: true } : { pool: true, logs: true });
   const [picked, setPicked] = useState<string[]>([]);
+  const range = useRangeSelect();
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -171,6 +173,7 @@ export function EmailCommunicationPage({ slug }: { slug: string }) {
     { key: "under_review_authors", label: "Under-Review Authors", desc: "Papers awaiting a decision", icon: Clock },
     { key: "reviewers", label: "Reviewers", desc: "Everyone who joined the program committee", icon: FileCheck },
   ];
+  const pick = range({ ids: audiences.map((a) => a.key), isSelected: (k) => picked.includes(k), setMany: (keys, on) => setPicked((l) => tickIds(l, keys, on)) });
   const total = own ? (serverAudiences?.total ?? 0) : new Set(audiences.filter((a) => picked.includes(a.key)).flatMap((a) => [...sets[a.key]])).size;
   const countOf = (key: string) => (own ? (serverAudiences?.counts[key] ?? 0) : sets[key].size);
   const hasMessage = textOf(message).length > 0;
@@ -277,8 +280,8 @@ export function EmailCommunicationPage({ slug }: { slug: string }) {
                   {audiences.map((a) => {
                     const Icon = a.icon; const on = picked.includes(a.key);
                     return (
-                      <label key={a.key} style={{ background: on ? "var(--primary-soft)" : "transparent", border: `1px solid ${on ? "var(--primary-soft-border)" : "transparent"}` }} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-canvas">
-                        <input type="checkbox" checked={on} onChange={() => setPicked((l) => (l.includes(a.key) ? l.filter((k) => k !== a.key) : [...l, a.key]))} style={{ accentColor: "var(--primary)" }} className="h-4 w-4 shrink-0 cursor-pointer rounded" />
+                      <label key={a.key} {...pick.row(a.key)} style={{ background: on ? "var(--primary-soft)" : "transparent", border: `1px solid ${on ? "var(--primary-soft-border)" : "transparent"}` }} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-canvas">
+                        <input type="checkbox" checked={on} {...pick.box(a.key)} style={{ accentColor: "var(--primary)" }} className="h-4 w-4 shrink-0 cursor-pointer rounded" />
                         <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${on ? "bg-white" : "bg-canvas"}`}><Icon size={14} className={on ? "text-primary" : "text-ink-faint"} /></span>
                         <span className="min-w-0 flex-1"><span className={`block truncate text-xs font-semibold ${on ? "text-primary" : "text-ink"}`}>{a.label}</span><span className="block truncate text-[11px] text-ink-faint">{a.desc}</span></span>
                         <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${on ? "bg-primary text-white" : "bg-muted text-ink-muted"}`}>{countOf(a.key)}</span>

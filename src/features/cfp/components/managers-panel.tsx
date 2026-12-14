@@ -1,7 +1,7 @@
 "use client";
 
 import { Building2, Check, GitMerge, Info, Plus, ShieldCheck, Trash2, User } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type InputHTMLAttributes } from "react";
 import { Button } from "@/components/ui/button";
 import { sendActionEmails } from "@/services/action-emails";
 import { getChairService } from "@/services/chair";
@@ -11,6 +11,7 @@ import { DEFAULT_CFP_PERMISSIONS, type CfpManager, type CfpPermissions } from "@
 import type { PoolReviewer } from "@/types/chair";
 import { ScheduledEmailsPanel } from "./scheduled-emails-panel";
 import { isValidEmail } from "@/lib/email";
+import { useRangeSelect } from "@/lib/use-range-select";
 
 /* CFP Managers and Add a CFP Manager (the prototype's CFPManagersPage and AddCFPManagerPage): who helps run this Call for Papers and what each may do.
    A manager is a member of the conference with the role CFP manager (`conference_members`); the three permissions (Edit, Publish, Update managers)
@@ -41,8 +42,9 @@ function Success({ title, text, button, onClick }: { title: string; text: string
     </div>
   );
 }
-function Box({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
-  return <input type="checkbox" checked={checked} onChange={onChange} aria-label={label} className="h-4 w-4 cursor-pointer rounded accent-[var(--primary)]" />;
+/* select: the Shift + click and drag handlers, for a list of people (useRangeSelect) */
+function Box({ checked, onChange, label, select }: { checked: boolean; onChange?: () => void; label: string; select?: InputHTMLAttributes<HTMLInputElement> }) {
+  return <input type="checkbox" checked={checked} onChange={onChange} {...select} aria-label={label} className="h-4 w-4 cursor-pointer rounded accent-[var(--primary)]" />;
 }
 
 export function ManagersPanel({ slug, acronym, managers, onAdd, onDone, onChanged, onSessionEnded }: { slug: string; acronym: string; managers: CfpManager[]; onAdd: () => void; onDone: () => void; onChanged: () => void; onSessionEnded: () => void }) {
@@ -141,6 +143,7 @@ export function AddManagerPanel({ slug, acronym, confName, managers, onDone, onA
   const [perms, setPerms] = useState<CfpPermissions>({ ...DEFAULT_CFP_PERMISSIONS });
   const [pool, setPool] = useState<PoolReviewer[] | null>(null);
   const [picked, setPicked] = useState<Record<string, boolean>>({});
+  const range = useRangeSelect();
   const [pcPerms, setPcPerms] = useState<Record<string, CfpPermissions>>({});
   const [error, setError] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
@@ -157,6 +160,7 @@ export function AddManagerPanel({ slug, acronym, confName, managers, onDone, onA
 
   const have = new Set(managers.map((m) => m.email.toLowerCase()));
   const candidates = (pool ?? []).filter((r) => r.email && !have.has(r.email.toLowerCase()));
+  const pcPick = range({ ids: candidates.map((c) => c.memberId), isSelected: (id) => Boolean(picked[id]), setMany: (ids, on) => setPicked((s) => { const next = { ...s }; for (const id of ids) next[id] = on; return next; }) });
   const permsOf = (id: string) => pcPerms[id] ?? DEFAULT_CFP_PERMISSIONS;
   const chosen = candidates.filter((c) => picked[c.memberId]);
 
@@ -225,8 +229,8 @@ export function AddManagerPanel({ slug, acronym, confName, managers, onDone, onA
               </div>
               <ul className="divide-y divide-line rounded-xl border border-line">
                 {candidates.map((c) => (
-                  <li key={c.memberId} className="space-y-2 px-4 py-3">
-                    <label className="flex cursor-pointer items-center gap-3"><Box checked={Boolean(picked[c.memberId])} onChange={() => setPicked((s) => ({ ...s, [c.memberId]: !s[c.memberId] }))} label={`Select ${c.name}`} /><span className="min-w-0"><span className="block truncate text-sm font-semibold text-ink">{c.name}</span><span className="block truncate text-xs text-ink-faint">{c.email}</span></span></label>
+                  <li key={c.memberId} {...pcPick.row(c.memberId)} className="space-y-2 px-4 py-3">
+                    <label className="flex cursor-pointer items-center gap-3"><Box checked={Boolean(picked[c.memberId])} select={pcPick.box(c.memberId)} label={`Select ${c.name}`} /><span className="min-w-0"><span className="block truncate text-sm font-semibold text-ink">{c.name}</span><span className="block truncate text-xs text-ink-faint">{c.email}</span></span></label>
                     {picked[c.memberId] && <div className="pl-7">{permBox(permsOf(c.memberId), (k) => setPcPerms((m) => ({ ...m, [c.memberId]: { ...permsOf(c.memberId), [k]: !permsOf(c.memberId)[k] } })), `for ${c.name}`)}</div>}
                   </li>
                 ))}
