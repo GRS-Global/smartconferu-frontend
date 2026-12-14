@@ -44,7 +44,7 @@ function TemplateEditor({ template, onSaved }: { template: EmailTemplate; onSave
   const [error, setError] = useState<string | null>(null);
   const dirty = subject !== initial.subject || body !== initial.body;
   const vars = varsOf(template.subject, template.body);
-  const preview = emailPreviewDoc(subject, toHtml(body), "International Conference X 2027", "ICX 2027");
+  const preview = emailPreviewDoc(subject, toHtml(body), "International Conference X 2027", "ICX 2027", { title: template.label });
 
   const save = async () => {
     setBusy("save");

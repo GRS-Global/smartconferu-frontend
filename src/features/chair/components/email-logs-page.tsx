@@ -44,9 +44,9 @@ function LogDialog({ log, acronym, onClose }: { log: ChairEmailLog | null; acron
   const frame = useRef<HTMLIFrameElement>(null);
   const doc = useMemo(() => {
     if (!log) return "";
-    const framed = frameEmailHtml(log.body, { conferenceName: acronym, conferenceAcronym: acronym, title: log.subject.replace(/^\[[^\]]*\]\s*/, "") });
+    const framed = frameEmailHtml(log.body, { title: log.subject.replace(/^\[[^\]]*\]\s*/, "") });
     return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}"><base target="_blank"><style>body{margin:0;background:#F8FAFC;font-family:Arial,sans-serif}</style></head><body>${framed}</body></html>`;
-  }, [log, acronym]);
+  }, [log]);
   const fit = () => { const fr = frame.current; const h = fr?.contentDocument?.documentElement?.scrollHeight; if (fr && h) fr.style.height = `${h + 2}px`; };
   if (!log) return null;
   const when = localTime(log.createdAt).full;

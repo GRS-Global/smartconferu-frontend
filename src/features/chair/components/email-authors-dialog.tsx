@@ -34,7 +34,7 @@ function textToHtml(text: string): string {
   }).join("");
 }
 
-export function EmailAuthorsDialog({ open, paper, conferenceName, acronym, conferenceSlug, onClose, onSent }: { open: boolean; paper: ChairPaper; conferenceName: string; acronym: string; /** For the paper link the authors get. */ conferenceSlug: string; onClose: () => void; onSent: (count: number, notice: string | null) => void }) {
+export function EmailAuthorsDialog({ open, paper, conferenceSlug, onClose, onSent }: { open: boolean; paper: ChairPaper; /** For the paper link the authors get. */ conferenceSlug: string; onClose: () => void; onSent: (count: number, notice: string | null) => void }) {
   const authors = paper.authors.filter((a) => a.email.trim());
   const [picked, setPicked] = useState<string[]>(() => { const c = authors.filter((a) => a.corresponding).map((a) => a.email); return c.length ? c : authors.slice(0, 1).map((a) => a.email); });
   const [subject, setSubject] = useState(`${paper.id}: `);
@@ -52,7 +52,7 @@ export function EmailAuthorsDialog({ open, paper, conferenceName, acronym, confe
   const link = typeof window === "undefined" ? "" : `${window.location.origin}${authorPaperHref(conferenceSlug, paper.id)}`;
   const previewDoc = () => {
     const filled = html.replaceAll("{{first_name}}", esc(first ? firstName(first.name) : "there")).replaceAll("{{paper_title}}", esc(paper.title)).replaceAll("{{submission_id}}", esc(paper.id)).replaceAll("{{submission_link}}", esc(link));
-    const framed = frameEmailHtml(filled, { conferenceName, conferenceAcronym: acronym, title: subject.replace(`${paper.id}:`, "").trim() });
+    const framed = frameEmailHtml(filled);
     return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'"><base target="_blank"><style>body{margin:0;background:#F8FAFC;font-family:Arial,Helvetica,sans-serif}</style></head><body>${framed}</body></html>`;
   };
   const canSend = picked.length > 0 && subject.trim() !== "" && body.trim() !== "" && !sending;

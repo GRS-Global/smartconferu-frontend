@@ -146,9 +146,9 @@ export function EmailCommunicationPage({ slug }: { slug: string }) {
     if (!ready) return "";
     const values: Record<string, string> = { ...SAMPLE, conference_name: ready.conference.name, conference_acronym: ready.conference.acronym };
     const html = bodyHtml(message).replace(/{{\s*(\w+)\s*}}/g, (_, k: string) => esc(values[k] ?? ""));
-    const framed = frameEmailHtml(html || "<p><em>Your message will appear here.</em></p>", { conferenceName: ready.conference.name, conferenceAcronym: ready.conference.acronym, title: subject.replace(/{{\s*(\w+)\s*}}/g, (_, k: string) => values[k] ?? "") || "(No subject yet)" });
+    const framed = frameEmailHtml(html || "<p><em>Your message will appear here.</em></p>"); // the chair's own message: sent with nothing added
     return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}"><base target="_blank"><style>body{margin:0;background:#F8FAFC;font-family:Arial,Helvetica,sans-serif}</style></head><body>${framed}</body></html>`;
-  }, [ready, message, subject]);
+  }, [ready, message]);
 
   const gate = workspaceGate(state, retry, { title: "Email Communication", loadingLabel: "Loading the audiences", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the audiences." });
   if (gate || state.status !== "ready" || (!own && !state.pool)) return gate;

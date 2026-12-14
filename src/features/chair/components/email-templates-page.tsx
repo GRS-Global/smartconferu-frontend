@@ -86,7 +86,8 @@ export function EmailTemplatesPane({ slug, conferenceId, conferenceName, confere
     });
     const active = Math.max(0, versions?.findIndex((v) => v.key === versionKey) ?? 0);
     const shown = versions?.[active];
-    const heading = templates.mine[t.key]?.label?.trim() || t.label;
+    // The conference's own heading (empty: none), else the platform's.
+    const heading = templates.mine[t.key] ? (templates.mine[t.key].label ?? "") : t.label;
     setEdit({ key: shown?.key ?? t.key, label: heading, custom: false, isNew: false, subject: shown?.subject ?? c.subject, body: shown?.body ?? c.body, enabled: c.enabled, hasCopy: shown?.hasCopy ?? Boolean(templates.mine[t.key]), fields: tokensOf(t.subject, t.body), def: shown?.def ?? t, ...(t.attachPaper !== undefined ? { attachPaper: t.attachPaper } : {}), ...(versions ? { versions, active, startEnabled: c.enabled, startLabel: heading, ...(t.canAddVersions ? { canAddVersions: true } : {}) } : {}) });
     setError("");
   };

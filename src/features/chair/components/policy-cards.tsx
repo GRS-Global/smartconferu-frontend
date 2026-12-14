@@ -213,7 +213,7 @@ function EmailRow({ rowId, e, slug, conferenceName, acronym, backLabel, backHref
                 {e.also && <div className="flex gap-2"><span className="w-16 shrink-0 font-bold text-ink-faint">Also to:</span><span className="min-w-0 break-words font-medium text-navy">{e.also}</span></div>}
                 <div className="flex gap-2 border-t border-line pt-1.5"><span className="w-16 shrink-0 font-bold text-ink-faint">Subject:</span><span className="font-bold text-primary">{emailSubject(t.subject, conferenceName, acronym)}</span></div>
               </div>
-              <iframe title={`${e.name} preview`} sandbox="" srcDoc={emailPreviewDoc(t.subject, t.body, conferenceName, acronym, { title: e.name, soft: true })} className="block h-72 w-full bg-canvas" />
+              <iframe title={`${e.name} preview`} sandbox="" srcDoc={emailPreviewDoc(t.subject, t.body, conferenceName, acronym, { title: t.label, soft: true })} className="block h-72 w-full bg-canvas" />
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-muted px-4 py-2 text-[11px] font-medium text-ink-muted"><span className="flex items-center gap-1.5"><Send size={12} aria-hidden="true" className="text-primary" /> {EMAIL_SEND_DESC[plat?.sendType ?? ""] ?? e.when}</span><span className="text-[10.5px] italic text-ink-faint">Edit in Settings › Email Templates</span></div>
             </>
           )}

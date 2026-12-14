@@ -368,7 +368,7 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
       <RestoreDialog asChair paper={asAuthor} open={manage === "restore"} onClose={() => setManage(null)} onSaved={saved} onSessionEnded={retry} />
       <WithdrawDialog asChair paper={asAuthor} open={manage === "withdraw"} onClose={() => setManage(null)} onSaved={saved} onSessionEnded={retry} />
       <UpdateFilesDialog asChair paper={asAuthor} open={manage === "files-paper" || manage === "files-supporting"} initialTab={manage === "files-supporting" ? "supporting" : "paper"} onOpenFile={openFile} onClose={() => setManage(null)} onSaved={saved} onSessionEnded={retry} />
-      {emailOpen && <EmailAuthorsDialog open paper={paper} conferenceName={conference.name} acronym={conference.acronym} conferenceSlug={conference.id} onClose={() => setEmailOpen(false)} onSent={(count) => { setEmailOpen(false); setToast({ title: `Email sent to ${count} author${count === 1 ? "" : "s"}`, text: "Every email is listed in Email Logs." }); }} />}
+      {emailOpen && <EmailAuthorsDialog open paper={paper} conferenceSlug={conference.id} onClose={() => setEmailOpen(false)} onSent={(count) => { setEmailOpen(false); setToast({ title: `Email sent to ${count} author${count === 1 ? "" : "s"}`, text: "Every email is listed in Email Logs." }); }} />}
       <FlowToast toast={toast} onClose={closeToast} />
     </ConferenceShell>
   );

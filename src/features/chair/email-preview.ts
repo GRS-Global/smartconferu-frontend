@@ -11,12 +11,12 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const valuesFor = (conferenceName: string, conferenceAcronym: string): Record<string, string> => ({ ...EMAIL_SAMPLE_VALUES, conference_name: conferenceName, conference_acronym: conferenceAcronym });
 const OWN = new Set(["conference_name", "conference_acronym"]);
 
-/** `title` is the heading inside the email (the subject, unless given); `soft` draws that heading light, as the prototype's preview does. */
+/** `title` is the heading inside the email (none unless given: the email shows only what its template has); `soft` draws that heading light, as the prototype's preview does. */
 export function emailPreviewDoc(subject: string, body: string, conferenceName: string, conferenceAcronym: string, opts: { title?: string; soft?: boolean } = {}): string {
   const values = valuesFor(conferenceName, conferenceAcronym);
   // The samples are fixed, trusted HTML (<br>, <b>); the conference's own text is escaped.
   const fill = (t: string, html: boolean) => t.replace(/{{\s*(\w+)\s*}}/g, (_, k: string) => { const v = values[k] ?? ""; return html && OWN.has(k) ? esc(v) : html ? v : v.replace(/<[^>]*>/g, " "); });
-  const framed = frameEmailHtml(fill(body, true), { conferenceName, conferenceAcronym, title: opts.title ?? fill(subject, false) });
+  const framed = frameEmailHtml(fill(body, true), { title: opts.title ? fill(opts.title, false) : "" });
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}"><base target="_blank"><style>body{margin:0;background:#F8FAFC;font-family:Arial,Helvetica,sans-serif}${opts.soft ? "h2{font-weight:400}" : ""}</style></head><body>${framed}</body></html>`;
 }
 

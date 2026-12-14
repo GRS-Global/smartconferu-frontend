@@ -34,6 +34,6 @@ const CSP = "default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-
 
 /** The whole framed email as a document for an iframe (scripts are blocked by the policy and the sandbox). */
 export function decisionEmailDoc(opts: { text: DecisionEmailText; values: Record<string, string>; label: string; conferenceName: string; conferenceAcronym: string }): string {
-  const framed = frameEmailHtml(paragraphs(opts.text.body, opts.values), { conferenceName: opts.conferenceName, conferenceAcronym: opts.conferenceAcronym, title: opts.label });
+  const framed = frameEmailHtml(paragraphs(opts.text.body, opts.values), { title: opts.label });
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}"><base target="_blank"><style>body{margin:0;padding:14px;background:#F8FAFC;font-family:Arial,sans-serif}</style></head><body>${framed}</body></html>`;
 }
