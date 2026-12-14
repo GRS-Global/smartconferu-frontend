@@ -31,7 +31,8 @@ interface LicenseRow { id: string; requestedDate: string; reason: string | null;
 const toLicense = (r: LicenseRow): LicenseRequest => ({ id: r.id, requestedDate: r.requestedDate, reason: r.reason ?? "", status: r.status, decisionReason: r.decisionReason ?? "", newExpiry: r.newExpiry ?? "", createdAt: r.createdAt });
 
 interface TemplatesResponse {
-  templates: Array<{ key: string; module: string | null; role: string | null; label: string; sendType: string | null; triggerText: string | null; recipients: string | null; subject: string; body: string; fields?: string[] | null; alsoFilled?: string[]; versions?: Array<{ key: string; label: string; hint: string; custom?: boolean }>; canAddVersions?: boolean; attachPaper?: boolean; enabled: boolean; customized: boolean; defaultSubject: string; defaultBody: string }>;
+  /** label: the heading this conference sends the email with (its own wording, else the default); defaultLabel: the platform heading, which is also the email's name. */
+  templates: Array<{ key: string; module: string | null; role: string | null; label: string; defaultLabel?: string; sendType: string | null; triggerText: string | null; recipients: string | null; subject: string; body: string; fields?: string[] | null; alsoFilled?: string[]; versions?: Array<{ key: string; label: string; hint: string; custom?: boolean }>; canAddVersions?: boolean; attachPaper?: boolean; enabled: boolean; customized: boolean; defaultSubject: string; defaultBody: string }>;
   customEmails: Array<{ key: string; name: string; enabled: boolean; subject: string; body: string }>;
   /** The reasons this conference added to emails that allow it ("<email>__x_<id>"). */
   versionTemplates?: Array<{ key: string; name: string; enabled: boolean; subject: string; body: string }>;
@@ -669,7 +670,7 @@ const implemented: Partial<ChairService> = {
   /* ---- emails: the conference's templates, its Email Logs (Backend/src/modules/communications) */
   async loadEmailTemplates(slug) {
     const r = await api<TemplatesResponse>(`/conferences/${slug}/email-templates`);
-    const platform = r.templates.map((t) => ({ key: t.key, module: t.module ?? "", role: t.role ?? "", label: t.label, sendType: t.sendType ?? "", trigger: t.triggerText ?? "", recipients: t.recipients ?? "", subject: t.defaultSubject, body: t.defaultBody, ...(t.fields ? { fields: t.fields, alsoFilled: t.alsoFilled ?? [] } : {}), ...(t.versions?.length ? { versions: t.versions } : {}), ...(t.canAddVersions ? { canAddVersions: true } : {}), ...(t.attachPaper !== undefined ? { attachPaper: t.attachPaper } : {}) }));
+    const platform = r.templates.map((t) => ({ key: t.key, module: t.module ?? "", role: t.role ?? "", label: t.defaultLabel ?? t.label, sendType: t.sendType ?? "", trigger: t.triggerText ?? "", recipients: t.recipients ?? "", subject: t.defaultSubject, body: t.defaultBody, ...(t.fields ? { fields: t.fields, alsoFilled: t.alsoFilled ?? [] } : {}), ...(t.versions?.length ? { versions: t.versions } : {}), ...(t.canAddVersions ? { canAddVersions: true } : {}), ...(t.attachPaper !== undefined ? { attachPaper: t.attachPaper } : {}) }));
     const mine: Record<string, ConferenceTemplate> = {};
     // A copy exists once the chair changed the text or switched the email off; the backend answers every email with its effective text.
     for (const t of r.templates) if (t.customized || !t.enabled) mine[t.key] = { key: t.key, label: t.label, enabled: t.enabled, subject: t.subject, body: t.body, custom: false };
@@ -680,7 +681,7 @@ const implemented: Partial<ChairService> = {
   },
   async saveEmailTemplate(slug, t) {
     if (!t.subject.trim() || t.subject.length > 300 || t.body.length > 50000 || t.key.length > 80 || (t.custom && !t.key.startsWith("custom:"))) throw new ServiceError("Couldn't save that. Please check the email and try again.");
-    await api(`/conferences/${slug}/email-templates/${encodeURIComponent(t.key)}`, { method: "PUT", body: { enabled: t.enabled, subject: t.subject, body: t.body, ...(t.label?.trim() ? { label: t.label } : {}) } });
+    await api(`/conferences/${slug}/email-templates/${encodeURIComponent(t.key)}`, { method: "PUT", body: { enabled: t.enabled, subject: t.subject, body: t.body, ...(t.custom ? (t.label?.trim() ? { label: t.label } : {}) : { label: t.label?.trim() ?? "" }) } });
   },
   async saveEmailAttachPaper(slug, emailKey, on) { await api(`/conferences/${slug}/email-templates/${encodeURIComponent(emailKey)}`, { method: "PUT", body: { attachPaper: on } }); },
   async deleteEmailTemplate(slug, key) { await api(`/conferences/${slug}/email-templates/${encodeURIComponent(key)}`, { method: "DELETE" }); },
