@@ -328,7 +328,7 @@ export function TableFrame({ minWidth, children, empty }: { minWidth: number; ch
     <div style={CARD} className="relative overflow-hidden rounded-2xl bg-white">
       <div ref={box} onScroll={measure} style={{ maxHeight: room ?? "calc(100vh - 220px)", minHeight: 320 }} className="overflow-auto">
         {/* Fixed layout: every column keeps its set width; a long title wraps (taller row). */}
-        <table style={{ minWidth, tableLayout: "fixed" }} className="w-full border-separate border-spacing-0 text-sm">{children}</table>
+        <table style={{ minWidth: minWidth || undefined, tableLayout: "fixed" }} className={`w-full border-separate border-spacing-0 text-sm ${minWidth ? "" : "max-lg:min-w-[960px]"}`}>{children}</table>
         {empty && <div className="py-16 text-center text-sm text-ink-faint">{empty}</div>}
       </div>
       {scrolled && (

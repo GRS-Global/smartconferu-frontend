@@ -3,6 +3,7 @@
 import { AlertTriangle, Check, ChevronDown, ExternalLink, Mail, Paperclip, Plus, RefreshCw, Send, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { frameEmailHtml } from "@/lib/email-frame";
 import { reportKindOfName } from "@/lib/paper-files";
 import { getChairService, type PlagiarismEmailVersion, type ScreeningEmailPreview } from "@/services/chair";
@@ -18,7 +19,7 @@ import { composePlagiarismDraft, type PlagiarismDraftContext } from "../plagiari
    first name is filled in for each author. */
 
 export interface ScreeningSendInput { note: string; deadline: string; share: boolean; co: boolean; kind: "main" | "reminder" | "last" | "final"; subject: string; body: string; /** Report files the chair took off this email (they stay on the paper). */ skipFiles: string[];
-  /** Plagiarism revision emails: the version shown and sent (its reminders follow it). */ emailVersion?: PlagiarismEmailVersion }
+  /** Plagiarism revision emails: the version shown and sent (its reminders follow it). */ emailVersion?: PlagiarismEmailVersion; /** Plagiarism check passed email: the version's plagiarism report goes with it. */ attachReport?: boolean }
 
 export interface ScreeningEmailFormProps {
   stage: "initial" | "plag";
@@ -32,6 +33,8 @@ export interface ScreeningEmailFormProps {
   confName: string;
   authors: ChairAuthor[];
   reject: boolean;
+  /** The optional "Plagiarism check passed" email (the decision was set to Clear). */
+  clear?: boolean;
   problems: string[];
   /** The Initial Check's findings, shown as "Initial Check Report — included in the email" (Initial Check only). */
   items?: CheckItem[];
@@ -169,27 +172,27 @@ const noFigures = (f: ScreeningEmailPreview["figures"]) => Boolean(f) && f!.simi
 
 /** Emails with versions (Plagiarism Check revision, Initial Check correction): the reason, i.e. which version goes to the author. The one
  *  that fits the check is picked first; the chair can choose another. */
-function ReasonPicker({ addHref, versions, shown, suggested, figures, note, fromLabel, busy, onPick }: { addHref: string; versions: NonNullable<ScreeningEmailPreview["versions"]>; shown: PlagiarismEmailVersion; suggested?: PlagiarismEmailVersion; figures: ScreeningEmailPreview["figures"]; note?: string; fromLabel: string; busy: boolean; onPick: (v: PlagiarismEmailVersion) => void }) {
+function ReasonPicker({ addHref, versions, shown, suggested, figures, note, fromLabel, busy, onPick, simple = false }: { simple?: boolean; addHref: string; versions: NonNullable<ScreeningEmailPreview["versions"]>; shown: PlagiarismEmailVersion; suggested?: PlagiarismEmailVersion; figures: ScreeningEmailPreview["figures"]; note?: string; fromLabel: string; busy: boolean; onPick: (v: PlagiarismEmailVersion) => void }) {
   return (
     <div>
-      <SideTitle>Reason</SideTitle>
-      <div role="radiogroup" aria-label="Reason" className="space-y-1.5">
+      <SideTitle>{simple ? "Wording" : "Reason"}</SideTitle>
+      <div role="radiogroup" aria-label={simple ? "Wording" : "Reason"} className="space-y-1.5">
         {versions.map((v) => {
           const on = v.id === shown;
           return (
             <button key={v.id} type="button" role="radio" aria-checked={on} disabled={busy} title={v.hint} onClick={() => onPick(v.id)} className={`grid w-full cursor-pointer grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg border bg-white px-3 py-2 text-left text-[13px] font-semibold transition-colors disabled:cursor-wait ${on ? "border-primary text-navy shadow-[inset_0_0_0_1px_var(--primary)]" : "border-line text-ink-soft hover:border-primary"}`}>
               <span aria-hidden="true" className={`block h-4 w-4 rounded-full border-2 ${on ? "border-[5px] border-primary" : "border-line"}`} />
               <span className="truncate">{v.label}</span>
-              {v.id === suggested ? <span className="whitespace-nowrap rounded-full bg-success-soft px-2 py-0.5 text-[10.5px] font-bold text-success-ink">{fromLabel}</span> : <span />}
+              {!simple && v.id === suggested ? <span className="whitespace-nowrap rounded-full bg-success-soft px-2 py-0.5 text-[10.5px] font-bold text-success-ink">{fromLabel}</span> : <span />}
             </button>
           );
         })}
-        <a href={addHref} target="_blank" rel="noopener" title="Opens Email Templates with the new reason form open (a new tab); come back here and the list updates" className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-primary text-[12.5px] font-semibold text-primary hover:bg-primary-soft"><Plus size={14} aria-hidden="true" /> Add a reason</a>
+        <a href={addHref} target="_blank" rel="noopener" title={simple ? "Opens Email Templates with the new wording form open (a new tab); come back here and the list updates" : "Opens Email Templates with the new reason form open (a new tab); come back here and the list updates"} className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-primary text-[12.5px] font-semibold text-primary hover:bg-primary-soft"><Plus size={14} aria-hidden="true" /> {simple ? "Add your own wording" : "Add a reason"}</a>
       </div>
-      <p className={`mt-2 rounded-lg px-2.5 py-2 text-[11.5px] leading-relaxed ${!note && noFigures(figures) ? "bg-warning-soft font-semibold text-warning-ink" : "text-ink-muted"}`}>
+      {!simple && <p className={`mt-2 rounded-lg px-2.5 py-2 text-[11.5px] leading-relaxed ${!note && noFigures(figures) ? "bg-warning-soft font-semibold text-warning-ink" : "text-ink-muted"}`}>
         {suggestionReason(figures, note)}
         {suggested && shown !== suggested ? " You picked another reason; its reminders will use it too." : ""}
-      </p>
+      </p>}
     </div>
   );
 }
@@ -214,6 +217,8 @@ const Person = ({ a }: { a: ChairAuthor }) => (
 );
 
 export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
+  // A rejection and a "plagiarism check passed" email are single emails: no reminders, no due date, no co-authors.
+  const plain = p.reject || Boolean(p.clear);
   const primaries = p.authors.filter((a) => a.corresponding && a.email);
   const to = primaries.length ? primaries : p.authors.filter((a) => a.email).slice(0, 1);
   const coAuthors = p.authors.filter((a) => a.email && !to.includes(a));
@@ -225,7 +230,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const stepOn = (k: EmailKind) => !((k === "reminder" && p.reminder?.reminder1Enabled === false) || (k === "reminder2" && p.reminder?.reminder2Enabled === false));
   const stepOrder: EmailKind[] = ["main", "reminder", "reminder2", "last"];
   const firstOnFrom = (from: number): EmailKind => stepOrder.slice(from).find(stepOn) ?? "last";
-  const [kind, setKind] = useState<EmailKind>(askedKind ? (stepOn(askedKind) ? askedKind : "main") : p.sent && !p.reject ? firstOnFrom(1) : "main");
+  const [kind, setKind] = useState<EmailKind>(askedKind ? (stepOn(askedKind) ? askedKind : "main") : p.sent && !plain ? firstOnFrom(1) : "main");
   const touchedKind = useRef(false);
   const [due, setDue] = useState(toIsoDay(p.defaultDue));
   // The report always goes with a Plagiarism Check email when one was added (attached, and shown on the author's page).
@@ -233,15 +238,17 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const [co, setCo] = useState(false);
   // Report files the chair took off this email with the cross (they stay on the paper and on the author's page).
   const [dropped, setDropped] = useState<string[]>([]);
+  // "Plagiarism check passed" email: the version's plagiarism report goes with it unless the chair switches this off (on by default).
+  const [attachReport, setAttachReport] = useState(true);
   // The Similarity report first, the AI report second (anything else after them).
   const reportRank = { similarity: 0, ai: 1, other: 2 } as const;
   const orderedFiles = [...p.reportFiles].sort((a, b) => reportRank[reportKindOfName(a)] - reportRank[reportKindOfName(b)]);
   const [edited, setEdited] = useState(false);
   const [preview, setPreview] = useState(false);
   const [history, setHistory] = useState<ChairEmailLog[] | null>(null);
-  const compose = (k: EmailKind, dueIso: string, shareReport: boolean) => (p.plag && p.stage === "plag" && !p.reject ? composePlagiarismDraft({ acronym: p.acronym, paperId: p.paperId, dueIso, confName: p.confName, ctx: p.plag, step: plagiarismStepOf(k) }) : composeScreeningDraft({
+  const compose = (k: EmailKind, dueIso: string, shareReport: boolean) => (p.clear ? { subject: `Plagiarism check passed – ${p.paperId}`, body: `Dear ${greet},\n\nGood news: your paper has passed the plagiarism check and now moves on to peer review.\n\nPaper ID: ${p.paperId}\nTitle: ${p.title}\n\nWe'll be in touch once there's a decision.\n\nBest regards,\nThe ${p.confName} Team` } : p.plag && p.stage === "plag" && !plain ? composePlagiarismDraft({ acronym: p.acronym, paperId: p.paperId, dueIso, confName: p.confName, ctx: p.plag, step: plagiarismStepOf(k) }) : composeScreeningDraft({
     reject: p.reject, kind: k, greet, paperId: p.paperId, n: p.n, title: p.title, acronym: p.acronym, problems: p.problems,
-    due: p.reject || !dueIso ? "" : fromIsoDay(dueIso), reportFiles: shareReport ? p.reportFiles : [],
+    due: plain || !dueIso ? "" : fromIsoDay(dueIso), reportFiles: shareReport ? p.reportFiles : [],
   }));
   const first = compose(kind, due, p.hasReport);
   const [subject, setSubject] = useState(first.subject);
@@ -264,7 +271,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const stepSentAt = (k: EmailKind) => sentLogs.filter((l) => l.templateKey === stepKeys[stepOrder.indexOf(k)]).map((l) => l.createdAt).sort().at(-1);
   const lastStep = sentLogs.reduce((n, l) => Math.max(n, stepKeys.indexOf(l.templateKey ?? "")), -1);
   useEffect(() => {
-    if (!history || !p.sent || p.reject || askedKind || touchedKind.current || lastStep < 0) return;
+    if (!history || !p.sent || plain || askedKind || touchedKind.current || lastStep < 0) return;
     const next = firstOnFrom(Math.min(lastStep + 1, 3));
     if (next === kind) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -285,22 +292,22 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const [pick, setPick] = useState<PlagiarismEmailVersion | null>(null);
   const [serverState, setServerState] = useState<"idle" | "loading">("idle");
   const [reload, setReload] = useState(0);
-  const serverStage = p.reject ? "reject" : p.stage === "plag" ? "revision" : "correction";
-  const serverKind = p.reject ? "main" : serverKindOf(kind);
+  const serverStage = p.reject ? "reject" : p.clear ? "clear" : p.stage === "plag" ? "revision" : "correction";
+  const serverKind = plain ? "main" : serverKindOf(kind);
   // A reminder goes by the deadline the author was already given; the other emails by the date being chosen here.
-  const previewDue = p.reject || ((kind === "reminder" || kind === "reminder2") && p.sent) ? "" : due;
+  const previewDue = plain || ((kind === "reminder" || kind === "reminder2") && p.sent) ? "" : due;
   useEffect(() => {
     let cancelled = false;
     getChairService().then(async (s) => {
       if (!s.previewScreeningEmail) return;
       setServerState("loading");
       try {
-        const m = await s.previewScreeningEmail(p.paperDbId, p.n, { stage: serverStage, kind: serverKind, deadline: previewDue || undefined, ...(pick ? { emailVersion: pick } : {}) });
+        const m = await s.previewScreeningEmail(p.paperDbId, p.n, { stage: serverStage, kind: serverKind, deadline: previewDue || undefined, ...(pick ? { emailVersion: pick } : {}), ...(p.clear && attachReport ? { attachReport: true } : {}) });
         if (!cancelled) { setServer(m); setServerState("idle"); }
       } catch { if (!cancelled) { setServer(null); setServerState("idle"); } }
     }).catch(() => undefined);
     return () => { cancelled = true; };
-  }, [p.paperDbId, p.n, serverStage, serverKind, previewDue, reload, pick]);
+  }, [p.paperDbId, p.n, serverStage, serverKind, previewDue, reload, pick, attachReport, p.clear]);
   // "Edit wording" opens the email's template in another tab (a new wording, or a new reason of your own): coming back to this one reads the email and its reasons again.
   useEffect(() => {
     let last = Date.now();
@@ -311,14 +318,14 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   }, []);
   const live = server !== null && !server.off; // the server's email is shown (read-only)
   const shownSubject = live ? server.subject : subject;
-  const templateKey = p.reject ? "deskRejection" : `${p.stage === "plag" ? "screeningRevision" : "screeningCorrection"}${{ main: "", reminder: "Reminder", reminder2: "LastChance", last: p.stage === "plag" ? "Final" : "LastChance" }[kind]}`;
+  const templateKey = p.reject ? "deskRejection" : p.clear ? "screeningPassed" : `${p.stage === "plag" ? "screeningRevision" : "screeningCorrection"}${{ main: "", reminder: "Reminder", reminder2: "LastChance", last: p.stage === "plag" ? "Final" : "LastChance" }[kind]}`;
   const templateHref = `/chair/${encodeURIComponent(p.slug)}/settings/email-templates?template=${encodeURIComponent(server?.templateKey || templateKey)}&back=${encodeURIComponent(typeof window === "undefined" ? "" : window.location.pathname)}&backLabel=${encodeURIComponent(p.stage === "plag" ? "Plagiarism Check" : "Initial Check")}`;
 
-  const count = to.length + (co && !p.reject ? coAuthors.length : 0);
-  const k = p.reject ? "main" : kind;
+  const count = to.length + (co && !plain ? coAuthors.length : 0);
+  const k = plain ? "main" : kind;
   // Once the main email has gone, the reminders follow the deadline it gave; before that, the date being chosen now.
   const remindDue = p.sent && p.savedDue ? p.savedDue : due;
-  const auto = !p.reject && (kind === "reminder" || kind === "reminder2"); // Reminder 1 / 2 go out by themselves (the timeline), nothing to write or send here
+  const auto = !plain && (kind === "reminder" || kind === "reminder2"); // Reminder 1 / 2 go out by themselves (the timeline), nothing to write or send here
   const autoOn = kind === "reminder" ? p.reminder?.reminder1Enabled !== false : p.reminder?.reminder2Enabled !== false;
   const autoDays = kind === "reminder" ? p.reminder?.reminder1Days ?? 0 : p.reminder?.reminder2Days ?? 0;
   const label = p.stage === "initial" ? "Initial check" : "Plagiarism check";
@@ -340,7 +347,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const send = () => {
     const mine = `Dear ${greet},`;
     const text = body.startsWith(mine) ? `Dear {{first_name}},${body.slice(mine.length)}` : body;
-    p.onSend({ note: p.note, deadline: p.reject ? "" : fromIsoDay(due), share: p.stage === "plag" && p.hasReport, co: co && !p.reject, kind: serverKindOf(k), subject: subject.trim(), body: text, skipFiles: dropped, ...(server?.version ? { emailVersion: server.version } : {}) });
+    p.onSend({ note: p.note, deadline: plain ? "" : fromIsoDay(due), share: p.stage === "plag" && !p.clear && p.hasReport, co: co && !plain, kind: serverKindOf(k), subject: subject.trim(), body: text, skipFiles: dropped, ...(p.clear && attachReport ? { attachReport: true } : {}), ...(server?.version ? { emailVersion: server.version } : {}) });
   };
   const kinds = EMAIL_KINDS.filter((o) => !((o.key === "reminder" && p.reminder?.reminder1Enabled === false) || (o.key === "reminder2" && p.reminder?.reminder2Enabled === false)));
   const sendLabel = p.busy ? "Sending…" : k === "main" ? `Send to ${count} ${count === 1 ? "author" : "authors"}` : k === "last" ? `Send last chance${count > 1 ? ` (${count})` : ""}` : `Send reminder${count > 1 ? ` (${count})` : ""}`;
@@ -353,20 +360,20 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
         <section aria-label="The email" className="flex min-w-0 flex-col px-5 pb-4 pt-1 sm:px-6 lg:overflow-y-auto">
           <HeadRow label="To">
             {to.length === 0 ? <span className="text-[13px] font-semibold text-danger-ink">No author of this paper has an email address on file.</span> : <div className="flex flex-wrap gap-1.5">{to.map((a) => <Person key={a.email} a={a} />)}</div>}
-            {!p.reject && coAuthors.length > 0 && (
+            {!plain && coAuthors.length > 0 && (
               <label className="mt-2 flex cursor-pointer items-start gap-2 text-[12.5px] text-ink-muted">
                 <input type="checkbox" checked={co} onChange={(e) => setCo(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--primary)]" />
                 <span>Also send this same email to the {coAuthors.length} co-author{coAuthors.length === 1 ? "" : "s"} <span className="text-ink-faint">(each greeted by name)</span></span>
               </label>
             )}
-            {co && !p.reject && <div className="mt-2 flex flex-wrap gap-1.5">{coAuthors.map((a) => <Person key={a.email} a={a} />)}</div>}
+            {co && !plain && <div className="mt-2 flex flex-wrap gap-1.5">{coAuthors.map((a) => <Person key={a.email} a={a} />)}</div>}
           </HeadRow>
           <HeadRow label="Subject">
             {server !== null
               ? <p className="break-words text-[14.5px] font-semibold leading-snug text-navy">{serverState === "loading" && !server.subject ? "Loading…" : shownSubject}</p>
               : <input value={subject} onChange={(e) => { setSubject(e.target.value); setEdited(true); }} maxLength={300} aria-label="Subject" className={`${FIELD} h-9`} />}
           </HeadRow>
-          {p.stage === "plag" && (
+          {p.stage === "plag" && !p.clear && (
             <HeadRow label="Attached">
               {p.reportFiles.length === 0 ? (
                 <p className="inline-flex items-center gap-1.5 rounded-lg bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-ink"><AlertTriangle size={13} aria-hidden="true" /> No plagiarism report is uploaded for V{p.n}. Upload it in the table first.</p>
@@ -391,6 +398,30 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
             </HeadRow>
           )}
           {p.stage === "initial" && paperFiles.length > 0 && <HeadRow label="Attached">{paperChips}</HeadRow>}
+          {p.clear && (
+            <HeadRow label="Attached">
+              {p.reportFiles.length === 0 ? (
+                <p className="text-xs text-ink-muted">No plagiarism report is uploaded for V{p.n}, so there is no report to send.</p>
+              ) : (
+                <label className="flex flex-wrap items-center gap-2 text-[12.5px] font-semibold text-ink-muted">
+                  <Switch label="Send the plagiarism report with this email" checked={attachReport} onChange={setAttachReport} />
+                  Send the plagiarism report{p.reportFiles.length > 1 ? "s" : ""} with this email
+                  <span className="font-normal text-ink-faint">(off: only the email goes)</span>
+                </label>
+              )}
+              {attachReport && p.reportFiles.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {p.reportFiles.map((name) => (
+                    <span key={name} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-white py-1.5 pl-2 pr-3 text-[12.5px]">
+                      <span aria-hidden="true" className="flex h-7 w-6 shrink-0 items-center justify-center rounded bg-danger-ink text-[8.5px] font-bold text-white">PDF</span>
+                      <span className="min-w-0"><span className="block truncate font-semibold text-ink">{name}</span><span className="block text-[11px] text-ink-muted">Plagiarism report</span></span>
+                    </span>
+                  ))}
+                </div>
+              )}
+              {paperChips}
+            </HeadRow>
+          )}
           {p.stage === "initial" && (p.items?.length ?? 0) > 0 && (
             <HeadRow label="Report">
               <ul className="grid gap-x-4 sm:grid-cols-2">
@@ -435,7 +466,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
 
         {/* ---- The settings that decide the email ---- */}
         <aside aria-label="Email settings" className="space-y-5 border-t border-line bg-canvas px-5 py-4 lg:overflow-y-auto lg:border-l lg:border-t-0">
-          {!p.reject && (
+          {!plain && (
             <div>
               <SideTitle>Email</SideTitle>
               <div role="radiogroup" aria-label="Email" className="grid grid-cols-2 gap-1.5">
@@ -451,9 +482,17 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
             </div>
           )}
 
-          {!auto && server?.versions && server.version && <ReasonPicker addHref={`${templateHref}&add=1`} versions={server.versions} shown={server.version} suggested={server.suggestedVersion} figures={server.figures} note={server.suggestionNote} fromLabel={p.stage === "plag" ? "From report" : "From check"} busy={serverState === "loading"} onPick={setPick} />}
+          {p.clear && (
+            <div>
+              <SideTitle>Plagiarism check passed</SideTitle>
+              <p className="text-[12.5px] leading-relaxed text-ink-muted">A short good-news email: the paper moves on to peer review. Authors are not told this unless you send it. Keep the standard wording, or add your own below. To send the paper (PDF) with it, switch on “Attach the paper (PDF)” in Edit wording. The plagiarism report can be sent too: use the switch under Attached.</p>
+              {p.sent && <p className="mt-2 text-[11.5px] font-semibold text-warning-ink">The author already has this email. Sending it again emails them a second time.</p>}
+            </div>
+          )}
 
-          {!p.reject && !auto && (
+          {!auto && server?.versions && server.version && <ReasonPicker simple={Boolean(p.clear)} addHref={`${templateHref}&add=1`} versions={server.versions} shown={server.version} suggested={server.suggestedVersion} figures={server.figures} note={server.suggestionNote} fromLabel={p.stage === "plag" ? "From report" : "From check"} busy={serverState === "loading"} onPick={setPick} />}
+
+          {!plain && !auto && (
             <div>
               <SideTitle>New version due by</SideTitle>
               <input type="date" value={due} onChange={(e) => changeDue(e.target.value)} aria-label="New version due by" className={`${FIELD} h-10 bg-white text-[13.5px] font-semibold`} />
@@ -467,7 +506,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
             </div>
           )}
 
-          {!p.reject && p.reminder && <NextSteps reminder={p.reminder} due={remindDue} current={kind} />}
+          {!plain && p.reminder && <NextSteps reminder={p.reminder} due={remindDue} current={kind} />}
 
           {history && <SentBefore logs={history} label={label} keys={SCREENING_EMAIL_KEYS[p.stage]} />}
         </aside>
@@ -477,10 +516,10 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
       <div className="shrink-0 border-t border-line bg-white px-5 py-3 sm:px-6">
         {p.error && <p role="alert" className="mb-2 text-sm font-semibold text-danger-ink">{p.error}</p>}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="hidden text-xs text-ink-muted sm:inline">{auto ? "Sent automatically — nothing to do here." : `${count} email${count === 1 ? "" : "s"}${p.stage === "plag" ? ` · ${attached.length} attachment${attached.length === 1 ? "" : "s"}` : ""}${!p.reject && p.reminder && (p.reminder.reminder1Enabled || p.reminder.reminder2Enabled) ? " · reminders on" : ""}`}</span>
+          <span className="hidden text-xs text-ink-muted sm:inline">{auto ? "Sent automatically — nothing to do here." : `${count} email${count === 1 ? "" : "s"}${p.stage === "plag" && !p.clear ? ` · ${attached.length} attachment${attached.length === 1 ? "" : "s"}` : ""}${!plain && p.reminder && (p.reminder.reminder1Enabled || p.reminder.reminder2Enabled) ? " · reminders on" : ""}`}</span>
           <span className="flex-1" />
           <Button variant="outline" onClick={p.onClose} disabled={p.busy}>{auto ? "Close" : "Cancel"}</Button>
-          {!auto && <Button disabled={p.busy || to.length === 0 || !subject.trim() || !body.trim() || (!p.reject && !due)} onClick={send}><Send size={14} aria-hidden="true" /> {sendLabel}</Button>}
+          {!auto && <Button disabled={p.busy || to.length === 0 || !subject.trim() || !body.trim() || (!plain && !due)} onClick={send}><Send size={14} aria-hidden="true" /> {sendLabel}</Button>}
         </div>
       </div>
     </div>

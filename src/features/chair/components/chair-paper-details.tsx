@@ -62,11 +62,11 @@ const stepTarget = (key: string, slug: string, paperId: string): { href: string 
 export function PaperTimeline({ detail, outcomeType, slug }: { detail: ChairPaperDetail; outcomeType: DecisionType | null; slug?: string }) {
   const steps = paperSteps(detail, outcomeType);
   return (
-    <ol aria-label="Where the paper stands" className="flex items-start">
+    <ol aria-label="Where the paper stands" className="flex items-start overflow-x-auto">
       {steps.map((s, i) => {
         const on = s.state === "done" ? "var(--success)" : s.state === "current" ? (s.color ?? "var(--primary)") : "var(--line-strong)";
         return (
-          <li key={s.key} className="flex min-w-0 flex-1 flex-col items-center">
+          <li key={s.key} className="flex min-w-[84px] flex-1 flex-col items-center">
             {(() => {
               const target = slug && s.state !== "upcoming" ? stepTarget(s.key, slug, detail.paper.id) : null;
               const body = (

@@ -10,7 +10,17 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(n, hi
 export interface Box { left: number; top: number; right: number; bottom: number; width: number; height: number }
 export interface Placement { left: number; top: number; width: number; side: "right" | "left" | "below" | "above" | "center" }
 
-export function placePopover(rect: Box | null, vw: number, vh: number, popH: number, { prefer = "side", inset = 0 }: { prefer?: "side" | "vertical"; inset?: number } = {}): Placement {
+/** How much of the popover (at left/top, w wide, popH high) lies over the page's own buttons and fields (`avoid`). */
+function coveredArea(left: number, top: number, w: number, popH: number, avoid: Box[]): number {
+  let sum = 0;
+  for (const b of avoid) {
+    const ox = Math.min(left + w, b.right) - Math.max(left, b.left), oy = Math.min(top + popH, b.bottom) - Math.max(top, b.top);
+    if (ox > 0 && oy > 0) sum += ox * oy;
+  }
+  return sum;
+}
+
+export function placePopover(rect: Box | null, vw: number, vh: number, popH: number, { prefer = "side", inset = 0, avoid = [] }: { prefer?: "side" | "vertical"; inset?: number; /** The page's buttons and fields: the popover goes where it covers the fewest of them, so every option stays clickable. */ avoid?: Box[] } = {}): Placement {
   const w = Math.min(POP_W, vw - EDGE * 2);
   const top0 = inset + EDGE; // highest the popover may start
   const centred: Placement = { left: Math.round((vw - w) / 2), top: Math.round(clamp((vh - popH) / 2, top0, Math.max(top0, vh - popH - EDGE))), width: w, side: "center" };
@@ -24,9 +34,22 @@ export function placePopover(rect: Box | null, vw: number, vh: number, popH: num
     above: () => rect.top - PAD - GAP - popH >= top0 && { left: midX, top: rect.top - PAD - GAP - popH, side: "above" },
   };
   const order = prefer === "vertical" ? ["below", "above", "right", "left"] : ["right", "left", "below", "above"];
+  const options: Array<{ left: number; top: number; side: Placement["side"] }> = [];
   for (const k of order) {
     const p = spots[k]();
-    if (p) return { left: Math.round(p.left), top: Math.round(p.top), width: w, side: p.side };
+    if (p) options.push(p);
   }
-  return centred;
+  // Last resorts when a side would sit on a field: a corner of the screen (no arrow; the spotlight still shows what the step is about).
+  const farRight = vw - w - EDGE, bottom = Math.max(top0, vh - popH - EDGE);
+  for (const [left, top] of [[farRight, bottom], [EDGE, bottom], [farRight, top0], [EDGE, top0], [centred.left, centred.top]]) options.push({ left, top, side: "center" });
+  // The first spot that covers nothing wins (so with no fields in the way the order above decides, as before); else the one covering the least. A card on top of
+  // the highlighted section hides what the step is about, so that counts three times as much as covering other fields. The centre of the screen is the last choice.
+  const onTarget = (o: { left: number; top: number }) => coveredArea(o.left, o.top, w, popH, [rect]) * 3;
+  let best = options[0], bestCover = Infinity;
+  for (const o of options) {
+    const c = (avoid.length ? coveredArea(o.left, o.top, w, popH, avoid) : 0) + onTarget(o);
+    if (c === 0) { best = o; break; }
+    if (c < bestCover) { best = o; bestCover = c; }
+  }
+  return { left: Math.round(best.left), top: Math.round(best.top), width: w, side: best.side };
 }

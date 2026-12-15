@@ -78,7 +78,7 @@ export interface ChairService {
   /** Own backend: reads the percentages of reports already stored with the paper (uploaded before they were read, or a reading that failed); nothing is stored again. */
   readStoredReports?(paperDbId: string, paths: string[]): Promise<ReportReading[]>;
   /** Own backend: the screening email exactly as the server would send it now (the conference's template, the saved decision, the due date being chosen); nothing is sent. `off`: the conference turned that email off. */
-  previewScreeningEmail?(paperDbId: string, version: number, input: { stage: "correction" | "revision" | "reject"; kind: "main" | "reminder" | "last" | "final"; deadline?: string; emailVersion?: PlagiarismEmailVersion }): Promise<ScreeningEmailPreview>;
+  previewScreeningEmail?(paperDbId: string, version: number, input: { stage: "correction" | "revision" | "reject" | "clear"; kind: "main" | "reminder" | "last" | "final"; deadline?: string; emailVersion?: PlagiarismEmailVersion; attachReport?: boolean }): Promise<ScreeningEmailPreview>;
   /** A short-lived link to open a stored file. */
   fileUrl(storagePath: string, download?: string): Promise<string>;
   /** The chair corrects a review the reviewer has sent (`chair_edit_review`; the reviewer gets a bell notification from the database). */

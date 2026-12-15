@@ -40,7 +40,7 @@ export const EMAIL_SUMMARIES: Record<string, string> = {
   "screeningRevisionReminder": "Same list of what to fix, with the deadline. Only available after the first email was sent.",
   "screeningRevisionLastChance": "Final notice with the deadline. Only available after the first email was sent.",
   "screeningCoAuthor": "Off by default. Tells a co-author what the corresponding author was asked to do. No action needed from them.",
-  "screeningPassed": "Off by default — authors normally hear nothing until the decision.",
+  "screeningPassed": "Optional. Sent only when you choose Send Email on a paper you cleared in Plagiarism Check; authors hear nothing otherwise.",
   "reviewerInvited": "Conference, tracks, review period; new user: activate account and set password; existing user: log in. Reviewer guidelines.",
   "reviewerActivateReminder": "Short reminder with activation link.",
   "reviewersInactiveChair": "Reviewers who have not activated; resend link.",

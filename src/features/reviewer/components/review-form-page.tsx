@@ -1,7 +1,7 @@
 "use client";
 
 import { viewPdf } from "@/components/ui/pdf-popup";
-import { Calendar, Check, ChevronLeft, ChevronRight, Clock, EyeOff, FileCheck, Info, KeyRound, Send, Star } from "lucide-react";
+import { Calendar, Check, ChevronLeft, ChevronRight, Clock, EyeOff, FileCheck, Info, KeyRound, Send, Star, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -291,6 +291,13 @@ function Workspace({ detail, conference, due, onChanged, onToast, onSessionEnded
               </>
             ) : (
               <>
+                {!submitted && !locked && paper.response === "accepted" && (
+                  <div style={{ border: "1px solid var(--border)" }} className="mb-5 flex flex-wrap items-center gap-3 rounded-xl bg-white px-4 py-3">
+                    <Info size={15} aria-hidden="true" className="shrink-0 text-primary" />
+                    <span className="min-w-0 flex-1 text-xs leading-relaxed text-ink-soft"><b className="text-navy">The chair gave you this paper, so it is already accepted.</b> If you can&apos;t review it, decline it and tell the chair why so it can be given to someone else.</span>
+                    <button type="button" onClick={() => setRespond({ paper, kind: "decline" })} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3.5 text-xs font-bold text-ink-soft transition-colors hover:border-danger hover:text-danger-ink"><XCircle size={13} aria-hidden="true" /> Decline this paper</button>
+                  </div>
+                )}
                 {submitted && !locked && (
                   <div className="mb-5 flex items-start gap-2 rounded-xl border border-success bg-success-soft p-3.5">
                     <Check size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-success-ink" />

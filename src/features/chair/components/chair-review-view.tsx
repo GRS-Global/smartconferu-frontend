@@ -206,7 +206,25 @@ export function ReviewBody(p: ReviewBodyProps) {
           {detail.reviewers.length === 0 ? <p className="text-sm text-ink-soft">No reviewers assigned yet.</p> : (
             <ul className="space-y-3">{detail.reviewers.map((r) => <ReviewerCard key={r.assignmentId} r={r} locked={locked} shareOff={detail.shareResults === false} onShare={p.onShare} onEdit={p.onEdit} onDecide={p.onDecideExtension} onAction={p.onReviewerAction} />)}</ul>
           )}
-          {detail.declined.length > 0 && <div className="mt-4 text-[12.5px] text-ink-soft"><b className="text-navy">Declined: </b>{detail.declined.map((d) => `${d.name} (${d.reason})`).join("; ")}</div>}
+          {detail.declined.length > 0 && (
+            <div className="mt-5">
+              <div className="mb-2 flex items-center gap-2 text-[13px] font-bold text-navy"><X size={14} aria-hidden="true" className="text-danger-ink" /> Declined this paper <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-bold text-danger-ink">{detail.declined.length}</span></div>
+              <ul className="space-y-2.5">
+                {detail.declined.map((d, i) => (
+                  <li key={`${d.name}-${i}`} style={{ border: "1px solid var(--danger-soft)", borderLeft: "3px solid var(--danger)" }} className="rounded-xl bg-white px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-danger-soft text-[11px] font-bold text-danger-ink">{initials(d.name)}</span>
+                      <span className="text-sm font-bold text-navy">{d.name}</span>
+                      <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[10.5px] font-bold text-danger-ink">Declined</span>
+                      {d.at && <span className="ml-auto text-[11px] text-ink-faint">{d.at}</span>}
+                    </div>
+                    <div className="mt-2 text-[11px] font-bold uppercase tracking-wide text-ink-faint">Reason</div>
+                    <p className="mt-0.5 whitespace-pre-line break-words text-[13px] leading-relaxed text-ink-soft">{d.reason || "No reason given."}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       </div>
 

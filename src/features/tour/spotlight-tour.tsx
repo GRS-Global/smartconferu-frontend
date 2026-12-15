@@ -65,6 +65,19 @@ function arrowStyle(pos: Placement, rect: Box, popH: number): React.CSSPropertie
   if (pos.side === "left") return { right: -ARROW, top: y, transform: "rotate(45deg)", borderRight: edge, borderTop: edge };
   return null;
 }
+/** The page's own buttons, links and fields now on screen: the popover keeps off them so the chair can still use every option while the tour is open. */
+const CLICKABLE = "input:not([type=hidden]),select,textarea,button,a[href],[role=switch],[role=checkbox],[role=button],[role=tab],[contenteditable=true]";
+function clickableBoxes(): Box[] {
+  const out: Box[] = [];
+  const w = window.innerWidth, h = window.innerHeight;
+  for (const e of document.querySelectorAll<HTMLElement>(CLICKABLE)) {
+    if (e.closest("[data-tour-popover]")) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > h || r.right < 0 || r.left > w) continue;
+    out.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height });
+  }
+  return out;
+}
 const MAX_RE_REVEALS = 4; // after layout shifts, bring the target back into view at most this many times
 
 /** A step as the popover draws it: the runner has turned `skip` and `open` into actions. */
@@ -72,6 +85,8 @@ export type ViewStep = Omit<TourStep, "skip" | "open"> & { skip?: TourAction; /*
 interface StepProps { step: ViewStep; index: number; total: number; onBack: () => void; onNext: () => void; onSkipTour: () => void; onFinishLater: () => void;
   /** Fold the card away into the "Setup tour paused" bar (the chair needs the page underneath, e.g. a button the card covers); the tour carries on from this step. */
   onMinimize?: () => void }
+
+const FIND_TIMEOUT = 12000; // a settings page waits for the server before its sections exist, so the search is patient
 
 function TourStepView({ step, index, total, onBack, onNext, onSkipTour, onFinishLater, onMinimize }: StepProps) {
   const keyed = Boolean(step.targets?.length);
@@ -81,6 +96,9 @@ function TourStepView({ step, index, total, onBack, onNext, onSkipTour, onFinish
   const [rect, setRect] = useState<Box | null>(null);
   const [insets, setInsets] = useState({ top: 0, bottom: 0 });
   const [popH, setPopH] = useState(260);
+  const [avoid, setAvoid] = useState<Box[]>([]);
+  // Where the chair has dragged the card to (null = the tour's own spot). The card is drawn again for every step (see `key` below), so each step starts in its own place.
+  const [dragged, setDragged] = useState<{ left: number; top: number } | null>(null);
   const [view, setView] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   const popRef = useRef<HTMLDivElement>(null);
   const primaryRef = useRef<HTMLButtonElement>(null);
@@ -103,7 +121,7 @@ function TourStepView({ step, index, total, onBack, onNext, onSkipTour, onFinish
     const { signal } = ctrl;
     const targets = step.targets ?? [];
     void (async () => {
-      let els: HTMLElement[] | null = await waitForTargets(targets, { signal, onMissing: () => window.dispatchEvent(new CustomEvent("setup-tour-reveal", { detail: targets })) });
+      let els: HTMLElement[] | null = await waitForTargets(targets, { signal, timeout: FIND_TIMEOUT, onMissing: () => window.dispatchEvent(new CustomEvent("setup-tour-reveal", { detail: targets })) });
       if (signal.aborted) return;
       if (!els) { setRect(null); setPhase("lost"); return; }
       let ins: { top: number; bottom: number } | null = null;
@@ -127,9 +145,12 @@ function TourStepView({ step, index, total, onBack, onNext, onSkipTour, onFinish
       const update = () => {
         frame = 0;
         const now = findTargets(targets);
-        if (!now.length) { setRect(null); setPhase("lost"); return; }
+        // The page can swap its content for a moment (a save reloads it, a slow answer shows a skeleton): look for the target again instead of giving up at once.
+        if (!now.length) { setRect(null); setPhase("finding"); setAttempt((a) => a + 1); return; }
         const box = unionRect(now);
         setRect((prev) => (prev && prev.left === box.left && prev.top === box.top && prev.width === box.width && prev.height === box.height ? prev : box));
+        const boxes = clickableBoxes();
+        setAvoid((prev) => (prev.length === boxes.length && prev.every((b, i) => b.left === boxes[i].left && b.top === boxes[i].top && b.width === boxes[i].width && b.height === boxes[i].height) ? prev : boxes));
         setView((prev) => (prev.w === window.innerWidth && prev.h === window.innerHeight ? prev : { w: window.innerWidth, h: window.innerHeight }));
       };
       const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
@@ -160,6 +181,14 @@ function TourStepView({ step, index, total, onBack, onNext, onSkipTour, onFinish
     // Re-runs per step (or Try again), not on every parent render, which hands over a fresh `step` object each time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step.key, keyed, attempt]);
+
+  // A step that was given up on (the page was slow, or changed) picks itself up again as soon as its target shows on the page: nobody has to press "Try again".
+  useEffect(() => {
+    if (phase !== "lost" || !step.targets?.length) return undefined;
+    const keys = step.targets;
+    const timer = window.setInterval(() => { if (findTargets(keys).length === keys.length) { setRect(null); setPhase("finding"); setAttempt((a) => a + 1); } }, 800);
+    return () => window.clearInterval(timer);
+  }, [phase, step.targets]);
 
   useEffect(() => {
     if (phase !== "finding") return undefined;
@@ -204,10 +233,21 @@ function TourStepView({ step, index, total, onBack, onNext, onSkipTour, onFinish
     );
   }
 
+  const startDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+    const box = popRef.current?.getBoundingClientRect();
+    if (!box) return;
+    e.preventDefault();
+    const dx = e.clientX - box.left, dy = e.clientY - box.top;
+    const move = (ev: PointerEvent) => setDragged({ left: Math.max(0, Math.min(ev.clientX - dx, window.innerWidth - box.width)), top: Math.max(0, Math.min(ev.clientY - dy, window.innerHeight - 48)) });
+    const stop = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", stop); window.removeEventListener("pointercancel", stop); };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", stop); window.addEventListener("pointercancel", stop);
+  };
   const lost = phase === "lost";
   const prefer = (step.targets ?? []).some((k) => k.startsWith("nav-")) ? "side" : "vertical";
-  const pos = placePopover(lost ? null : rect, view.w, view.h, popH, { prefer, inset: insets.top });
-  const arrow = !lost && rect ? arrowStyle(pos, rect, popH) : null;
+  const placed = placePopover(lost ? null : rect, view.w, view.h, popH, { prefer, inset: insets.top, avoid });
+  const pos: Placement = dragged ? { ...placed, left: dragged.left, top: dragged.top, side: "center" } : placed;
+  const arrow = !lost && rect && !dragged ? arrowStyle(pos, rect, popH) : null;
   const badge = BADGES[step.badge] ?? BADGES.info;
   const last = index === total - 1;
   const primary: TourAction = step.primary ?? { label: last ? "Finish" : "Next", onClick: onNext };
@@ -227,7 +267,7 @@ function TourStepView({ step, index, total, onBack, onNext, onSkipTour, onFinish
       <div ref={popRef} role="dialog" aria-modal="false" aria-labelledby={titleId} aria-describedby={textId} data-tour-popover="" data-side={pos.side} data-phase={phase} style={{ position: "fixed", left: pos.left, top: pos.top, width: pos.width }} className="z-[61]">
         {arrow && <span aria-hidden="true" data-tour-arrow="" style={arrow} className="absolute h-3 w-3 bg-white" />}
         <div style={{ border: "1px solid var(--border)", boxShadow: "0 20px 40px -12px rgba(15,23,42,0.35)" }} className="relative max-h-[calc(100vh-24px)] overflow-y-auto rounded-2xl bg-white p-4">
-          <div className="flex items-center gap-2">
+          <div onPointerDown={startDrag} title="Drag to move this card out of the way" style={{ touchAction: "none" }} className="flex cursor-grab items-center gap-2 active:cursor-grabbing">
             {!step.noCounter && <span className="text-[11px] font-bold tabular-nums text-ink-faint">Step {index + 1} of {total}</span>}
             <span style={{ background: badge.bg, color: badge.color }} className="rounded-full px-2 py-0.5 text-[10.5px] font-bold">{badge.label}</span>
             {onMinimize && <button type="button" onClick={onMinimize} aria-label="Minimise — keep the tour for later" title="Minimise: the page is free to use, the tour waits in the bar" className="ml-auto flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-ink-faint hover:bg-canvas"><Minus size={14} aria-hidden="true" /></button>}
