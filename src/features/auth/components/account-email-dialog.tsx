@@ -1,9 +1,11 @@
 "use client";
 
 import { Check } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AuthMessage } from "@/components/ui/auth-message";
 import { Dialog } from "@/components/ui/dialog";
+import { REGISTER_PATH } from "@/lib/auth-redirect";
 import { AUTH_API } from "@/lib/config";
 import { MfaRequiredError } from "@/services/errors";
 import { authService } from "../auth-service";
@@ -46,6 +48,7 @@ function Inner({ kind, initialEmail, onClose, onSignedIn, onMfaRequired }: Props
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [noAccount, setNoAccount] = useState(false); // "Forgot password?" for an address with no account: offer to register
   const [info, setInfo] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const valid = isValidEmail(email.trim());
@@ -63,7 +66,11 @@ function Inner({ kind, initialEmail, onClose, onSignedIn, onMfaRequired }: Props
     setBusy(true);
     setError("");
     setInfo("");
-    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : "Something went wrong — please try again."); } finally { setBusy(false); }
+    setNoAccount(false);
+    try { await fn(); } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong — please try again.");
+      setNoAccount((e as { code?: string }).code === "AUTH_ACCOUNT_NOT_FOUND");
+    } finally { setBusy(false); }
   };
   const send = () => run(async () => {
     const auth = await authService();
@@ -95,7 +102,9 @@ function Inner({ kind, initialEmail, onClose, onSignedIn, onMfaRequired }: Props
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-success-soft"><Check size={22} className="text-success-ink" aria-hidden="true" /></div>
           <p className="text-sm font-semibold text-navy">Check your inbox</p>
           <p className="mb-5 mt-1 text-xs leading-relaxed text-ink-muted">
-            If an account exists for <b>{email.trim()}</b>, we&apos;ve sent it a link to choose a new password. The link works once, expires after an hour, and must be opened in this browser. Don&apos;t see it? Check your spam folder.
+            {AUTH_API
+              ? <>We&apos;ve sent a password reset link to <b>{email.trim()}</b>. Open it to choose a new password. The link can be used once and expires in one hour. If you don&apos;t see the email in a few minutes, please check your spam or junk folder.</>
+              : <>If an account exists for <b>{email.trim()}</b>, we&apos;ve sent it a link to choose a new password. The link works once, expires after an hour, and must be opened in this browser. Don&apos;t see it? Check your spam folder.</>}
           </p>
           <button type="button" onClick={onClose} className="rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-hover">Close</button>
         </div>
@@ -128,9 +137,10 @@ function Inner({ kind, initialEmail, onClose, onSignedIn, onMfaRequired }: Props
         <form noValidate onSubmit={(e) => { e.preventDefault(); if (!valid) { setEmailError(emailProblem(email)); return; } if (!busy && cooldown <= 0) send(); }}>
           <p className="mb-3 text-sm text-ink-muted">{flow.desc}</p>
           {error && <AuthMessage tone="error">{error}</AuthMessage>}
+          {noAccount && <p className="-mt-1 mb-3 text-xs text-ink-muted">New to Smartconferu? <Link href={REGISTER_PATH} className="font-semibold text-primary hover:underline">Create an account</Link></p>}
           <label htmlFor="account-email" className="sr-only">Email address</label>
           <input
-            id="account-email" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); setEmailError(""); }} onBlur={() => { if (email.trim()) setEmailError(emailProblem(email)); }}
+            id="account-email" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); setNoAccount(false); setEmailError(""); }} onBlur={() => { if (email.trim()) setEmailError(emailProblem(email)); }}
             placeholder="Email address" type="email" inputMode="email" autoComplete="email" autoFocus
             aria-invalid={emailError ? true : undefined} aria-describedby={emailError ? "account-email-error" : undefined} className={cn(INPUT, "aria-[invalid=true]:border-danger")}
           />

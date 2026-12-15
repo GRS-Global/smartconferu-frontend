@@ -58,7 +58,17 @@ export function useRangeSelect() {
           d.cfg.setMany(between(d.from, id), d.on);
           anchor.current = id;
         },
+        // A drag that ends inside a row is not a click on that row (a row that opens its paper when clicked stays put).
+        onClickCapture: (e: MouseEvent) => { if (justDragged.current) e.stopPropagation(); },
       }),
     };
   };
+}
+
+/* For a list of ticked ids kept as an array: tick (on) or untick every id given, keeping the order they were ticked in.
+   `cap` is the most ids the list may hold (a reviewer's paper limit, say): ids past it are left unticked. */
+export function tickIds(list: string[], ids: string[], on: boolean, cap = Infinity): string[] {
+  if (!on) return list.filter((x) => !ids.includes(x));
+  const add = ids.filter((x) => !list.includes(x)).slice(0, Math.max(0, cap - list.length));
+  return add.length ? [...list, ...add] : list;
 }

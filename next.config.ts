@@ -27,12 +27,11 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // The marketing home page and the public Terms / Privacy pages are the prototype's static pages (public/home, public/terms,
-  // public/privacy: their own CSS and scripts, no Tailwind base styles). Open to everyone, signed in or not.
+  // The public Terms / Privacy pages are the prototype's static pages (public/terms, public/privacy: their own CSS and scripts, no
+  // Tailwind base styles). Open to everyone, signed in or not. (The home page is the app's own: src/app/page.tsx.)
   async rewrites() {
     return {
       beforeFiles: [
-        { source: "/", destination: "/home/index.html" },
         { source: "/terms", destination: "/terms/index.html" },
         { source: "/privacy", destination: "/privacy/index.html" },
       ],

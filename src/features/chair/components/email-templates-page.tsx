@@ -86,7 +86,8 @@ export function EmailTemplatesPane({ slug, conferenceId, conferenceName, confere
     });
     const active = Math.max(0, versions?.findIndex((v) => v.key === versionKey) ?? 0);
     const shown = versions?.[active];
-    const heading = templates.mine[t.key]?.label?.trim() || t.label;
+    // The conference's own heading (empty: none), else the platform's.
+    const heading = templates.mine[t.key] ? (templates.mine[t.key].label ?? "") : t.label;
     setEdit({ key: shown?.key ?? t.key, label: heading, custom: false, isNew: false, subject: shown?.subject ?? c.subject, body: shown?.body ?? c.body, enabled: c.enabled, hasCopy: shown?.hasCopy ?? Boolean(templates.mine[t.key]), fields: tokensOf(t.subject, t.body), def: shown?.def ?? t, ...(t.attachPaper !== undefined ? { attachPaper: t.attachPaper } : {}), ...(versions ? { versions, active, startEnabled: c.enabled, startLabel: heading, ...(t.canAddVersions ? { canAddVersions: true } : {}) } : {}) });
     setError("");
   };
@@ -137,7 +138,7 @@ export function EmailTemplatesPane({ slug, conferenceId, conferenceName, confere
     if (new Set(names0).size !== names0.length) { setError("Two reasons have the same name. Rename one of them."); return; }
     const changed = all.filter((v, i) => v.isNew || (v.custom && v.label !== (v.start.label ?? v.label)) || (i === 0 ? v.subject !== v.start.subject || v.body !== v.start.body || e.enabled !== e.startEnabled || e.label !== e.startLabel : v.subject !== v.start.subject || v.body !== v.start.body));
     const names = changed.map((v) => `“${v.label}”`).join(", ");
-    const ok = await run(() => getChairService().then(async (s) => { for (const v of changed) await s.saveEmailTemplate(slug, { key: v.key, label: v.custom ? v.label.trim() : e.label, enabled: v.custom ? true : e.enabled, subject: v.subject.trim(), body: v.body, custom: false }); }), { title: "Email saved", text: `${e.label}: ${names} saved for this conference.` });
+    const ok = await run(() => getChairService().then(async (s) => { for (const v of changed) await s.saveEmailTemplate(slug, { key: v.key, label: v.custom ? v.label.trim() : v.key === all[0].key ? e.label : "", enabled: v.custom ? true : e.enabled, subject: v.subject.trim(), body: v.body, custom: false }); }), { title: "Email saved", text: `${e.label}: ${names} saved for this conference.` });
     if (ok) setEdit((cur) => cur?.versions ? { ...cur, startEnabled: cur.enabled, startLabel: cur.label, versions: cur.versions.map((v, i) => { const now = i === cur.active ? { ...v, subject: cur.subject, body: cur.body } : v; return changed.some((c) => c.key === v.key) ? { ...now, start: { subject: now.subject, body: now.body, label: now.label }, hasCopy: true, isNew: false } : now; }), hasCopy: cur.hasCopy || changed.some((c) => c.key === cur.key) } : cur);
   };
   /** Deletes the reason being shown (one not saved yet just goes); the email goes back to its first version. */

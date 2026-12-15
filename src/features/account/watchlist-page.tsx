@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useRangeSelect } from "@/lib/use-range-select";
 import { ChevronDown, ChevronsUpDown, ChevronUp, Plus, Search, Star, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { getAccountExtrasService } from "@/services/account-extras";
@@ -47,6 +48,7 @@ function WatchlistSortHeader({ field, label, sortField, sortAsc, onSort }: { fie
 
 export function WatchlistPage() {
   const router = useRouter();
+  const range = useRangeSelect();
   const [watchlist, setWatchlist] = useState<WatchedCfp[] | null>(null);
   const [problem, setProblem] = useState("");
   const [note, setNote] = useState("");
@@ -98,7 +100,7 @@ export function WatchlistPage() {
   };
 
   const selectedCount = Object.values(selected).filter(Boolean).length;
-  const toggleRow = (slug: string) => setSelected((s) => ({ ...s, [slug]: !s[slug] }));
+  const pick = range({ ids: sorted.map((w) => w.slug), isSelected: (slug) => Boolean(selected[slug]), setMany: (slugs, on) => setSelected((s) => { const next = { ...s }; for (const slug of slugs) next[slug] = on; return next; }) });
   const removeSelected = async () => {
     const slugs = Object.keys(selected).filter((k) => selected[k]);
     try {
@@ -177,12 +179,13 @@ export function WatchlistPage() {
                 </thead>
                 <tbody>
                   {sorted.map((w, i) => (
-                    <tr key={w.slug} style={{ borderBottom: i < sorted.length - 1 ? "1px solid var(--muted)" : "none" }}>
+                    <tr key={w.slug} {...pick.row(w.slug)} style={{ borderBottom: i < sorted.length - 1 ? "1px solid var(--muted)" : "none" }}>
                       <td className="px-5 py-3.5">
                         <input
                           type="checkbox"
                           checked={Boolean(selected[w.slug])}
-                          onChange={() => toggleRow(w.slug)}
+                          {...pick.box(w.slug)}
+                          aria-label={`Select ${w.acronym}`}
                           className="w-4 h-4 rounded cursor-pointer"
                           style={{ accentColor: "var(--primary)" }}
                         />

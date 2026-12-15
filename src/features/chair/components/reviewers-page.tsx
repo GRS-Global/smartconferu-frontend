@@ -2,6 +2,7 @@
 
 import { ListScrollEnd } from "@/components/ui/scroll-paging";
 import { useDebounced } from "@/lib/use-debounced";
+import { tickIds, useRangeSelect } from "@/lib/use-range-select";
 import { paperNo, showPaperId } from "@/lib/paper-id";
 import { Check, ChevronDown, ChevronsUpDown, ChevronUp, Pencil, Plus, Search, ThumbsUp, Trash2, X } from "lucide-react";
 import Link from "next/link";
@@ -104,6 +105,7 @@ function ReviewerForm({ mode, initial, tracks, onClose, onSave, busy, error, can
 function AssignDialog({ slug, rev, screening, deadline, load, maxLoad, onClose, onAssign, busy, error }: { slug: string; rev: PoolReviewer; screening: Screening; deadline: string; load: number; maxLoad: number | null; onClose: () => void; onAssign: (ids: string[], due: string) => void; busy: boolean; error: string }) {
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
+  const range = useRangeSelect();
   const [due, setDue] = useState(deadline || plusDays(28));
   // The papers that can take a reviewer are read from the server a page (50) at a time; the search waits a moment after typing.
   const dq = useDebounced<PaperQuery>({ stage: "all", sort: null, dir: "asc", filters: {}, from: "", to: "", list: "peer", peer: { filter: "assignable", track: "all", id: "", title: "", q, reviewers: "all", due: "all", score: "all", decision: "all", ic: "all", pl: "all", keep: [], sort: null } }, 300);
@@ -117,6 +119,7 @@ function AssignDialog({ slug, rev, screening, deadline, load, maxLoad, onClose, 
   }).sort((a, b) => Number(Boolean(a.block)) - Number(Boolean(b.block)) || Number(b.needs) - Number(a.needs) || a.r.paper.id.localeCompare(b.r.paper.id, undefined, { numeric: true }))
 ;
   const room = maxLoad === null ? Infinity : Math.max(0, maxLoad - load);
+  const pick = range({ ids: items.filter((x) => !x.block).map((x) => x.r.paper.dbId), isSelected: (id) => picked.includes(id), setMany: (ids, on) => setPicked((l) => tickIds(l, ids, on, room)) });
   const atLimit = picked.length >= room;
   return (
     <>
@@ -130,9 +133,9 @@ function AssignDialog({ slug, rev, screening, deadline, load, maxLoad, onClose, 
           const on = picked.includes(r.paper.dbId);
           const off = Boolean(block) || (!on && atLimit);
           return (
-            <li key={r.paper.dbId} className={`${block ? "opacity-55" : ""} ${on ? "bg-primary-soft" : ""}`}>
+            <li key={r.paper.dbId} {...(block ? {} : pick.row(r.paper.dbId))} className={`${block ? "opacity-55" : ""} ${on ? "bg-primary-soft" : ""}`}>
               <label className={`flex items-start gap-3 px-4 py-2.5 ${off ? "cursor-not-allowed" : "cursor-pointer hover:bg-canvas"}`} title={block ?? (off ? "Reached the maximum papers per reviewer" : undefined)}>
-                <input type="checkbox" checked={on} disabled={off} aria-label={`Select ${showPaperId(r.paper.id)}`} onChange={() => setPicked((l) => (l.includes(r.paper.dbId) ? l.filter((x) => x !== r.paper.dbId) : [...l, r.paper.dbId]))} className="mt-1" />
+                <input type="checkbox" checked={on} disabled={off} aria-label={`Select ${showPaperId(r.paper.id)}`} {...pick.box(r.paper.dbId)} className="mt-1" />
                 <span className="w-[72px] shrink-0 pt-0.5 text-xs font-semibold text-ink-muted">{paperNo(r.paper.id)}</span>
                 <span className="min-w-0 flex-1"><span className="line-clamp-2 block text-[13px] font-semibold leading-snug text-navy">{r.paper.title}</span><span className="mt-1 flex flex-wrap items-center gap-2">{r.paper.track && <span className="rounded bg-muted px-1.5 py-0.5 text-[10.5px] font-bold text-ink-soft">{r.paper.track}</span>}{block && <span className={`text-[11px] font-semibold ${block.startsWith("Conflict") ? "text-danger-ink" : "text-ink-faint"}`}>{block}</span>}</span></span>
                 <span className={`shrink-0 whitespace-nowrap pt-0.5 text-[11px] font-bold tabular-nums ${block ? "text-ink-faint" : needs ? "text-warning-ink" : "text-success-ink"}`}>{r.reviewers.length} of {r.target} reviewers</span>

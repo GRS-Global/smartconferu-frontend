@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Modal } from "@/components/ui/modal";
+import { tickIds, useRangeSelect } from "@/lib/use-range-select";
 import type { PoolReviewer } from "@/types/chair";
 import { plusDaysISO } from "../assign-rules";
 
@@ -11,7 +12,8 @@ import { plusDaysISO } from "../assign-rules";
 export function AssignSameModal({ reviewers, submissionCount, defaultDeadline, busy, error, onAssign, onClose }: { reviewers: PoolReviewer[]; submissionCount: number; defaultDeadline: string; busy: boolean; error: string; onAssign: (ids: string[], deadline: string) => void; onClose: () => void }) {
   const [ids, setIds] = useState<string[]>([]);
   const [deadline, setDeadline] = useState(defaultDeadline || plusDaysISO(28));
-  const toggle = (id: string) => setIds((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
+  const range = useRangeSelect();
+  const pick = range({ ids: reviewers.map((r) => r.memberId), isSelected: (id) => ids.includes(id), setMany: (some, on) => setIds((l) => tickIds(l, some, on)) });
   const can = ids.length > 0 && !busy;
   return (
     <Modal title="Assign Reviewers" onClose={onClose}>
@@ -19,8 +21,8 @@ export function AssignSameModal({ reviewers, submissionCount, defaultDeadline, b
       <div style={{ border: "1px solid var(--border)" }} className="mb-5 max-h-64 space-y-1 overflow-y-auto rounded-xl px-3 py-1.5">
         {reviewers.length === 0 && <p className="text-xs text-ink-faint">No reviewers invited yet — add some from Reviewers &amp; PC first.</p>}
         {reviewers.map((r) => (
-          <label key={r.memberId} className="flex cursor-pointer items-start gap-2.5 py-2 text-sm text-ink">
-            <input type="checkbox" checked={ids.includes(r.memberId)} onChange={() => toggle(r.memberId)} className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-primary" />
+          <label key={r.memberId} {...pick.row(r.memberId)} className="flex cursor-pointer items-start gap-2.5 py-2 text-sm text-ink">
+            <input type="checkbox" checked={ids.includes(r.memberId)} {...pick.box(r.memberId)} className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-primary" />
             <span className="min-w-0"><span className="flex flex-wrap items-center gap-1.5"><span className="font-medium">{r.name}</span></span></span>
           </label>
         ))}

@@ -3,6 +3,7 @@
 import { FileText, Mail, Pencil, Users } from "lucide-react";
 import { Fragment } from "react";
 import { ListScrollEnd } from "@/components/ui/scroll-paging";
+import { useRangeSelect } from "@/lib/use-range-select";
 import { PAYMENT_LABELS, type PaymentStatus } from "@/types/chair";
 import { receiptNumber, type AuthorRow, type PaperRows } from "@/types/registration";
 import { IconButton } from "./icon-button";
@@ -90,6 +91,8 @@ export function AuthorsTable({ papers, anyAuthors, paging, formOpen, selected, o
   const shown = papers.flatMap((p) => p.shown);
   const pick = (keys: string[], on: boolean) => onSelected(on ? [...new Set([...selected, ...keys])] : selected.filter((k) => !keys.includes(k)));
   const selectable = shown.filter(withReceipt).map((r) => r.key);
+  const range = useRangeSelect();
+  const rows = range({ ids: selectable, isSelected: (k) => selected.includes(k), setMany: pick });
   const everyChosen = selectable.length > 0 && selectable.every((k) => selected.includes(k));
 
   if (shown.length === 0) {
@@ -143,8 +146,8 @@ export function AuthorsTable({ papers, anyAuthors, paging, formOpen, selected, o
                   const hasReceipt = withReceipt(r);
                   const firstName = r.name.split(/\s+/)[0] || r.name;
                   return (
-                    <tr key={r.key} className="border-b border-muted hover:bg-row-hover">
-                      <td className="px-3.5 py-3"><input type="checkbox" aria-label={`Select the receipt of ${r.name}`} checked={selected.includes(r.key)} disabled={!hasReceipt} onChange={() => pick([r.key], !selected.includes(r.key))} className="cursor-pointer disabled:cursor-not-allowed" /></td>
+                    <tr key={r.key} {...(hasReceipt ? rows.row(r.key) : {})} className="border-b border-muted hover:bg-row-hover">
+                      <td className="px-3.5 py-3"><input type="checkbox" aria-label={`Select the receipt of ${r.name}`} checked={selected.includes(r.key)} disabled={!hasReceipt} {...rows.box(r.key)} className="cursor-pointer disabled:cursor-not-allowed" /></td>
                       <td className={TD}>
                         <div className="font-bold">{r.name} <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-bold text-ink-muted">{r.position === 0 ? "Main" : "Co-author"}</span></div>
                         <div className="text-xs text-ink-faint">{r.email || "No email yet"}</div>

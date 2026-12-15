@@ -2,6 +2,7 @@
 
 import { ListScrollEnd } from "@/components/ui/scroll-paging";
 import { useDebounced } from "@/lib/use-debounced";
+import { useRangeSelect } from "@/lib/use-range-select";
 import { AlertTriangle, Check, ChevronDown, ChevronsUpDown, ChevronUp, Clock, Download, Eye, FileText, Layers, Loader2, Mail, Pencil, PlusCircle, ShieldCheck, Tag, Ticket, Trash2, X, XCircle, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -68,6 +69,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
   const { state, retry, reload } = useChairConference(slug, { lite: true, info: true });
   const { pool, ensure: ensurePool } = useReviewerPool(slug, false);
   const router = useRouter();
+  const range = useRangeSelect();
   const [quick, setQuick] = useState<QuickKey>("all");
   const [colFilters, setColFilters] = useState<Record<string, string>>({}); // column key → what the filter under its title is set to
   const [sort, setSort] = useState<{ key: string | null; dir: "asc" | "desc" }>({ key: null, dir: "asc" });
@@ -152,7 +154,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
   const entryOf = (p: ChairPaper) => ({ paper: p, files: paged.files[p.id] ?? [] });
   const allSelected = filtered.length > 0 && filtered.every((p) => p.dbId in selection);
   const toggleAll = () => setSelection((cur) => { const next = { ...cur }; for (const p of filtered) { if (allSelected) delete next[p.dbId]; else next[p.dbId] = entryOf(p); } return next; });
-  const toggleOne = (p: ChairPaper) => setSelection((cur) => { const next = { ...cur }; if (p.dbId in next) delete next[p.dbId]; else next[p.dbId] = entryOf(p); return next; });
+  const pick = range({ ids: filtered.map((p) => p.dbId), isSelected: (id) => id in selection, setMany: (ids, on) => setSelection((cur) => { const next = { ...cur }; for (const id of ids) { if (!on) { delete next[id]; continue; } const p = filtered.find((x) => x.dbId === id); if (p) next[id] = entryOf(p); } return next; }) });
   /** Every paper that matches the query, read 100 at a time (select all, export). */
   const readMatching = async () => {
     const svc = await getChairService();
@@ -401,9 +403,9 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
                 {filtered.map((p, i) => {
                   const checked = p.dbId in selection;
                   return (
-                    <tr key={p.dbId} onClick={() => router.push(chairPaperHref(slug, p.id))} style={{ background: checked ? "var(--primary-soft)" : undefined, borderBottom: i < filtered.length - 1 ? "1px solid var(--muted)" : "none" }} className="cursor-pointer transition-colors">
+                    <tr key={p.dbId} {...pick.row(p.dbId)} onClick={() => router.push(chairPaperHref(slug, p.id))} style={{ background: checked ? "var(--primary-soft)" : undefined, borderBottom: i < filtered.length - 1 ? "1px solid var(--muted)" : "none" }} className="cursor-pointer transition-colors">
                       <td onClick={(e) => e.stopPropagation()} className="py-3.5 pl-4 pr-1 align-top">
-                        <input type="checkbox" checked={checked} onChange={() => toggleOne(p)} aria-label={`Select submission ${showPaperId(p.id)}`} style={{ accentColor: "var(--primary)" }} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
+                        <input type="checkbox" checked={checked} {...pick.box(p.dbId)} aria-label={`Select submission ${showPaperId(p.id)}`} style={{ accentColor: "var(--primary)" }} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
                       </td>
                       {shownColumns.map((c) => <td key={c.key} className="px-3 py-3.5 align-top">{c.render(p, ctx)}</td>)}
                       <td onClick={(e) => e.stopPropagation()} className="px-3 py-3.5 text-right align-top">
