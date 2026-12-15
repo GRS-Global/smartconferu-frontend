@@ -87,7 +87,7 @@ function Lines({ r, cell }: { r: PrRow; cell: (x: PrRow["reviewers"][number]) =>
   return (
     <>
       {r.reviewers.map((x, i) => <div key={x.r.assignmentId} className={`${LINE} ${i ? "border-t border-dashed border-line" : ""}`}>{cell(x)}</div>)}
-      {dec.map((d, i) => <div key={`d-${d.name}-${i}`} className={`${LINE} ${r.reviewers.length || i ? "border-t border-dashed border-line" : ""}`}><span className="text-[11px] text-ink-faint line-through">{d.name}</span></div>)}
+      {dec.map((d, i) => <div key={`d-${d.name}-${i}`} className={`${LINE} ${r.reviewers.length || i ? "border-t border-dashed border-line" : ""}`}><span title={`${d.name} declined: ${d.reason || "No reason given."}`} className="inline-flex cursor-help items-center gap-1.5 text-[11px] text-ink-faint"><span className="line-through">{d.name}</span><span className="rounded-full bg-danger-soft px-1.5 py-0.5 text-[9.5px] font-bold text-danger-ink no-underline">Declined</span></span></div>)}
     </>
   );
 }

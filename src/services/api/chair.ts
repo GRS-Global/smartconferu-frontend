@@ -508,10 +508,10 @@ const implemented: Partial<ChairService> = {
   async loadReviewerPool(slug): Promise<ReviewerPool> {
     const [members, conf] = await Promise.all([api<MemberResponse[]>(`/conferences/${slug}/members`, { query: { role: "reviewer" } }), getConference(slug)]);
     const reviewers: PoolReviewer[] = members.filter((m) => m.status !== "removed").map((m) => ({
-      memberId: m.id, userId: m.userId, name: m.name || m.email || "Reviewer", email: m.email ?? "", affiliation: m.affiliation ?? "", tracks: m.expertise ?? [],
+      memberId: m.id, userId: m.userId, name: m.name || m.email || "Reviewer", email: m.email ?? "", affiliation: m.affiliation ?? "", tracks: [...new Set(m.expertise ?? [])],
       status: m.status === "active" ? "active" : m.status === "declined" ? "declined" : "invited", invitedAt: label(m.invitedAt),
     }));
-    return { reviewers, tracks: toSettings(conf).tracks.map((t) => t.name) };
+    return { reviewers, tracks: [...new Set(toSettings(conf).tracks.map((t) => t.name))] };
   },
 
   async inviteReviewer(slug, person): Promise<InviteResult> {
@@ -636,7 +636,7 @@ const implemented: Partial<ChairService> = {
   },
   async previewScreeningEmail(paperDbId, version, input) {
     needUuid(paperDbId);
-    return api(`/submissions/${paperDbId}/screening/${version}/preview`, { method: "POST", body: { stage: input.stage, kind: input.kind, ...(input.deadline ? { deadline: input.deadline } : {}), ...(input.emailVersion ? { version: input.emailVersion } : {}) } });
+    return api(`/submissions/${paperDbId}/screening/${version}/preview`, { method: "POST", body: { stage: input.stage, kind: input.kind, ...(input.deadline ? { deadline: input.deadline } : {}), ...(input.emailVersion ? { version: input.emailVersion } : {}), ...(input.attachReport ? { attachReport: true } : {}) } });
   },
   async readStoredReports(paperDbId, paths) {
     needUuid(paperDbId);

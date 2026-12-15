@@ -62,6 +62,7 @@ export function MyReviewsPage({ slug }: { slug: string }) {
   const done = (paper: ReviewerPaper, result: "accepted" | "declined") => {
     setToast(result === "accepted" ? { title: "Paper accepted", text: `${showPaperId(paper.id)} is now in your review list below.` } : { title: "Paper declined", text: `The chair has been told so they can reassign ${showPaperId(paper.id)}.` });
     reload();
+    list.reload(); // the list keeps its own copy of the papers: without this the card keeps saying "Waiting for your response"
   };
 
   return (

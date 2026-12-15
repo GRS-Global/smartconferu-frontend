@@ -184,6 +184,7 @@ export function ReviewerOverviewPage({ slug }: { slug: string }) {
   const done = (paper: ReviewerPaper, result: "accepted" | "declined") => {
     setToast(result === "accepted" ? { title: "Paper accepted", text: `${showPaperId(paper.id)} is now in your review list below.` } : { title: "Paper declined", text: `The chair has been told so they can reassign ${showPaperId(paper.id)}.` });
     reload();
+    main.reload(); waiting.reload(); // both lists keep their own copy of the papers: read them again so the status changes at once
   };
 
   const WRAP = [

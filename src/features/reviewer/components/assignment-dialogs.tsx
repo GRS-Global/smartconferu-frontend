@@ -63,8 +63,11 @@ function DeclineForm({ paper, onClose, onDone, onSessionEnded }: { paper: Review
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [tried, setTried] = useState(false);
   const confirm = async () => {
     if (saving) return;
+    setTried(true);
+    if (!reason || (reason === "Other" && !note.trim())) return;
     setSaving(true); setError("");
     try { await (await getReviewerService()).respond(paper.assignmentId, false, [reason, note.trim()].filter(Boolean).join(" — ")); onClose(); onDone("declined"); }
     catch (e) { if (e instanceof AuthRequiredError) { onClose(); onSessionEnded(); } else setError(failure(e)); }
@@ -73,17 +76,19 @@ function DeclineForm({ paper, onClose, onDone, onSessionEnded }: { paper: Review
   return (
     <>
       <div className="mb-2 text-[13px] font-semibold text-ink-soft">Why are you declining? <span className="text-danger-ink">*</span></div>
+      <p className="-mt-1 mb-2.5 text-xs text-ink-faint">Pick the closest one. If you choose Other, please write the reason below.</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {DECLINE_ASSIGNMENT_REASONS.map((r) => {
           const on = reason === r;
           return <button key={r} type="button" onClick={() => setReason(r)} aria-pressed={on} style={{ border: `1.5px solid ${on ? "var(--primary)" : "var(--border)"}`, background: on ? "var(--primary-soft)" : "#FFFFFF", color: on ? "var(--primary)" : "var(--ink)" }} className="rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition-colors">{r}</button>;
         })}
       </div>
-      <label htmlFor="decline-note" className="mb-1.5 mt-4 block text-[13px] font-semibold text-ink-soft">Note to the chair {reason === "Other" ? <span className="text-danger-ink">*</span> : <span className="font-normal text-ink-faint">(optional)</span>}</label>
-      <textarea id="decline-note" rows={3} value={note} maxLength={800} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Suggest a colleague who'd be a better fit…" className="w-full resize-y rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 text-sm outline-none focus:border-primary" />
+      <label htmlFor="decline-note" className="mb-1.5 mt-4 block text-[13px] font-semibold text-ink-soft">Reason for the chair {reason === "Other" ? <span className="text-danger-ink">*</span> : <span className="font-normal text-ink-faint">(optional)</span>}</label>
+      <textarea id="decline-note" rows={3} value={note} maxLength={800} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Suggest a colleague who'd be a better fit…" aria-required={reason === "Other"} aria-invalid={tried && reason === "Other" && !note.trim()} className="w-full resize-y rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 text-sm outline-none focus:border-primary" />
+      {tried && !error && (!reason || (reason === "Other" && !note.trim())) && <p role="alert" className="mt-2 text-xs font-semibold text-danger-ink">{!reason ? "Please choose why you are declining." : "Please write the reason — it is required when you choose Other."}</p>}
       {error && <p role="alert" className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-ink">{error}</p>}
       <Footer onCancel={onClose}>
-        <button type="button" disabled={!reason || (reason === "Other" && !note.trim()) || saving} onClick={confirm} className="h-10 rounded-xl bg-danger px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45">{saving ? "Saving…" : "Decline paper"}</button>
+        <button type="button" disabled={saving} onClick={confirm} className="h-10 rounded-xl bg-danger px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45">{saving ? "Saving…" : "Decline paper"}</button>
       </Footer>
     </>
   );

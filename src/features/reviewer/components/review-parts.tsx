@@ -210,6 +210,12 @@ export function ReviewsTable({ rows, controls, counts, total, onOpen, onAccept, 
                       <button type="button" onClick={(e) => { e.stopPropagation(); onDecline(p); }} title="Decline this paper — the chair is told so they can reassign it" className="h-8 w-[74px] rounded-lg border border-line bg-white text-xs font-bold text-ink-soft transition-colors hover:bg-canvas hover:text-navy">Decline</button>
                       <button type="button" onClick={(e) => { e.stopPropagation(); onAccept(p); }} title="Accept this paper and start reviewing" className="inline-flex h-8 w-[74px] items-center justify-center gap-1 rounded-lg border border-primary bg-primary text-xs font-bold text-white hover:brightness-95"><Check size={13} strokeWidth={3} aria-hidden="true" /> Accept</button>
                     </span>
+                  ) : onDecline && (r.status.key === "todo" || r.status.key === "draft" || r.status.key === "overdue") ? (
+                    // Given by the chair, so already accepted: the reviewer can still hand it back, with a reason.
+                    <span className="inline-flex items-center gap-1">
+                      <button type="button" onClick={(e) => { e.stopPropagation(); onDecline(p); }} title="Can't review this paper? Decline it and tell the chair why" className="h-8 w-[74px] rounded-lg border border-line bg-white text-xs font-bold text-ink-soft transition-colors hover:border-danger hover:text-danger-ink">Decline</button>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(p); }} className="h-8 w-[104px] rounded-lg border border-primary bg-primary text-xs font-bold text-white hover:brightness-95">{r.step.cta}</button>
+                    </span>
                   ) : (
                     <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(p); }} className={`h-8 w-[152px] rounded-lg border text-xs font-bold hover:brightness-95 ${r.status.key === "sent" || r.status.key === "closed" ? "border-line bg-white text-navy" : "border-primary bg-primary text-white"}`}>{r.step.cta}</button>
                   )}
