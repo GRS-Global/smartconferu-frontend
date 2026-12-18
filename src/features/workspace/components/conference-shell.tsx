@@ -1,23 +1,22 @@
 "use client";
 
-import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, ChevronRight, HelpCircle, Lock, Menu as MenuIcon, Sparkles, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, ChevronRight, HelpCircle, Lock, Menu as MenuIcon, Pin, PinOff, Sparkles, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import dynamic from "next/dynamic";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { openSetupGuide, SETUP_OPEN_EVENT, START_EVENT, startConferenceTour } from "@/features/tour/tour-events";
 import { SoonBadge, SoonDot } from "@/components/ui/soon-badge";
 
-// The guided tour is a large module and only a chair needs it: it loads after the page is shown.
-const ConferenceTour = dynamic(() => import("@/features/tour/conference-tour").then((m) => m.ConferenceTour), { ssr: false });
-import { readTourState } from "@/features/tour/tour-state";
+// The guided tour is a large module and only a chair needs it: it loads after the page is shown (never on the server: see tourOn).
+const ConferenceTour = lazy(() => import("@/features/tour/conference-tour").then((m) => ({ default: m.ConferenceTour })));
+import { barHeight, readTourState, tourUnderWay } from "@/features/tour/tour-state";
 import { setupLocked, useConferenceSetup } from "@/features/tour/use-setup";
 import type { Conference, ConferenceRole } from "@/types/conference";
 import { SOON, SOON_ORDER, MENUS, hrefOf, roleLanding, type MenuItem } from "../menus";
 
 /* The frame of a conference workspace (the prototype's Sidebar + ConferenceShell): the conference's menu on the left, the page on
    the right. One component for the Author, Reviewer and Chair workspaces; each has its own menu (features/workspace/menus.ts).
-   Below lg the menu folds behind a "conference menu" bar; on desktop it can be hidden to a slim rail (kept in this browser).
+   Below lg the menu folds behind a "conference menu" bar; on desktop it is a slim rail, or stays open beside the page when the person keeps it open (kept in this browser).
    Entries for screens that are not ported yet open the same page in the prototype. A menu group (Submissions, Peer Review …)
    opens when one of its pages is the current one. The chair's setup lock (the menu stays shut except Conference Settings until the required setup is done) and the guided tour are part of it, from features/tour. */
 
@@ -32,7 +31,7 @@ const ROLE_COLOR: Record<ConferenceRole, { color: string; bg: string }> = {
 };
 const PIN_KEY = "smartconferu.sidebarPinned";
 
-/* The menu is a slim icon rail by default (the page gets the whole width) and opens over the page while the pointer is on it; "Keep menu open" pins it, a choice kept in this browser (localStorage can be unavailable: then it just isn't remembered). */
+/* The menu is a slim icon rail by default (the page gets the whole width) and opens over the page while the mouse is on it; "Keep menu open" pins it beside the page, a choice kept in this browser (localStorage can be unavailable: then it holds until the page is reloaded). */
 const COLLAPSE_EVENT = "smartconferu:sidebar-collapsed";
 const subscribeCollapsed = (notify: () => void) => {
   window.addEventListener(COLLAPSE_EVENT, notify);
@@ -41,11 +40,19 @@ const subscribeCollapsed = (notify: () => void) => {
 };
 /* A page can fold the menu away while it is open (the review form needs the width); this is not remembered, and the saved choice is back on leaving. */
 let foldedByPage = false;
-const readCollapsed = () => { if (foldedByPage) return true; try { return window.localStorage.getItem(PIN_KEY) !== "1"; } catch { return true; } };
-const setCollapsed = (v: boolean) => {
+/* The guided tour opens the menu for a while in one conference (its id); this is not remembered either, and the person's own choice is back when the tour ends or is paused. */
+let openForTour: string | null = null;
+/* The choice when it could not be saved (storage off or full). */
+let unsavedPin: boolean | null = null;
+const readPinned = () => { if (unsavedPin !== null) return unsavedPin; try { return window.localStorage.getItem(PIN_KEY) === "1"; } catch { return false; } };
+const readCollapsed = (tourSlug: string | null) => { if (openForTour !== null && openForTour === tourSlug) return false; return foldedByPage || !readPinned(); };
+const notifyCollapsed = () => window.dispatchEvent(new Event(COLLAPSE_EVENT));
+/** The person's own choice: it ends whatever a page or the tour had set for now. */
+const setPinned = (v: boolean) => {
   foldedByPage = false;
-  try { window.localStorage.setItem(PIN_KEY, v ? "0" : "1"); } catch { /* storage off */ }
-  window.dispatchEvent(new Event(COLLAPSE_EVENT));
+  openForTour = null;
+  try { window.localStorage.setItem(PIN_KEY, v ? "1" : "0"); unsavedPin = null; } catch { unsavedPin = v; }
+  notifyCollapsed();
 };
 
 /** Initials tile standing in for a conference logo ("ICTCS 2026" → "IC"). */
@@ -162,15 +169,18 @@ export interface ShellProps {
   children: ReactNode;
 }
 
+/** Keeps the room of the paused tour's bar while the tour loads, so the page does not move when the bar is drawn. */
+const TourBarRoom = ({ slug }: { slug: string }) => (tourUnderWay(slug)?.mode === "paused" ? <div aria-hidden="true" data-tour-bar-room="" style={{ height: barHeight(), background: "linear-gradient(90deg, var(--primary), #8B5CF6)" }} /> : null);
+
 const isOn = (active: ActiveKey, key: string, childKey?: string) => active === (childKey ? `${key}/${childKey}` : key);
 const groupOn = (active: ActiveKey, item: MenuItem) => (item.children ?? []).some((c) => isOn(active, item.key, c.key));
 
-function ItemLink({ item, slug, on, className, style, onNavigate, children, label, current, tour }: { item: Pick<MenuItem, "app" | "key" | "label">; tour?: string; slug: string; on: boolean; className: string; style?: React.CSSProperties; onNavigate?: () => void; children: ReactNode; label?: string; current?: boolean }) {
+function ItemLink({ item, slug, on, className, style, onNavigate, children, label, current, tour, menuKey }: { item: Pick<MenuItem, "app" | "key" | "label">; tour?: string; /** The same entry in the rail and in the full menu (see focusNext). */ menuKey?: string; slug: string; on: boolean; className: string; style?: React.CSSProperties; onNavigate?: () => void; children: ReactNode; label?: string; current?: boolean }) {
   const { href, external } = hrefOf(item, slug);
   return external
-    ? <a href={href} aria-label={label} title={label} style={style} className={className} data-tour={tour}>{children}</a>
+    ? <a href={href} aria-label={label} title={label} style={style} className={className} data-tour={tour} data-menu-item={menuKey}>{children}</a>
     // The charts page carries a ~110 KB (compressed) charts library: it is fetched when opened, not in the background of every other page.
-    : <Link href={href} prefetch={item.key === "analytics" ? false : undefined} aria-label={label} title={label} aria-current={on || current ? "page" : undefined} style={style} className={className} onClick={onNavigate} data-tour={tour}>{children}</Link>;
+    : <Link href={href} prefetch={item.key === "analytics" ? false : undefined} aria-label={label} title={label} aria-current={on || current ? "page" : undefined} style={style} className={className} onClick={onNavigate} data-tour={tour} data-menu-item={menuKey}>{children}</Link>;
 }
 
 export function ConferenceShell({ role, conference, roles, others, active, screening = { initialCheck: true, plagiarism: true }, foldMenu = false, children }: ShellProps) {
@@ -178,6 +188,8 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
   // The tour module is fetched once the page has had time to show (2.5 s), or at once when the chair asks for it; a press before it has
   // loaded is played when it is ready (tour-events). On a slow phone this keeps it from competing with the page's own data.
   const [tourOn, setTourOn] = useState(false);
+  // A tour under way in this tab is there at once (before the page is painted, so nothing moves down later).
+  useLayoutEffect(() => { if (role === "chair" && tourUnderWay(conference.id)) setTourOn(true); }, [role, conference.id]); // eslint-disable-line react-hooks/set-state-in-effect
   useEffect(() => {
     if (role !== "chair" || tourOn) return undefined;
     const on = () => setTourOn(true);
@@ -186,12 +198,14 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
     window.addEventListener(SETUP_OPEN_EVENT, on);
     return () => { clearTimeout(t); window.removeEventListener(START_EVENT, on); window.removeEventListener(SETUP_OPEN_EVENT, on); };
   }, [role, tourOn]);
-  const collapsed =useSyncExternalStore(subscribeCollapsed, readCollapsed, () => true);
+  const tourSlug = role === "chair" ? conference.id : null; // only a chair has the tour
+  const collapsed = useSyncExternalStore(subscribeCollapsed, () => readCollapsed(tourSlug), () => true);
   useEffect(() => {
     if (!foldMenu) return undefined;
     foldedByPage = true;
-    window.dispatchEvent(new Event(COLLAPSE_EVENT));
-    return () => { foldedByPage = false; window.dispatchEvent(new Event(COLLAPSE_EVENT)); };
+    openForTour = null;
+    notifyCollapsed();
+    return () => { foldedByPage = false; notifyCollapsed(); };
   }, [foldMenu]);
   const slug = conference.id;
   // A chair whose required setup is not finished (and whose Call for Papers is not out) has the menu locked except Conference Settings, with a card that opens the checklist.
@@ -222,21 +236,49 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
   const groupOpen = (item: MenuItem) => toggled[item.key] ?? groupOn(active, item);
   const toggle = (item: MenuItem) => setToggled((t) => ({ ...t, [item.key]: !groupOpen(item) }));
 
-  // The guided tour points at menu items: it asks the shell to open a group, bring a hidden menu back, or open the drawer on a small screen.
+  // The guided tour points at menu items: it asks the shell to open a group, bring a hidden menu back, or open the drawer on a small screen. When it ends or is paused, the menu goes back to how the person had it.
+  const drawerByTour = useRef(false);
+  // On a short screen (a phone on its side) the conference bar makes room while the person scrolls down, and while the tour points at the page; scrolling up brings it back.
+  const [barAway, setBarAway] = useState(false);
+  const tourOnPage = useRef(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = Math.max(0, window.scrollY);
+      if (Math.abs(y - last) < 8) return;
+      setBarAway(tourOnPage.current || (y > last && y > 64));
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   useEffect(() => {
     const openGroup = (e: Event) => { const key = (e as CustomEvent<string>).detail; setToggled((t) => ({ ...t, [key]: true })); };
-    const expand = () => setCollapsed(false);
-    const openDrawer = () => setSideOpen(true);
+    const expand = () => { openForTour = tourSlug; notifyCollapsed(); };
+    const openDrawer = () => { drawerByTour.current = true; setSideOpen(true); };
+    const closeDrawer = () => { drawerByTour.current = false; setSideOpen(false); tourOnPage.current = true; setBarAway(true); };
+    const release = () => {
+      if (openForTour !== null) { openForTour = null; notifyCollapsed(); }
+      if (drawerByTour.current) { drawerByTour.current = false; setSideOpen(false); }
+      tourOnPage.current = false;
+      setBarAway(false);
+    };
     window.addEventListener("conference-sidebar-open-group", openGroup);
     window.addEventListener("conference-sidebar-expand", expand);
     window.addEventListener("conference-sidebar-open", openDrawer);
-    return () => { window.removeEventListener("conference-sidebar-open-group", openGroup); window.removeEventListener("conference-sidebar-expand", expand); window.removeEventListener("conference-sidebar-open", openDrawer); };
-  }, []);
+    window.addEventListener("conference-sidebar-close", closeDrawer);
+    window.addEventListener("conference-sidebar-release", release);
+    return () => { window.removeEventListener("conference-sidebar-open-group", openGroup); window.removeEventListener("conference-sidebar-expand", expand); window.removeEventListener("conference-sidebar-open", openDrawer); window.removeEventListener("conference-sidebar-close", closeDrawer); window.removeEventListener("conference-sidebar-release", release); };
+  }, [tourSlug]);
   useEffect(() => {
     if (!sideOpen) return undefined;
     const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") setSideOpen(false); };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    // A tablet turned to landscape has no drawer any more: the rail (or the pinned menu) takes over.
+    const wide = window.matchMedia("(min-width: 64rem)");
+    const onWide = () => { if (wide.matches) setSideOpen(false); };
+    wide.addEventListener("change", onWide);
+    return () => { document.removeEventListener("keydown", onKey); wide.removeEventListener("change", onWide); };
   }, [sideOpen]);
 
   const here = (() => {
@@ -249,17 +291,52 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
   })();
   const roleName = ROLE_LABEL[role];
   const rail = collapsed && !sideOpen;
-  // Hovering the rail (or tabbing into it) opens the full menu over the page; leaving it closes the menu again.
+  // The mouse on the rail (or tabbing into its icons, or tapping a group) opens the full menu over the page; leaving it closes the menu again.
   const [hover, setHover] = useState(false);
+  if (hover && !rail) setHover(false); // the rail is gone without a mouse-leave: it must not come back with the menu already open over it
   useEffect(() => { setHover(false); }, [active]); // eslint-disable-line react-hooks/set-state-in-effect -- the menu closes when a page is chosen
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const enter = () => { clearTimeout(leaveTimer.current); setHover(true); };
   const leave = () => { clearTimeout(leaveTimer.current); leaveTimer.current = setTimeout(() => setHover(false), 180); };
+  const railRef = useRef<HTMLDivElement>(null);
+  const flyoutRef = useRef<HTMLDivElement>(null);
+  // "Keep menu open" on the rail, or "Hide menu" in the pinned menu: whichever is on the page.
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  // Where the keyboard goes once the menu has changed: "toggle", or the same entry in the menu that just opened over the rail (its icons are covered then).
+  const focusNext = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const to = focusNext.current;
+    focusNext.current = null;
+    if (to === "toggle") toggleRef.current?.focus({ preventScroll: true });
+    else if (to) flyoutRef.current?.querySelector<HTMLElement>(`[data-menu-item="${to}"]`)?.focus();
+  }, [rail, hover]);
+  const keepOpen = (v: boolean) => { focusNext.current = "toggle"; setSideOpen(false); setPinned(v); };
+  // The rail's own button never opens the menu over itself, so it can be clicked, tapped and focused (focus also comes back to it after "Hide menu").
+  const onRailPointer = (e: React.PointerEvent) => { if (e.pointerType === "mouse" && !toggleRef.current?.contains(e.target as Node)) enter(); };
+  const onRailFocus = (e: React.FocusEvent) => {
+    const el = e.target as HTMLElement;
+    if (flyoutRef.current?.contains(el)) { enter(); return; }
+    if (el === toggleRef.current || !el.matches(":focus-visible")) return; // a tap on an icon just follows it
+    focusNext.current = el.dataset.menuItem ?? null;
+    enter();
+  };
+  // A menu opened by tap or keyboard has no mouse to leave it: a press elsewhere or Escape closes it.
+  useEffect(() => {
+    if (!hover) return undefined;
+    const onDown = (ev: PointerEvent) => { if (!railRef.current?.contains(ev.target as Node)) setHover(false); };
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape" || flyoutRef.current?.querySelector('[aria-haspopup][aria-expanded="true"]')) return; // Escape closes an open role / conference list first
+      if (flyoutRef.current?.contains(document.activeElement)) focusNext.current = "toggle";
+      setHover(false);
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("pointerdown", onDown, true); document.removeEventListener("keydown", onKey); };
+  }, [hover]);
+  // Rail and menu have their own keys: were one turned into the other, the browser would report the mouse as still over the narrow rail after "Hide menu".
+  // On a short screen (a phone or tablet on its side) the whole panel scrolls: the list alone would be a few pixels high.
   const fullMenu = (flyout: boolean) => (
-    <div id={flyout ? undefined : "conference-sidebar"} style={PANEL} className={flyout ? "h-[calc(100vh-64px)] w-72 flex-col shadow-2xl flex" : `h-[calc(100vh-64px)] w-72 max-w-[86vw] shrink-0 flex-col lg:sticky lg:top-16 lg:z-auto lg:flex lg:shadow-none ${sideOpen ? "fixed left-0 top-16 z-40 flex shadow-2xl" : "hidden"}`}>
-      {!flyout && <button type="button" onClick={() => setCollapsed(true)} aria-label="Hide menu" aria-expanded="true" aria-controls="conference-sidebar" title="Hide menu" className="absolute -right-3 top-5 z-20 hidden h-6 w-6 items-center justify-center rounded-full border border-[#E7E2F5] bg-white text-primary shadow-sm transition-colors hover:bg-primary-soft lg:flex">
-        <ChevronLeft size={14} strokeWidth={2.5} aria-hidden="true" />
-      </button>}
+    <div key="menu" id={flyout ? undefined : "conference-sidebar"} style={PANEL} className={flyout ? "flex h-[calc(100dvh-64px)] w-72 flex-col shadow-2xl [@media(max-height:640px)]:overflow-y-auto" : `h-[calc(100dvh-64px)] w-72 max-w-[86vw] shrink-0 flex-col overscroll-contain [@media(max-height:640px)]:overflow-y-auto lg:sticky lg:top-16 lg:z-auto lg:flex lg:shadow-none ${sideOpen ? "fixed left-0 top-16 z-40 flex shadow-2xl" : "hidden"}`}>
       <div className="relative z-20 px-4 pb-2 pt-4">
         <div className="rounded-2xl border border-[#E7E2F5] bg-white px-4 pb-3.5 pt-4 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
           <div className="mb-3 flex items-center gap-3">
@@ -283,8 +360,13 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
           </button>
         </div>
       )}
-      <div className="px-6 pb-1.5 pt-3 text-[10.5px] font-bold uppercase tracking-wider text-[#9389B2]">Menu</div>
-      <nav aria-label="Conference menu" className="flex-1 space-y-1 overflow-y-auto px-4 pb-4">
+      <div className="flex min-h-10 shrink-0 items-center justify-between gap-2 pb-1 pl-6 pr-4 pt-2">
+        <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#9389B2]">Menu</span>
+        <button ref={flyout ? undefined : toggleRef} type="button" onClick={() => keepOpen(flyout)} aria-expanded={flyout ? undefined : true} aria-controls="conference-sidebar" className="hidden h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-primary-soft-border bg-white px-2.5 text-xs font-bold text-primary transition-colors hover:bg-primary-soft lg:inline-flex">
+          {flyout ? <Pin size={13} aria-hidden="true" /> : <PinOff size={13} aria-hidden="true" />} {flyout ? "Keep menu open" : "Hide menu"}
+        </button>
+      </div>
+      <nav aria-label="Conference menu" className="flex-1 space-y-1 overflow-y-auto px-4 pb-4 [@media(max-height:640px)]:flex-none [@media(max-height:640px)]:overflow-visible">
         {menuItems.map((item) => {
           const Icon = item.icon as LucideIcon;
           if (item.soon) {
@@ -302,7 +384,7 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
             const gOn = groupOn(active, item) && !lockedGroup;
             return (
               <div key={item.key}>
-                <button type="button" onClick={() => toggle(item)} disabled={lockedGroup} title={lockedGroup ? LOCK_TITLE : undefined} aria-expanded={open} data-tour={`nav-${item.key}`} style={gOn ? { color: "var(--primary)", background: "#FFFFFF", boxShadow: "0 1px 3px rgba(15,23,42,0.06)" } : lockedGroup ? { opacity: 0.5 } : undefined} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[13.5px] font-semibold transition-colors ${lockedGroup ? "cursor-not-allowed" : "hover:bg-white"} ${gOn ? "" : "text-[#334155]"}`}>
+                <button type="button" onClick={() => toggle(item)} disabled={lockedGroup} title={lockedGroup ? LOCK_TITLE : undefined} aria-expanded={open} data-tour={`nav-${item.key}`} data-menu-item={item.key} style={gOn ? { color: "var(--primary)", background: "#FFFFFF", boxShadow: "0 1px 3px rgba(15,23,42,0.06)" } : lockedGroup ? { opacity: 0.5 } : undefined} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[13.5px] font-semibold transition-colors ${lockedGroup ? "cursor-not-allowed" : "hover:bg-white"} ${gOn ? "" : "text-[#334155]"}`}>
                   <span style={TILE_OFF} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"><Icon size={16} aria-hidden="true" /></span>
                   <span className="flex-1">{item.label}</span>
                   {lockedGroup ? <Lock size={13} aria-hidden="true" className="shrink-0" /> : open ? <ChevronDown size={15} aria-hidden="true" className="shrink-0 opacity-70" /> : <ChevronRight size={15} aria-hidden="true" className="shrink-0 opacity-70" />}
@@ -334,7 +416,7 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
             );
           }
           return (
-            <ItemLink key={item.key} item={item} slug={slug} on={on} tour={`nav-${item.key}`} onNavigate={() => setSideOpen(false)} style={on ? ACTIVE : undefined} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[13.5px] font-semibold transition-colors ${on ? "" : "text-[#334155] hover:bg-white"}`}>
+            <ItemLink key={item.key} item={item} slug={slug} on={on} tour={`nav-${item.key}`} menuKey={item.key} onNavigate={() => setSideOpen(false)} style={on ? ACTIVE : undefined} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[13.5px] font-semibold transition-colors ${on ? "" : "text-[#334155] hover:bg-white"}`}>
               <span style={on ? TILE_ON : TILE_OFF} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"><Icon size={16} aria-hidden="true" /></span>
               <span className="flex-1">{item.label}</span>
             </ItemLink>
@@ -355,8 +437,8 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
         )}
       </nav>
       <div className="border-t border-[#E7E2F5] px-4 py-3">
-        {role === "chair" && <button type="button" onClick={() => { setSideOpen(false); startConferenceTour(); }} data-tour="take-tour" className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-bold text-primary transition-colors hover:bg-white"><HelpCircle size={15} className="shrink-0" aria-hidden="true" /> Take a tour</button>}
-        <Link href="/dashboard" className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-ink-soft transition-colors hover:bg-white hover:text-navy">
+        {role === "chair" && <button type="button" onClick={() => { setSideOpen(false); startConferenceTour(); }} data-tour="take-tour" data-menu-item="take-tour" className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-bold text-primary transition-colors hover:bg-white"><HelpCircle size={15} className="shrink-0" aria-hidden="true" /> Take a tour</button>}
+        <Link href="/dashboard" data-menu-item="my-conferences" className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-ink-soft transition-colors hover:bg-white hover:text-navy">
           <ChevronLeft size={15} className="shrink-0" aria-hidden="true" /> My Conferences
         </Link>
       </div>
@@ -366,47 +448,52 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
   return (
     <div data-conference-shell="" className="flex items-start">
       {rail ? (
-        <div id="conference-sidebar" style={PANEL} onMouseEnter={enter} onMouseLeave={leave} onFocus={enter} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) leave(); }} className={`sticky top-16 hidden h-[calc(100vh-64px)] w-[76px] shrink-0 flex-col items-center lg:flex ${hover ? "z-[95]" : ""}`}>
-          <button type="button" onClick={() => setCollapsed(false)} aria-label="Keep menu open" aria-expanded="false" aria-controls="conference-sidebar" title="Keep menu open" className="absolute -right-3 top-5 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-[#E7E2F5] bg-white text-primary shadow-sm transition-colors hover:bg-primary-soft">
-            <ChevronRight size={14} strokeWidth={2.5} aria-hidden="true" />
-          </button>
-          <div className="pb-2 pt-4" title={`${conference.acronym} — ${conference.name}`}><ConferenceMonogram acronym={conference.acronym} size={40} logoUrl={conference.logoUrl} /></div>
-          <nav aria-label="Conference menu" className="flex w-full flex-1 flex-col items-center space-y-1.5 overflow-y-auto px-3 pb-3 pt-2">
-            {menuItems.map((item) => {
-              const Icon = item.icon as LucideIcon;
-              const on = item.children ? groupOn(active, item) : isOn(active, item.key);
-              const cls = `flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${on ? "" : "hover:bg-primary-soft"}`;
-              const style = on ? ACTIVE : TILE_OFF;
-              if (item.soon) return <span key={item.key} role="img" aria-label={`${item.label} — coming soon`} title={`${item.label} — coming soon`} data-tour={`nav-${item.key}`} className="relative flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-xl bg-white/60 text-[#A39AC0]"><Icon size={18} aria-hidden="true" /><SoonDot /></span>;
-              if (off(item.key)) return <button key={item.key} type="button" disabled aria-label={item.label} title={LOCK_TITLE} style={{ ...TILE_OFF, opacity: 0.5 }} className="flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-xl"><Icon size={18} aria-hidden="true" /></button>;
-              // A group's icon opens the full menu with that group expanded.
-              if (item.children) {
-                return <button key={item.key} type="button" aria-label={item.label} title={item.label} data-tour={`nav-${item.key}`} style={style} className={cls} onClick={() => { setToggled((t) => ({ ...t, [item.key]: true })); enter(); }}><Icon size={18} aria-hidden="true" /></button>;
-              }
-              return <ItemLink key={item.key} item={item} slug={slug} on={on} label={item.label} className={cls} style={style}><Icon size={18} aria-hidden="true" /></ItemLink>;
-            })}
-            {soonEntries.length > 0 && (
-              <>
-                <div className="my-1.5 w-8 border-t border-[#E7E2F5]" />
-                {soonEntries.map((s) => <span key={s.label} data-tour={s.key ? `nav-${s.key}` : undefined} role="img" aria-label={`${s.label} — coming soon`} title={`${s.label} — coming soon`} className="relative flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-xl bg-white/60 text-[#A39AC0]"><s.icon size={18} aria-hidden="true" /><SoonDot /></span>)}
-              </>
-            )}
-          </nav>
-          <div className="flex w-full flex-col items-center gap-1.5 border-t border-[#E7E2F5] py-3">
-            {role === "chair" && <button type="button" onClick={() => startConferenceTour()} aria-label="Take a tour" title="Take a tour" className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-primary transition-colors hover:bg-white"><HelpCircle size={18} aria-hidden="true" /></button>}
-            <Link href="/dashboard" aria-label="My Conferences" title="My Conferences" className="flex h-10 w-10 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-white hover:text-navy"><ChevronLeft size={18} aria-hidden="true" /></Link>
+        <div key="rail" ref={railRef} id="conference-sidebar" style={PANEL} onPointerOver={onRailPointer} onPointerLeave={(e) => { if (e.pointerType === "mouse") leave(); }} onFocus={onRailFocus} onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) leave(); }} className={`sticky top-16 hidden h-[calc(100dvh-64px)] w-[76px] shrink-0 lg:block ${hover ? "z-[95]" : ""}`}>
+          {/* Covered by the full menu while that is open, so out of reach of the keyboard and screen readers then. */}
+          <div inert={hover} className="flex h-full w-full flex-col items-center">
+            <div className="pb-2 pt-4" title={`${conference.acronym} — ${conference.name}`}><ConferenceMonogram acronym={conference.acronym} size={40} logoUrl={conference.logoUrl} /></div>
+            <button ref={toggleRef} type="button" onClick={() => keepOpen(true)} aria-label="Keep menu open" aria-expanded="false" aria-controls="conference-sidebar" title="Keep menu open" className="flex h-11 w-[52px] shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl border border-primary-soft-border bg-white text-primary transition-colors hover:bg-primary-soft">
+              <MenuIcon size={17} aria-hidden="true" /><span className="text-[10.5px] font-bold leading-tight">Menu</span>
+            </button>
+            <nav aria-label="Conference menu" className="flex w-full flex-1 flex-col items-center space-y-1.5 overflow-y-auto px-3 pb-3 pt-2">
+              {menuItems.map((item) => {
+                const Icon = item.icon as LucideIcon;
+                const on = item.children ? groupOn(active, item) : isOn(active, item.key);
+                const cls = `flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${on ? "" : "hover:bg-primary-soft"}`;
+                const style = on ? ACTIVE : TILE_OFF;
+                if (item.soon) return <span key={item.key} role="img" aria-label={`${item.label} — coming soon`} title={`${item.label} — coming soon`} data-tour={`nav-${item.key}`} className="relative flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-xl bg-white/60 text-[#A39AC0]"><Icon size={18} aria-hidden="true" /><SoonDot /></span>;
+                if (off(item.key)) return <button key={item.key} type="button" disabled aria-label={item.label} title={LOCK_TITLE} style={{ ...TILE_OFF, opacity: 0.5 }} className="flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-xl"><Icon size={18} aria-hidden="true" /></button>;
+                // A group's icon opens the full menu with that group expanded.
+                if (item.children) {
+                  return <button key={item.key} type="button" aria-label={item.label} title={item.label} data-tour={`nav-${item.key}`} data-menu-item={item.key} style={style} className={cls} onClick={() => { setToggled((t) => ({ ...t, [item.key]: true })); focusNext.current = item.key; enter(); }}><Icon size={18} aria-hidden="true" /></button>;
+                }
+                return <ItemLink key={item.key} item={item} slug={slug} on={on} label={item.label} menuKey={item.key} className={cls} style={style}><Icon size={18} aria-hidden="true" /></ItemLink>;
+              })}
+              {soonEntries.length > 0 && (
+                <>
+                  <div className="my-1.5 w-8 border-t border-[#E7E2F5]" />
+                  {soonEntries.map((s) => <span key={s.label} data-tour={s.key ? `nav-${s.key}` : undefined} role="img" aria-label={`${s.label} — coming soon`} title={`${s.label} — coming soon`} className="relative flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-xl bg-white/60 text-[#A39AC0]"><s.icon size={18} aria-hidden="true" /><SoonDot /></span>)}
+                </>
+              )}
+            </nav>
+            <div className="flex w-full flex-col items-center gap-1.5 border-t border-[#E7E2F5] py-3">
+              {role === "chair" && <button type="button" onClick={() => startConferenceTour()} data-menu-item="take-tour" aria-label="Take a tour" title="Take a tour" className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-primary transition-colors hover:bg-white"><HelpCircle size={18} aria-hidden="true" /></button>}
+              <Link href="/dashboard" data-menu-item="my-conferences" aria-label="My Conferences" title="My Conferences" className="flex h-10 w-10 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-white hover:text-navy"><ChevronLeft size={18} aria-hidden="true" /></Link>
+            </div>
           </div>
-          {hover && <div onMouseEnter={enter} onMouseLeave={leave} className="menu-flyout absolute left-0 top-0 z-40">{fullMenu(true)}</div>}
+          {hover && <div ref={flyoutRef} className="menu-flyout absolute left-0 top-0 z-40">{fullMenu(true)}</div>}
         </div>
       ) : (
         fullMenu(false)
       )}
-      {role === "chair" && tourOn && <ConferenceTour slug={slug} acronym={conference.acronym} setup={setup} />}
       {sideOpen && <div aria-hidden="true" onClick={() => setSideOpen(false)} style={{ background: "rgba(15,23,42,0.35)" }} className="fixed inset-x-0 bottom-0 top-16 z-30 lg:hidden" />}
       {/* The page area: at most 1920px (so a 1920 screen is filled), centred in the space right of the menu (the menu itself stays at the screen's left edge). */}
-      <div className="mx-auto w-full min-w-0 max-w-[1920px] flex-1">
+      <div className="min-w-0 flex-1">
+      {/* The tour's "paused" bar takes its own room above the page. */}
+      {role === "chair" && tourOn && <Suspense fallback={<TourBarRoom slug={slug} />}><ConferenceTour slug={slug} acronym={conference.acronym} setup={setup} /></Suspense>}
+      <div className="mx-auto w-full max-w-[1920px]">
         {/* Below lg: which conference and page you're on, and the button that opens its menu. */}
-        <button type="button" onClick={() => setSideOpen(true)} aria-controls="conference-sidebar" aria-expanded={sideOpen} style={{ background: "rgba(245,243,255,0.96)", borderBottom: "1px solid #E7E2F5", backdropFilter: "blur(8px)" }} className="sticky top-16 z-10 flex w-full items-center gap-2.5 px-4 py-2.5 text-left lg:hidden">
+        <button type="button" onClick={() => setSideOpen(true)} aria-controls="conference-sidebar" aria-expanded={sideOpen} style={{ background: "rgba(245,243,255,0.96)", borderBottom: "1px solid #E7E2F5", backdropFilter: "blur(8px)" }} className={`sticky top-[calc(4rem+var(--tour-bar-h,0px))] z-10 flex w-full items-center gap-2.5 px-4 py-2.5 text-left transition-[translate,opacity] duration-200 motion-reduce:transition-none lg:hidden [@media(max-height:500px)]:py-1 ${barAway ? "[@media(max-height:500px)]:not-focus-visible:pointer-events-none [@media(max-height:500px)]:not-focus-visible:-translate-y-full [@media(max-height:500px)]:not-focus-visible:opacity-0" : ""}`}>
           <ConferenceMonogram acronym={conference.acronym} size={28} logoUrl={conference.logoUrl} />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-extrabold leading-tight text-navy">{conference.acronym}</span>
@@ -426,6 +513,7 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
             </div>
           </div>
         ) : children}
+      </div>
       </div>
     </div>
   );

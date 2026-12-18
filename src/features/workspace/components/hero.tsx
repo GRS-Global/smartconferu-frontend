@@ -8,31 +8,35 @@ import type { ConferenceDetails } from "@/types/author-submission";
 
 /* One header design for the workspace pages — the prototype's PageHero / ConferenceHero (src/author-module/ConferenceParts.jsx):
    a tinted wash, dot grid, drifting glows and a shine, a gradient tile on the left, the big title with its status pill, fact
-   chips and the page's buttons on the right. */
+   chips and the page's buttons on the right. From 640px it is a slim band (the approved departure from the prototype's sizes, see
+   PORT-PLAN.md); phones keep the prototype's sizes. */
 
 const CARD = { border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" } as const;
 const rise = (i: number) => ({ animationDelay: `${Math.min(i, 10) * 60}ms` });
+
+/** Phones: two or more buttons share each row evenly instead of leaving ragged gaps. */
+const EVEN_ROWS = "max-sm:w-full max-sm:[&>*:not(:only-child)]:grow max-sm:[&>*:not(:only-child)]:justify-center max-sm:[&>*:not(:only-child)]:whitespace-nowrap max-sm:[&>*:not(:only-child)]:px-3";
 
 interface PageHeroProps { /** The page title is the h2 under the page header's h1; a page without a PageHeader passes 1. */ level?: 1 | 2; tile: ReactNode; title: string; badge?: ReactNode; subtitle?: ReactNode; chips?: ReactNode; actions?: ReactNode; /** Full-width content under everything (a progress timeline). */ footer?: ReactNode; label?: string; /** Put the buttons under the chips (a long title), not beside them. */ actionsBelow?: boolean }
 
 export function PageHero({ level = 2, tile, title, badge, subtitle, chips, actions, footer, label = "Page header", actionsBelow = false }: PageHeroProps) {
   return (
-    <section aria-label={label} style={{ ...CARD, ...rise(0) }} className="hd-rise hd-shine ui-accent-card hd-hero flex flex-wrap items-center gap-5 rounded-2xl px-5 py-6 sm:gap-6 sm:px-8 sm:py-8">
+    <section aria-label={label} style={{ ...CARD, ...rise(0) }} className="hd-rise hd-shine ui-accent-card hd-hero flex flex-wrap items-center gap-5 rounded-2xl px-5 py-6 sm:gap-x-4 sm:gap-y-3 sm:py-3">
       <span aria-hidden="true" className="hd-grid" />
       <span aria-hidden="true" className="hd-orb hd-orb-a" />
       <span aria-hidden="true" className="hd-orb hd-orb-b" />
-      <div aria-hidden="true" style={{ background: "var(--primary)" }} className="hd-float flex h-[84px] w-[84px] shrink-0 items-center justify-center rounded-[22px] text-[28px] font-extrabold text-white shadow-[0_12px_28px_rgba(124,58,237,0.32)]">{tile}</div>
-      <div className="min-w-0 flex-1 basis-[240px]">
-        <div className="flex flex-wrap items-center gap-2">
-          {createElement(`h${level}`, { className: "text-[28px] font-extrabold leading-tight text-navy", style: { letterSpacing: "-0.02em" } }, title)}
+      <div aria-hidden="true" style={{ background: "var(--primary)" }} className="hd-float flex h-[84px] w-[84px] shrink-0 items-center justify-center rounded-[22px] text-[28px] font-extrabold text-white shadow-[0_12px_28px_rgba(124,58,237,0.32)] sm:h-11 sm:w-11 sm:rounded-xl sm:text-[16px] sm:shadow-[0_6px_14px_rgba(124,58,237,0.28)] sm:[&_svg]:h-[22px] sm:[&_svg]:w-[22px]">{tile}</div>
+      <div className={`min-w-0 flex-1 basis-[240px] ${chips ? "sm:basis-[440px]" : "sm:basis-[300px]"}`}>
+        <div className="flex flex-wrap items-center gap-2 sm:gap-y-1">
+          {createElement(`h${level}`, { className: "text-[28px] font-extrabold leading-tight text-navy sm:text-[20px]", style: { letterSpacing: "-0.02em" } }, title)}
           {badge}
         </div>
-        {subtitle && <div className="mt-0.5 text-[15px] leading-snug text-ink-soft">{subtitle}</div>}
-        {chips && <div className="mt-3.5 flex flex-wrap items-center gap-2">{chips}</div>}
-        {actions && actionsBelow && <div className="mt-4 flex max-w-full flex-wrap items-center gap-2.5">{actions}</div>}
+        {subtitle && <div className="mt-0.5 text-[15px] leading-snug text-ink-soft sm:mt-0 sm:text-[13px]">{subtitle}</div>}
+        {chips && <div className="mt-3.5 flex flex-wrap items-center gap-2 sm:mt-2 sm:gap-1.5">{chips}</div>}
+        {actions && actionsBelow && <div className={`mt-4 flex max-w-full flex-wrap items-center gap-2.5 sm:mt-3 sm:gap-2 ${EVEN_ROWS}`}>{actions}</div>}
       </div>
-      {actions && !actionsBelow && <div className="flex max-w-full flex-wrap items-center gap-2.5">{actions}</div>}
-      {footer && <div style={{ borderTop: "1px solid var(--banner-border)" }} className="-mb-2 w-full pt-5">{footer}</div>}
+      {actions && !actionsBelow && <div className={`flex max-w-full flex-wrap items-center gap-2.5 sm:gap-2 ${EVEN_ROWS}`}>{actions}</div>}
+      {footer && <div style={{ borderTop: "1px solid var(--banner-border)" }} className="-mb-2 w-full pt-5 sm:mb-0 sm:pt-3">{footer}</div>}
     </section>
   );
 }
@@ -42,8 +46,8 @@ export function HeroChip({ icon: Icon, children, tone }: { icon?: LucideIcon; ch
   return <span style={tone ? { color: tone } : undefined} className={`hd-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold ${tone ? "" : "text-ink"}`}>{Icon && <Icon size={13} aria-hidden="true" />} {children}</span>;
 }
 
-const BTN_PRIMARY = "inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 text-[14px] font-bold text-white transition-shadow enabled:hover:shadow-[0_0_24px_rgba(124,58,237,0.35)] disabled:cursor-not-allowed disabled:opacity-50";
-const BTN_PLAIN = "inline-flex h-12 items-center gap-2 rounded-xl border border-line bg-white px-5 text-[14px] font-bold text-navy transition-colors enabled:hover:border-primary enabled:hover:text-primary disabled:cursor-not-allowed disabled:opacity-50";
+const BTN_PRIMARY = "inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 text-[14px] font-bold text-white sm:h-10 sm:px-4 sm:text-[13px] transition-shadow enabled:hover:shadow-[0_0_24px_rgba(124,58,237,0.35)] disabled:cursor-not-allowed disabled:opacity-50";
+const BTN_PLAIN = "inline-flex h-12 items-center gap-2 rounded-xl border border-line bg-white px-5 text-[14px] font-bold text-navy sm:h-10 sm:px-4 sm:text-[13px] transition-colors enabled:hover:border-primary enabled:hover:text-primary disabled:cursor-not-allowed disabled:opacity-50";
 
 /** The header's buttons: `primary` is the filled one, otherwise white with a border. */
 export function HeroButton({ icon: Icon, primary = false, children, ...rest }: { icon?: LucideIcon; primary?: boolean; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {

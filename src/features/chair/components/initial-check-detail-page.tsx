@@ -66,11 +66,11 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
     </ConferenceShell>
   );
   if (!data.screening.initialCheck) {
-    return shell("Initial Check", <div className="p-8"><div style={CARD} className="mx-auto max-w-xl rounded-2xl bg-white px-6 py-14 text-center"><h2 className="text-base font-bold text-navy">Initial Check is turned off for this conference</h2><p className="mb-4 mt-1 text-sm text-ink-muted">Turn it on in Conference Settings › Submissions › Paper Screening.</p><a href={`/chair/${e}/settings/submissions`} className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white"><Settings2 size={14} aria-hidden="true" /> Open Screening Settings</a></div></div>);
+    return shell("Initial Check", <div className="p-8 sm:pt-4"><div style={CARD} className="mx-auto max-w-xl rounded-2xl bg-white px-6 py-14 text-center"><h2 className="text-base font-bold text-navy">Initial Check is turned off for this conference</h2><p className="mb-4 mt-1 text-sm text-ink-muted">Turn it on in Conference Settings › Submissions › Paper Screening.</p><a href={`/chair/${e}/settings/submissions`} className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white"><Settings2 size={14} aria-hidden="true" /> Open Screening Settings</a></div></div>);
   }
   const paper = data.papers.find((p) => p.id === paperLabel && !p.withdrawn && p.outcome !== "upload_pending");
   if (!paper) {
-    return shell("Initial Check", <div className="p-8"><div style={CARD} className="mx-auto max-w-xl rounded-2xl bg-white px-6 py-14 text-center"><h2 className="text-base font-bold text-navy">This paper isn&apos;t in the initial check</h2><p className="mb-4 mt-1 text-sm text-ink-muted">It hasn&apos;t been submitted yet, or it was withdrawn.</p><Btn primary onClick={() => router.push(listHref)}>Back to Initial Check</Btn></div></div>);
+    return shell("Initial Check", <div className="p-8 sm:pt-4"><div style={CARD} className="mx-auto max-w-xl rounded-2xl bg-white px-6 py-14 text-center"><h2 className="text-base font-bold text-navy">This paper isn&apos;t in the initial check</h2><p className="mb-4 mt-1 text-sm text-ink-muted">It hasn&apos;t been submitted yet, or it was withdrawn.</p><Btn primary onClick={() => router.push(listHref)}>Back to Initial Check</Btn></div></div>);
   }
 
   const versionsOf = (p: ChairPaper) => Math.max(p.versions, (files[p.dbId] ?? []).length, 1);
@@ -135,7 +135,7 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
   const versions = Array.from({ length: count }, (_, i) => count - i); // newest first
 
   return shell(paper.id,
-    <div className="p-8">
+    <div className="p-8 sm:pt-4">
       <PaperNav backLabel="Initial Check" onBack={() => router.push(listHref)} at={at} total={queue.length} prev={prev} next={next} onGo={(id) => router.push(`${listHref}/${encodeURIComponent(id)}`)} />
 
       <div className="mb-5">
@@ -241,7 +241,7 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
                 return (
                   <li key={vn} className="flex flex-wrap items-center gap-3 px-4 py-3">
                     <span style={{ background: vn === n ? "var(--primary-soft)" : "var(--muted)", color: vn === n ? "var(--primary)" : "var(--ink-muted)" }} className="shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-extrabold">V{vn}</span>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-3.5rem)]">
                       <div className="truncate text-[13px] font-semibold text-ink">{vf?.name ?? `${paper.id}_v${vn}.pdf`}</div>
                       <div className="text-[11px] text-ink-faint">Uploaded {vf?.uploadedAt || (vn === n ? paper.submittedAt : null) || "—"}{sent ? ` · email sent ${sent}` : ""}{vn === n ? " · latest" : ""}</div>
                     </div>

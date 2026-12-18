@@ -41,13 +41,13 @@ function AnalyticsBanner({ conference, data, onCompare }: { conference: Conferen
   const subtitle = [conference.name, location].filter(Boolean).join(" · ");
 
   return (
-    <div className="px-4 sm:px-8 pt-8 pb-0">
+    <div className="px-4 sm:px-8 pt-8 sm:pt-4 pb-0">
       <div
         style={{
           borderTop: "1px solid var(--border)", borderRight: "1px solid var(--border)", borderBottom: "1px solid var(--border)",
           borderLeft: "3px solid var(--primary)", boxShadow: "var(--shadow-card)",
         }}
-        className="bg-white rounded-2xl pl-5 pr-5 py-4 flex items-center justify-between gap-4 flex-wrap"
+        className="bg-white rounded-2xl pl-5 pr-5 py-4 sm:py-3 flex items-center justify-between gap-4 flex-wrap"
       >
         <div className="min-w-0">
           <div style={{ color: "var(--primary)" }} className="text-[11px] font-bold uppercase tracking-wide">Conference Analytics</div>
@@ -76,7 +76,7 @@ function AnalyticsView({ conference, others, data, refresh }: { conference: Conf
     <div>
       <AnalyticsBanner conference={conference} data={data} onCompare={() => setActiveTab("compare")} />
 
-      <div className="px-4 sm:px-8 pt-5">
+      <div className="px-4 sm:px-8 pt-5 sm:pt-3">
         <div className="flex items-center gap-1 overflow-x-auto" style={{ borderBottom: "1px solid var(--border)" }}>
           {TABS.map((t) => {
             const Icon = t.icon;
@@ -98,7 +98,7 @@ function AnalyticsView({ conference, others, data, refresh }: { conference: Conf
         </div>
       </div>
 
-      <div className="p-4 sm:p-8 pt-6">
+      <div className="p-4 sm:p-8 pt-6 sm:pt-4">
         {active.id === "overview" && <OverviewTab conference={conference} data={data} onTabChange={setActiveTab} />}
         {active.id === "submissions" && <SubmissionsTab data={data} />}
         {active.id === "rounds" && <RoundsView data={data} slug={conference.id} onSaved={refresh} />}

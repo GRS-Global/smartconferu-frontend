@@ -144,7 +144,7 @@ export function ReviewFormBody({ form, hiddenFields = [], values, onChange, disa
                       </div>
                       {b.fields.map((f, i) => (
                         <div key={f.id} className={cn("flex flex-wrap items-center justify-between gap-4 px-4 py-3.5", i > 0 && "border-t border-muted")}>
-                          <div className="min-w-0 flex-1">
+                          <div className="min-w-0 flex-1 max-sm:basis-full">
                             <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink"><span>{f.label}{f.required && <span className="text-danger-ink"> *</span>}</span>{badge(f)}</div>
                             {f.description && <p className="mt-0.5 text-[11px] text-ink-faint">{f.description}</p>}
                           </div>
@@ -205,7 +205,7 @@ export function ReviewFormPreview({ acronym, instructions, form, hiddenFields, e
             <div className="flex items-center gap-3 bg-primary-soft/60 px-5 py-3.5">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-primary"><FileText size={15} aria-hidden="true" /></span>
               <div className="flex-1"><div className="text-sm font-bold text-navy">Reviewer instructions</div><div className="text-[11px] text-ink-faint">Please read before you start your review</div></div>
-              <button type="button" onClick={() => setShow(!show)} aria-expanded={show} className="inline-flex items-center gap-1 text-xs font-bold text-primary">{show ? "Hide" : "Show"} <ChevronUp size={13} className={show ? "" : "rotate-180"} aria-hidden="true" /></button>
+              <button type="button" onClick={() => setShow(!show)} aria-expanded={show} className="tap inline-flex items-center gap-1 text-xs font-bold text-primary">{show ? "Hide" : "Show"} <ChevronUp size={13} className={show ? "" : "rotate-180"} aria-hidden="true" /></button>
             </div>
             {show && <div className="space-y-3 px-5 py-4"><div className="max-h-[360px] overflow-y-auto"><RichTextContent value={instructions.trim() ? instructions : standardInstructionsHtml()} /></div></div>}
           </section>

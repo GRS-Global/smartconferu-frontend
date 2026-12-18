@@ -65,7 +65,7 @@ export function Screening({ initial, steps, onSave, busy }: { initial: Screening
             <div key={s.key} className={`flex items-start gap-3 rounded-xl border-[1.5px] p-4 ${on[s.key] ? "border-[var(--primary-soft-border)] bg-primary-soft" : "border-line bg-white"}`}>
               <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${on[s.key] ? "bg-white text-primary" : "bg-canvas text-ink-faint"}`}><Icon size={18} /></span>
               <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-navy">{s.label}</span><span className="mt-0.5 block text-xs text-ink-muted">{s.desc}</span></span>
-              <button type="button" role="switch" aria-checked={on[s.key]} aria-label={`${s.label} menu`} disabled={busy} onClick={() => toggleStep(s.key, !on[s.key])} style={{ background: on[s.key] ? "var(--success)" : "var(--border-strong)" }} className="relative mt-1 h-[22px] w-10 shrink-0 cursor-pointer rounded-full transition-colors disabled:opacity-60"><span style={{ transform: `translateX(${on[s.key] ? 20 : 2}px)` }} className="absolute left-0 top-[2px] h-[18px] w-[18px] rounded-full bg-white shadow transition-transform" /></button>
+              <button type="button" role="switch" aria-checked={on[s.key]} aria-label={`${s.label} menu`} disabled={busy} onClick={() => toggleStep(s.key, !on[s.key])} style={{ background: on[s.key] ? "var(--success)" : "var(--border-strong)" }} className="tap relative mt-1 h-[22px] w-10 shrink-0 cursor-pointer rounded-full transition-colors disabled:opacity-60"><span style={{ transform: `translateX(${on[s.key] ? 20 : 2}px)` }} className="absolute left-0 top-[2px] h-[18px] w-[18px] rounded-full bg-white shadow transition-transform" /></button>
             </div>
           );
         })}
@@ -77,7 +77,7 @@ export function Screening({ initial, steps, onSave, busy }: { initial: Screening
             <span className="text-sm font-bold text-navy">Scope column</span>
             <p className="mt-0.5 text-xs text-ink-muted">Adds a Scope column (Yes / No) to the Initial Check list, so you can note whether each paper fits the conference&apos;s scope. It is only a note: it does not decide the check.</p>
           </div>
-          <button type="button" role="switch" aria-checked={on.scopeCheck} aria-label="Scope column" disabled={busy || !on.initialCheck} onClick={() => toggleScope(!on.scopeCheck)} style={{ background: on.scopeCheck ? "var(--success)" : "var(--border-strong)" }} className="relative mt-1 h-[22px] w-10 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-60"><span style={{ transform: `translateX(${on.scopeCheck ? 20 : 2}px)` }} className="absolute left-0 top-[2px] h-[18px] w-[18px] rounded-full bg-white shadow transition-transform" /></button>
+          <button type="button" role="switch" aria-checked={on.scopeCheck} aria-label="Scope column" disabled={busy || !on.initialCheck} onClick={() => toggleScope(!on.scopeCheck)} style={{ background: on.scopeCheck ? "var(--success)" : "var(--border-strong)" }} className="tap relative mt-1 h-[22px] w-10 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-60"><span style={{ transform: `translateX(${on.scopeCheck ? 20 : 2}px)` }} className="absolute left-0 top-[2px] h-[18px] w-[18px] rounded-full bg-white shadow transition-transform" /></button>
         </div>
       </div>
       <div style={{ opacity: on.initialCheck ? 1 : 0.55 }} className="mt-3 rounded-xl border-[1.5px] border-line bg-white p-4">
@@ -87,7 +87,7 @@ export function Screening({ initial, steps, onSave, busy }: { initial: Screening
             <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-bold text-navy">Auto initial check</span><span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[10.5px] font-bold text-warning-ink"><Lock size={10} aria-hidden="true" /> Paid feature</span></div>
             <p className="mt-0.5 text-xs text-ink-muted">The system decides the initial check for every new paper, so you only handle the exceptions: a paper that meets every requirement passes by itself; one that doesn&apos;t is dealt with as chosen below. You can still change any decision.</p>
           </div>
-          <button type="button" role="switch" aria-checked={false} aria-label="Auto initial check" disabled style={{ background: "var(--border-strong)" }} className="relative mt-1 h-[22px] w-10 shrink-0 cursor-not-allowed rounded-full opacity-60 transition-colors"><span style={{ transform: "translateX(2px)" }} className="absolute left-0 top-[2px] h-[18px] w-[18px] rounded-full bg-white shadow transition-transform" /></button>
+          <button type="button" role="switch" aria-checked={false} aria-label="Auto initial check" disabled style={{ background: "var(--border-strong)" }} className="tap relative mt-1 h-[22px] w-10 shrink-0 cursor-not-allowed rounded-full opacity-60 transition-colors"><span style={{ transform: "translateX(2px)" }} className="absolute left-0 top-[2px] h-[18px] w-[18px] rounded-full bg-white shadow transition-transform" /></button>
         </div>
       </div>
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">

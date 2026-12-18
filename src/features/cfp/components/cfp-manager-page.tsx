@@ -86,7 +86,7 @@ export function CfpManagerPage({ slug }: { slug: string }) {
   const shell = (body: React.ReactNode, title = `${conference.acronym} CFP Manager`, crumb = "CFP Manager") => (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="cfp" screening={screening}>
       <PageHeader title={title} breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }, { label: crumb }]} />
-      <div className="p-4 sm:p-8">{body}</div>
+      <div className="p-4 sm:p-8 sm:pt-4">{body}</div>
     </ConferenceShell>
   );
   if (cfp === undefined) return shell(<div role="status" aria-label="Loading the Call for Papers" className="h-48 animate-pulse rounded-2xl border border-line bg-white" />);

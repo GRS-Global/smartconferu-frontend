@@ -23,3 +23,19 @@ export function writeTourState(conference: string, patch: Partial<Omit<TourState
   try { window.localStorage.setItem(storageKey(conference), JSON.stringify(next)); } catch { /* storage off: the tour still works this session */ }
   return next;
 }
+
+/** The tour under way in this tab (running, or waiting in its "paused" bar), which every page of the conference carries on; null when there is none. */
+export function tourUnderWay<M extends string, T>(conference: string): { mode: M; missing: string[]; task: T | null } | null {
+  try {
+    const run = JSON.parse(window.sessionStorage.getItem(`grs_tour_run_${conference}`) ?? "null") as { mode: M; missing?: string[]; task?: T | null } | null;
+    return run && run.mode && run.mode !== "off" ? { mode: run.mode, missing: run.missing ?? [], task: run.task ?? null } : null;
+  } catch { return null; }
+}
+
+/* The height the paused bar had last, at which window width: its room is kept while the tour loads. A first guess is one line, or two on a narrow phone. */
+const BAR = "grs_tour_bar";
+export const rememberBarHeight = (h: number) => { try { window.sessionStorage.setItem(BAR, JSON.stringify([window.innerWidth, h])); } catch { /* storage off: the guess is used */ } };
+export function barHeight(): number {
+  try { const [w, h] = JSON.parse(window.sessionStorage.getItem(BAR) ?? "[]") as number[]; if (w === window.innerWidth && h > 0) return h; } catch { /* unreadable: guess */ }
+  return window.innerWidth < 480 ? 109 : 56;
+}

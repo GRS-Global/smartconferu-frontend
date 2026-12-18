@@ -94,7 +94,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
   const paged = usePagedPapers(slug, query, { enabled: state.status === "ready" && state.data.screening.initialCheck });
   const refresh = () => { reload(); paged.reload(); };
 
-  const gate = workspaceGate(state, retry, { title: "Initial Check", loadingLabel: "Loading the initial check", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the initial check." });
+  const gate = workspaceGate(state, retry, { topClass: "pt-2 sm:pt-2", title: "Initial Check", loadingLabel: "Loading the initial check", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the initial check." });
   if (gate || state.status !== "ready") return gate;
   const { conference, roles, others, data } = state;
   // The uploaded versions of the papers read so far, by the paper's database id.
@@ -289,7 +289,7 @@ export function InitialCheckPage({ slug }: { slug: string }) {
         onClick={(ev) => { if (latest && count > 1 && !isControl(ev.target)) toggleRow(p.dbId); }}
         {...(latest ? pick.row(p.dbId) : {})}
         style={{ background: !latest ? "var(--canvas)" : isSel ? "var(--primary-soft)" : isMoved(p) ? "#FFFBEB" : "#FFFFFF", cursor: latest && count > 1 ? "pointer" : "default" }}
-        className="[&>td]:border-b [&>td]:border-line [&>td]:px-3 [&>td]:py-4 [&>td]:align-middle hover:[&>td]:bg-[#FAFAFF]"
+        className="[&>td]:border-b [&>td]:border-line [&>td]:px-3 [&>td]:py-3 [&>td]:align-middle hover:[&>td]:bg-[#FAFAFF]"
       >
         <td className="text-center">{latest && !locked && <SelectBox label={`Select ${showPaperId(p.id)}`} checked={isSel} {...pick.box(p.dbId)} />}</td>
         <td><IdCell paper={p} n={n} latest={latest} count={count} open={open.has(p.dbId)} onToggle={() => toggleRow(p.dbId)} onOpenCheck={() => router.push(checkHref(p))} /></td>
@@ -360,18 +360,18 @@ export function InitialCheckPage({ slug }: { slug: string }) {
       </Toolbar>
       {paged.loading && list.length > 0 && <div role="status" className="px-1 pb-1 text-xs font-semibold text-primary">Updating…</div>}
       <BulkBar count={selected.length} options={CHECK_DECISIONS} onPick={planBulk} onClear={() => setSelected([])} />
-      <TableFrame minWidth={scopeOn ? 1534 : 1424} empty={list.length === 0 ? (paged.error ?? (paged.loading ? "Loading the initial check…" : allCount > 0 ? "No paper matches these filters." : "No submitted papers yet.")) : null}>
+      <TableFrame minWidth={scopeOn ? 1390 : 1300} empty={list.length === 0 ? (paged.error ?? (paged.loading ? "Loading the initial check…" : allCount > 0 ? "No paper matches these filters." : "No submitted papers yet.")) : null}>
         <thead>
           <tr>
             <Th label="" className="w-[44px]"><div className="flex h-7 items-center justify-center"><SelectBox label="Select all listed papers" checked={allSelected} indeterminate={someSelected && !allSelected} disabled={!visibleSelectable.length} onChange={(on) => setSelected(on ? [...new Set([...selected, ...visibleSelectable])] : selected.filter((id) => !visibleSelectable.includes(id)))} /></div></Th>
-            <Th label={<IdSortLabel label="ID" dir={idSort.dir} onToggle={idSort.toggle} />} className="w-[176px]"><FilterText value={f.id} onChange={setF("id")} placeholder="Search ID" /></Th>
+            <Th label={<IdSortLabel label="ID" dir={idSort.dir} onToggle={idSort.toggle} />} className="w-[136px]"><FilterText value={f.id} onChange={setF("id")} placeholder="Search ID" /></Th>
             <Th label="Title"><FilterText value={f.title} onChange={setF("title")} placeholder="Search title" /></Th>
             <Th label="Submitted" className="w-[130px]" info={"When this version was uploaded. A resubmitted version (V2, V3…) shows its own upload date."}><FilterSelect label="Submitted" value={f.submitted} onChange={setF("submitted")} options={SUBMITTED_OPTIONS} /></Th>
-            <Th label="PDF Editable" className="w-[110px]" align="center" info={"Checks whether the PDF is editable — its text can be selected and copied.\nNO = a scanned or image-only PDF, which iThenticate can't check."}><FilterSelect label="PDF Editable" value={f.editable} onChange={setF("editable")} options={YES_NO} /></Th>
-            <Th label="English" className="w-[110px]" align="center" info="Is the paper written in English — title, abstract and body?"><FilterSelect label="English" value={f.english} onChange={setF("english")} options={YES_NO} /></Th>
-            {scopeOn && <Th label="Scope" className="w-[110px]" align="center" info={"Is the paper within the conference's scope? Your own note, Yes or No: it does not decide the check. Not set = nobody has judged it yet."}><FilterSelect label="Scope" value={f.scope} onChange={setF("scope")} options={SCOPE_FILTER} /></Th>}
+            <Th label="PDF Editable" className="w-[96px]" align="center" info={"Checks whether the PDF is editable — its text can be selected and copied.\nNO = a scanned or image-only PDF, which iThenticate can't check."}><FilterSelect label="PDF Editable" value={f.editable} onChange={setF("editable")} options={YES_NO} /></Th>
+            <Th label="English" className="w-[96px]" align="center" info="Is the paper written in English — title, abstract and body?"><FilterSelect label="English" value={f.english} onChange={setF("english")} options={YES_NO} /></Th>
+            {scopeOn && <Th label="Scope" className="w-[96px]" align="center" info={"Is the paper within the conference's scope? Your own note, Yes or No: it does not decide the check. Not set = nobody has judged it yet."}><FilterSelect label="Scope" value={f.scope} onChange={setF("scope")} options={SCOPE_FILTER} /></Th>}
             <Th label="Paper Layout" className="w-[140px]" info={`Identifies the paper's column format, so the correct page limit is applied. This conference requires ${criteria.column === "either" ? "either layout" : `${criteria.column} column`}; red = a different layout.\nChanging it also changes the allowed page count.`}><FilterSelect label="Paper Layout" value={f.column} onChange={setF("column")} options={[["all", "All"], ["single", "Single Column"], ["double", "Double Column"]]} /></Th>
-            <Th label="Page Count" className="w-[120px]" align="center" info={`The total number of pages in the submitted PDF. The allowed range depends on the layout:\nSingle column ${criteria.minPages}–${criteria.maxPages} pages\nDouble column ${criteria.doubleMinPages}–${criteria.doubleMaxPages} pages\nRed = outside the range for the selected layout.`}><FilterSelect label="Page Count" value={f.length} onChange={setF("length")} options={[["all", "All"], ["ok", "In range"], ["out", "Out of range"], ["blank", "Not set"]]} /></Th>
+            <Th label="Page Count" className="w-[104px]" align="center" info={`The total number of pages in the submitted PDF. The allowed range depends on the layout:\nSingle column ${criteria.minPages}–${criteria.maxPages} pages\nDouble column ${criteria.doubleMinPages}–${criteria.doubleMaxPages} pages\nRed = outside the range for the selected layout.`}><FilterSelect label="Page Count" value={f.length} onChange={setF("length")} options={[["all", "All"], ["ok", "In range"], ["out", "Out of range"], ["blank", "Not set"]]} /></Th>
             <Th label="Decision" className="w-[150px]" tip="right" info={decisionInfo(CHECK_DECISIONS)}><FilterSelect label="Decision" value={f.decision} onChange={setF("decision")} options={[["all", "All"], ...CHECK_DECISIONS.map((d): [string, string] => [d.key, d.label])]} /></Th>
             <Th label="Send Email" className="w-[104px]" align="center" tip="right" info={"Active when the decision is Revision or Reject. Opens a ready email with the paper ID, title, what to fix and the initial check report.\nAfter sending, the due date for the new version shows here — red once it's overdue — with Send again."}><FilterSelect label="Send Email" value={f.email} onChange={setF("email")} options={EMAIL_OPTIONS} /></Th>
           </tr>

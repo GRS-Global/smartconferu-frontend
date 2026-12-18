@@ -62,7 +62,7 @@ export function Dialog({ open, onClose, title, description, size = "sm", icon: I
         </div>
       )}
       {open && size !== "compose" && (
-        <div className="max-h-[85vh] overflow-y-auto p-5">
+        <div className="max-h-[85dvh] overflow-y-auto p-5 max-lg:scroll-pb-24">
           <div className="mb-4 flex items-start justify-between gap-3">
             {Icon && <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-white text-primary shadow-sm"><Icon size={20} strokeWidth={1.9} /></span>}
             <div className="min-w-0 flex-1">

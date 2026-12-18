@@ -81,11 +81,14 @@ export function stuckBarInsets(): { top: number; bottom: number } {
   return { top: Math.max(0, Math.round(top)), bottom: Math.max(0, Math.round(bottom)) };
 }
 
+/** A phone on its side: a target on the page (not one in the menu, which does not move with the page) goes to the top of what is visible, so the card still fits under it. */
+const SHORT = 500;
 const MARGIN = 24; // breathing room between the target and the edge of the visible area
 
 // How far to scroll so `rect` sits comfortably inside `view` (0 when it already does).
-function scrollDelta(rect: DOMRect, view: { top: number; bottom: number }) {
+function scrollDelta(rect: DOMRect, view: { top: number; bottom: number }, top = false) {
   const viewH = view.bottom - view.top;
+  if (top) return rect.top - view.top;
   if (rect.top >= view.top && rect.bottom <= view.bottom) return 0;
   if (rect.height >= viewH) return rect.top - view.top; // taller than the view: start at its top
   return rect.top - (view.top + (viewH - rect.height) * 0.35); // a third of the way down, leaving room for the popover
@@ -145,13 +148,19 @@ export async function revealTarget(el: HTMLElement, { signal }: { signal?: Abort
   }
   if (signal?.aborted) return null;
   const insets = stuckBarInsets();
-  await scrollBy(window, scrollDelta(el.getBoundingClientRect(), { top: insets.top + MARGIN, bottom: window.innerHeight - insets.bottom - MARGIN }), el, smooth, signal);
+  await scrollBy(window, scrollDelta(el.getBoundingClientRect(), { top: insets.top + MARGIN, bottom: window.innerHeight - insets.bottom - MARGIN }, window.innerHeight <= SHORT && !el.closest("#conference-sidebar")), el, smooth, signal);
   return signal?.aborted ? null : stuckBarInsets();
 }
 
+const FIELD = "input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled]),[contenteditable=true]";
+/** The field a step is about. */
+export const fieldIn = (root: HTMLElement) => (root.matches("input,select,textarea") ? root : root.querySelector<HTMLElement>(FIELD));
+/** What has to be on screen for a step: the target, or only its field when the whole target would fill a short screen. */
+export const mainPart = (root: HTMLElement, isField?: boolean) => (isField && window.innerHeight <= SHORT && root.getBoundingClientRect().height > window.innerHeight * 0.4 ? fieldIn(root)?.parentElement ?? root : root);
+
 /** Puts the cursor in the field a step is about, without opening a dropdown or changing anything. */
 export function focusField(root: HTMLElement) {
-  const field = root.matches("input,select,textarea") ? root : root.querySelector<HTMLElement>("input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled]),[contenteditable=true]");
+  const field = fieldIn(root);
   if (!field) return;
   // The prototype shows no focus ring here (the spotlight already marks the field): the cursor is in it, the border stays as it was until the person clicks away.
   field.setAttribute("data-tour-quiet", "");

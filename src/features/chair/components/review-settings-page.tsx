@@ -84,7 +84,7 @@ function AssignmentCard({ lim, stored, onChange }: { lim: ReviewLimits; stored: 
     const x = int(v);
     if (Number.isInteger(x) && x >= 1 && x <= 20) wait.current = setTimeout(() => onChange({ reviewersPerPaper: x }), 600);
   };
-  const row = "flex items-center justify-between gap-4 rounded-xl border border-line px-4 py-3.5";
+  const row = "flex items-center justify-between gap-4 rounded-xl border border-line px-4 py-3.5 max-sm:flex-col max-sm:items-start max-sm:gap-2.5";
   const max = lim.maxPapersPerReviewer;
   return (
     <Card id="rs-assignment" icon={Users} title="Reviewer assignment" desc="Controls how many reviewers each submission gets, and how much load any one reviewer can carry.">
@@ -223,7 +223,7 @@ export function ReviewSettingsPage({ slug }: { slug: string }) {
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="settings/review" screening={data.screening}>
       <PageHeader title="Review" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, ...settingsCrumbs(conference.id, conference.acronym), { label: "Review", strong: true }]} />
-      <div className="hd-page p-8 [&.hd-page]:!p-8">
+      <div className="hd-page p-8 [&.hd-page]:!p-8 sm:[&.hd-page]:!pt-4">
         <ReviewSettingsPanel slug={slug} conferenceId={conference.id} conferenceName={conference.name} acronym={conference.acronym} settings={settings} setup={setup} reload={reload} withForm={false} />
       </div>
     </ConferenceShell>

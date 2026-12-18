@@ -53,14 +53,14 @@ export function FeedbackPage({ slug }: { slug: string }) {
     loadMyFeedback(slug).then((f) => { if (alive) setSent(f); }, (e: unknown) => { if (alive) { setSent(null); setProblem(e instanceof Error ? e.message : "Something went wrong."); } });
     return () => { alive = false; };
   }, [slug]);
-  const gate = workspaceGate(state, retry, { title: "Feedback", loadingLabel: "Loading the feedback form", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you hold no author role in it. Pick one from My Conferences.", errorTitle: "Couldn't load the feedback form." });
+  const gate = workspaceGate(state, retry, { topClass: "pt-5 sm:pt-5", title: "Feedback", loadingLabel: "Loading the feedback form", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you hold no author role in it. Pick one from My Conferences.", errorTitle: "Couldn't load the feedback form." });
   if (gate || state.status !== "ready") return gate;
   const { conference, roles, others } = state;
   return (
     <ConferenceShell role="author" conference={conference} roles={roles} others={others} active="feedback">
       <PageHeader title="Feedback" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: `${conference.acronym} · Feedback` }]} />
       {sent === undefined
-        ? <div role="status" aria-label="Loading the feedback form" className="p-8"><div className="h-64 max-w-[720px] animate-pulse rounded-2xl border border-line bg-white" /></div>
+        ? <div role="status" aria-label="Loading the feedback form" className="p-4 pt-5 sm:p-8 sm:pt-5"><div className="h-64 max-w-[720px] animate-pulse rounded-2xl border border-line bg-white" /></div>
         : <Form key={sent?.at ?? "new"} conference={conference} sent={sent} initialProblem={problem} onSent={setSent} />}
     </ConferenceShell>
   );

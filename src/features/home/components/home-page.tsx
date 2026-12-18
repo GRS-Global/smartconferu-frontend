@@ -372,8 +372,8 @@ export function HomePage({ fontClass }: { fontClass: string }) {
       <footer className="mx-auto flex max-w-[1240px] flex-wrap justify-between gap-4 px-6 pb-10 text-sm text-ink-muted sm:px-8">
         <span>© Smartconferu</span>
         <div className="flex gap-6">
-          <a href="/privacy" className="hover:text-primary">Privacy</a>
-          <a href="/terms" className="hover:text-primary">Terms</a>
+          <a href="/privacy" className="tap hover:text-primary">Privacy</a>
+          <a href="/terms" className="tap hover:text-primary">Terms</a>
         </div>
       </footer>
     </div>

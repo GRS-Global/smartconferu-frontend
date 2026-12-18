@@ -235,7 +235,7 @@ export function InvitationList({ view, list, onAccept, onDecline, onOpenWorkspac
         const urgentLabel = !urgent ? "" : left < 0 ? "Reply overdue" : left === 0 ? "Due today" : left === 1 ? "Due tomorrow" : `Due in ${left} days`;
         return (
           <div key={inv.id} className={cn("flex flex-wrap items-center gap-4 px-5 py-4", i > 0 && "border-t border-muted")}>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 max-sm:basis-full">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary">{inv.acronym}</span>
                 <span className="rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-bold text-success-ink">Reviewer</span>

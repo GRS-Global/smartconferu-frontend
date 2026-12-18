@@ -114,21 +114,21 @@ export function EmailLogsPage({ slug }: { slug: string }) {
             <select aria-label="Template" value={template} onChange={(e) => reset(setTemplate)(e.target.value)} className={SELECT}><option value="all">All Templates</option>{templates.map((t) => <option key={t} value={t}>{t}</option>)}</select>
             <span className="flex items-center gap-1.5"><input type="date" aria-label="From date" value={from} onChange={(e) => reset(setFrom)(e.target.value)} className={`${DATE_BOX} ${from ? "text-ink" : "text-ink-faint"}`} /><span className="text-xs text-ink-faint">to</span><input type="date" aria-label="To date" value={to} onChange={(e) => reset(setTo)(e.target.value)} className="rounded-lg border border-line bg-canvas px-2.5 py-2 text-xs outline-none" /></span>
           </div>
-          <label className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2"><Search size={15} aria-hidden="true" className="text-ink-faint" /><input value={search} onChange={(e) => reset(setSearch)(e.target.value)} placeholder="Search by subject or recipient..." aria-label="Search by subject or recipient" className="w-56 bg-transparent text-sm outline-none" /></label>
+          <label className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2"><Search size={15} aria-hidden="true" className="text-ink-faint" /><input value={search} onChange={(e) => reset(setSearch)(e.target.value)} placeholder="Search by subject or recipient..." aria-label="Search by subject or recipient" className="-my-2 w-56 bg-transparent py-2 text-sm outline-none" /></label>
         </div>
         <div style={CARD} className="overflow-hidden rounded-2xl bg-white">
           {shown.length > 0 ? (
             <>
               <div className="overflow-x-auto">
                 <table className="ui-table w-full text-sm">
-                  <thead><tr className="border-b border-line bg-canvas"><th className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold text-ink-muted" title="Times are in your device's time zone; hover a time for UTC">Date ({localZoneName()})</th><th className="px-4 py-3 text-left text-xs font-semibold text-ink-muted">Subject</th><th className="px-4 py-3 text-left text-xs font-semibold text-ink-muted">To</th><th className="px-4 py-3 text-left text-xs font-semibold text-ink-muted">Bcc</th><th className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold text-ink-muted">Status</th><th className="whitespace-nowrap px-4 py-3 text-center text-xs font-semibold text-ink-muted">Details</th></tr></thead>
+                  <thead><tr className="border-b border-line bg-canvas"><th className="w-px whitespace-nowrap px-4 py-3 text-left text-xs font-semibold text-ink-muted" title="Times are in your device's time zone; hover a time for UTC">Date ({localZoneName()})</th><th className="w-[34%] px-4 py-3 text-left text-xs font-semibold text-ink-muted">Subject</th><th className="px-4 py-3 text-left text-xs font-semibold text-ink-muted">To</th><th className="px-4 py-3 text-left text-xs font-semibold text-ink-muted">Bcc</th><th className="w-px whitespace-nowrap px-4 py-3 text-left text-xs font-semibold text-ink-muted">Status</th><th className="w-px whitespace-nowrap px-4 py-3 text-center text-xs font-semibold text-ink-muted">Details</th></tr></thead>
                   <tbody>
                     {shown.map((l, i) => {
                       const t = localTime(l.createdAt);
                       return (
                         <tr key={l.id} style={{ borderBottom: i < shown.length - 1 ? "1px solid var(--muted)" : "none" }} className="transition-colors">
                           <td className="whitespace-nowrap px-4 py-3.5" title={t.utc}><div className="text-xs font-semibold text-ink">{t.date}</div><div className="text-xs text-ink-faint">{t.time} {t.zone}</div></td>
-                          <td className="max-w-[210px] truncate px-4 py-3.5 text-ink" title={l.subject}>{l.subject}</td>
+                          <td className="max-w-0 truncate px-4 py-3.5 text-ink max-lg:min-w-[200px]" title={l.subject}>{l.subject}</td>
                           <td className="px-4 py-3.5"><Recipients list={[{ name: l.toName, email: l.toEmail }]} /></td>
                           <td className="px-4 py-3.5"><Recipients list={l.bcc ?? []} /></td>
                           <td className="px-4 py-3.5"><StatusBadge status={l.status} /></td>

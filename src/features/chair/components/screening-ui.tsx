@@ -45,12 +45,13 @@ export { LoadingOverlay } from "@/components/ui/load-more";
 /* ---------- cells ---------- */
 /** Green = yes, red = no. `on: null` = not decided yet: a grey switch with the knob in the middle; the first click says Yes. */
 export function YesNoSwitch({ on, onChange, disabled, label, onText = "YES", offText = "NO" }: { on: boolean | null; onChange: (v: boolean) => void; disabled?: boolean; label: string; onText?: string; offText?: string }) {
-  const width = Math.max(onText.length, offText.length) > 3 ? 84 : 58;
+  // 48 x 24 (was 58 x 28): the same size class as the app's other switches, so a row of them does not dominate the table.
+  const width = Math.max(onText.length, offText.length) > 3 ? 72 : 48;
   const unset = on === null;
   return (
-    <button type="button" role="switch" aria-checked={unset ? "mixed" : on} aria-label={label} title={`${label}: ${unset ? "not decided yet — click to say Yes" : on ? onText : offText}`} disabled={disabled} onClick={() => onChange(unset ? true : !on)} style={{ width, background: unset ? "var(--border-strong)" : on ? "var(--success-ink)" : "var(--danger-ink)" }} className="relative h-7 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-45">
-      <span className={`absolute inset-y-0 flex select-none items-center text-[10px] font-extrabold tracking-wide text-white ${unset ? "right-2.5" : on ? "left-2.5" : "right-2.5"}`}>{unset ? "—" : on ? onText : offText}</span>
-      <span style={{ transform: `translateX(${unset ? 3 : on ? width - 25 : 3}px)` }} className="absolute left-0 top-[3px] h-[22px] w-[22px] rounded-full bg-white shadow transition-transform" />
+    <button type="button" role="switch" aria-checked={unset ? "mixed" : on} aria-label={label} title={`${label}: ${unset ? "not decided yet — click to say Yes" : on ? onText : offText}`} disabled={disabled} onClick={() => onChange(unset ? true : !on)} style={{ width, background: unset ? "var(--border-strong)" : on ? "var(--success-ink)" : "var(--danger-ink)" }} className="relative h-6 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-45">
+      <span className={`absolute inset-y-0 flex select-none items-center text-[9.5px] font-extrabold tracking-normal text-white ${unset ? "right-2" : on ? "left-1.5" : "right-2"}`}>{unset ? "—" : on ? onText : offText}</span>
+      <span style={{ transform: `translateX(${unset ? 3 : on ? width - 21 : 3}px)` }} className="absolute left-0 top-[3px] h-[18px] w-[18px] rounded-full bg-white shadow transition-transform" />
     </button>
   );
 }
@@ -246,7 +247,7 @@ export function Th({ label, info, tip = "center", children, className = "", alig
   const pos = tip === "left" ? "left-0" : tip === "right" ? "right-0" : "left-1/2 -translate-x-1/2";
   const name = typeof label === "string" ? label : "column";
   return (
-    <th style={{ background: "#F8FAFC", boxShadow: "inset 0 -1px 0 var(--border)", color: "var(--ink-muted)" }} className={`sticky top-0 z-10 px-2.5 pb-2 pt-2.5 text-left align-top focus-within:z-30 hover:z-30 ${className}`}>
+    <th style={{ background: "#F8FAFC", boxShadow: "inset 0 -1px 0 var(--border)", color: "var(--ink-muted)" }} className={`sticky top-0 z-10 px-2.5 pb-2 pt-2.5 text-left align-bottom focus-within:z-30 hover:z-30 ${className}`}>
       <div className={`mb-1.5 flex flex-wrap items-center gap-x-1 text-[10.5px] font-bold uppercase leading-tight tracking-wider ${align === "center" ? "justify-center" : ""}`}>
         {label}
         {info && (

@@ -24,13 +24,13 @@ export function BackLinks({ retry }: { retry?: () => void }) {
 export function workspaceGate(
   state: { status: string; message?: string; config?: boolean },
   retry: () => void,
-  { title, loadingLabel, missingTitle, missingText, errorTitle }: { title: string; loadingLabel: string; missingTitle: string; missingText: string; errorTitle: string },
+  { title, loadingLabel, missingTitle, missingText, errorTitle, topClass = "sm:pt-4" }: { title: string; loadingLabel: string; missingTitle: string; missingText: string; errorTitle: string; /** Space above the content from 640px, the same as the loaded page's, so nothing jumps when loading ends ("" = 32px). */ topClass?: string },
 ): ReactNode {
   if (state.status === "loading") {
     return (
       <>
         <PageHeader title={title} />
-        <div role="status" aria-label={loadingLabel} className="space-y-4 p-4 sm:p-8">
+        <div role="status" aria-label={loadingLabel} className={`space-y-4 p-4 sm:p-8 ${topClass}`}>
           <div className="h-40 animate-pulse rounded-2xl border border-line bg-white" />
           <div className="h-60 animate-pulse rounded-2xl border border-line bg-white" />
         </div>
@@ -41,7 +41,7 @@ export function workspaceGate(
     return (
       <>
         <PageHeader title={title} />
-        <div role="status" aria-label={loadingLabel} className="p-4 sm:p-8"><div className="h-60 animate-pulse rounded-2xl border border-line bg-white" /></div>
+        <div role="status" aria-label={loadingLabel} className={`p-4 sm:p-8 ${topClass}`}><div className="h-60 animate-pulse rounded-2xl border border-line bg-white" /></div>
         <SessionEnded onRecovered={retry} />
       </>
     );
@@ -51,7 +51,7 @@ export function workspaceGate(
     return (
       <>
         <PageHeader title={title} breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: title }]} />
-        <div className="p-4 sm:p-8">
+        <div className={`p-4 sm:p-8 ${topClass}`}>
           <div className="max-w-4xl rounded-2xl border border-line bg-white">
             <EmptyState
               icon={TriangleAlert}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { docPage, docPaper, type StudioDoc, type StudioElement } from "@/features/certificates/studio/model";
 import { StudioPage } from "@/features/certificates/studio/render";
 import type { ReceiptData } from "@/types/registration";
@@ -60,13 +61,24 @@ export function ReceiptView({ receipt, doc }: { receipt: ReceiptData; doc?: Stud
   return <StudioPage doc={d} values={receiptValues(receipt)} serial="" w={w} h={h} />;
 }
 
-/** The receipt scaled down to `width` px (previews, the designs list, the template gallery). */
-export function ScaledReceipt({ receipt, doc, width }: { receipt: ReceiptData; doc?: StudioDoc; width: number }) {
+/** The receipt scaled down to `width` px (previews, the designs list, the template gallery). `fit`: `width` is the most it takes; in a
+ *  narrower box (a phone) the whole receipt is drawn smaller instead of being cut off. Screen only: print and the PDF use ReceiptView. */
+export function ScaledReceipt({ receipt, doc, width: most, fit = false }: { receipt: ReceiptData; doc?: StudioDoc; width: number; fit?: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(most);
+  useEffect(() => {
+    const el = box.current;
+    if (!fit || !el || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(() => { if (el.clientWidth) setRoom(el.clientWidth); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fit]);
+  const width = fit ? Math.min(most, room) : most;
   const d = doc ?? receiptDoc(receipt);
   const { w, h } = docPage(d);
   const scale = width / w;
   return (
-    <div style={{ width, height: Math.round(h * scale), overflow: "hidden", position: "relative" }}>
+    <div ref={box} style={{ width: fit ? "100%" : width, maxWidth: fit ? most : undefined, height: Math.round(h * scale), overflow: "hidden", position: "relative" }}>
       <div style={{ width: w, height: h, transform: `scale(${scale})`, transformOrigin: "top left", position: "absolute", top: 0, left: 0 }}>
         <ReceiptView receipt={receipt} doc={d} />
       </div>

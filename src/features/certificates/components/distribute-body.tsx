@@ -179,7 +179,7 @@ export function DistributeBody({ conference, certificates, distributions, audien
 
   return (
     <div>
-      <div className="px-4 sm:px-8 pt-8 pb-0">
+      <div className="px-4 sm:px-8 pt-8 sm:pt-4 pb-0">
         <PageHero level={1}
           label="Distribute"
           tile={<Send size={34} />}
@@ -190,7 +190,7 @@ export function DistributeBody({ conference, certificates, distributions, audien
         />
       </div>
 
-      <div className="p-4 sm:p-8">
+      <div className="p-4 sm:p-8 sm:pt-4">
         {certificates.length === 0 ? (
           <EmptyState
             icon={Send}

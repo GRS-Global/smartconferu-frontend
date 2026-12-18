@@ -20,7 +20,7 @@ function coveredArea(left: number, top: number, w: number, popH: number, avoid: 
   return sum;
 }
 
-export function placePopover(rect: Box | null, vw: number, vh: number, popH: number, { prefer = "side", inset = 0, avoid = [] }: { prefer?: "side" | "vertical"; inset?: number; /** The page's buttons and fields: the popover goes where it covers the fewest of them, so every option stays clickable. */ avoid?: Box[] } = {}): Placement {
+export function placePopover(rect: Box | null, vw: number, vh: number, popH: number, { prefer = "side", inset = 0, avoid = [], field = null }: { prefer?: "side" | "vertical"; inset?: number; /** The page's buttons and fields: the popover goes where it covers the fewest of them, so every option stays clickable. */ avoid?: Box[]; /** The field the step waits for: the card goes over it only when there is no other way. */ field?: Box | null } = {}): Placement {
   const w = Math.min(POP_W, vw - EDGE * 2);
   const top0 = inset + EDGE; // highest the popover may start
   const centred: Placement = { left: Math.round((vw - w) / 2), top: Math.round(clamp((vh - popH) / 2, top0, Math.max(top0, vh - popH - EDGE))), width: w, side: "center" };
@@ -44,7 +44,7 @@ export function placePopover(rect: Box | null, vw: number, vh: number, popH: num
   for (const [left, top] of [[farRight, bottom], [EDGE, bottom], [farRight, top0], [EDGE, top0], [centred.left, centred.top]]) options.push({ left, top, side: "center" });
   // The first spot that covers nothing wins (so with no fields in the way the order above decides, as before); else the one covering the least. A card on top of
   // the highlighted section hides what the step is about, so that counts three times as much as covering other fields. The centre of the screen is the last choice.
-  const onTarget = (o: { left: number; top: number }) => coveredArea(o.left, o.top, w, popH, [rect]) * 3;
+  const onTarget = (o: { left: number; top: number }) => coveredArea(o.left, o.top, w, popH, [rect]) * 3 + (field ? coveredArea(o.left, o.top, w, popH, [field]) * 20 : 0);
   let best = options[0], bestCover = Infinity;
   for (const o of options) {
     const c = (avoid.length ? coveredArea(o.left, o.top, w, popH, avoid) : 0) + onTarget(o);

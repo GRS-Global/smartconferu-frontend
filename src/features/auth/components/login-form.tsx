@@ -244,7 +244,7 @@ export function LoginForm() {
         </p>
       )}
       <p className="mt-6 text-center text-xs text-white/45">{SAMPLE_UI ? "This is a clickable prototype with sample data — no real accounts required." : "Your account and everything you add are saved for real."}</p>
-      <Link href="/" className="mt-4 flex items-center justify-center gap-1 text-xs font-semibold text-white/60 transition-colors hover:text-white">
+      <Link href="/" className="tap mt-4 flex items-center justify-center gap-1 text-xs font-semibold text-white/60 transition-colors hover:text-white">
         <ChevronLeft size={13} aria-hidden="true" /> Back to home
       </Link>
     </div>

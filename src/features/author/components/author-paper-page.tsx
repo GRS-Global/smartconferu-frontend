@@ -45,7 +45,7 @@ export function AuthorPaperPage({ label }: { label: string }) {
     return (
       <>
         {title}
-        <div role="status" aria-label="Loading this paper" className="space-y-4 p-4 sm:p-8">
+        <div role="status" aria-label="Loading this paper" className="space-y-4 p-4 sm:p-8 sm:pt-4">
           <div className="h-48 animate-pulse rounded-2xl border border-line bg-white" />
           <div className="h-60 animate-pulse rounded-2xl border border-line bg-white" />
         </div>
@@ -56,7 +56,7 @@ export function AuthorPaperPage({ label }: { label: string }) {
     return (
       <>
         {title}
-        <div role="status" aria-label="Loading this paper" className="p-4 sm:p-8"><div className="h-60 animate-pulse rounded-2xl border border-line bg-white" /></div>
+        <div role="status" aria-label="Loading this paper" className="p-4 sm:p-8 sm:pt-4"><div className="h-60 animate-pulse rounded-2xl border border-line bg-white" /></div>
         <SessionEnded onRecovered={retry} />
       </>
     );
@@ -66,7 +66,7 @@ export function AuthorPaperPage({ label }: { label: string }) {
     return (
       <>
         <PageHeader title={label} breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label }]} />
-        <div className="p-4 sm:p-8">
+        <div className="p-4 sm:p-8 sm:pt-4">
           <div className="max-w-4xl rounded-2xl border border-line bg-white">
             <EmptyState
               icon={TriangleAlert}
@@ -144,7 +144,7 @@ export function AuthorPaperPage({ label }: { label: string }) {
                 {CERTIFICATES_ENABLED && certificates > 0 && certificatesDest ? (
                   <HeroLink icon={Award} primary href={certificatesDest.href}>Certificate</HeroLink>
                 ) : (
-                  <button type="button" disabled title={certificateTitle} aria-label={certificateTitle} className="inline-flex h-12 cursor-not-allowed items-center gap-2 rounded-xl border border-line bg-white px-5 text-[14px] font-bold text-ink-faint">
+                  <button type="button" disabled title={certificateTitle} aria-label={certificateTitle} className="inline-flex h-12 cursor-not-allowed items-center gap-2 rounded-xl border border-line bg-white px-5 text-[14px] font-bold text-ink-faint sm:h-10 sm:px-4 sm:text-[13px]">
                     <Award size={15} aria-hidden="true" /> Certificate
                   </button>
                 )}

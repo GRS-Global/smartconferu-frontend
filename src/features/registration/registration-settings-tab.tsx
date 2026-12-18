@@ -155,7 +155,7 @@ export function RegistrationSettingsTab({ slug, dbId, settings, pictures, receip
             </span>
           </div>
           <div className="overflow-hidden rounded-xl border border-line bg-white shadow-[0_14px_32px_rgba(15,23,42,0.10)]">
-            {inUse && <ScaledReceipt receipt={sample} doc={inUse.design} width={420} />}
+            {inUse && <ScaledReceipt receipt={sample} doc={inUse.design} width={420} fit />}
           </div>
           <p className="mt-2 text-xs text-ink-faint">{inUse ? <>The design in use: <b className="text-ink-soft">{inUse.name}</b>. Changes here show at once.</> : "No design yet."}</p>
         </aside>

@@ -26,6 +26,9 @@ import { ConferenceCell, DatesCell, HEAD_BORDER, HeaderCell, LocationCell, TH } 
 
 type Variant = "a" | "b" | "c";
 
+// The figures beside the role label. Hairlines are the 1px gaps. Below 1280px the label sits on top, and on phones the figures wrap.
+const STRIP_CELLS = "flex min-w-0 flex-1 flex-wrap gap-px bg-muted";
+
 interface SubColumn {
   key: "sent" | "not_registered" | "registered" | "not_accepted" | "revise" | "waitlist" | "no_result";
   label: string;
@@ -411,26 +414,29 @@ export function OptionABC({ variant, rows, onEnter, onRegister, onOpenCertificat
 
       {/* Option B: the selected role's numbers as a strip above the list */}
       {variant === "b" && !isAuthorView && roleSummary.length > 0 && (
-        <div className="flex overflow-hidden rounded-2xl border border-line bg-white">
-          <div style={{ background: ROLE_META[view].accent }} className="flex w-[200px] shrink-0 flex-col justify-center gap-0.5 px-5 text-white">
+        <div className="flex overflow-hidden rounded-2xl border border-line bg-white max-xl:flex-col">
+          <div style={{ background: ROLE_META[view].accent }} className="flex w-[200px] shrink-0 flex-col justify-center gap-0.5 px-5 text-white max-xl:w-full max-xl:py-3">
             <span className="text-[13px] font-extrabold">{ROLE_META[view].label}</span>
             <span className="text-[11.5px] font-semibold opacity-80">at a glance</span>
           </div>
-          {roleSummary.map((it, i) => (
-            <div key={it.label} style={{ borderLeft: i ? "1px solid var(--muted)" : "none", background: it.tone === "warning" && it.value ? "var(--warning-soft)" : "#fff" }} className="flex min-w-0 flex-1 basis-0 flex-col items-start gap-0.5 px-3.5 py-3">
+          <div className={STRIP_CELLS}>
+          {roleSummary.map((it) => (
+            <div key={it.label} style={{ background: it.tone === "warning" && it.value ? "var(--warning-soft)" : "#fff" }} className="flex min-w-0 flex-1 basis-0 flex-col items-start gap-0.5 px-3.5 py-3 max-sm:min-w-[45%] sm:max-xl:min-w-[23%]">
               <b style={{ color: it.color || "var(--navy)" }} className="text-xl leading-tight"><AnimatedNumber value={it.value} /></b>
               <span className="text-xs font-semibold leading-tight text-ink-muted">{it.label}</span>
             </div>
           ))}
+          </div>
         </div>
       )}
       {variant === "b" && isAuthorView && (
-        <div className="flex overflow-hidden rounded-2xl border border-line bg-white">
-          <div className="flex w-[200px] shrink-0 flex-col justify-center gap-0.5 bg-primary px-5 text-white">
+        <div className="flex overflow-hidden rounded-2xl border border-line bg-white max-xl:flex-col">
+          <div className="flex w-[200px] shrink-0 flex-col justify-center gap-0.5 bg-primary px-5 text-white max-xl:w-full max-xl:py-3">
             <span className="text-[13px] font-extrabold">As Author</span>
             <span className="text-[11.5px] font-semibold text-[#EDE9FE]">tap to filter</span>
           </div>
-          {authorStrip.map((it, i) => {
+          <div className={STRIP_CELLS}>
+          {authorStrip.map((it) => {
             const on = filters.results.length === 1 && filters.results[0] === it.key;
             return (
               <button
@@ -438,14 +444,15 @@ export function OptionABC({ variant, rows, onEnter, onRegister, onOpenCertificat
                 type="button"
                 onClick={() => pickCount(it.key)}
                 aria-pressed={on}
-                style={{ borderLeft: i ? "1px solid var(--muted)" : "none", background: on ? "var(--primary-soft)" : it.action ? "var(--warning-soft)" : "#fff", boxShadow: on ? "inset 0 -3px 0 var(--primary)" : "none" }}
-                className="flex min-w-0 flex-1 basis-0 flex-col items-start gap-0.5 px-3.5 py-3 text-left transition-colors hover:bg-canvas"
+                style={{ background: on ? "var(--primary-soft)" : it.action ? "var(--warning-soft)" : "#fff", boxShadow: on ? "inset 0 -3px 0 var(--primary)" : "none" }}
+                className="flex min-w-0 flex-1 basis-0 flex-col items-start gap-0.5 px-3.5 py-3 max-sm:min-w-[45%] sm:max-xl:min-w-[23%] text-left transition-colors hover:bg-canvas"
               >
                 <b style={{ color: it.color }} className="text-xl leading-tight"><AnimatedNumber value={it.value} /></b>
                 <span className={cn("text-xs leading-tight", it.action ? "font-bold text-[#92400E]" : "font-semibold text-ink-muted")}>{it.label}</span>
               </button>
             );
           })}
+          </div>
         </div>
       )}
 

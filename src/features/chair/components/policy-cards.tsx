@@ -183,7 +183,7 @@ function EmailRow({ rowId, e, slug, conferenceName, acronym, backLabel, backHref
   return (
     <li id={rowId} style={{ border: "1px solid var(--primary-soft-border)", scrollMarginTop: 96 }} className="rounded-lg bg-white p-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 max-sm:basis-full">
           <div className="flex flex-wrap items-center gap-1.5">
             <span style={{ background: tone.bg, color: tone.color }} className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md"><Mail size={11} aria-hidden="true" /></span>
             <span className="text-xs font-bold text-navy">{e.name}</span>
@@ -191,9 +191,9 @@ function EmailRow({ rowId, e, slug, conferenceName, acronym, backLabel, backHref
             <span className="text-[10.5px] font-semibold text-ink-faint">{e.count} email{e.count === 1 ? "" : "s"}</span>
           </div>
           <div className="mt-1 space-y-0.5 text-[11px] text-ink-soft">
-            <div className="truncate"><span className="font-semibold text-ink-muted">To:</span> {to}</div>
-            {e.also && <div className="truncate"><span className="font-semibold text-ink-muted">Also to:</span> {e.also}</div>}
-            <div className="truncate"><span className="font-semibold text-ink-muted">When:</span> {e.when}</div>
+            <div className="truncate max-sm:whitespace-normal"><span className="font-semibold text-ink-muted">To:</span> {to}</div>
+            {e.also && <div className="truncate max-sm:whitespace-normal"><span className="font-semibold text-ink-muted">Also to:</span> {e.also}</div>}
+            <div className="truncate max-sm:whitespace-normal"><span className="font-semibold text-ink-muted">When:</span> {e.when}</div>
           </div>
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-2">

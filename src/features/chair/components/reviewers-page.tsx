@@ -188,8 +188,8 @@ export function ReviewersPage({ slug }: { slug: string }) {
     const on = o.sortKey && sort.key === o.sortKey;
     const Icon = on ? (sort.dir === "asc" ? ChevronUp : ChevronDown) : ChevronsUpDown;
     return (
-      <th title={o.title} aria-sort={o.sortKey ? (on ? (sort.dir === "asc" ? "ascending" : "descending") : "none") : undefined} className={`sticky top-0 z-10 bg-[#F8FAFC] px-3 pb-2 pt-2.5 text-left align-top text-ink-muted shadow-[inset_0_-1px_0_var(--border)] ${o.className ?? ""}`}>
-        <div className="mb-1.5 flex items-center gap-1 whitespace-nowrap text-[10.5px] font-bold uppercase tracking-wider">{o.sortKey ? <button type="button" onClick={() => toggleSort(o.sortKey!)} className={`inline-flex items-center gap-1 font-bold uppercase tracking-wider hover:text-navy ${on ? "text-navy" : ""}`}>{label} <Icon size={12} className={on ? "" : "opacity-40"} aria-hidden="true" /></button> : label}</div>
+      <th title={o.title} aria-sort={o.sortKey ? (on ? (sort.dir === "asc" ? "ascending" : "descending") : "none") : undefined} className={`sticky top-0 z-10 bg-[#F8FAFC] px-3 pb-2 pt-2.5 text-left align-top sm:pt-2 text-ink-muted shadow-[inset_0_-1px_0_var(--border)] ${o.className ?? ""}`}>
+        <div className="mb-1.5 flex items-center gap-1 whitespace-nowrap text-[10.5px] sm:mb-1 font-bold uppercase tracking-wider">{o.sortKey ? <button type="button" onClick={() => toggleSort(o.sortKey!)} className={`inline-flex items-center gap-1 font-bold uppercase tracking-wider hover:text-navy ${on ? "text-navy" : ""}`}>{label} <Icon size={12} className={on ? "" : "opacity-40"} aria-hidden="true" /></button> : label}</div>
         {o.filter ?? <div className="h-7" />}
       </th>
     );
@@ -245,18 +245,20 @@ export function ReviewersPage({ slug }: { slug: string }) {
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="peer-review/reviewers" screening={data.screening}>
       <PageHeader title="Peer Review / Reviewers" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} />
       <div className="hd-page p-8">
-        <div className="mb-4 flex flex-wrap items-center justify-end gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-end gap-3 sm:mb-3">
           {filtersOn && (<><span className="text-xs text-ink-muted"><b className="text-navy">{paged.total}</b> reviewer{paged.total === 1 ? "" : "s"} match</span><button type="button" onClick={() => setF({ search: "", track: "all", load: "all", status: "all", ontime: "all", helpful: "all" })} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:text-primary"><X size={13} aria-hidden="true" /> Clear filters</button></>)}
           <Button size="sm" onClick={() => { setError(""); setModal({ kind: "add" }); }}><Plus size={14} aria-hidden="true" /> Add reviewer</Button>
         </div>
-        <div style={{ ...CARD, maxHeight: "calc(100vh - 230px)", minHeight: 320 }} className="mb-6 overflow-auto rounded-2xl bg-white">
+        {/* From 640px the table ends with the window, so it scrolls and the page does not (below lg the conference bar takes 53px more). The
+            minimum shrinks with the window, so a phone on its side still sees the table's head and rows together. */}
+        <div style={CARD} className="isolate mb-6 max-h-[calc(100vh-230px-var(--tour-bar-h,0px))] min-h-[320px] overflow-auto rounded-2xl bg-white sm:mb-0 sm:max-h-[calc(100svh-273px-var(--tour-bar-h,0px))] sm:min-h-[min(320px,calc(100svh-134px-var(--tour-bar-h,0px)))] lg:max-h-[calc(100svh-220px-var(--tour-bar-h,0px))]">
           <table className="ui-table w-full border-separate border-spacing-0 text-sm [&_tbody_td]:border-b [&_tbody_td]:border-muted">
             <thead>
               <tr>
                 {th("Name", { sortKey: "name", className: "min-w-[220px]", filter: <input value={f.search} onChange={(e) => set("search")(e.target.value)} placeholder="Search name or email" aria-label="Search reviewers" className={`${FCTL} px-2 font-medium`} /> })}
                 {th("Tracks", { className: "min-w-[130px]", filter: sel("Track", f.track, set("track"), [["all", "All"], ...trackNames.map((t): [string, string] => [t, t])]) })}
-                {th("Papers", { className: "min-w-[240px]" })}
-                {th("Assigned reviews", { sortKey: "assigned", className: "min-w-[170px]", filter: sel("Assigned reviews", f.load, set("load"), [["all", "All"], ["none", "None"], ["some", "Has papers"], ["alldone", "All reviewed"]]) })}
+                {th("Papers", { className: "min-w-[210px]" })}
+                {th("Assigned reviews", { sortKey: "assigned", className: "min-w-[150px]", filter: sel("Assigned reviews", f.load, set("load"), [["all", "All"], ["none", "None"], ["some", "Has papers"], ["alldone", "All reviewed"]]) })}
                 {th("On-time rate", { sortKey: "ontime", className: "min-w-[130px]", title: "Reviews sent by their deadline (shown from 3 reviews). Counts this conference only for now.", filter: sel("On-time rate", f.ontime, set("ontime"), ONTIME_OPTS) })}
                 {th("Helpful", { sortKey: "helpful", className: "min-w-[100px]", title: "Reviews marked Helpful by chairs", filter: sel("Helpful", f.helpful, set("helpful"), [["all", "All"], ["yes", "Has helpful"], ["no", "None"]]) })}
                 {th("Review status", { className: "min-w-[150px]", filter: sel("Review status", f.status, set("status"), [["all", "All"], ...Object.entries(STATUS_CFG).map(([k, c]): [string, string] => [k, c.label]), ["invited", "Invited · not accepted"], ["declined", "Declined invitation"]]) })}
@@ -272,7 +274,7 @@ export function ReviewersPage({ slug }: { slug: string }) {
                 return (
                   <Fragment key={r.rev.memberId}>
                     <tr className={isOpen ? "bg-canvas" : ""}>
-                      <td className="px-5 py-3">
+                      <td className="px-5 py-3 sm:py-2.5">
                         <div className="flex items-center gap-3">
                           <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11px] font-bold text-primary">{initials(r.rev.name)}</span>
                           <div>
@@ -284,8 +286,8 @@ export function ReviewersPage({ slug }: { slug: string }) {
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-3">{r.rev.tracks.length ? <div className="flex flex-wrap gap-1">{r.rev.tracks.map((t) => <span key={t} className="rounded-md bg-canvas px-2 py-0.5 text-[10.5px] font-medium text-ink-soft">{t}</span>)}</div> : <span className="text-xs text-ink-faint">All tracks</span>}</td>
-                      <td className="px-5 py-3">
+                      <td className="px-5 py-3 sm:py-2.5">{r.rev.tracks.length ? <div className="flex flex-wrap gap-1">{r.rev.tracks.map((t) => <span key={t} className="rounded-md bg-canvas px-2 py-0.5 text-[10.5px] font-medium text-ink-soft">{t}</span>)}</div> : <span className="text-xs text-ink-faint">All tracks</span>}</td>
+                      <td className="px-5 py-3 sm:py-2.5">
                         {r.papers.length === 0 ? <span className="text-xs text-ink-faint">No papers yet</span> : (
                           <button type="button" aria-expanded={isOpen} onClick={() => setOpen((l) => (l.includes(r.rev.memberId) ? l.filter((x) => x !== r.rev.memberId) : [...l, r.rev.memberId]))} title={isOpen ? "Hide their papers" : "Show their papers"} className={`-ml-1.5 flex items-center gap-1.5 rounded-xl border py-1 pl-1.5 pr-2 text-left transition-colors hover:border-primary hover:bg-primary-soft ${isOpen ? "border-primary bg-primary-soft" : "border-transparent"}`}>
                             <span className="flex max-w-[290px] flex-wrap items-center gap-1">
@@ -296,16 +298,16 @@ export function ReviewersPage({ slug }: { slug: string }) {
                           </button>
                         )}
                       </td>
-                      <td className="px-5 py-3"><div className="whitespace-nowrap text-[13px]"><span className="font-semibold text-primary">{r.assigned}</span><span className="text-ink-muted"> paper{r.assigned === 1 ? "" : "s"}</span>{r.assigned > 0 && <span className={r.done >= r.assigned ? "text-success-ink" : "text-ink-muted"}> · {r.done} reviewed</span>}</div></td>
-                      <td className="whitespace-nowrap px-5 py-3">
+                      <td className="px-5 py-3 sm:py-2.5"><div className="whitespace-nowrap text-[13px]"><span className="font-semibold text-primary">{r.assigned}</span><span className="text-ink-muted"> paper{r.assigned === 1 ? "" : "s"}</span>{r.assigned > 0 && <span className={r.done >= r.assigned ? "text-success-ink" : "text-ink-muted"}> · {r.done} reviewed</span>}</div></td>
+                      <td className="whitespace-nowrap px-5 py-3 sm:py-2.5">
                         {r.rate == null
                           ? <span title={`${r.sent} sent so far`} className="text-xs font-semibold text-ink-faint">New reviewer</span>
                           : <span title={`${r.onTime} of ${r.sent} on time`} style={{ color: r.rate >= 0.9 ? "var(--success-ink)" : r.rate >= 0.7 ? "#B45309" : "var(--danger-ink)" }} className="font-bold tabular-nums">{Math.round(r.rate * 100)}%</span>}
                         {r.overdueNow > 0 && <div className="text-[11px] font-semibold text-danger-ink">{r.overdueNow} overdue now</div>}
                       </td>
-                      <td className="whitespace-nowrap px-5 py-3">{r.helpful ? <span style={{ color: "#8A6212" }} className="inline-flex items-center gap-1 font-bold"><ThumbsUp size={12} aria-hidden="true" /> {r.helpful}</span> : <span className="text-ink-faint">—</span>}</td>
-                      <td className="px-5 py-3"><span style={{ color: cfg.color, background: cfg.bg }} className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold">{cfg.label}</span></td>
-                      <td className="px-5 py-3">
+                      <td className="whitespace-nowrap px-5 py-3 sm:py-2.5">{r.helpful ? <span style={{ color: "#8A6212" }} className="inline-flex items-center gap-1 font-bold"><ThumbsUp size={12} aria-hidden="true" /> {r.helpful}</span> : <span className="text-ink-faint">—</span>}</td>
+                      <td className="px-5 py-3 sm:py-2.5"><span style={{ color: cfg.color, background: cfg.bg }} className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold">{cfg.label}</span></td>
+                      <td className="px-5 py-3 sm:py-2.5">
                         <div className="flex items-center justify-end gap-3">
                           <button type="button" disabled={declined} onClick={() => { setError(""); setModal({ kind: "assign", rev: r.rev }); }} title={declined ? "Declined the committee invitation" : `Choose papers for ${r.rev.name}`} className="group inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-white pl-1.5 pr-3 text-xs font-bold text-navy transition-all enabled:hover:border-primary enabled:hover:bg-primary-soft enabled:hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"><span aria-hidden="true" className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary-soft text-primary"><Plus size={12} strokeWidth={2.5} /></span> Assign papers</button>
                           <button type="button" onClick={() => { setError(""); setModal({ kind: "edit", rev: r.rev }); }} aria-label={`Edit ${r.rev.name}`} className="text-ink-faint transition-colors hover:text-primary"><Pencil size={14} /></button>

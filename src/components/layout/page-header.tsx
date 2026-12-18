@@ -15,18 +15,18 @@ interface PageHeaderProps {
   title: string;
   breadcrumbs?: Crumb[];
   actions?: ReactNode;
-  /** Tight version for pages whose table needs the room: less space around, a smaller title. */
+  /** Tight on phones too. From 640px every page header has the tight sizes, so this only changes narrower screens. */
   compact?: boolean;
 }
 
 /** Page title on the canvas (no white bar) with an optional breadcrumb and right-aligned actions. */
 export function PageHeader({ title, breadcrumbs, actions, compact = false }: PageHeaderProps) {
   return (
-    <div className={`flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-4 pb-0 sm:px-8 ${compact ? "pt-3 sm:pt-4" : "gap-y-3 pt-6 sm:pt-8"}`}>
+    <div className={`flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-4 pb-0 sm:px-8 ${compact ? "pt-3" : "pt-6 max-sm:gap-y-3"} sm:pt-4`}>
       <div className="min-w-0">
         {breadcrumbs && breadcrumbs.length > 0 && (
-          <nav aria-label="Breadcrumb" className={compact ? "mb-0.5" : "mb-1.5"}>
-            <ol className={`flex flex-wrap items-center gap-1 font-medium text-ink-muted ${compact ? "text-xs" : "text-[13px]"}`}>
+          <nav aria-label="Breadcrumb" className={compact ? "mb-0.5" : "mb-1.5 sm:mb-0.5"}>
+            <ol className={`flex flex-wrap items-center gap-1 max-sm:gap-y-2 font-medium text-ink-muted ${compact ? "text-xs" : "text-[13px] sm:text-xs"}`}>
               {breadcrumbs.map((c, i) => {
                 const last = i === breadcrumbs.length - 1;
                 return (
@@ -45,7 +45,7 @@ export function PageHeader({ title, breadcrumbs, actions, compact = false }: Pag
             </ol>
           </nav>
         )}
-        <h1 className={`text-balance font-extrabold leading-tight tracking-[-0.02em] text-navy ${compact ? "text-[20px]" : "text-[24px] sm:text-[28px]"}`}>{title}</h1>
+        <h1 className={`text-balance font-extrabold leading-tight tracking-[-0.02em] text-navy ${compact ? "text-[20px]" : "text-[24px] sm:text-[20px]"}`}>{title}</h1>
       </div>
       {actions}
     </div>

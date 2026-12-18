@@ -117,10 +117,10 @@ export function MyCertificatesBody({ certs, scope, role }: { certs: MyCertificat
 
   return (
     <div>
-      <div className="px-4 sm:px-8 pt-8 pb-0">
+      <div className={`px-4 sm:px-8 pt-8 pb-0 ${scope ? "sm:pt-2" : "sm:pt-4"}`}>
         {/* Inside a conference the TopBar already says "Certificates"; only the summary line follows. */}
-        {!scope && <h1 style={{ color: "var(--navy)", letterSpacing: "-0.02em" }} className="text-[28px] leading-tight font-extrabold">My certificates</h1>}
-        <p style={{ color: "var(--ink-muted)" }} className="text-sm mt-1">
+        {!scope && <h1 style={{ color: "var(--navy)", letterSpacing: "-0.02em" }} className="text-[28px] sm:text-[20px] leading-tight font-extrabold">My certificates</h1>}
+        <p style={{ color: "var(--ink-muted)" }} className="text-sm mt-1 sm:mt-0">
           {scope ? (mine.length > 0
             ? `${mine.length} certificate${mine.length === 1 ? "" : "s"} from this conference. Download or share any of them, any time.`
             : scope.status === "archived" ? "The organisers haven't sent certificates for this conference yet." : `Certificates are issued after the conference ends on ${datesLabel({ startDate: scope.endDate })}.`)
@@ -130,7 +130,7 @@ export function MyCertificatesBody({ certs, scope, role }: { certs: MyCertificat
         </p>
       </div>
 
-      <div className="p-4 sm:p-8 flex flex-col gap-5">
+      <div className="p-4 sm:p-8 sm:pt-4 flex flex-col gap-5">
         {mine.length === 0 ? (
           <EmptyState icon={Award} title="No certificates yet">
             {scope

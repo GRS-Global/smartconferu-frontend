@@ -126,8 +126,8 @@ export function PeerReviewManagePage({ slug }: { slug: string }) {
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="peer-review/manage" screening={data.screening}>
       <PageHeader title={tab === "form" ? "Peer Review" : "Peer Review / Reviews"} breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} />
-      <div className="hd-page p-8 [&.hd-page]:!p-8">
-        <div role="tablist" aria-label="Peer review" className="mb-6 flex items-center gap-2">
+      <div className="hd-page p-8 [&.hd-page]:!p-8 sm:[&.hd-page]:!pt-4">
+        <div role="tablist" aria-label="Peer review" className="mb-6 flex items-center gap-2 sm:mb-4">
           {tabs.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => router.replace(`/chair/${e}/peer-review/manage${k === "reviews" ? "?tab=reviews" : ""}`)} className={`rounded-full border border-line px-4 py-2 text-xs font-bold transition-colors ${tab === k ? "bg-navy text-white" : "bg-white text-ink-muted"}`}>{l}</button>)}
         </div>
 

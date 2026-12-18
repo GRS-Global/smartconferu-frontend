@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 export function DateRange({ label, from, to, onChange }: { label: string; from: string; to: string; onChange: (from: string, to: string) => void }) {
   const on = Boolean(from || to);
   return (
-    <div className="flex items-center gap-1.5" role="group" aria-label={label}>
+    <div className="flex min-w-0 items-center gap-1.5 max-lg:flex-wrap" role="group" aria-label={label}>
       <span className="text-[12.5px] font-semibold" style={{ color: "var(--text-muted)" }}>{label}</span>
       <input type="date" className="sa-input !w-auto" value={from} max={to || undefined} onChange={(e) => onChange(e.target.value, to)} aria-label={`${label} from`} />
       <span aria-hidden="true" style={{ color: "var(--text-faint)" }}>–</span>

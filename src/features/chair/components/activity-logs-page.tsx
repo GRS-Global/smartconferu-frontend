@@ -112,8 +112,8 @@ function LogsView({ logs, chair, crumbs, older }: { logs: ChairActivityLog[]; ch
   return (
     <>
       <PageHeader title="Activity Logs" breadcrumbs={crumbs} />
-      <div className="hd-page p-8 [&.hd-page]:!p-8">
-        <div style={{ border: "1px solid var(--border)" }} className="mb-6 max-w-3xl rounded-xl bg-canvas p-5"><p className="text-sm leading-relaxed text-ink-soft">Track relevant changes and actions performed across this conference{chair ? "" : " that involve your work"}.</p></div>
+      <div className="hd-page p-8 [&.hd-page]:!p-8 sm:[&.hd-page]:!pt-4">
+        <div style={{ border: "1px solid var(--border)" }} className="mb-6 max-w-3xl rounded-xl bg-canvas p-5 sm:mb-4 sm:px-4 sm:py-3"><p className="text-sm leading-relaxed text-ink-soft">Track relevant changes and actions performed across this conference{chair ? "" : " that involve your work"}.</p></div>
         <div data-tour="al-filters" className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <Select label="Module" value={module} onChange={reset(setModule)} options={MODULES} all="All Modules" />
@@ -125,7 +125,7 @@ function LogsView({ logs, chair, crumbs, older }: { logs: ChairActivityLog[]; ch
               <input type="date" aria-label="To date" value={to} onChange={(e) => reset(setTo)(e.target.value)} style={{ border: "1px solid var(--border)", color: to ? "var(--ink)" : "var(--ink-faint)" }} className="rounded-lg bg-canvas px-2.5 py-2 text-xs outline-none" />
             </div>
           </div>
-          <div style={{ border: "1px solid var(--border)" }} className="flex items-center gap-2 rounded-lg bg-canvas px-3 py-2"><Search size={15} aria-hidden="true" className="text-ink-faint" /><input value={search} onChange={(e) => reset(setSearch)(e.target.value)} placeholder="Search activity..." aria-label="Search activity" className="w-52 bg-transparent text-sm text-ink outline-none placeholder:text-slate-400" /></div>
+          <div style={{ border: "1px solid var(--border)" }} className="flex items-center gap-2 rounded-lg bg-canvas px-3 py-2"><Search size={15} aria-hidden="true" className="text-ink-faint" /><input value={search} onChange={(e) => reset(setSearch)(e.target.value)} placeholder="Search activity..." aria-label="Search activity" className="-my-2 w-52 bg-transparent py-2 text-sm text-ink outline-none placeholder:text-slate-400" /></div>
         </div>
         <div style={CARD} className="overflow-hidden rounded-2xl bg-white">
           {shown.length > 0 ? (
@@ -134,13 +134,13 @@ function LogsView({ logs, chair, crumbs, older }: { logs: ChairActivityLog[]; ch
                 <table className="ui-table w-full text-sm">
                   <thead>
                     <tr style={{ borderBottom: "1px solid var(--border)" }} className="bg-canvas">
-                      <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold text-ink-muted" title="Times are in your device's time zone; hover a time for UTC">Date &amp; Time ({localZoneName()})</th>
+                      <th className="w-px whitespace-nowrap px-4 py-3 text-left text-xs font-semibold text-ink-muted" title="Times are in your device's time zone; hover a time for UTC">Date &amp; Time ({localZoneName()})</th>
                       <th className="px-4 py-3 text-left text-xs font-semibold text-ink-muted">Performed By</th>
                       <th className="px-4 py-3 text-left text-xs font-semibold text-ink-muted">Action</th>
                       <th className="px-4 py-3 text-left text-xs font-semibold text-ink-muted">Module</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-ink-muted">Activity</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold text-ink-muted">Status</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-center text-xs font-semibold text-ink-muted">Details</th>
+                      <th className="w-[38%] px-4 py-3 text-left text-xs font-semibold text-ink-muted">Activity</th>
+                      <th className="w-px whitespace-nowrap px-4 py-3 text-left text-xs font-semibold text-ink-muted">Status</th>
+                      <th className="w-px whitespace-nowrap px-4 py-3 text-center text-xs font-semibold text-ink-muted">Details</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -152,7 +152,7 @@ function LogsView({ logs, chair, crumbs, older }: { logs: ChairActivityLog[]; ch
                           <td className="px-4 py-3.5"><div className="font-semibold text-navy">{l.actorName}</div><div className="text-xs text-ink-faint">{ROLE[l.actorRole]}</div></td>
                           <td className="px-4 py-3.5"><ActionBadge action={l.action} /></td>
                           <td className="px-4 py-3.5 text-ink-muted">{l.module}</td>
-                          <td className="max-w-[260px] px-4 py-3.5 text-ink">{l.description}</td>
+                          <td className="px-4 py-3.5 text-ink max-lg:min-w-[240px]">{l.description}</td>
                           <td className="px-4 py-3.5"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${l.status === "failed" ? "bg-danger-soft text-danger-ink" : "bg-success-soft text-success-ink"}`}>{l.status}</span></td>
                           <td className="px-4 py-3.5 text-center"><button type="button" onClick={() => setOpen(l)} className="cursor-pointer whitespace-nowrap text-xs font-semibold text-primary hover:underline">View Details</button></td>
                         </tr>
@@ -222,9 +222,9 @@ export function MyActivityLogsPage({ slug, role }: { slug: string; role: "author
   return (
     <ConferenceShell role={role} conference={conference} roles={roles} others={others} active="activity-log">
       {problem ? (
-        <><PageHeader title="Activity Logs" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} /><p role="alert" className="m-8 rounded-xl border border-danger bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">{problem}</p></>
+        <><PageHeader title="Activity Logs" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} /><p role="alert" className="m-8 rounded-xl sm:mt-4 border border-danger bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">{problem}</p></>
       ) : logs === null ? (
-        <><PageHeader title="Activity Logs" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} /><div role="status" aria-label="Loading the activity log" className="p-8"><div className="h-48 animate-pulse rounded-2xl border border-line bg-white" /></div></>
+        <><PageHeader title="Activity Logs" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} /><div role="status" aria-label="Loading the activity log" className="p-8 sm:pt-4"><div className="h-48 animate-pulse rounded-2xl border border-line bg-white" /></div></>
       ) : (
         <LogsView logs={logs} older={older} chair={false} crumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} />
       )}

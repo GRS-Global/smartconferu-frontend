@@ -66,7 +66,10 @@ const remindOf = (r: PrRow, x: PrRow["reviewers"][number]): Remind => ({ id: r.p
 const OPTIONAL_COLUMNS = [{ key: "plagiarism", label: "Plagiarism %" }, { key: "confidence", label: "Avg confidence" }] as const;
 const CONFIDENCE: Record<string, number> = { high: 3, medium: 2, low: 1 };
 const BAND_EDGE = { accept: "var(--success)", borderline: "#F59E0B", reject: "var(--danger)" } as const;
-const STICKY_DECISION: CSSProperties = { position: "sticky", right: 0, zIndex: 2, background: "#FFFFFF", boxShadow: "-8px 0 12px -10px rgba(11,16,32,0.25)", borderLeft: "1px solid var(--border)" };
+/** The Decision column stays at the table's right edge from 640px. On a phone it would cover the titles, so there it scrolls with the rest
+ *  (`--decision-right` is set on the table's scroll box). */
+const DECISION_RIGHT = "var(--decision-right)";
+const STICKY_DECISION: CSSProperties = { position: "sticky", right: DECISION_RIGHT, zIndex: 2, background: "#FFFFFF", boxShadow: "-8px 0 12px -10px rgba(11,16,32,0.25)", borderLeft: "1px solid var(--border)" };
 const OUTCOME_LABEL: Record<string, string> = { accept: "Accept", registered: "Registered", reject: "Reject", revise: "Revision", waitlist: "Waitlist" };
 const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
 const day = (iso: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }) : "—");
@@ -407,8 +410,8 @@ export function PeerReviewPage({ slug }: { slug: string }) {
     const on = o.sortKey && sort.key === o.sortKey;
     const Icon = on ? (sort.dir === "asc" ? ChevronUp : ChevronDown) : ChevronsUpDown;
     return (
-      <th style={o.style} aria-sort={o.sortKey ? (on ? (sort.dir === "asc" ? "ascending" : "descending") : "none") : undefined} className={`sticky top-0 z-10 bg-[#F8FAFC] px-2.5 pb-2 pt-2.5 text-left align-top text-ink-muted shadow-[inset_0_-1px_0_var(--border)] ${o.className ?? ""}`}>
-        <div className="mb-1.5 flex items-center gap-1 whitespace-nowrap text-[10.5px] font-bold uppercase tracking-wider">
+      <th style={o.style} aria-sort={o.sortKey ? (on ? (sort.dir === "asc" ? "ascending" : "descending") : "none") : undefined} className={`sticky top-0 z-10 bg-[#F8FAFC] px-2.5 pb-2 pt-2.5 text-left align-top sm:pt-2 text-ink-muted shadow-[inset_0_-1px_0_var(--border)] ${o.className ?? ""}`}>
+        <div className="mb-1.5 flex items-center gap-1 whitespace-nowrap text-[10.5px] sm:mb-1 font-bold uppercase tracking-wider">
           {o.sortKey ? <button type="button" onClick={() => toggleSort(o.sortKey!)} className={`inline-flex items-center gap-1 font-bold uppercase tracking-wider hover:text-navy ${on ? "text-navy" : ""}`}>{label} <Icon size={12} className={on ? "" : "opacity-40"} aria-hidden="true" /></button> : label}
         </div>
         {o.filter ?? <div className="h-7" />}
@@ -424,39 +427,43 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="peer-review/list" screening={data.screening}>
       <PageHeader title="Peer Review" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} />
-      <div className="hd-page space-y-5 p-8">
+      <div className="hd-page space-y-5 p-8 sm:space-y-3">
         <div className="flex flex-wrap items-center gap-3">
           {dueBadge && <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold ${dueBadge.tone === "danger" ? "bg-danger-soft text-danger-ink" : dueBadge.tone === "warning" ? "bg-warning-soft text-warning-ink" : "bg-primary-soft text-primary"}`}><Clock size={13} aria-hidden="true" /> {dueBadge.text}</span>}
           <span className="text-xs text-ink-faint">Target {fac.target} reviewers per paper · {settings?.limits.maxPapersPerReviewer ? `up to ${settings.limits.maxPapersPerReviewer} papers each` : "no limit on papers per reviewer"} · <Link href={`/chair/${slug}/settings/review`} className="font-semibold text-primary hover:underline">Change</Link></span>
         </div>
         {settings && <ReviewTimelineStrip slug={slug} timeline={settings.timeline} onSaved={refresh} />}
 
-        <div role="group" aria-label="Filter by job" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-          {PR_FILTERS.filter((x) => !x.hidden).map((x) => {
-            const on = filter === x.key || PR_FILTERS.find((y) => y.key === filter)?.parent === x.key;
-            const chips = (x.chips ?? []).map((c) => ({ ...c, n: fac.buckets[c.filter] ?? 0 })).filter((c) => c.n > 0);
-            const Icon = ICONS[x.key];
-            return (
-              <div key={x.key} onClick={(e) => { if (!(e.target as HTMLElement).closest("[data-chip]")) setFilter(x.key); }} style={{ border: `1px solid ${on ? "var(--primary)" : "var(--border)"}`, background: on ? "var(--primary-soft)" : "#FFFFFF", boxShadow: on ? "0 0 0 3px rgba(124,58,237,0.12)" : "var(--shadow-card)" }} className="flex min-h-[118px] cursor-pointer flex-col gap-3 rounded-2xl p-4 transition-colors hover:border-primary">
-                <button type="button" onClick={() => setFilter(x.key)} aria-pressed={filter === x.key} className="group text-left">
-                  <div className={`flex items-center gap-1.5 text-xs font-semibold ${on ? "text-primary" : "text-ink-muted"}`}><Icon size={13} aria-hidden="true" /> {x.label}</div>
-                  <div className="mt-2 text-[26px] font-extrabold leading-none tabular-nums text-navy transition-colors group-hover:text-primary"><AnimatedNumber value={fac.buckets[x.key] ?? 0} /></div>
-                </button>
-                {chips.length > 0 && (
-                  <div className="mt-auto flex flex-wrap gap-1.5">
-                    {chips.map((c) => {
-                      const t = TONES[c.tone]; const chipOn = filter === c.filter;
-                      return (
-                        <button key={c.filter} data-chip type="button" aria-pressed={chipOn} onClick={() => setFilter(chipOn ? x.key : c.filter)} title={chipOn ? "Show the whole bucket again" : "Show only these papers"} style={{ color: t.color, background: chipOn ? "#FFFFFF" : t.bg, border: `1px solid ${chipOn ? t.color : t.border}` }} className="inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-bold hover:brightness-95">
-                          <span className="tabular-nums">{c.n}</span> {c.text}{chipOn && <X size={11} aria-hidden="true" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+        {/* From 640px a card is the number beside its label, with the chips underneath. The columns fit the room beside the menu (a container
+            query), not the window. Phones keep the tall cards. */}
+        <div className="@container">
+          <div role="group" aria-label="Filter by job" className="grid grid-cols-2 gap-3 sm:grid-cols-3 @min-[800px]:grid-cols-5">
+            {PR_FILTERS.filter((x) => !x.hidden).map((x) => {
+              const on = filter === x.key || PR_FILTERS.find((y) => y.key === filter)?.parent === x.key;
+              const chips = (x.chips ?? []).map((c) => ({ ...c, n: fac.buckets[c.filter] ?? 0 })).filter((c) => c.n > 0);
+              const Icon = ICONS[x.key];
+              return (
+                <div key={x.key} onClick={(e) => { if (!(e.target as HTMLElement).closest("[data-chip]")) setFilter(x.key); }} style={{ border: `1px solid ${on ? "var(--primary)" : "var(--border)"}`, background: on ? "var(--primary-soft)" : "#FFFFFF", boxShadow: on ? "0 0 0 3px rgba(124,58,237,0.12)" : "var(--shadow-card)" }} className="flex min-h-[118px] cursor-pointer flex-col gap-3 rounded-2xl p-4 transition-colors hover:border-primary sm:min-h-12 sm:gap-1.5 sm:rounded-xl sm:px-3.5 sm:py-2">
+                  <button type="button" onClick={() => setFilter(x.key)} aria-pressed={filter === x.key} className="group text-left sm:flex sm:min-h-8 sm:flex-row-reverse sm:items-center sm:justify-end sm:gap-2.5">
+                    <div className={`flex items-center gap-1.5 text-xs font-semibold ${on ? "text-primary" : "text-ink-muted"}`}><Icon size={13} aria-hidden="true" /> {x.label}</div>
+                    <div className="mt-2 text-[26px] font-extrabold leading-none tabular-nums text-navy sm:mt-0 sm:text-xl sm:leading-6 transition-colors group-hover:text-primary"><AnimatedNumber value={fac.buckets[x.key] ?? 0} /></div>
+                  </button>
+                  {chips.length > 0 && (
+                    <div className="mt-auto flex flex-wrap gap-1.5 sm:mt-0">
+                      {chips.map((c) => {
+                        const t = TONES[c.tone]; const chipOn = filter === c.filter;
+                        return (
+                          <button key={c.filter} data-chip type="button" aria-pressed={chipOn} onClick={() => setFilter(chipOn ? x.key : c.filter)} title={chipOn ? "Show the whole bucket again" : "Show only these papers"} style={{ color: t.color, background: chipOn ? "#FFFFFF" : t.bg, border: `1px solid ${chipOn ? t.color : t.border}` }} className="inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-bold hover:brightness-95">
+                            <span className="tabular-nums">{c.n}</span> {c.text}{chipOn && <X size={11} aria-hidden="true" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -495,7 +502,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
         </div>
 
         {["waiting", "overdue", "extensions"].includes(filter) && (overdueReviews.length > 0 || askingForTime > 0) && (
-          <div style={{ background: "var(--danger-soft)", border: "1px solid var(--border)" }} className="flex flex-wrap items-center gap-3 rounded-xl px-4 py-3">
+          <div style={{ background: "var(--danger-soft)", border: "1px solid var(--border)" }} className="flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 sm:py-2">
             <Bell size={16} aria-hidden="true" className="shrink-0 text-danger-ink" />
             <div className="min-w-0 flex-1 text-[13px] text-ink-soft">
               {overdueReviews.length > 0 && <><b className="text-navy">{overdueReviews.length} review{overdueReviews.length === 1 ? " is" : "s are"} overdue.</b>{" "}</>}
@@ -508,8 +515,8 @@ export function PeerReviewPage({ slug }: { slug: string }) {
         )}
 
         {filter === "ready" && readyRows.length > 0 && (
-          <div style={CARD} className="rounded-xl bg-white p-4">
-            <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div style={CARD} className="rounded-xl bg-white p-4 sm:p-3">
+            <div className="mb-3 sm:mb-2 flex flex-wrap items-center gap-x-4 gap-y-2">
               <span className="text-[13px] font-bold text-navy">Score cut-offs</span>
               {([["reject", "Reject below"], ["accept", "Accept from"]] as const).map(([key, label]) => (
                 <label key={key} className="flex items-center gap-2 text-[13px] text-ink-soft">
@@ -550,7 +557,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
 
         {/* Shown whenever a decision is waiting to be sent (not only under the Decided filter), so the chair does not have to hunt for the button. */}
         {unsent.length > 0 && (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-warning-soft px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-warning-soft px-4 py-3 sm:py-2">
             <Mail size={16} aria-hidden="true" className="shrink-0 text-warning-ink" />
             <div className="min-w-0 flex-1 text-[13px] text-ink-soft"><b className="text-navy">{unsent.length} decision{unsent.length === 1 ? "" : "s"} not sent to the authors yet.</b> Authors get the decision and the reviewer comments you shared.</div>
             <Button size="sm" onClick={() => setNotifyOpen(true)} disabled={busy}><Send size={13} aria-hidden="true" /> Notify {unsent.length} author{unsent.length === 1 ? "" : "s"}</Button>
@@ -568,21 +575,23 @@ export function PeerReviewPage({ slug }: { slug: string }) {
           </div>
         )}
         {paged.loading && rows.length > 0 && <div role="status" className="px-1 text-xs font-semibold text-primary">Updating…</div>}
-        <div style={{ ...CARD, maxHeight: "calc(100vh - 190px)", minHeight: 360 }} className="overflow-auto rounded-2xl bg-white">
+        {/* Scrolled to the end, the whole table and the note under it fit between the sticky bars (65px, and 53px more below lg) and the
+            window's bottom edge. The minimum shrinks with the window, so a phone on its side still sees the table's head and rows together. */}
+        <div style={CARD} className="[--decision-right:auto] sm:[--decision-right:0px] isolate max-h-[calc(100vh-190px-var(--tour-bar-h,0px))] min-h-[360px] overflow-auto rounded-2xl bg-white sm:max-h-[calc(100svh-195px-var(--tour-bar-h,0px))] sm:min-h-[min(360px,calc(100svh-134px-var(--tour-bar-h,0px)))] lg:max-h-[calc(100svh-142px-var(--tour-bar-h,0px))]">
           <table onPointerEnter={ensurePool} className="ui-table w-full border-separate border-spacing-0 text-[13px] [&_tbody_td]:border-b [&_tbody_td]:border-muted">
             <thead>
               <tr>
                 {th("", { className: "w-10", filter: <div className="flex h-7 items-center justify-center"><input className="cursor-pointer accent-primary" type="checkbox" aria-label="Select all shown" checked={allShownSelected} onChange={() => setSelected(allShownSelected ? selected.filter((id) => !rows.some((r) => r.paper.dbId === id)) : [...new Set([...selected, ...rows.map((r) => r.paper.dbId)])])} /></div> })}
-                {th("ID", { sortKey: "id", className: "min-w-[100px]", filter: <input value={f.id} onChange={(e) => set("id")(e.target.value)} placeholder="Search ID" aria-label="Search ID" className={`${FCTL} px-2 font-medium`} /> })}
+                {th("ID", { sortKey: "id", className: "min-w-[88px]", filter: <input value={f.id} onChange={(e) => set("id")(e.target.value)} placeholder="Search ID" aria-label="Search ID" className={`${FCTL} px-2 font-medium`} /> })}
                 {th("Title", { className: "min-w-[200px]", filter: <input value={f.title} onChange={(e) => set("title")(e.target.value)} placeholder="Search title or track" aria-label="Search title or track" className={`${FCTL} px-2 font-medium`} /> })}
                 {th("Status", { className: "min-w-[135px]", filter: <Select label="Status" value={filter} onChange={setFilter} options={statusOpts} /> })}
                 {icOn && th("Initial check", { className: "min-w-[115px]", filter: <Select label="Initial check" {...screenFilter(true)} /> })}
                 {plOn && th("Plagiarism", { className: "min-w-[115px]", filter: <Select label="Plagiarism check" {...screenFilter(false)} /> })}
                 {th("Reviewer", { className: "min-w-[160px]", filter: <Select label="Reviewers" value={f.reviewers} onChange={set("reviewers")} options={REVIEWER_OPTS} /> })}
-                {th("Review", { className: "min-w-[100px]" })}
-                {th("Due", { sortKey: "due", className: "min-w-[110px]", filter: <Select label="Due" value={f.due} onChange={set("due")} options={DUE_OPTS} /> })}
-                {th("Score", { sortKey: "avg", className: "min-w-[120px]", filter: <Select label="Score" value={f.score} onChange={set("score")} options={SCORE_OPTS} /> })}
-                {th("Decision", { className: "min-w-[150px]", style: { right: 0, zIndex: 12, borderLeft: "1px solid var(--border)", boxShadow: "-8px 0 12px -10px rgba(11,16,32,0.25), inset 0 -1px 0 var(--border)" }, filter: <Select label="Decision" value={f.decision} onChange={set("decision")} options={[["all", "All"], ["undecided", "Undecided"], ...decTypes.map((t): [string, string] => [t.id, t.label])]} /> })}
+                {th("Review", { className: "min-w-[92px]" })}
+                {th("Due", { sortKey: "due", className: "min-w-[100px]", filter: <Select label="Due" value={f.due} onChange={set("due")} options={DUE_OPTS} /> })}
+                {th("Score", { sortKey: "avg", className: "min-w-[104px]", filter: <Select label="Score" value={f.score} onChange={set("score")} options={SCORE_OPTS} /> })}
+                {th("Decision", { className: "min-w-[150px]", style: { right: DECISION_RIGHT, zIndex: 12, borderLeft: "1px solid var(--border)", boxShadow: "-8px 0 12px -10px rgba(11,16,32,0.25), inset 0 -1px 0 var(--border)" }, filter: <Select label="Decision" value={f.decision} onChange={set("decision")} options={[["all", "All"], ["undecided", "Undecided"], ...decTypes.map((t): [string, string] => [t.id, t.label])]} /> })}
                 {show("plagiarism") && th("Plagiarism %", { className: "text-center" })}
                 {show("confidence") && th("Confidence", { className: "text-center" })}
               </tr>
@@ -599,8 +608,8 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                 return (
                   <Fragment key={r.paper.dbId}>
                   <tr {...pick.row(r.paper.dbId)} style={filter === "ready" ? { boxShadow: `inset 3px 0 0 ${BAND_EDGE[bandOf(r.avg)]}` } : undefined} className={`align-top transition-colors hover:bg-canvas ${ri % 2 ? "ui-row-alt" : ""}`}>
-                    <td data-nav-stop className="py-3 pl-4 pr-1"><input className="cursor-pointer accent-primary" type="checkbox" aria-label={`Select ${showPaperId(r.paper.id)}`} checked={selected.includes(r.paper.dbId)} {...pick.box(r.paper.dbId)} /></td>
-                    <td className="whitespace-nowrap px-3 py-3 font-semibold text-ink-muted">
+                    <td data-nav-stop className="py-3 pl-4 pr-1 sm:py-2.5"><input className="cursor-pointer accent-primary" type="checkbox" aria-label={`Select ${showPaperId(r.paper.id)}`} checked={selected.includes(r.paper.dbId)} {...pick.box(r.paper.dbId)} /></td>
+                    <td className="whitespace-nowrap px-3 py-3 font-semibold sm:py-2.5 text-ink-muted">
                       <div className="flex items-start gap-1">
                         {r.pastRounds.length > 0 && (
                           <button type="button" onClick={() => toggleRounds(r.paper.dbId)} aria-expanded={openRounds.has(r.paper.dbId)} aria-label={`${openRounds.has(r.paper.dbId) ? "Hide" : "Show"} earlier review rounds of ${showPaperId(r.paper.id)}`} className="-ml-1 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-primary-soft" style={openRounds.has(r.paper.dbId) ? { color: "var(--primary)" } : undefined}>
@@ -618,11 +627,11 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                         </div>
                       </div>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="px-3 py-3 sm:py-2.5">
                       <Link href={chairPaperHref(slug, r.paper.id, "review")} onClick={rememberQueue} title={r.paper.title} className="line-clamp-2 max-w-[420px] font-semibold leading-snug text-navy hover:text-primary">{r.paper.title}</Link>
                       {r.paper.track && <span className="mt-1 inline-block rounded bg-muted px-1.5 py-0.5 text-[10.5px] font-bold text-ink-soft">{r.paper.track}</span>}
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="px-3 py-3 sm:py-2.5">
                       <span style={{ background: st.bg, color: st.color }} className="whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-bold">{st.label}</span>
                       {!r.decided && r.reviewers.length > 0 && <div className="mt-1 whitespace-nowrap text-[11px] tabular-nums text-ink-muted">{r.reviewsIn} of {r.reviewers.length} review{r.reviewers.length === 1 ? "" : "s"} in</div>}
                       {!r.decided && r.reviewers.length > 0 && <div className="mt-1.5 flex gap-[3px]" aria-hidden="true">{r.reviewers.map((x) => <span key={x.r.assignmentId} title={`${x.r.name} — ${REVIEWER_STATE[x.state].label}`} style={{ background: REVIEWER_STATE[x.state].color }} className="h-[5px] w-[22px] rounded-full" />)}</div>}
@@ -634,7 +643,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                     ] as const).filter((c) => c.on).map((c) => {
                       const m = screeningMeta([...c.list], c.value);
                       return (
-                        <td key={c.key} className="whitespace-nowrap px-3 py-3">
+                        <td key={c.key} className="whitespace-nowrap px-3 py-3 sm:py-2.5">
                           <span style={{ background: m.bg, color: m.color }} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold">
                             {c.value === c.done && <Check size={11} strokeWidth={3} aria-hidden="true" />} {c.value === "pending" ? "Not decided" : m.label}
                           </span>
@@ -661,7 +670,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                         </div>
                       )}
                     </td>
-                    <td data-nav-stop style={STICKY_DECISION} className="px-3 py-3">
+                    <td data-nav-stop style={STICKY_DECISION} className="px-3 py-3 sm:py-2.5">
                       <div className="min-w-[132px]">
                         <select value={value} disabled={!canDecide || busy} aria-label={`Decision for ${showPaperId(r.paper.id)}`} title={canDecide ? undefined : reason} onChange={(e) => void decide(r, e.target.value)}
                           style={{ color: `color-mix(in srgb, ${color} 78%, #000000)`, background: cur ? `${cur.color}1A` : "var(--muted)", border: `1.5px solid ${value === "pending" ? "var(--border)" : "transparent"}` }}
@@ -678,14 +687,14 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                       </div>
                     </td>
                     {show("plagiarism") && (
-                      <td className="px-3 py-3 text-center">
+                      <td className="px-3 py-3 text-center sm:py-2.5">
                         {similarityOf(r) === null ? <span className="text-ink-faint">—</span> : (
                           <span style={{ color: similarityOf(r)! > similarityLimit ? (plCleared(r) ? "#B45309" : "var(--danger-ink)") : "var(--ink-soft)" }} className="text-xs font-bold tabular-nums">{similarityOf(r)}%</span>
                         )}
                         {plCleared(r) && similarityOf(r) !== null && similarityOf(r)! > similarityLimit && <div className="text-[10px] text-ink-faint">cleared</div>}
                       </td>
                     )}
-                    {show("confidence") && <td className="px-3 py-3 text-center text-xs font-semibold text-ink-soft">{confidenceOf(r) == null ? "—" : confidenceOf(r)! >= 2.5 ? "High" : confidenceOf(r)! >= 1.5 ? "Medium" : "Low"}</td>}
+                    {show("confidence") && <td className="px-3 py-3 text-center sm:py-2.5 text-xs font-semibold text-ink-soft">{confidenceOf(r) == null ? "—" : confidenceOf(r)! >= 2.5 ? "High" : confidenceOf(r)! >= 1.5 ? "Medium" : "Low"}</td>}
                   </tr>
                   {openRounds.has(r.paper.dbId) && <PastRoundRows rounds={r.pastRounds} paperId={r.paper.id} icOn={icOn} plOn={plOn} extraCols={(show("plagiarism") ? 1 : 0) + (show("confidence") ? 1 : 0)} sticky={STICKY_DECISION} />}
                   </Fragment>
