@@ -191,7 +191,7 @@ export function ReviewBody(p: ReviewBodyProps) {
   // The paper's own outcome (a decision, or a stage such as "Plagiarism clear") is the selected tile, and gets a tile if it is not one of the choices.
   const tiles = p.outcomeType && !p.choices.some((t) => t.id === p.outcomeType?.id) ? [...p.choices, p.outcomeType] : p.choices;
   return (
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] xl:grid-cols-[minmax(0,1fr)_28rem]">
       <div className="space-y-6">
         <Compare detail={detail} />
         <section style={CARD} className="rounded-2xl bg-white p-5">
@@ -252,7 +252,7 @@ export function ReviewBody(p: ReviewBodyProps) {
               <span className="block text-[11.5px] leading-snug text-ink-muted">Goes with the decision email. Sum up the reviews in your own words.</span>
             </span>
           </div>
-          <textarea id="decision-note" value={p.text} onChange={(e) => p.onNote(e.target.value)} disabled={p.notified} rows={5} maxLength={5000} placeholder="E.g. “All three reviewers liked the method. For the final version, add the statistical tests asked for in Section 4.”" className="block w-full resize-y border-0 bg-white px-3.5 py-3 text-[13px] leading-relaxed text-ink outline-none placeholder:text-ink-faint disabled:bg-canvas disabled:text-ink-muted" />
+          <textarea id="decision-note" value={p.text} onChange={(e) => p.onNote(e.target.value)} disabled={p.notified} rows={7} maxLength={5000} placeholder="E.g. “All three reviewers liked the method. For the final version, add the statistical tests asked for in Section 4.”" className="block min-h-[160px] w-full resize-y border-0 bg-white px-3.5 py-3 text-[14px] leading-relaxed text-ink outline-none placeholder:text-ink-faint disabled:bg-canvas disabled:text-ink-muted" />
           <div className="flex items-center justify-between gap-2 border-t border-muted px-3.5 py-2 text-[11px] text-ink-faint">
             <span className="flex min-w-0 items-center gap-1.5">{detail.shareResults === false ? "Reviewer comments are not shared with the authors (turned off in Review settings)" : commentable > 0 ? <><Share2 size={11} aria-hidden="true" /> {shared} of {commentable} reviewer comment{commentable === 1 ? "" : "s"} also go to the authors</> : "Only this note goes to the authors"}</span>
             <span className={`shrink-0 tabular-nums ${p.text.length > 4500 ? "font-semibold text-warning-ink" : ""}`}>{p.text.length.toLocaleString()} / 5,000</span>
