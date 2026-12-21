@@ -7,7 +7,7 @@ import { authService } from "@/features/auth/auth-service";
 import { AUTH_CONFIGURED, DATA_SOURCE } from "@/lib/config";
 import { loadOpenCalls, type OpenCall } from "../open-calls";
 import { AiShowcase } from "./ai-showcase";
-import { SiteHeader } from "./site-header";
+import { SiteHeader } from "@/components/layout/site-header";
 import "./home.css";
 
 /* The public home page: "Every conference tells a story". A 3D book whose chapters are the conferences with an open Call for Papers,
@@ -92,7 +92,7 @@ export function HomePage({ fontClass }: { fontClass: string }) {
     target.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
     window.history.replaceState(window.history.state, "", `#${id}`);
   };
-  const [signedIn, signOut] = useSignedIn();
+  const [signedIn] = useSignedIn();
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -118,7 +118,7 @@ export function HomePage({ fontClass }: { fontClass: string }) {
 
   return (
     <div ref={root} onClick={glide} className={`${fontClass} hb-home min-h-screen bg-canvas text-ink`}>
-      <SiteHeader signedIn={signedIn} onSignOut={signOut} />
+      <SiteHeader overlay />
 
       {/* Hero: the sign-in page's backdrop (photo under a navy scrim). It starts under the sticky header (pulled up by its height). */}
       <section className="relative -mt-[var(--hb-nav-h,84px)] overflow-hidden bg-navy pb-20 pt-[var(--hb-nav-h,84px)] text-slate-100">
@@ -245,7 +245,10 @@ export function HomePage({ fontClass }: { fontClass: string }) {
                 ? "No calls for papers are open right now. Yours could be the first book on the shelf."
                 : "Conferences on Smartconferu that are taking papers right now. Hover a spine to pull it off the shelf, then open it to read the call for papers."}
             </p>
-            <Link href="/create-conference" className="self-start border-b-2 border-primary py-1.5 font-semibold text-navy hover:text-primary">Add your conference →</Link>
+            <div className="flex flex-wrap gap-x-7 gap-y-2">
+              <Link href="/smart-cfp" className="self-start border-b-2 border-primary py-1.5 font-semibold text-navy hover:text-primary">See every open call →</Link>
+              <Link href="/create-conference" className="self-start border-b-2 border-border-strong py-1.5 font-semibold text-ink-soft hover:border-primary hover:text-primary">Add your conference →</Link>
+            </div>
           </div>
           <div data-reveal="" className="min-w-0 flex-[1_1_620px]" style={{ perspective: 1400, "--hb-delay": "120ms" } as CSSProperties}>
             <div className="flex items-end gap-2.5 overflow-x-auto border-b-[14px] border-navy px-6 pt-8 shadow-[0_18px_30px_-12px_rgba(15,23,42,0.35)]">

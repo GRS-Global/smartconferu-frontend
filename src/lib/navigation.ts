@@ -28,7 +28,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Calls for Papers",
     items: [
       { label: "My CFP", href: "/cfp" },
-      { label: "Smart CFP", href: "/smart-cfp", soon: true }, // not built yet: a "Coming soon" page
+      { label: "Smart CFP", href: "/smart-cfp" }, // the public CFP directory (design preview: sample data)
     ],
   },
   {
