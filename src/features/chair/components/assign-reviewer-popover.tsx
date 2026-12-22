@@ -3,6 +3,7 @@
 import { Check, Plus, Search, UserPlus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PoolReviewer } from "@/types/chair";
+import { ProfileAvatar, initialsOf } from "@/features/profile/components/profile-avatar";
 import type { PrRow } from "../peer-review";
 import { showPaperId } from "@/lib/paper-id";
 
@@ -38,7 +39,6 @@ export function AssignReviewerPopover({ row, candidates, maxLoad, deadline, anch
     .sort((a, b) => Number(Boolean(a.conflict) || a.full) - Number(Boolean(b.conflict) || b.full) || a.load - b.load || a.rev.name.localeCompare(b.rev.name)), [candidates, q]);
   const left = Math.min(Math.max(8, anchor.left), window.innerWidth - W - 8);
   const below = anchor.bottom + 6 + 420 < window.innerHeight;
-  const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
   return (
     <div ref={ref} role="dialog" aria-label={`Assign a reviewer to ${showPaperId(row.paper.id)}`} style={{ position: "fixed", left, width: W, ...(below ? { top: anchor.bottom + 6 } : { bottom: window.innerHeight - anchor.top + 6 }), border: "1px solid var(--border)", boxShadow: "0 16px 40px rgba(11,16,32,0.18)" }} className="z-50 overflow-hidden rounded-2xl bg-white">
       <div style={{ borderBottom: "1px solid var(--muted)" }} className="px-4 pb-3 pt-3.5">
@@ -59,13 +59,15 @@ export function AssignReviewerPopover({ row, candidates, maxLoad, deadline, anch
           return (
             <li key={rev.memberId} className="px-4 py-2" style={{ opacity: blocked ? 0.6 : 1, background: open ? "var(--primary-soft)" : undefined }}>
               <div className="flex items-start gap-2.5">
-                <span aria-hidden="true" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11px] font-bold text-primary">{initials(rev.name)}</span>
+                <ProfileAvatar photoUrl={rev.photoUrl ?? ""} initials={initialsOf(rev.name.split(/\s+/)[0] ?? "", rev.name.split(/\s+/)[1] ?? "", rev.email)} size={36} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[13px] font-semibold text-ink [overflow-wrap:anywhere]">{rev.name}</span>
                     {rev.status === "invited" && <span style={{ background: "var(--warning-soft)", color: "#B45309" }} className="rounded px-1.5 text-[10px] font-bold">Invited</span>}
                   </div>
-                  <div style={{ color: conflict ? "var(--danger-ink)" : "var(--ink-faint)" }} className="text-[11px] leading-snug [overflow-wrap:anywhere]">{conflict ? `⚠ ${conflict}` : rev.email}</div>
+                  <div title={rev.email} className="truncate text-[11px] leading-snug text-ink-muted">{rev.email || "No email"}</div>
+                  <div title={rev.affiliation || undefined} style={{ color: rev.affiliation ? "var(--ink-muted)" : "var(--ink-faint)" }} className="line-clamp-2 text-[11px] leading-snug [overflow-wrap:anywhere]">{rev.affiliation || "Affiliation not set"}</div>
+                  {conflict && <div style={{ color: "var(--danger-ink)" }} className="mt-0.5 text-[11px] font-semibold leading-snug [overflow-wrap:anywhere]">⚠ {conflict}</div>}
                 </div>
                 <span style={{ color: full ? "var(--danger-ink)" : "var(--ink-muted)" }} title="Papers already assigned in this conference" className="shrink-0 pt-0.5 text-[11px] font-bold tabular-nums">{load}{maxLoad ? `/${maxLoad}` : ""} papers</span>
                 {!open && (
