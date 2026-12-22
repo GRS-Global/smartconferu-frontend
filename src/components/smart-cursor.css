@@ -46,7 +46,49 @@ html.has-smart-cursor :is(input:not([type="checkbox"]):not([type="radio"]):not([
 .smart-cursor[data-down="true"][data-mode="hover"] .smart-cursor-lens { transform: scale(1.1); background: rgba(139, 92, 246, .22); }
 .smart-cursor[data-down="true"] .smart-cursor-word { transform: scale(.92); }
 
+/* ---- clickable: the hand, and the frame that locks onto small targets ---- */
+
+/* The dot turns into a small violet hand (fingertip on the pointer), the clear "you can click this" sign. */
+.smart-cursor-hand {
+  position: absolute; left: -7px; top: -2px; fill: #fff; color: #6d28d9;
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, .9)) drop-shadow(0 3px 6px rgba(46, 16, 101, .45));
+  transform-origin: 7px 2px; transform: scale(.3) rotate(-12deg); opacity: 0;
+  transition: transform .28s cubic-bezier(.2, .9, .3, 1.5), opacity .15s;
+}
+.smart-cursor:is([data-mode="hover"], [data-mode="label"]) .smart-cursor-hand { transform: scale(1) rotate(0); opacity: 1; }
+.smart-cursor:is([data-mode="hover"], [data-mode="label"]) .smart-cursor-dot::before { transform: scale(0); opacity: 0; }
+.smart-cursor[data-down="true"] .smart-cursor-hand { transform: scale(.86) translateY(1px); }
+
+/* The frame: glides from target to target, hugs the element's shape, and leans toward the pointer (set from the script). */
+.smart-cursor-frame {
+  position: absolute; left: 0; top: 0; width: 0; height: 0; box-sizing: border-box; will-change: transform, width, height;
+  border: 1.5px solid rgba(139, 92, 246, .5); background: rgba(139, 92, 246, .07);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .45), 0 0 26px rgba(139, 92, 246, .28);
+  opacity: 0;
+  transition: transform .2s cubic-bezier(.2, .8, .2, 1), width .3s cubic-bezier(.2, .9, .3, 1.15), height .3s cubic-bezier(.2, .9, .3, 1.15), border-radius .3s, opacity .2s, background-color .2s;
+}
+.smart-cursor-frame[data-jump="true"] { transition: opacity .2s; }
+.smart-cursor[data-lock="true"] .smart-cursor-frame { opacity: 1; }
+.smart-cursor[data-lock="true"][data-down="true"] .smart-cursor-frame { background: rgba(139, 92, 246, .18); }
+/* with the frame on, the trailing ring steps aside (its word pill still shows) */
+.smart-cursor[data-lock="true"] .smart-cursor-lens { transform: scale(.2); opacity: 0; }
+
+/* corner brackets that close in when the frame locks on */
+.smart-cursor-frame > i { position: absolute; width: 10px; height: 10px; border: 0 solid #7c3aed; transition: transform .35s cubic-bezier(.2, .9, .3, 1.4); filter: drop-shadow(0 0 1px #fff); }
+.smart-cursor-frame > i:nth-child(1) { left: -4px; top: -4px; border-width: 2.5px 0 0 2.5px; border-top-left-radius: 4px; transform: translate(-6px, -6px); }
+.smart-cursor-frame > i:nth-child(2) { right: -4px; top: -4px; border-width: 2.5px 2.5px 0 0; border-top-right-radius: 4px; transform: translate(6px, -6px); }
+.smart-cursor-frame > i:nth-child(3) { right: -4px; bottom: -4px; border-width: 0 2.5px 2.5px 0; border-bottom-right-radius: 4px; transform: translate(6px, 6px); }
+.smart-cursor-frame > i:nth-child(4) { left: -4px; bottom: -4px; border-width: 0 0 2.5px 2.5px; border-bottom-left-radius: 4px; transform: translate(-6px, 6px); }
+.smart-cursor[data-lock="true"] .smart-cursor-frame > i { transform: none; }
+.smart-cursor[data-lock="true"][data-down="true"] .smart-cursor-frame > i { transform: scale(.8); }
+
+/* a click: a ripple goes out from the frame */
+.smart-cursor-frame::after { content: ""; position: absolute; inset: -1.5px; border-radius: inherit; border: 2px solid #8b5cf6; opacity: 0; pointer-events: none; }
+.smart-cursor-frame[data-ripple="true"]::after { animation: smart-cursor-ripple .55s ease-out; }
+@keyframes smart-cursor-ripple { from { opacity: .8; transform: scale(1); } to { opacity: 0; transform: scale(1.18, 1.35); } }
+
 @media (prefers-reduced-motion: reduce) {
-  .smart-cursor-lens, .smart-cursor-word, .smart-cursor-dot::before { transition: opacity .15s; }
+  .smart-cursor-lens, .smart-cursor-word, .smart-cursor-dot::before, .smart-cursor-hand, .smart-cursor-frame, .smart-cursor-frame > i { transition: opacity .15s; }
+  .smart-cursor-frame[data-ripple="true"]::after { animation: none; }
 }
 @media (pointer: coarse) { .smart-cursor { display: none; } }
