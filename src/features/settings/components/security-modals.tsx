@@ -8,7 +8,7 @@ import { Modal } from "@/components/ui/modal";
 import { PasswordField } from "@/components/ui/password-field";
 import { LOGIN_PATH } from "@/lib/auth-redirect";
 import {
-  beginTotpSetup, completeMerge, disableTotp, enableTotp, listSessions, mfaStatus, newRecoveryCodes, requestEmailChange, requestMerge,
+  beginTotpSetup, completeMerge, disableTotp, enableTotp, listSessions, mfaStatus, newRecoveryCodes, requestEmailChange, requestMerge, requestReauthCode,
   signOutDevice, signOutEverywhere, type MfaStatus, type SessionInfo, type TotpSetup,
 } from "@/services/api/security";
 import { AuthRequiredError, MfaRequiredError } from "@/services/errors";
@@ -39,6 +39,37 @@ function useAction(onAuthEnded?: () => void) {
     finally { setBusy(false); }
   }, [onAuthEnded]);
   return { busy, error, setError, run };
+}
+
+/** "Confirm it is you" for a sensitive change: the current password, or (an account without a password) a code emailed to its address. */
+function ReauthFields({ hasPassword, hasEmail, password, onPassword, emailCode, onEmailCode, onError, idPrefix }: {
+  hasPassword: boolean; hasEmail: boolean; password: string; onPassword: (v: string) => void; emailCode: string; onEmailCode: (v: string) => void; onError: (m: string) => void; idPrefix: string;
+}) {
+  const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  if (hasPassword) {
+    return (
+      <div>
+        <label htmlFor={`${idPrefix}-password`} className={LABEL}>Your current password <span className="text-danger-ink">*</span></label>
+        <PasswordField id={`${idPrefix}-password`} label="current password" autoComplete="current-password" value={password} onChange={(e) => { onPassword(e.target.value); onError(""); }} className={INPUT} />
+      </div>
+    );
+  }
+  if (!hasEmail) return null;
+  const send = async () => {
+    setSending(true); onError("");
+    try { await requestReauthCode(); setSent(true); } catch (e) { onError(messageOf(e)); } finally { setSending(false); }
+  };
+  return (
+    <div>
+      <label htmlFor={`${idPrefix}-email-code`} className={LABEL}>Confirmation code from your email <span className="text-danger-ink">*</span></label>
+      <div className="flex gap-2">
+        <input id={`${idPrefix}-email-code`} value={emailCode} onChange={(e) => { onEmailCode(e.target.value.replace(/[^0-9]/g, "").slice(0, 6)); onError(""); }} inputMode="numeric" autoComplete="one-time-code" placeholder="123456" className={`${INPUT} text-center font-semibold tracking-[0.2em]`} />
+        <button type="button" onClick={() => void send()} disabled={sending} className={`${GHOST} shrink-0`}>{sending ? "Sending…" : sent ? "Send again" : "Email me a code"}</button>
+      </div>
+      <p className="mt-1 text-xs text-ink-faint">{sent ? "We emailed a 6-digit code to your account address. It works once for 10 minutes." : "Your account has no password, so we confirm it is you with a code sent to your email address."}</p>
+    </div>
+  );
 }
 
 /* ------------------------------------------------------------------ two-step verification */
@@ -73,14 +104,17 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
   );
 }
 
-export function TwoStepModal({ onClose }: { onClose: () => void }) {
+export function TwoStepModal({ hasPassword, hasEmail, onClose }: { hasPassword: boolean; hasEmail: boolean; onClose: () => void }) {
   const router = useRouter();
   const [view, setView] = useState<TwoStepView>({ kind: "loading" });
   const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [emailCode, setEmailCode] = useState("");
   const [loadError, setLoadError] = useState("");
   const ended = useCallback(() => router.replace(LOGIN_PATH), [router]);
   const { busy, error, setError, run } = useAction(ended);
   const valid = CODE.test(code.trim());
+  const proofGiven = hasPassword ? Boolean(password) : !hasEmail || /^[0-9]{6}$/.test(emailCode);
 
   const load = useCallback(async () => {
     try { setView({ kind: "status", status: await mfaStatus() }); }
@@ -96,7 +130,7 @@ export function TwoStepModal({ onClose }: { onClose: () => void }) {
     return () => { alive = false; };
   }, [ended]);
 
-  const back = async () => { setCode(""); setError(""); setLoadError(""); setView({ kind: "loading" }); await load(); };
+  const back = async () => { setCode(""); setPassword(""); setEmailCode(""); setError(""); setLoadError(""); setView({ kind: "loading" }); await load(); };
   const startSetup = async () => { const setup = await run(beginTotpSetup); if (setup) { setCode(""); setView({ kind: "setup", setup }); } };
   const confirmSetup = async () => { const codes = await run(() => enableTotp(code)); if (codes) { setCode(""); setView({ kind: "codes", codes, why: "Two-step verification is on. Your other devices were signed out." }); } };
   const submitAsk = async (action: "disable" | "codes") => {
@@ -105,7 +139,7 @@ export function TwoStepModal({ onClose }: { onClose: () => void }) {
       if (codes) { setCode(""); setView({ kind: "codes", codes, why: "New recovery codes. The old ones no longer work." }); }
       return;
     }
-    if (await run(async () => { await disableTotp(code); return true; })) await back();
+    if (await run(async () => { await disableTotp(code, hasPassword ? password : undefined, hasPassword ? undefined : emailCode); return true; })) await back();
   };
 
   return (
@@ -166,12 +200,17 @@ export function TwoStepModal({ onClose }: { onClose: () => void }) {
       )}
 
       {view.kind === "ask" && (
-        <form noValidate onSubmit={(e) => { e.preventDefault(); if (valid && !busy) void submitAsk(view.action); }}>
-          <p className="mb-3 text-sm leading-relaxed text-ink-muted">{view.action === "disable" ? "Enter a code from your authenticator app (or a recovery code) to turn two-step verification off." : "Enter a code from your authenticator app (or a recovery code) to get new recovery codes. The old ones stop working."}</p>
+        <form noValidate onSubmit={(e) => { e.preventDefault(); if (valid && !busy && (view.action === "codes" || proofGiven)) void submitAsk(view.action); }}>
+          <p className="mb-3 text-sm leading-relaxed text-ink-muted">{view.action === "disable" ? "Confirm it is you and enter a code from your authenticator app (or a recovery code) to turn two-step verification off. Your other devices will be signed out." : "Enter a code from your authenticator app (or a recovery code) to get new recovery codes. The old ones stop working."}</p>
           {error && <AuthMessage tone="error">{error}</AuthMessage>}
-          <label htmlFor="mfa-ask-code" className="sr-only">Code</label>
-          <input id="mfa-ask-code" value={code} onChange={(e) => { setCode(e.target.value.slice(0, 9)); setError(""); }} autoComplete="one-time-code" placeholder="123456" autoFocus className={`${INPUT} text-center text-lg font-semibold tracking-[0.2em]`} />
-          <button type="submit" disabled={!valid || busy} className={`${PRIMARY} mt-4 ${view.action === "disable" ? "!bg-danger" : ""}`}>{busy ? "Checking…" : view.action === "disable" ? "Turn off" : "Get new codes"}</button>
+          {view.action === "disable" && (
+            <div className="mb-3">
+              <ReauthFields hasPassword={hasPassword} hasEmail={hasEmail} password={password} onPassword={setPassword} emailCode={emailCode} onEmailCode={setEmailCode} onError={setError} idPrefix="mfa-off" />
+            </div>
+          )}
+          <label htmlFor="mfa-ask-code" className={view.action === "disable" ? LABEL : "sr-only"}>{view.action === "disable" ? "Code from your authenticator app" : "Code"}</label>
+          <input id="mfa-ask-code" value={code} onChange={(e) => { setCode(e.target.value.slice(0, 9)); setError(""); }} autoComplete="one-time-code" placeholder="123456" autoFocus={view.action !== "disable"} className={`${INPUT} text-center text-lg font-semibold tracking-[0.2em]`} />
+          <button type="submit" disabled={!valid || busy || (view.action === "disable" && !proofGiven)} className={`${PRIMARY} mt-4 ${view.action === "disable" ? "!bg-danger" : ""}`}>{busy ? "Checking…" : view.action === "disable" ? "Turn off" : "Get new codes"}</button>
           <button type="button" onClick={() => void back()} className="mt-3 w-full cursor-pointer text-center text-xs font-semibold text-ink-muted hover:underline">Cancel</button>
         </form>
       )}
@@ -252,14 +291,16 @@ export function ChangeEmailModal({ currentEmail, hasPassword, onClose }: { curre
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [emailCode, setEmailCode] = useState("");
   const [sent, setSent] = useState("");
   const ended = useCallback(() => router.replace(LOGIN_PATH), [router]);
   const { busy, error, setError, run } = useAction(ended);
-  const valid = isValidEmail(email.trim()) && (!hasPassword || Boolean(password));
+  const hasEmail = Boolean(currentEmail);
+  const valid = isValidEmail(email.trim()) && (hasPassword ? Boolean(password) : !hasEmail || /^[0-9]{6}$/.test(emailCode));
 
   const submit = async () => {
     if (!valid || busy) return;
-    if ((await run(async () => { await requestEmailChange(email, hasPassword ? password : undefined); return true; })) !== undefined) { setSent(email.trim()); setPassword(""); }
+    if ((await run(async () => { await requestEmailChange(email, hasPassword ? password : undefined, hasPassword ? undefined : emailCode); return true; })) !== undefined) { setSent(email.trim()); setPassword(""); setEmailCode(""); }
   };
 
   return (
@@ -280,12 +321,7 @@ export function ChangeEmailModal({ currentEmail, hasPassword, onClose }: { curre
               <label htmlFor="new-email" className={LABEL}>New email address <span className="text-danger-ink">*</span></label>
               <input id="new-email" type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); }} placeholder="name@university.edu" className={INPUT} />
             </div>
-            {hasPassword && (
-              <div>
-                <label htmlFor="email-current-password" className={LABEL}>Your current password <span className="text-danger-ink">*</span></label>
-                <PasswordField id="email-current-password" label="current password" autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }} className={INPUT} />
-              </div>
-            )}
+            <ReauthFields hasPassword={hasPassword} hasEmail={hasEmail} password={password} onPassword={setPassword} emailCode={emailCode} onEmailCode={setEmailCode} onError={setError} idPrefix="email-change" />
           </div>
           <button type="submit" disabled={!valid || busy} className={`${PRIMARY} mt-4`}>{busy ? "Sending…" : "Send confirmation link"}</button>
         </form>

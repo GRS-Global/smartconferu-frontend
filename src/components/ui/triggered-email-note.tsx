@@ -5,6 +5,7 @@ import { useState } from "react";
 import { resolveEmail, ROLE_TONE, SEND_TYPES, SEND_TYPE_TONE, type NoteEmail, type ResolvedEmail } from "@/lib/email-note";
 import { SAMPLE_UI } from "@/lib/sample-mode";
 import { cn } from "@/lib/cn";
+import { cleanHtml } from "./rich-text";
 
 const peopleSummary = (list: string[], max = 2) => (list.length <= max ? list.join(", ") : `${list.slice(0, max).join(", ")} +${list.length - max} more`);
 
@@ -18,7 +19,7 @@ function EmailPreviewCard({ email }: { email: ResolvedEmail }) {
         <div className="flex gap-2 border-t border-line pt-1.5"><span className="w-16 shrink-0 font-bold text-ink-faint">Subject:</span><span className="font-bold text-primary">{email.subject}</span></div>
       </div>
       {/* The bodies are the fixed catalogue wording (lib/email-note.ts) plus form values escaped by the caller. */}
-      <div className="max-h-64 space-y-2 overflow-y-auto p-4 text-xs leading-relaxed text-ink" dangerouslySetInnerHTML={{ __html: email.body }} />
+      <div className="max-h-64 space-y-2 overflow-y-auto p-4 text-xs leading-relaxed text-ink" dangerouslySetInnerHTML={{ __html: cleanHtml(email.body, "strong") }} />
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-muted px-4 py-2 text-[11px] font-medium text-ink-muted">
         <span className="flex items-center gap-1.5"><Send size={12} aria-hidden="true" className="text-primary" /> {SEND_TYPES[email.sendType].desc}</span>
         <span className="text-[10.5px] italic text-ink-faint">Edit in Settings › Email Templates</span>

@@ -1,6 +1,7 @@
 "use client";
 
 import { FileText, Link2, Send, XCircle } from "lucide-react";
+import { safeHref } from "@/lib/safe-href";
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import { ConferenceMonogram } from "@/features/workspace/components/conference-shell";
@@ -87,7 +88,7 @@ export function PublicCfpPage({ page }: { page: string }) {
             <div style={{ border: "1px solid var(--border)", borderRadius: "0.7rem" }} className="mb-5 overflow-hidden">
               <div className="flex items-center gap-3 px-4 py-2.5">
                 <span className="w-36 shrink-0 text-xs font-semibold text-ink-faint">Conference web page</span>
-                {cfp.webPage ? <a href={cfp.webPage} target="_blank" rel="noreferrer" style={{ color: accent }} className="truncate text-sm font-medium hover:underline">{cfp.webPage}</a> : <span className="text-sm text-ink-faint">Not set</span>}
+                {cfp.webPage ? (safeHref(cfp.webPage) ? <a href={safeHref(cfp.webPage) ?? undefined} target="_blank" rel="noreferrer" style={{ color: accent }} className="truncate text-sm font-medium hover:underline">{cfp.webPage}</a> : <span className="truncate text-sm text-ink-soft">{cfp.webPage}</span>) : <span className="text-sm text-ink-faint">Not set</span>}
               </div>
               <div style={{ borderTop: "1px solid var(--muted)" }} className="flex items-center gap-3 px-4 py-2.5">
                 <span className="w-36 shrink-0 text-xs font-semibold text-ink-faint">Submission link</span>

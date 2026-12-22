@@ -1,6 +1,7 @@
 "use client";
 
 import { EMAIL_SUMMARIES } from "../email-summaries";
+import { cleanEmailHtml } from "@/lib/clean-email-html";
 import { Bold, ChevronLeft, Italic, Link2, List, ListOrdered, Mail, Plus, Tag, Trash2, Underline, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -37,19 +38,8 @@ const GROUPS: Array<[string, string[]]> = [
 const CUSTOM_FIELDS = ["first_name", "last_name", "paper_title", "submission_id", "track", "presentation_type", "submission_link", "conference_name", "conference_acronym", "deadline"];
 const TOKEN = /{{\s*(\w+)\s*}}/g;
 
-/** The message is edited as HTML (the chair's own, but never trusted): scripts, frames, event handlers and javascript: links are removed. */
-function clean(html: string): string {
-  if (typeof DOMParser === "undefined") return html;
-  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
-  doc.querySelectorAll("script,style,iframe,object,embed,link,meta,form,base").forEach((el) => el.remove());
-  doc.body.querySelectorAll("*").forEach((el) => {
-    for (const a of [...el.attributes]) {
-      const v = a.value.trim().toLowerCase();
-      if (a.name.startsWith("on") || ((a.name === "href" || a.name === "src" || a.name === "xlink:href") && /^(javascript|data|vbscript):/.test(v))) el.removeAttribute(a.name);
-    }
-  });
-  return doc.body.innerHTML;
-}
+/** The message is edited as HTML (the chair's own, but never trusted): only the formatting the server keeps stays (see `cleanEmailHtml`). */
+const clean = cleanEmailHtml;
 
 export interface EditingEmail { /** Bumped by "Reset to default" so the (uncontrolled) editor reopens with the default text. */ rev?: number; key: string; label: string; custom: boolean; isNew: boolean; subject: string; body: string; enabled: boolean; hasCopy: boolean; fields: string[]; def: PlatformTemplate | null;
   /** An email whose wording depends on the case: its versions, which one is shown (`key`, `subject`, `body`, `def` are that one's), and the On/Off it opened with. */

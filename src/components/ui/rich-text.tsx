@@ -56,7 +56,11 @@ function plain(node: Node, heading: "h2" | "strong"): string {
 
 /** HTML → the editor's simple HTML (see `plain`). `heading` is how a heading is kept: as a section heading, or as a bold line. */
 export function cleanHtml(html: string, heading: "h2" | "strong" = "h2"): string {
-  if (typeof DOMParser === "undefined") return html;
+  // No browser parser (server rendering): never hand back the HTML as it came. Only its text is kept, escaped, so nothing in it can run.
+  if (typeof DOMParser === "undefined") {
+    const text = html.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, " ").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    return text ? `<p>${escapeHtml(text)}</p>` : "";
+  }
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   return kids(doc.body, heading);
 }

@@ -35,6 +35,8 @@ const LABELS: Record<string, string> = {
   "review.submitted": "sent a review",
   "admin.user_suspended": "suspended a user",
   "admin.user_reactivated": "reactivated a user",
+  "admin.user_restored": "restored a deleted account",
+  "account.soft_deleted": "deleted their own account",
   "admin.society_created": "added a society",
   "admin.society_updated": "edited a society",
   "admin.institution_created": "added an institution",

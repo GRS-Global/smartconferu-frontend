@@ -1,6 +1,7 @@
 "use client";
 
 import { VerifyProfile } from "../components/verify-profile";
+import { safeHref } from "@/lib/safe-href";
 import { useMasterDataVersion } from "@/lib/master-data";
 import { BadgeCheck, Briefcase, Building2, Calendar, Check, ChevronRight, ExternalLink, Globe2, GraduationCap, Layers, MapPin, Plus, Settings, Share2, type LucideIcon } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
@@ -82,7 +83,8 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
   const pastAffs = profile.pastAffiliations;
   const affLocation = formatLocation(profile);
   const interests = profile.researchInterests;
-  const websiteLabel = profile.webPage.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const websiteHref = safeHref(profile.webPage);
+  const websiteLabel = !websiteHref ? "" : profile.webPage.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
   const [more, setMore] = useState<Record<string, boolean>>({});
   const toggleMore = (key: string) => setMore((m) => ({ ...m, [key]: !m[key] }));
@@ -324,7 +326,7 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
               {websiteLabel && (
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="w-[84px] shrink-0 text-xs font-semibold text-ink-soft">Website</span>
-                  <a href={profile.webPage} target="_blank" rel="noreferrer" title={profile.webPage} className="inline-flex h-8 min-w-0 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-[13px] font-semibold text-primary transition-colors hover:border-primary-soft-border hover:bg-primary-soft">
+                  <a href={websiteHref ?? undefined} target="_blank" rel="noreferrer" title={profile.webPage} className="inline-flex h-8 min-w-0 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-[13px] font-semibold text-primary transition-colors hover:border-primary-soft-border hover:bg-primary-soft">
                     <Globe2 size={14} className="shrink-0" aria-hidden="true" /> <span className="max-w-[200px] truncate">{websiteLabel}</span> <ExternalLink size={12} className="shrink-0 opacity-70" aria-hidden="true" />
                   </a>
                 </div>

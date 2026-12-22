@@ -39,7 +39,7 @@ const RoleBadges = ({ roles }: { roles: string[] }) => (
     )}
   </div>
 );
-const StatusBadge = ({ status }: { status: AdminUser["status"] }) => (status === "disabled" ? <Badge tone="danger">Suspended</Badge> : <Badge tone="success">Active</Badge>);
+const StatusBadge = ({ status }: { status: AdminUser["status"] }) => (status === "disabled" ? <Badge tone="danger">Suspended</Badge> : status === "deleted" ? <Badge tone="danger">Deleted</Badge> : <Badge tone="success">Active</Badge>);
 
 const plural = (n: number, one: string, many = `${one}s`) => `${fmtNum(n)} ${n === 1 ? one : many}`;
 /** "Chairs 2 conferences · 6 papers (2 accepted) · 18 reviews, 2 overdue" — what they do here. */
@@ -61,6 +61,7 @@ function WorkCell({ u }: { u: AdminUser }) {
 /** The account column: can they sign in, and how well is it protected. */
 function accountOf(u: AdminUser): { label: string; tone: Tone; note: string } {
   if (u.status === "disabled") return { label: "Suspended", tone: "danger", note: "Can't sign in" };
+  if (u.status === "deleted") return { label: "Deleted", tone: "danger", note: "Deleted by the user · can be restored" };
   if (!u.emailVerified) return { label: "Email not verified", tone: "warning", note: "Can't submit yet" };
   return { label: "Active", tone: "success", note: u.twoStepOn ? "2-step on" : "Password only" };
 }
@@ -204,7 +205,7 @@ export function UsersPage() {
         <div className="flex flex-wrap items-center gap-2 px-5 py-4" style={{ borderBottom: "1px solid var(--border)" }}>
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, email or institution" aria-label="Search users" className="sa-input !w-full sm:!w-72" />
           <SelectFilter<"any" | UserRoleFilter> label="Role" value={role} onChange={(v) => setRole(v)} options={[["any", "Every role"], ["chair", "Chairs"], ["reviewer", "Reviewers"], ["author", "Authors"]]} />
-          <SelectFilter<"any" | UserStateFilter> label="Account" value={state} onChange={(v) => setState(v)} options={[["any", "Any account"], ["active", "Active"], ["unverified", "Email not verified"], ["suspended", "Suspended"]]} />
+          <SelectFilter<"any" | UserStateFilter> label="Account" value={state} onChange={(v) => setState(v)} options={[["any", "Any account"], ["active", "Active"], ["unverified", "Email not verified"], ["suspended", "Suspended"], ["deleted", "Deleted by user"]]} />
           <SelectFilter<JoinedFilter> label="Joined" value={joined} onChange={setJoined} options={[["any", "Joined any time"], ["7", "This week"], ["30", "Last 30 days"], ["365", "This year"]]} />
           <DateRange label="Joined" from={joinedRange.from} to={joinedRange.to} onChange={(from, to) => setJoinedRange({ from, to })} />
           <SelectFilter<UserSeenFilter | "any"> label="Last seen" value={seen} onChange={setSeen} options={[["any", "Last seen any time"], ["week", "Signed in this week"], ["quiet30", "Not for 30 days"], ["quiet90", "Not for 90 days"], ["never", "Never signed in"]]} />
@@ -235,7 +236,7 @@ export function UsersPage() {
                 const acc = accountOf(u);
                 const place = [u.affiliation, u.country].filter(Boolean).join(" · ");
                 return (
-                  <tr key={u.id} className="sa-clickable cursor-pointer" onClick={() => router.push(`/super-admin/users/${u.id}`)} style={u.status === "disabled" ? { opacity: 0.75 } : undefined}>
+                  <tr key={u.id} className="sa-clickable cursor-pointer" onClick={() => router.push(`/super-admin/users/${u.id}`)} style={u.status !== "active" ? { opacity: 0.75 } : undefined}>
                     <td className="!pl-5">
                       <div className="flex items-center gap-3 min-w-0">
                         <Avatar name={u.name} photoUrl={publicFileUrl(u.photoPath)} />
@@ -277,7 +278,7 @@ export function UsersPage() {
                           <Ban size={16} />
                         </button>
                       ) : (
-                        <button type="button" disabled={busy === u.id} onClick={() => void toggleStatus(u)} title={`Let ${u.name} sign in again`} aria-label={`Reactivate ${u.name}`} className="sa-icon-btn" style={{ color: "var(--success-ink)" }}>
+                        <button type="button" disabled={busy === u.id} onClick={() => void toggleStatus(u)} title={u.status === "deleted" ? `Restore ${u.name}'s deleted account` : `Let ${u.name} sign in again`} aria-label={u.status === "deleted" ? `Restore ${u.name}` : `Reactivate ${u.name}`} className="sa-icon-btn" style={{ color: "var(--success-ink)" }}>
                           <RotateCcw size={16} />
                         </button>
                       )}
@@ -361,7 +362,7 @@ export function UserDetailPage({ id }: { id: string }) {
   const { busy, toggle } = useStatusToggle(
     (next) => {
       if (data) setData({ ...data, user: Object.assign({}, data.user, next) });
-      setToast(next.status === "disabled" ? `${next.name} suspended` : `${next.name} reactivated`);
+      setToast(next.status === "disabled" ? `${next.name} suspended` : `${next.name} reactivated (they can sign in again)`);
     },
     (text) => setToast(text),
   );
@@ -439,7 +440,7 @@ export function UserDetailPage({ id }: { id: string }) {
             ) : (
               <Button tone="success" variant="soft" busy={busy === u.id} onClick={() => void toggle(u)}>
                 <RotateCcw size={15} />
-                Reactivate
+                {u.status === "deleted" ? "Restore account" : "Reactivate"}
               </Button>
             )}
           </div>
