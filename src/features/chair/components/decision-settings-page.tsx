@@ -149,7 +149,7 @@ export function DecisionSettingsPage({ slug }: { slug: string }) {
         <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-5">
         <section id="dc-types" data-tour="dc-types" style={CARD} className="min-w-0 scroll-mt-24 rounded-2xl bg-white p-6">
-          <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 max-sm:[&>button]:whitespace-nowrap">
             <div className="flex items-center gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Check size={15} aria-hidden="true" /></span><h3 className="text-sm font-bold text-navy"><HelpLabel help="decisionTypes">Decision types</HelpLabel></h3></div>
             <Button size="sm" data-tour="dc-add" className="!px-4 !text-sm !font-semibold" onClick={openAdd} disabled={busy}><Plus size={15} aria-hidden="true" /> Add decision</Button>
           </div>
@@ -159,7 +159,7 @@ export function DecisionSettingsPage({ slug }: { slug: string }) {
             <div className="rounded-xl border-[1.5px] border-dashed border-line py-10 text-center">
               <p className="text-sm font-semibold text-ink-muted">No decision types yet</p>
               <p className="mb-4 mt-1 text-xs text-ink-faint">Add at least one so chairs can record decisions.</p>
-              <div className="flex justify-center gap-2"><Button variant="outline" size="sm" onClick={openAdd}><Plus size={15} aria-hidden="true" /> Add decision</Button><Button size="sm" onClick={addStandard} disabled={busy}>Add the standard decisions</Button></div>
+              <div className="flex flex-wrap justify-center gap-2 max-sm:[&>button]:whitespace-nowrap"><Button variant="outline" size="sm" onClick={openAdd}><Plus size={15} aria-hidden="true" /> Add decision</Button><Button size="sm" onClick={addStandard} disabled={busy}>Add the standard decisions</Button></div>
             </div>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-line">

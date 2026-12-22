@@ -28,7 +28,7 @@ export function AccountPage() {
         </div>
         <Badge tone="primary" solid>Super admin</Badge>
       </Card>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5 *:min-w-0 lg:grid-cols-2">
         <NameCard me={me} photoUrl={photoUrl} onSaved={(m, what) => { setMe(m); setToast(what); }} />
         <PasswordCard onSaved={() => setToast("Password changed. Your other devices are signed out.")} />
         <TwoStepCard />

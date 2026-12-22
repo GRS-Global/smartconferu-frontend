@@ -49,7 +49,7 @@ export function AuthorOverviewPage({ slug }: { slug: string }) {
     return (
       <>
         {title}
-        <div role="status" aria-label="Loading your dashboard" className="space-y-4 p-4 sm:p-8">
+        <div role="status" aria-label="Loading your dashboard" className="space-y-4 p-4 sm:p-8 sm:pt-4">
           <div className="h-40 animate-pulse rounded-2xl border border-line bg-white" />
           <div className="h-60 animate-pulse rounded-2xl border border-line bg-white" />
         </div>
@@ -60,7 +60,7 @@ export function AuthorOverviewPage({ slug }: { slug: string }) {
     return (
       <>
         {title}
-        <div role="status" aria-label="Loading your dashboard" className="p-4 sm:p-8"><div className="h-60 animate-pulse rounded-2xl border border-line bg-white" /></div>
+        <div role="status" aria-label="Loading your dashboard" className="p-4 sm:p-8 sm:pt-4"><div className="h-60 animate-pulse rounded-2xl border border-line bg-white" /></div>
         <SessionEnded onRecovered={retry} />
       </>
     );
@@ -70,7 +70,7 @@ export function AuthorOverviewPage({ slug }: { slug: string }) {
     return (
       <>
         <PageHeader title="Dashboard" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: "Dashboard" }]} />
-        <div className="p-4 sm:p-8">
+        <div className="p-4 sm:p-8 sm:pt-4">
           <div className="max-w-4xl rounded-2xl border border-line bg-white">
             <EmptyState
               icon={TriangleAlert}

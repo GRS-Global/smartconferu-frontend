@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
 import { OpenDatePicker } from "@/components/open-date-picker";
 import { ScrollToError } from "@/components/scroll-to-error";
+import { SmartCursor } from "@/components/smart-cursor";
 import { SupportViewBanner } from "@/components/support-view";
 import { SystemStatus } from "@/components/system-status";
 import "./globals.css";
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <OpenDatePicker />
         <ScrollToError />
         {children}
+        <SmartCursor />
       </body>
     </html>
   );

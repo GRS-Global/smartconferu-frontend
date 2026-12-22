@@ -68,7 +68,7 @@ export function ReceiptDesignsSection({ slug, designs, sample, onDesigns }: {
           <article key={d.id} className={`flex flex-col overflow-hidden rounded-2xl border-2 bg-white ${d.inUse ? "border-primary" : "border-line"}`}>
             <button type="button" onClick={() => setPreviewing(d)} title="Preview" className="block bg-canvas p-3">
               <div className="pointer-events-none overflow-hidden rounded-lg border border-line bg-white shadow-sm">
-                <ScaledReceipt receipt={sample} doc={d.design} width={300} />
+                <ScaledReceipt receipt={sample} doc={d.design} width={300} fit />
               </div>
             </button>
             <div className="flex flex-1 flex-col gap-2 p-3">
@@ -172,7 +172,7 @@ function TemplateGallery({ sample, onClose, onPick }: { sample: ReceiptData; onC
             return (
               <button key={t.key} type="button" role="radio" aria-checked={on} onClick={() => pick(t.key)}
                 className={`rounded-2xl border-2 p-2.5 text-left transition-colors ${on ? "border-primary bg-primary-soft" : "border-line hover:border-line-strong"}`}>
-                <div className="pointer-events-none overflow-hidden rounded-lg border border-line bg-white"><ScaledReceipt receipt={sample} doc={t.build(A5_SPEC, "landscape")} width={290} /></div>
+                <div className="pointer-events-none overflow-hidden rounded-lg border border-line bg-white"><ScaledReceipt receipt={sample} doc={t.build(A5_SPEC, "landscape")} width={290} fit /></div>
                 <div className="mt-2 flex items-center justify-between text-sm font-bold text-navy">{t.name}{on && <Check size={15} aria-hidden="true" className="text-primary" />}</div>
                 <div className="text-[11px] leading-snug text-ink-muted">{t.blurb}</div>
               </button>
@@ -206,8 +206,8 @@ function PreviewDialog({ design, sample, onClose, onCustomize, onUse }: { design
           {onUse && <Button size="sm" disabled={busy !== ""} onClick={() => { void run("use", onUse); }}>{busy === "use" ? "Switching…" : "Use this design"}</Button>}
         </>
       )}>
-      <div className="flex justify-center overflow-x-auto rounded-xl border border-line bg-canvas p-4">
-        <div className="overflow-hidden rounded-md bg-white shadow-md"><ScaledReceipt receipt={sample} doc={design.design} width={800} /></div>
+      <div className="flex overflow-x-auto rounded-xl border border-line bg-canvas p-4">
+        <div className="mx-auto shrink-0 overflow-hidden rounded-md bg-white shadow-md"><ScaledReceipt receipt={sample} doc={design.design} width={800} /></div>
       </div>
       {error && <p role="alert" className="mt-2 text-sm font-semibold text-danger-ink">{error}</p>}
     </Modal>

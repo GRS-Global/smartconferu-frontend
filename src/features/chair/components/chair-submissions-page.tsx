@@ -211,9 +211,9 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
       );
     }
     return (
-      <th key={key} scope="col" aria-sort={sortable ? (on ? (sort.dir === "asc" ? "ascending" : "descending") : "none") : undefined} style={{ color: "var(--ink-muted)", minWidth: w?.min ?? (options || key === "id" || key === "title" ? 120 : undefined), width: w?.width }} className="px-2.5 pb-2.5 pt-3 text-left align-top">
-        <div className="mb-1.5 flex items-center gap-1 whitespace-nowrap text-[10.5px] font-bold uppercase tracking-wider">
-          {sortable ? <button type="button" onClick={() => toggleSort(key)} className={`inline-flex items-center gap-1 font-bold uppercase tracking-wider hover:text-navy ${on ? "text-navy" : ""}`}>{label} <Icon size={12} aria-hidden="true" style={{ opacity: on ? 1 : 0.4 }} /></button> : label}
+      <th key={key} scope="col" aria-sort={sortable ? (on ? (sort.dir === "asc" ? "ascending" : "descending") : "none") : undefined} style={{ color: "var(--ink-muted)", minWidth: w?.min ?? (options || key === "id" || key === "title" ? 120 : undefined), width: w?.width }} className="px-2.5 pb-2.5 pt-3 text-left align-bottom sm:py-2">
+        <div className="mb-1.5 flex items-center gap-1 leading-tight sm:mb-1 text-[10.5px] font-bold uppercase tracking-wider">
+          {sortable ? <button type="button" onClick={() => toggleSort(key)} className={`inline-flex items-center gap-1 text-left font-bold uppercase tracking-wider hover:text-navy ${on ? "text-navy" : ""}`}>{label} <Icon size={12} aria-hidden="true" style={{ opacity: on ? 1 : 0.4 }} /></button> : label}
         </div>
         {filter}
       </th>
@@ -283,33 +283,37 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="submissions/list" screening={screening}>
       <PageHeader title="Submissions" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} />
-      <div className="p-8">
-        <div className="mb-6">
+      <div className="p-8 sm:pt-4">
+        <div className="mb-6 sm:mb-4">
           <PageHero
             label="Conference"
             tile={monogram(conference.acronym)}
             title={conference.acronym}
             badge={<ConferenceStatusPill conference={conference} />}
             subtitle={conference.name}
-            actions={<Link href={`/chair/${encodeURIComponent(conference.id)}/submit-behalf`} className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 text-[14px] font-bold text-white transition-shadow hover:shadow-[0_0_24px_rgba(124,58,237,0.35)]"><PlusCircle size={15} aria-hidden="true" /> Submit on behalf of an author</Link>}
+            actions={<Link href={`/chair/${encodeURIComponent(conference.id)}/submit-behalf`} className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 text-[14px] font-bold text-white transition-shadow sm:h-10 sm:px-4 sm:text-[13px] hover:shadow-[0_0_24px_rgba(124,58,237,0.35)]"><PlusCircle size={15} aria-hidden="true" /> Submit on behalf of an author</Link>}
           />
         </div>
 
-        <div role="group" aria-label="Filter by stage" className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
-          {STAT_CARDS.map((st) => {
-            const Icon = st.icon;
-            const value = facets?.stages[st.key] ?? 0;
-            const on = quick === st.key && !activeViewId;
-            return (
-              <button key={st.key} type="button" aria-pressed={on} onClick={() => { setQuick(on && st.key !== "all" ? "all" : st.key); setActiveViewId(null); }} title={on && st.key !== "all" ? "Click again to show every paper" : `Show ${st.label.toLowerCase()}`}
-                style={{ border: on ? "1.5px solid var(--primary)" : "1px solid var(--border)", boxShadow: on ? "0 0 0 3px var(--primary-soft)" : "var(--shadow-card)", background: on ? "var(--primary-soft)" : "#FFFFFF" }}
-                className="cursor-pointer rounded-2xl p-5 text-left transition-all hover:-translate-y-0.5 hover:border-primary">
-                <span aria-hidden="true" style={{ background: `${st.color}18`, color: st.color }} className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg"><Icon size={17} strokeWidth={2.2} /></span>
-                <div className="text-2xl font-bold text-navy"><AnimatedNumber value={value} /></div>
-                <div style={{ color: on ? "var(--primary)" : "var(--ink-muted)" }} className="mt-0.5 text-xs font-medium">{st.label}</div>
-              </button>
-            );
-          })}
+        {/* The cards fit the room beside the menu (a container query), not the window: one row of seven from 840px, and from 1260px the label moves
+            next to the icon, under the number. Phones keep the tall cards. */}
+        <div className="@container mb-6 sm:mb-3">
+          <div role="group" aria-label="Filter by stage" className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-3 @min-[840px]:grid-cols-7 @min-[840px]:gap-x-2 @min-[920px]:gap-x-3">
+            {STAT_CARDS.map((st) => {
+              const Icon = st.icon;
+              const value = facets?.stages[st.key] ?? 0;
+              const on = quick === st.key && !activeViewId;
+              return (
+                <button key={st.key} type="button" aria-pressed={on} onClick={() => { setQuick(on && st.key !== "all" ? "all" : st.key); setActiveViewId(null); }} title={on && st.key !== "all" ? "Click again to show every paper" : `Show ${st.label.toLowerCase()}`}
+                  style={{ border: on ? "1.5px solid var(--primary)" : "1px solid var(--border)", boxShadow: on ? "0 0 0 3px var(--primary-soft)" : "var(--shadow-card)", background: on ? "var(--primary-soft)" : "#FFFFFF" }}
+                  className="cursor-pointer rounded-2xl p-5 text-left transition-all hover:-translate-y-0.5 hover:border-primary sm:grid sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-x-2 sm:rounded-xl sm:px-2.5 sm:py-2 @min-[1260px]:gap-x-3 @min-[1260px]:px-3.5">
+                  <span aria-hidden="true" style={{ background: `${st.color}18`, color: st.color }} className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg sm:mb-0 sm:h-7 sm:w-7 @min-[1260px]:row-span-2 @min-[1260px]:h-9 @min-[1260px]:w-9"><Icon size={17} strokeWidth={2.2} /></span>
+                  <div className="text-2xl font-bold text-navy sm:text-xl sm:leading-6"><AnimatedNumber value={value} /></div>
+                  <div style={{ color: on ? "var(--primary)" : "var(--ink-muted)" }} className="mt-0.5 text-xs font-medium sm:col-span-2 @min-[1260px]:col-span-1 @min-[1260px]:mt-0">{st.label}</div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* saved views */}
@@ -329,7 +333,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
 
         {/* Registration stage: who paid and how they attend; each count filters the list */}
         {quick === "registration" && !activeViewId && regTotal > 0 && (
-          <div role="group" aria-label="Filter by payment and attendance" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-4 py-3">
+          <div role="group" aria-label="Filter by payment and attendance" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-4 py-3 sm:mb-3 sm:py-2">
             <span className="mr-1 text-[11px] font-extrabold uppercase tracking-wider text-ink-faint">Payment</span>
             {REG_CHIPS.map((c, i) => {
               const on = colFilters[c.key] === c.value;
@@ -346,7 +350,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
         )}
 
         {/* what matches + columns */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-3">
           <div className="flex min-h-9 flex-wrap items-center gap-2.5">
             <span className="text-xs text-ink-muted"><b className="text-navy">{paged.total}</b> of {paged.all} paper{paged.all === 1 ? "" : "s"}{filtersOn || quick !== "all" ? " match" : ""}</span>
             <label className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft">Submitted from
@@ -357,7 +361,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
             </label>
             {(filtersOn || quick !== "all") && <button type="button" onClick={clearAll} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:text-primary"><X size={13} aria-hidden="true" /> Clear filters</button>}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 sm:ml-auto">
             <button type="button" onClick={() => void exportCsv()} disabled={filtered.length === 0 || exporting} title="Download the papers listed below (or the ticked ones) as a spreadsheet" className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3.5 py-2 text-xs font-bold text-ink-soft transition-colors hover:text-primary disabled:opacity-50"><Download size={13} aria-hidden="true" /> Export{selected.length ? ` (${selected.length})` : " CSV"}</button>
             <div className="relative">
               <button type="button" onClick={() => setShowColumns((v) => !v)} aria-expanded={showColumns} style={{ background: showColumns ? "var(--primary)" : "#FFFFFF", color: showColumns ? "#FFFFFF" : "var(--ink-soft)", border: `1px solid ${showColumns ? "var(--primary)" : "var(--border)"}` }} className="flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors">
@@ -392,7 +396,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
             <table className="ui-table w-full text-sm">
               <thead>
                 <tr style={{ background: "#F8FAFC", borderBottom: "1px solid var(--border)" }}>
-                  <th scope="col" className="w-9 pb-2.5 pl-4 pr-1 pt-3 text-left align-top">
+                  <th scope="col" className="w-9 pb-2.5 pl-4 pr-1 pt-3 text-left align-top sm:py-2">
                     <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all submissions" style={{ accentColor: "var(--primary)" }} className="h-4 w-4 cursor-pointer rounded" />
                   </th>
                   {shownColumns.map((c) => th(c.key, c.label))}
@@ -404,11 +408,11 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
                   const checked = p.dbId in selection;
                   return (
                     <tr key={p.dbId} {...pick.row(p.dbId)} onClick={() => router.push(chairPaperHref(slug, p.id))} style={{ background: checked ? "var(--primary-soft)" : undefined, borderBottom: i < filtered.length - 1 ? "1px solid var(--muted)" : "none" }} className="cursor-pointer transition-colors">
-                      <td onClick={(e) => e.stopPropagation()} className="py-3.5 pl-4 pr-1 align-top">
+                      <td onClick={(e) => e.stopPropagation()} className="py-3.5 pl-4 pr-1 align-top sm:py-2.5">
                         <input type="checkbox" checked={checked} {...pick.box(p.dbId)} aria-label={`Select submission ${showPaperId(p.id)}`} style={{ accentColor: "var(--primary)" }} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
                       </td>
-                      {shownColumns.map((c) => <td key={c.key} className="px-3 py-3.5 align-top">{c.render(p, ctx)}</td>)}
-                      <td onClick={(e) => e.stopPropagation()} className="px-3 py-3.5 text-right align-top">
+                      {shownColumns.map((c) => <td key={c.key} className="px-3 py-3.5 align-top sm:py-2.5">{c.render(p, ctx)}</td>)}
+                      <td onClick={(e) => e.stopPropagation()} className="px-3 py-3.5 text-right align-top sm:py-2.5">
                         <button type="button" onClick={() => { setActionError(""); setConfirmDelete([p.dbId]); }} aria-label={`Delete submission ${showPaperId(p.id)}`} className="text-ink-faint transition-colors hover:text-danger-ink"><Trash2 size={15} aria-hidden="true" /></button>
                       </td>
                     </tr>

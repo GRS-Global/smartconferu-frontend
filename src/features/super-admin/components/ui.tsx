@@ -396,8 +396,8 @@ export function Toolbar<K extends string>({ tabs, tab, setTab, query, setQuery, 
           </button>
         ))}
       </div>
-      <div className="flex items-center gap-2">
-        <label className="relative flex-1 md:w-72">
+      <div className="flex items-center gap-2 max-lg:flex-wrap">
+        <label className="relative flex-1 max-lg:min-w-[180px] md:w-72">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-faint)" }} />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={placeholder} aria-label={placeholder} className="sa-input !pl-9" />
         </label>

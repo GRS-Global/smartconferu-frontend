@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarDays, CheckCircle2, ClipboardList, FileSpreadsheet, Receipt, Search, Send, Settings, Users, Wallet, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { FlowToast, type FlowToastData } from "@/components/ui/flow-toast";
 import { ConferenceShell } from "@/features/workspace/components/conference-shell";
@@ -136,10 +136,10 @@ export function RegistrationPage({ slug }: { slug: string }) {
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="registration" screening={screening}>
       <PageHeader title="Registration" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }, { label: "Registration", strong: true }]} />
       <div className="hd-page p-8">
-        <div role="tablist" aria-label="Registration" className="mb-6 flex items-center gap-2">
+        <div role="tablist" aria-label="Registration" className="mb-6 flex flex-wrap items-center gap-2 max-sm:gap-1 sm:mb-3">
           {TABS.map(([key, label, Icon]) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition-colors ${tab === key ? "bg-navy text-white" : "text-ink-soft hover:bg-canvas hover:text-navy"}`}>
+              className={`inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-bold transition-colors max-sm:gap-1.5 max-sm:px-2 max-sm:text-[13px] ${tab === key ? "bg-navy text-white" : "text-ink-soft hover:bg-canvas hover:text-navy"}`}>
               <Icon size={15} aria-hidden="true" />{label}
             </button>
           ))}
@@ -149,33 +149,38 @@ export function RegistrationPage({ slug }: { slug: string }) {
           <RegistrationSettingsTab slug={slug} dbId={dbId} settings={settings} designs={designs} signatures={signatures} onDesigns={setDesigns} onPicture={putPicture} pictures={pictures} receiptConference={receiptConference} onSaved={putSettings} />
         ) : (
           <>
-            <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              {tiles.map(({ icon: Icon, label, value, note }) => (
-                <div key={label} style={CARD} className="flex min-w-0 items-start gap-3 rounded-2xl bg-white px-4 py-3.5">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size={16} aria-hidden="true" /></span>
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-ink-muted">{label}</div>
-                    <div className="truncate text-lg font-extrabold text-navy" title={value}>{value}</div>
-                    <div className="text-[11.5px] text-ink-faint">{note}</div>
+            {/* The tiles fit the room beside the menu (a container query), not the window. Received is the widest: every currency shows in full. */}
+            <div className="@container mb-5 sm:mb-3">
+              <div className="grid gap-3 @min-[520px]:grid-cols-3 @min-[880px]:grid-cols-[1fr_1fr_1fr_1.85fr_1.2fr]">
+                {tiles.map(({ icon: Icon, label, value, note }) => (
+                  <div key={label} style={CARD} className={`flex min-w-0 items-start gap-3 rounded-2xl bg-white px-4 py-3.5 sm:py-2.5 ${label === "Received" ? "@min-[520px]:col-span-2 @min-[880px]:col-span-1" : ""}`}>
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size={16} aria-hidden="true" /></span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-ink-muted">{label}</div>
+                      <div className="break-words text-lg font-extrabold leading-6 text-navy">
+                        {value.split(" · ").map((v, i, all) => <Fragment key={v}><span className="inline-block max-w-full">{v}{i < all.length - 1 ? " ·" : ""}</span>{" "}</Fragment>)}
+                      </div>
+                      <div className="text-[11.5px] text-ink-faint">{note}</div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
 
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-3">
               <div className="flex flex-wrap items-center gap-2">
                 <label className="flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 focus-within:border-primary">
                   <Search size={15} aria-hidden="true" className="text-ink-faint" />
                   <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search paper, author or email…" aria-label="Search paper, author or email" className="w-52 bg-transparent text-sm outline-none" />
                 </label>
-                <select aria-label="Payment" value={payment} onChange={(e) => setPayment(e.target.value as PaymentFilter)} className={SELECT}>
+                <select aria-label="Payment" value={payment} onChange={(e) => setPayment(e.target.value as PaymentFilter)} className={`${SELECT} pr-7`}>
                   <option value="all">All payments</option>
                   <option value="paid">Paid</option>
                   <option value="not_paid">Not paid</option>
                   <option value="waived">Waived</option>
                   <option value="unregistered">Not registered</option>
                 </select>
-                <select aria-label="Attends" value={attends} onChange={(e) => setAttends(e.target.value as AttendsFilter)} className={SELECT}>
+                <select aria-label="Attends" value={attends} onChange={(e) => setAttends(e.target.value as AttendsFilter)} className={`${SELECT} pr-7`}>
                   <option value="all">Physical &amp; virtual</option>
                   <option value="physical">Physical</option>
                   <option value="virtual">Virtual</option>
@@ -183,7 +188,7 @@ export function RegistrationPage({ slug }: { slug: string }) {
                 </select>
                 <span className={`flex items-center gap-1.5 rounded-lg border bg-white pl-2.5 ${dates !== "any" ? "border-primary" : "border-line"}`}>
                   <CalendarDays size={14} aria-hidden="true" className={dates !== "any" ? "text-primary" : "text-ink-faint"} />
-                  <select aria-label="Registered on" value={dates} onChange={(e) => setDates(e.target.value as DateFilter)} className="cursor-pointer bg-transparent py-2 pr-3 text-xs font-semibold text-ink outline-none">
+                  <select aria-label="Registered on" value={dates} onChange={(e) => setDates(e.target.value as DateFilter)} className="cursor-pointer bg-transparent py-2 pr-7 text-xs font-semibold text-ink outline-none">
                     <option value="any">Registered: any date</option>
                     <option value="today">Registered today</option>
                     <option value="week">Registered in the last 7 days</option>

@@ -2,13 +2,13 @@
 
 import { ArrowRight, Sparkles, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getChairService } from "@/services/chair";
 import { SpotlightTour, type TourAction, type ViewStep } from "./spotlight-tour";
 import { SetupGuideModal } from "./setup-guide-modal";
 import { buildTourSteps, DETAIL_LABELS, gateOpen, missingDetails, tracksReady } from "./tour-steps";
 import type { ConferenceSetup, SetupTask } from "./use-setup";
-import { readTourState, writeTourState } from "./tour-state";
+import { readTourState, rememberBarHeight, tourUnderWay, writeTourState } from "./tour-state";
 import { rememberTourShown, tourNotShownYet } from "./tour-seen";
 import { openSetupGuide, playWaiting, SETUP_OPEN_EVENT, startConferenceTour, START_EVENT } from "./tour-events";
 
@@ -30,9 +30,11 @@ type Mode = "off" | "tour" | "paused" | "checklist" | "focus";
 export function ConferenceTour({ slug, acronym, setup }: { slug: string; acronym: string; setup: ConferenceSetup & { reload: () => void } }) {
   const router = useRouter();
   const path = usePathname();
-  const [mode, setModeState] = useState<Mode>("off");
-  const [focusTask, setFocusTask] = useState<SetupTask | null>(null);
-  const [missing, setMissing] = useState<string[]>([]);
+  // A tour (or a "show me") running on the previous page carries on here, from the first moment (this module is only ever drawn in the browser).
+  const [run] = useState(() => tourUnderWay<Mode, SetupTask>(slug));
+  const [mode, setModeState] = useState<Mode>(run?.mode ?? "off");
+  const [focusTask, setFocusTask] = useState<SetupTask | null>(run?.task ?? null);
+  const [missing, setMissing] = useState<string[]>(run?.missing ?? []);
   const base = `/chair/${encodeURIComponent(slug)}`;
   const go = useCallback((to?: string) => { if (to) router.push(`${base}/${to}`); }, [router, base]);
   // Every page draws its own shell, so the running tour is kept for this tab (it follows the chair from one settings page to the next).
@@ -42,13 +44,18 @@ export function ConferenceTour({ slug, acronym, setup }: { slug: string; acronym
     try { if (m === "off" || m === "checklist") window.sessionStorage.removeItem(memo); else window.sessionStorage.setItem(memo, JSON.stringify({ mode: m, missing: open, task })); } catch { /* storage off: the tour ends with the page */ }
   }, [memo, missing]);
 
-  // A tour (or a "show me") running on the previous page carries on here.
+  // Coming back to a page that was kept: what happened to the tour meanwhile counts.
   useEffect(() => {
-    try {
-      const raw = window.sessionStorage.getItem(memo);
-      if (raw) { const s = JSON.parse(raw) as { mode: Mode; missing: string[]; task: SetupTask | null }; if (s.mode !== "off") { setMissing(s.missing); setFocusTask(s.task); setModeState(s.mode); } } // eslint-disable-line react-hooks/set-state-in-effect
-    } catch { /* unreadable: no tour running */ }
-  }, [memo]);
+    const s = tourUnderWay<Mode, SetupTask>(slug);
+    if (s) { setMissing(s.missing); setFocusTask(s.task); setModeState(s.mode); } // eslint-disable-line react-hooks/set-state-in-effect
+  }, [slug]);
+  // The tour opens the menu to point at its items. Once it ends or is paused, the menu goes back to how the chair had it (the shell listens).
+  useEffect(() => {
+    if (mode === "tour" || mode === "focus") return;
+    // Just arrived on a page with the tour still running: it carries on in a moment (above), so the menu stays as it is.
+    if (mode === "off") { try { const m = (JSON.parse(window.sessionStorage.getItem(memo) ?? "{}") as { mode?: Mode }).mode; if (m === "tour" || m === "focus") return; } catch { /* unreadable: no tour running */ } }
+    window.dispatchEvent(new Event("conference-sidebar-release"));
+  }, [mode, memo]);
   // The first time this chair opens the conference the tour starts by itself; from then on (any device, any later visit) only the "Take a tour" button starts it.
   // A tour already running in this tab (it follows the chair from page to page) is never started a second time.
   useEffect(() => {
@@ -231,10 +238,35 @@ function Runner({ slug, open, here, go, onExit, onPause }: { slug: string; open:
   );
 }
 
-/** While the chair looks at a page the tour opened, the tour waits in this bar (the prototype's SetupTourPausedBar): full width under the top nav, sticky, one click carries on. */
+/* While the bar is there, what sticks under the top nav sticks under the bar instead (the side panels of the pages, and the places the page jumps to). The bar's
+   real height is on the shell only while the tour is paused, so all of it goes back by itself. (The conference bar of small screens reads the height itself.) */
+const UNDER_BAR = `
+@media (min-width: 64rem) { [data-tour-paused] [class*="lg:top-20"] { top: calc(5rem + var(--tour-bar-h)); max-height: calc(100vh - 6.5rem - var(--tour-bar-h)); } }
+@media (min-width: 80rem) {
+  [data-tour-paused] [class*="xl:top-20"], [data-tour-paused] [class*="sticky top-20"] { top: calc(5rem + var(--tour-bar-h)); max-height: calc(100vh - 6.5rem - var(--tour-bar-h)); }
+  [data-tour-paused] [class*="xl:top-24"] { top: calc(6rem + var(--tour-bar-h)); }
+}
+[data-tour-paused] [class*="scroll-mt-24"] { scroll-margin-top: calc(6rem + var(--tour-bar-h)); }
+[data-tour-paused] [style*="scroll-margin-top"] { scroll-margin-top: calc(6rem + var(--tour-bar-h)) !important; }`;
+
+/** While the chair looks at a page the tour opened, the tour waits in this bar (the prototype's SetupTourPausedBar): above the page (which starts under it), stuck under the top nav, one click carries on. */
 function PausedBar({ next, total, onResume, onClose }: { next: number; total: number; onResume: () => void; onClose: () => void }) {
+  const bar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = bar.current;
+    const shell = el?.closest<HTMLElement>("[data-conference-shell]");
+    if (!el || !shell) return undefined;
+    const refit = () => window.dispatchEvent(new Event("resize")); // tables that fill the window measure themselves again
+    const measure = () => { shell.style.setProperty("--tour-bar-h", `${el.offsetHeight}px`); rememberBarHeight(el.offsetHeight); refit(); };
+    shell.setAttribute("data-tour-paused", "");
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => { observer.disconnect(); shell.removeAttribute("data-tour-paused"); shell.style.removeProperty("--tour-bar-h"); requestAnimationFrame(refit); };
+  }, []);
   return (
-    <div role="status" data-setup-tour-paused="" style={{ background: "linear-gradient(90deg, var(--primary), #8B5CF6)", boxShadow: "0 6px 16px -8px rgba(124, 58, 237, 0.7)" }} className="fixed inset-x-0 top-16 z-20 flex flex-wrap items-center gap-3 px-4 py-2.5 text-white sm:px-6 lg:left-72">
+    <div ref={bar} role="status" data-setup-tour-paused="" style={{ background: "linear-gradient(90deg, var(--primary), #8B5CF6)", boxShadow: "0 6px 16px -8px rgba(124, 58, 237, 0.7)" }} className="sticky top-16 z-[15] flex flex-wrap items-center gap-3 px-4 py-2.5 text-white sm:px-6">
+      <style>{UNDER_BAR}</style>
       <Sparkles size={16} aria-hidden="true" className="shrink-0" />
       <span className="min-w-[12rem] flex-1 text-[13.5px] font-semibold">Setup tour paused <span className="font-medium opacity-90">— pick up where you left off{next <= total ? ` (step ${next} of ${total})` : ""}</span></span>
       <button type="button" onClick={onResume} className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-4 text-[13px] font-extrabold text-primary shadow-sm transition-colors hover:bg-primary-soft">Continue tour <ArrowRight size={14} aria-hidden="true" /></button>

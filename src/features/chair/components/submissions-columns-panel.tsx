@@ -34,7 +34,7 @@ export function ColumnsPanel({ visible, onApply, onClose, onSaveView }: { visibl
   return (
     <>
       <button type="button" aria-label="Close columns panel" onClick={onClose} className="fixed inset-0 z-30 cursor-default bg-transparent" />
-      <div style={{ border: "1px solid var(--border)", boxShadow: "0 20px 48px rgba(15,23,42,0.20)" }} className="absolute right-0 top-11 z-40 w-[23rem] overflow-hidden rounded-2xl bg-white">
+      <div style={{ border: "1px solid var(--border)", boxShadow: "0 20px 48px rgba(15,23,42,0.20)" }} className="fit-sheet absolute right-0 top-11 z-40 w-[23rem] overflow-hidden rounded-2xl bg-white">
         <div className="border-b border-muted px-4 pb-3 pt-4">
           <div className="mb-2.5 flex items-center justify-between">
             <span className="text-sm font-extrabold text-navy">Columns</span>
@@ -46,7 +46,7 @@ export function ColumnsPanel({ visible, onApply, onClose, onSaveView }: { visibl
           </div>
         </div>
 
-        <div className="max-h-[24rem] overflow-y-auto">
+        <div className="fit-sheet-scroll max-h-[24rem] overflow-y-auto">
           {!q && (
             <div className="border-b border-muted px-2.5 py-2.5">
               <div className="px-1.5 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-ink-faint">Shown, in order — drag to rearrange</div>
@@ -55,7 +55,7 @@ export function ColumnsPanel({ visible, onApply, onClose, onSaveView }: { visibl
                   <ChevronsUpDown size={12} aria-hidden="true" className={`shrink-0 ${c.pinned ? "text-line-strong" : "text-ink-faint"}`} />
                   <span className="flex-1 truncate text-xs font-semibold text-ink-soft">{c.label}</span>
                   {c.pinned ? <span className="rounded bg-muted px-1.5 py-0.5 text-[9.5px] font-bold text-ink-faint">PINNED</span> : (
-                    <button type="button" onClick={() => toggle(c.key)} aria-label={`Hide ${c.label}`} className="text-ink-faint transition-colors hover:text-danger-ink"><X size={13} aria-hidden="true" /></button>
+                    <button type="button" onClick={() => toggle(c.key)} aria-label={`Hide ${c.label}`} className="tap text-ink-faint transition-colors hover:text-danger-ink"><X size={13} aria-hidden="true" /></button>
                   )}
                 </div>
               ))}

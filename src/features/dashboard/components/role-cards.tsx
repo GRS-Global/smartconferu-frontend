@@ -16,7 +16,7 @@ export function RoleTile({ role, count, active, onSelect }: { role: RoleFilter; 
         border: active ? `2px solid ${m.accent}` : "1px solid var(--border)",
         padding: active ? "13px 15px" : "14px 16px",
       }}
-      className="relative flex items-center gap-3 rounded-2xl text-left transition-all hover:-translate-y-0.5 hover:shadow-md"
+      className="relative flex items-center gap-3 rounded-2xl text-left transition-all hover:-translate-y-0.5 hover:shadow-md max-[379px]:flex-col max-[379px]:items-start"
     >
       <span style={{ background: m.accent }} className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[0.7rem] text-white">
         <Icon size={18} aria-hidden="true" />
@@ -25,7 +25,7 @@ export function RoleTile({ role, count, active, onSelect }: { role: RoleFilter; 
         <span style={{ color: m.accent }} className="text-2xl font-extrabold leading-none tracking-[-0.03em]"><AnimatedNumber value={count} /></span>
         <span style={active ? { color: m.accent } : undefined} className={cn("text-[13px] font-semibold", !active && "text-ink-muted")}>{m.label}</span>
       </span>
-      {role === "committee" && <span className="ml-auto rounded-full bg-cat-virtual-soft px-2 py-0.5 text-[11px] font-bold text-cat-virtual">New</span>}
+      {role === "committee" && <span className="ml-auto rounded-full bg-cat-virtual-soft px-2 py-0.5 text-[11px] font-bold text-cat-virtual max-sm:absolute max-sm:right-3 max-sm:top-3">New</span>}
     </button>
   );
 }

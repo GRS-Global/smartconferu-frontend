@@ -25,7 +25,7 @@ export function MySubmissionsPage({ slug }: { slug: string }) {
     return (
       <>
         <PageHeader title="My Submissions" />
-        <div role="status" aria-label="Loading your submissions" className="space-y-3 p-4 sm:p-8">
+        <div role="status" aria-label="Loading your submissions" className="space-y-3 p-4 sm:p-8 sm:pt-4">
           <div className="h-9 w-72 max-w-full animate-pulse rounded-xl bg-muted" />
           <div className="h-60 animate-pulse rounded-2xl border border-line bg-white" />
         </div>
@@ -36,7 +36,7 @@ export function MySubmissionsPage({ slug }: { slug: string }) {
     return (
       <>
         <PageHeader title="My Submissions" />
-        <div role="status" aria-label="Loading your submissions" className="p-4 sm:p-8"><div className="h-60 animate-pulse rounded-2xl border border-line bg-white" /></div>
+        <div role="status" aria-label="Loading your submissions" className="p-4 sm:p-8 sm:pt-4"><div className="h-60 animate-pulse rounded-2xl border border-line bg-white" /></div>
         <SessionEnded onRecovered={retry} />
       </>
     );
@@ -46,7 +46,7 @@ export function MySubmissionsPage({ slug }: { slug: string }) {
     return (
       <>
         <PageHeader title="My Submissions" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: "My Submissions" }]} />
-        <div className="p-4 sm:p-8">
+        <div className="p-4 sm:p-8 sm:pt-4">
           <div className="max-w-4xl rounded-2xl border border-line bg-white">
             <EmptyState
               icon={TriangleAlert}
@@ -82,7 +82,7 @@ export function MySubmissionsPage({ slug }: { slug: string }) {
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex h-9 w-60 items-center gap-2 rounded-lg border border-line bg-white px-3">
               <Search size={14} aria-hidden="true" className="text-ink-faint" />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search ID, title or author…" aria-label="Search your submissions" className="flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-slate-400" />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search ID, title or author…" aria-label="Search your submissions" className="-my-2 flex-1 bg-transparent py-2 text-[13px] text-ink outline-none placeholder:text-slate-400" />
             </label>
             {view === "cards" && (
               <label className="flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white pl-3 pr-1">

@@ -14,7 +14,7 @@ export function CountryFlag({ country, size = 14 }: { country: string; size?: nu
 
 export function AnalyticsCard({ title, subtitle, action, children, className = "" }: { title?: string; subtitle?: string | null; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <div style={{ border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" }} className={`bg-white rounded-2xl p-5 ${className}`}>
+    <div style={{ border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" }} className={`min-w-0 bg-white rounded-2xl p-5 ${className}`}>
       {(title || subtitle || action) && (
         <div className="flex items-start justify-between gap-3 mb-1">
           <div>

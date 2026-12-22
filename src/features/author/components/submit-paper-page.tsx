@@ -109,7 +109,7 @@ export function SubmitPaperPage({ slug, behalf = false }: { slug: string; behalf
   const [visit, setVisit] = useState(0);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- runs once per visit by design (see above)
   useEffect(() => { setVisit((v) => v + 1); }, []);
-  const gate = workspaceGate(form, retry, { title, loadingLabel: "Loading the submission form", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or it isn't visible to you.", errorTitle: "Couldn't load the submission form." });
+  const gate = workspaceGate(form, retry, { topClass: "", title, loadingLabel: "Loading the submission form", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or it isn't visible to you.", errorTitle: "Couldn't load the submission form." });
   if (gate || form.status !== "ready") return gate;
   // A chair of this conference opening its CFP submission link: no form — they add papers for authors with Submit on behalf.
   const ownConference = !behalf && Boolean(form.shell?.roles.includes("chair"));

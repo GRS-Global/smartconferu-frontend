@@ -121,7 +121,7 @@ function AddReview({ label, state }: { label: string; state: Extract<ReturnType<
                   {savedAt && <span className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-faint"><Check size={11} aria-hidden="true" /> Draft saved {age(savedAt)}</span>}
                 </span>
                 <div className="flex items-center gap-3">
-                  <Link href={back} className="text-sm font-semibold text-ink-muted transition-colors hover:text-navy">{savedAt ? "Save draft & close" : "Cancel"}</Link>
+                  <Link href={back} className="tap text-sm font-semibold text-ink-muted transition-colors hover:text-navy">{savedAt ? "Save draft & close" : "Cancel"}</Link>
                   <button type="button" onClick={() => void submit()} disabled={!complete || !dirty || busy} style={{ background: complete && dirty ? "var(--primary)" : "var(--muted)", color: complete && dirty ? "#FFFFFF" : "var(--ink-faint)" }} className="flex cursor-pointer items-center gap-1.5 rounded-lg px-5 py-2.5 text-sm font-bold transition-colors disabled:cursor-not-allowed"><FileCheck size={15} aria-hidden="true" /> {busy ? "Sending…" : mine?.review ? "Update review" : "Submit review"}</button>
                 </div>
               </div>

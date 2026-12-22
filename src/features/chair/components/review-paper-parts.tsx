@@ -56,8 +56,8 @@ export function PaperHeader({ paper, acronym, keywords, compact, file, onFile }:
               {first && (
                 <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:gap-3">
                   <dt className={`${dt} pt-1.5`}><Users size={12} aria-hidden="true" /> {paper.authors.length > 1 ? "Authors" : "Author"}</dt>
-                  <dd className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span style={chip} className="inline-flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-2.5"><span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">{initials(first.name)}</span><span className="truncate text-sm font-semibold text-ink">{first.name}</span>{first.affiliation && <span className="max-w-[12rem] truncate text-xs text-ink-muted">· {first.affiliation}</span>}</span>
+                  <dd className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+                    <span style={chip} className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full py-1 pl-1 pr-2.5"><span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">{initials(first.name)}</span><span className="truncate text-sm font-semibold text-ink">{first.name}</span>{first.affiliation && <span className="max-w-[12rem] truncate text-xs text-ink-muted">· {first.affiliation}</span>}</span>
                     {rest.length > 0 && <button ref={more} type="button" onClick={toggle} aria-expanded={all} aria-label={`Show all ${paper.authors.length} authors`} style={{ background: all ? "var(--primary)" : "#FFFFFF", color: all ? "#FFFFFF" : "var(--primary)", border: "1px solid var(--primary-soft-border)" }} className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-bold transition-colors">+{rest.length} more <ChevronDown size={12} aria-hidden="true" className={`transition-transform ${all ? "rotate-180" : ""}`} /></button>}
                   </dd>
                 </div>

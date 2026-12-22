@@ -66,9 +66,9 @@ function MiniBar({ segments }: { segments: Array<{ value: number; color: string;
 function Stat({ icon: Icon, label, value, sub, href, external, segments, legend }: { icon: LucideIcon; label: string; value: number | string; sub?: string; href?: string; external?: boolean; segments?: Array<{ value: number; color: string; label: string }>; legend?: Array<{ label: string; value: number; color: string }> }) {
   const body = (
     <>
-      <div className="mb-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-muted"><Icon size={13} aria-hidden="true" className="shrink-0 text-ink-faint" /> {label}</div>
+      <div className="mb-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-muted sm:mb-1.5"><Icon size={13} aria-hidden="true" className="shrink-0 text-ink-faint" /> {label}</div>
       <div className="flex flex-wrap items-baseline gap-1.5">
-        <span style={{ letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }} className="text-[28px] font-extrabold leading-none text-navy"><AnimatedNumber value={value} /></span>
+        <span style={{ letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }} className="text-[28px] font-extrabold leading-none text-navy sm:text-[22px]"><AnimatedNumber value={value} /></span>
         {sub && <span className="text-xs font-semibold text-ink-faint">{sub}</span>}
       </div>
       {segments && <div className="mt-2.5"><MiniBar segments={segments} /></div>}
@@ -79,7 +79,7 @@ function Stat({ icon: Icon, label, value, sub, href, external, segments, legend 
       )}
     </>
   );
-  const cls = "block min-w-0 bg-white p-5 text-left";
+  const cls = "block min-w-0 bg-white p-5 text-left sm:p-3";
   if (!href) return <div className={cls}>{body}</div>;
   return external ? <a href={href} className={`${cls} transition-colors hover:bg-canvas`}>{body}</a> : <Link href={href} className={`${cls} transition-colors hover:bg-canvas`}>{body}</Link>;
 }
@@ -166,13 +166,13 @@ const ATTENTION_TONE = {
 const Row = ({ tone, text, cta, href }: { tone: "critical" | "warning" | "suggestion"; text: string; cta: string | null; href?: string }) => {
   const t = ATTENTION_TONE[tone];
   return (
-    <div className="grid grid-cols-[116px_minmax(0,1fr)_auto] items-center gap-4 px-5 py-3">
+    <div className="grid grid-cols-[116px_minmax(0,1fr)_auto] items-center gap-4 px-5 py-3 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-x-3 max-sm:gap-y-1.5">
       <span style={{ background: t.bg, color: t.color }} className="inline-flex items-center gap-1.5 justify-self-start whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-bold">
         <span aria-hidden="true" style={{ background: t.color }} className="h-1.5 w-1.5 shrink-0 rounded-full" />
         {t.label}
       </span>
-      <p className="text-sm leading-snug text-ink">{text}</p>
-      {cta && href ? <Link href={href} style={{ color: "var(--primary)" }} className="flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold transition-colors hover:bg-primary-soft">{cta} <ChevronRight size={13} aria-hidden="true" /></Link> : <span />}
+      <p className="text-sm leading-snug text-ink max-sm:order-last max-sm:col-span-2">{text}</p>
+      {cta && href ? <Link href={href} style={{ color: "var(--primary)" }} className="flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold transition-colors hover:bg-primary-soft max-sm:-mr-2.5 max-sm:justify-self-end">{cta} <ChevronRight size={13} aria-hidden="true" /></Link> : <span />}
     </div>
   );
 };
@@ -359,7 +359,7 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="overview" screening={data.screening}>
       <PageHeader title="Dashboard" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} />
-      <div className="hd-page space-y-6 p-8">
+      <div className="hd-page space-y-6 p-8 sm:space-y-4">
         <ConferenceHero conference={conference} details={details} onDetails={() => setDrawer(true)} extraChip={next && <DeadlineChip deadline={{ open: next.days != null && next.days >= 0, text: `${next.label} · ${rel(next.days)}` }} />}>
           <HeroLink href={`/chair/${e}/settings`} icon={Settings} primary>Settings</HeroLink>
         </ConferenceHero>
@@ -429,8 +429,8 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
           <Stat icon={Ticket} label="Registrations" value="—" sub="coming soon" href={registrations} />
         </div>
 
-        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
-          <div className="space-y-6 xl:col-span-2">
+        <div className="grid grid-cols-1 items-start gap-6 sm:gap-4 xl:grid-cols-3">
+          <div className="space-y-6 sm:space-y-4 xl:col-span-2">
             <Panel title="Submission pipeline" sub="Where each submitted paper is now: Initial check → Plagiarism check → Review → Decision → Registration.">
               {dash.submitted === 0 ? <p className="text-sm text-ink-faint">No submissions yet.</p> : (
                 <div className="space-y-3">
@@ -514,7 +514,7 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
             </Panel>
           </div>
 
-          <div className="space-y-6">
+          <div className="space-y-6 sm:space-y-4">
             <section style={CARD} className="rounded-2xl bg-white p-5">
               <div className="mb-4 flex items-center gap-3">
                 <ProgressRing pct={checklistPct} />

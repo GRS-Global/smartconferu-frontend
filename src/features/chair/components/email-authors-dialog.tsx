@@ -117,7 +117,7 @@ export function EmailAuthorsDialog({ open, paper, conferenceSlug, onClose, onSen
             )}
         </div>
       </div>
-      <div className="mt-6 flex items-center gap-3 border-t border-muted pt-4">
+      <div className="mt-6 flex items-center gap-3 border-t border-muted pt-4 max-lg:sticky max-lg:-bottom-5 max-lg:z-10 max-lg:-mx-5 max-lg:-mb-5 max-lg:bg-white max-lg:px-5 max-lg:pb-4 max-sm:flex-wrap">
         <span style={{ color: error ? "var(--danger-ink)" : "var(--ink-muted)" }} className="min-w-0 truncate text-xs font-semibold">{error || (canSend ? `Goes to ${picked.length} author${picked.length === 1 ? "" : "s"} · each gets their own copy` : why)}</span>
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <button type="button" onClick={onClose} disabled={sending} className="h-10 cursor-pointer rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink-soft hover:bg-canvas disabled:opacity-50">Cancel</button>

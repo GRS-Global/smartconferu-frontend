@@ -23,3 +23,5 @@ Prototype routes from `pathToRoute()` / `SIMPLE_PAGES` in `src/author-journey.js
 | – | `/api/ai/[name]`, `/api/send-email` | No prototype page (proxy routes) |
 
 **Cannot currently be tested in the harness:** pages needing a real conference/paper id in mock vs sample data (chair/reviewer/author workspace pages): the two data sets use different ids (`demo-dsai-2027` etc. in Next mocks; prototype sample ids differ). Needs a shared fixture set (planned, requires approval to add fixtures to mock data only).
+
+**Intended differences from the prototype, laptop density (2026-12-18):** Initial Check, Plagiarism Check, Submissions, Peer Review, Reviewers, Activity Logs and Email Logs have narrower columns, smaller Yes / No switches (48 x 24) and bottom-aligned table heads, so the tables fit a 1536px window (a laptop at 125% scaling) without sideways scrolling. Details in `PORT-PLAN.md` ("Laptop density"); `qa/run-compare.mjs` shows these as differences.

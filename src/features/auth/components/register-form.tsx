@@ -197,7 +197,7 @@ export function RegisterForm() {
         </div>
       )}
 
-      <Link href="/" className="relative z-10 mt-4 flex shrink-0 items-center justify-center gap-1 text-xs font-semibold text-white/60 transition-colors hover:text-white">
+      <Link href="/" className="tap relative z-10 mt-4 flex shrink-0 items-center justify-center gap-1 text-xs font-semibold text-white/60 transition-colors hover:text-white">
         <ChevronLeft size={13} aria-hidden="true" /> Back to home
       </Link>
     </>

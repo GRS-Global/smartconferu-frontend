@@ -109,7 +109,7 @@ export function SubmissionFormPreview({ acronym, guidelines, types, tracks, extr
             <div className="flex items-center gap-3 bg-primary-soft/60 px-5 py-3.5">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-primary"><BookOpen size={15} aria-hidden="true" /></span>
               <div className="flex-1"><div className="text-sm font-bold text-navy">Submission guidelines</div><div className="text-[11px] text-ink-faint">Please read before you submit</div></div>
-              <button type="button" onClick={() => setShowGuide(!showGuide)} aria-expanded={showGuide} className="inline-flex items-center gap-1 text-xs font-bold text-primary">{showGuide ? "Hide" : "Show"} <ChevronUp size={13} className={showGuide ? "" : "rotate-180"} aria-hidden="true" /></button>
+              <button type="button" onClick={() => setShowGuide(!showGuide)} aria-expanded={showGuide} className="tap inline-flex items-center gap-1 text-xs font-bold text-primary">{showGuide ? "Hide" : "Show"} <ChevronUp size={13} className={showGuide ? "" : "rotate-180"} aria-hidden="true" /></button>
             </div>
             {showGuide && (hasRichText(guidelines) ? <RichTextContent value={guidelines} className="max-h-[360px] overflow-y-auto px-5 py-4" /> : <div className="px-5 py-4 text-[13px] leading-relaxed"><p className="text-ink-faint">No guidelines written yet — add them under Conference Settings › Submissions.</p></div>)}
           </section>

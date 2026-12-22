@@ -107,7 +107,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
   const pagedOut = usePagedPapers(slug, queryOut, { enabled: stepOn && state.status === "ready" && state.data.screening.initialCheck && outShown });
   const refresh = () => { reload(); paged.reload(); pagedOut.reload(); };
 
-  const gate = workspaceGate(state, retry, { title: "Plagiarism Check", loadingLabel: "Loading the plagiarism check", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the plagiarism check." });
+  const gate = workspaceGate(state, retry, { topClass: "pt-2 sm:pt-2", title: "Plagiarism Check", loadingLabel: "Loading the plagiarism check", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the plagiarism check." });
   if (gate || state.status !== "ready") return gate;
   const { conference, roles, others, data } = state;
   // The uploaded versions of the papers read so far, by the paper's database id.
@@ -414,7 +414,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
         onClick={(ev) => { if (latest && count > 1 && !isControl(ev.target)) toggleRow(p.dbId); }}
         {...(latest ? pick.row(p.dbId) : {})}
         style={{ background: !latest ? "var(--canvas)" : isSel ? "var(--primary-soft)" : isMoved(p) ? "#FFFBEB" : "#FFFFFF", cursor: latest && count > 1 ? "pointer" : "default" }}
-        className="[&>td]:border-b [&>td]:border-line [&>td]:px-2 min-[1500px]:[&>td]:px-3 [&>td]:py-4 [&>td]:align-middle hover:[&>td]:bg-[#FAFAFF]"
+        className="[&>td]:border-b [&>td]:border-line [&>td]:px-2 min-[1500px]:[&>td]:px-3 [&>td]:py-3 [&>td]:align-middle hover:[&>td]:bg-[#FAFAFF]"
       >
         <td className="text-center">{latest && selectable(x) && <SelectBox label={`Select ${showPaperId(p.id)}`} checked={isSel} {...pick.box(p.dbId)} />}</td>
         <td><IdCell numberOnly paper={p} n={n} latest={latest} count={count} open={open.has(p.dbId)} onToggle={() => toggleRow(p.dbId)} onOpenCheck={() => router.push(checkHref(p))} openTitle="Open this paper's plagiarism check" /></td>
@@ -508,12 +508,12 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
         <thead>
           <tr>
             <Th label="" className="w-[3.5%]"><div className="flex h-7 items-center justify-center"><SelectBox label="Select all listed papers" checked={allSelected} indeterminate={someSelected && !allSelected} disabled={!visibleSelectable.length} onChange={(on) => setSelected(on ? [...new Set([...selected, ...visibleSelectable])] : selected.filter((id) => !visibleSelectable.includes(id)))} /></div></Th>
-            <Th label={<IdSortLabel label="ID" dir={idSort.dir} onToggle={idSort.toggle} />} className="w-[10%]"><FilterText value={f.id} onChange={setF("id")} placeholder="Search ID" /></Th>
-            <Th label="Title" className="w-[20.5%]"><FilterText value={f.title} onChange={setF("title")} placeholder="Search title" /></Th>
+            <Th label={<IdSortLabel label="ID" dir={idSort.dir} onToggle={idSort.toggle} />} className="w-[9%]"><FilterText value={f.id} onChange={setF("id")} placeholder="Search ID" /></Th>
+            <Th label="Title" className="w-[21.5%]"><FilterText value={f.title} onChange={setF("title")} placeholder="Search title" /></Th>
             <Th label="Submitted" className="w-[11%]" info={"When this version was uploaded. A resubmitted version (V2, V3…) shows its own upload date."}><FilterSelect label="Submitted" value={f.submitted} onChange={setF("submitted")} options={SUBMITTED_OPTIONS} /></Th>
-            <Th label="Initial Check" className="w-[10%]" info={"The result of this version's initial check. Click it to see the full initial check report."}><FilterSelect label="Initial Check" value={f.initial} onChange={setF("initial")} options={[["all", `All (${facets?.everyone ?? ordered.length})`], ...CHECK_DECISIONS.map((d): [string, string, boolean] => { const n = facets ? (facets.initial[d.key] ?? 0) : ordered.filter((x) => icKeyOf(x) === d.key).length; return [d.key, `${d.key === "pending" ? "Not decided" : d.label} (${n})`, n === 0 && f.initial !== d.key]; })]} /></Th>
+            <Th label="Initial Check" className="w-[11%]" info={"The result of this version's initial check. Click it to see the full initial check report."}><FilterSelect label="Initial Check" value={f.initial} onChange={setF("initial")} options={[["all", `All (${facets?.everyone ?? ordered.length})`], ...CHECK_DECISIONS.map((d): [string, string, boolean] => { const n = facets ? (facets.initial[d.key] ?? 0) : ordered.filter((x) => icKeyOf(x) === d.key).length; return [d.key, `${d.key === "pending" ? "Not decided" : d.label} (${n})`, n === 0 && f.initial !== d.key]; })]} /></Th>
             <Th label="Plag Report" className="w-[16.5%]" info={"Upload the report from iThenticate — up to 2 PDF files (e.g. the similarity report and the AI-writing report). It's attached to the email to the author automatically."}><FilterSelect label="Plag Report" value={f.report} onChange={setF("report")} options={REPORT_OPTIONS} /></Th>
-            <Th label="Plag %" className="w-[9%]" align="center" info={"Read from the iThenticate reports as soon as they are uploaded. The first figure is the similarity percentage, the second the AI percentage. Red = over the limit set in Screening settings. Filter to see which reports have an issue."}><FilterSelect label="Plag %" value={f.figures} onChange={setF("figures")} options={FIGURE_OPTIONS} /></Th>
+            <Th label="Plag %" className="w-[8%]" align="center" info={"Read from the iThenticate reports as soon as they are uploaded. The first figure is the similarity percentage, the second the AI percentage. Red = over the limit set in Screening settings. Filter to see which reports have an issue."}><FilterSelect label="Plag %" value={f.figures} onChange={setF("figures")} options={FIGURE_OPTIONS} /></Th>
             <Th label="Decision" className="w-[11%]" tip="right" info={decisionInfo(PLAG_DECISIONS)}><FilterSelect label="Decision" value={f.decision} onChange={setF("decision")} options={[["all", "All"], ...PLAG_DECISIONS.map((d): [string, string] => [d.key, d.label])]} /></Th>
             <Th label="Send Email" className="w-[8.5%]" align="center" tip="right" info={"Active when the decision is Clear, Revision or Reject. Revision and Reject open a ready email with the paper ID, title and the plagiarism report attached; Clear opens a short \"plagiarism check passed\" email you can reword or add your own wording to.\nAfter sending a revision, the due date for the revised version shows here — red once it's overdue — with Send again."}><FilterSelect label="Send Email" value={f.email} onChange={setF("email")} options={EMAIL_OPTIONS} /></Th>
           </tr>

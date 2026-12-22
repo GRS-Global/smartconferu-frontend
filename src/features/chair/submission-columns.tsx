@@ -140,9 +140,11 @@ export const REGISTRATION_COLUMNS = ["payment", "attendance", "presenter"];
 export const DEFAULT_COLUMNS = COLUMNS.filter((c) => c.defaultOn).map((c) => c.key);
 /** Column widths as on the Peer Review list. Columns not listed size to what they hold. */
 export const COLUMN_WIDTHS: Record<string, { min?: number; width?: string }> = {
-  id: { min: 100 }, title: { min: 200, width: "clamp(200px, 20vw, 300px)" }, track: { min: 130 }, type: { min: 130 }, status: { min: 135 },
-  submittedAt: { min: 115 }, updatedAt: { min: 115 }, reviewProgress: { min: 130 }, avgScore: { min: 105 }, decision: { min: 125 },
-  payment: { min: 115 }, attendance: { min: 115 }, presenter: { min: 130 },
+  // Sized so the default 11 columns fit a 1536px-wide window (a laptop at 125% display scaling) with the menu rail, no sideways scroll.
+  // A long column title wraps to two lines instead of widening its column.
+  id: { min: 88 }, title: { min: 200, width: "clamp(200px, 20vw, 300px)" }, track: { min: 115 }, type: { min: 115 }, status: { min: 125 },
+  submittedAt: { min: 110 }, updatedAt: { min: 110 }, reviewProgress: { min: 110 }, avgScore: { min: 90 }, decision: { min: 115 },
+  payment: { min: 100 }, attendance: { min: 100 }, presenter: { min: 120 },
 };
 
 /* The filters under the column titles. */

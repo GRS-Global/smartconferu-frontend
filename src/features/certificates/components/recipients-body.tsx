@@ -369,14 +369,14 @@ export function RecipientsBody({ conference, dist, cert, audience, serialBase, a
 
   return (
     <div>
-      <div className="px-4 sm:px-8 pt-8 pb-0">
-        <button onClick={() => go("chair-certificates-distribute")} style={{ color: "var(--ink-muted)" }} className="flex items-center gap-1.5 text-[13px] font-semibold hover:text-[var(--navy)] transition-colors mb-3 cursor-pointer">
+      <div className="px-4 sm:px-8 pt-8 sm:pt-4 pb-0">
+        <button onClick={() => go("chair-certificates-distribute")} style={{ color: "var(--ink-muted)" }} className="flex items-center gap-1.5 text-[13px] font-semibold hover:text-[var(--navy)] transition-colors mb-3 sm:mb-1.5 cursor-pointer">
           <ChevronLeft size={15} /> All sends
         </button>
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div className="min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 style={{ color: "var(--navy)", letterSpacing: "-0.02em" }} className="text-[28px] leading-tight font-extrabold">{dist.name}</h1>
+              <h1 style={{ color: "var(--navy)", letterSpacing: "-0.02em" }} className="text-[28px] sm:text-[20px] leading-tight font-extrabold">{dist.name}</h1>
               {sent ? <Pill tone="success"><Check size={10} strokeWidth={3} /> Sent</Pill> : <Pill tone="muted">Draft — nothing sent yet</Pill>}
             </div>
             <p style={{ color: "var(--ink-muted)" }} className="text-sm mt-1">
@@ -407,7 +407,7 @@ export function RecipientsBody({ conference, dist, cert, audience, serialBase, a
         </div>
       </div>
 
-      <div className="p-4 sm:p-8 space-y-5">
+      <div className="p-4 sm:p-8 sm:pt-4 space-y-5">
 
         {sent && (
           <CertCard title={`What happened to the ${stats.total}`} subtitle="Tracking does not stop at 'opened' — a certificate has done its job when it is downloaded, and proved itself when someone else verifies it.">

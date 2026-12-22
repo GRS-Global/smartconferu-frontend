@@ -3,7 +3,7 @@
 import { Lock, Minus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PAD, placePopover, type Box, type Placement } from "./placement";
-import { findTargets, focusField, isClipped, isComfortablyVisible, revealTarget, unionRect, waitForTargets } from "./reveal";
+import { fieldIn, findTargets, focusField, isClipped, isComfortablyVisible, mainPart, revealTarget, unionRect, waitForTargets } from "./reveal";
 
 /* A spotlight + anchored popover for one tour step, pointed at real elements by `data-tour` attributes (never CSS classes or visible text, so restyling or
    translating the page cannot break it). The prototype's setup-tour/SpotlightTour.jsx.
@@ -97,6 +97,7 @@ function TourStepView({ step, index, total, onBack, onNext, onSkipTour, onFinish
   const [insets, setInsets] = useState({ top: 0, bottom: 0 });
   const [popH, setPopH] = useState(260);
   const [avoid, setAvoid] = useState<Box[]>([]);
+  const [field, setField] = useState<Box | null>(null);
   // Where the chair has dragged the card to (null = the tour's own spot). The card is drawn again for every step (see `key` below), so each step starts in its own place.
   const [dragged, setDragged] = useState<{ left: number; top: number } | null>(null);
   const [view, setView] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
@@ -110,7 +111,7 @@ function TourStepView({ step, index, total, onBack, onNext, onSkipTour, onFinish
     if ((step.targets ?? []).some((k) => k.startsWith("nav-"))) {
       window.dispatchEvent(new Event("conference-sidebar-expand")); // desktop: the menu may have been hidden
       if (window.innerWidth < 1024) window.dispatchEvent(new Event("conference-sidebar-open"));
-    }
+    } else window.dispatchEvent(new Event("conference-sidebar-close")); // a step on the page itself: an open drawer would cover it
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step.key]);
 
@@ -126,7 +127,7 @@ function TourStepView({ step, index, total, onBack, onNext, onSkipTour, onFinish
       if (!els) { setRect(null); setPhase("lost"); return; }
       let ins: { top: number; bottom: number } | null = null;
       for (let i = 0; i < 3; i++) { // the layout can still move after a scroll (images, auto-sized fields): re-check
-        ins = await revealTarget(els[0], { signal });
+        ins = await revealTarget(mainPart(els[0], step.focus), { signal });
         if (!ins) return;
         els = findTargets(targets);
         if (!els.length || (isComfortablyVisible(unionRect(els), ins) && !isClipped(els[0]))) break;
@@ -149,6 +150,9 @@ function TourStepView({ step, index, total, onBack, onNext, onSkipTour, onFinish
         if (!now.length) { setRect(null); setPhase("finding"); setAttempt((a) => a + 1); return; }
         const box = unionRect(now);
         setRect((prev) => (prev && prev.left === box.left && prev.top === box.top && prev.width === box.width && prev.height === box.height ? prev : box));
+        const f = step.focus ? fieldIn(now[0]) : null;
+        const fb = f ? unionRect([f]) : null;
+        setField((prev) => (prev?.left === fb?.left && prev?.top === fb?.top && prev?.width === fb?.width && prev?.height === fb?.height ? prev : fb));
         const boxes = clickableBoxes();
         setAvoid((prev) => (prev.length === boxes.length && prev.every((b, i) => b.left === boxes[i].left && b.top === boxes[i].top && b.width === boxes[i].width && b.height === boxes[i].height) ? prev : boxes));
         setView((prev) => (prev.w === window.innerWidth && prev.h === window.innerHeight ? prev : { w: window.innerWidth, h: window.innerHeight }));
@@ -159,7 +163,7 @@ function TourStepView({ step, index, total, onBack, onNext, onSkipTour, onFinish
         const now = findTargets(targets);
         if (!now.length || reveals >= MAX_RE_REVEALS || (isComfortablyVisible(unionRect(now), insetsRef.current) && !isClipped(now[0]))) return;
         reveals += 1;
-        const next = await revealTarget(now[0], { signal });
+        const next = await revealTarget(mainPart(now[0], step.focus), { signal });
         if (next) { insetsRef.current = next; setInsets(next); schedule(); }
       };
       insetsRef.current = ins;
@@ -245,7 +249,7 @@ function TourStepView({ step, index, total, onBack, onNext, onSkipTour, onFinish
   };
   const lost = phase === "lost";
   const prefer = (step.targets ?? []).some((k) => k.startsWith("nav-")) ? "side" : "vertical";
-  const placed = placePopover(lost ? null : rect, view.w, view.h, popH, { prefer, inset: insets.top, avoid });
+  const placed = placePopover(lost ? null : rect, view.w, view.h, popH, { prefer, inset: insets.top, avoid, field });
   const pos: Placement = dragged ? { ...placed, left: dragged.left, top: dragged.top, side: "center" } : placed;
   const arrow = !lost && rect && !dragged ? arrowStyle(pos, rect, popH) : null;
   const badge = BADGES[step.badge] ?? BADGES.info;
@@ -266,16 +270,17 @@ function TourStepView({ step, index, total, onBack, onNext, onSkipTour, onFinish
       {/* The outer box carries the position (and the arrow, which sticks out past the edge); the inner one scrolls. */}
       <div ref={popRef} role="dialog" aria-modal="false" aria-labelledby={titleId} aria-describedby={textId} data-tour-popover="" data-side={pos.side} data-phase={phase} style={{ position: "fixed", left: pos.left, top: pos.top, width: pos.width }} className="z-[61]">
         {arrow && <span aria-hidden="true" data-tour-arrow="" style={arrow} className="absolute h-3 w-3 bg-white" />}
-        <div style={{ border: "1px solid var(--border)", boxShadow: "0 20px 40px -12px rgba(15,23,42,0.35)" }} className="relative max-h-[calc(100vh-24px)] overflow-y-auto rounded-2xl bg-white p-4">
+        <div style={{ border: "1px solid var(--border)", boxShadow: "0 20px 40px -12px rgba(15,23,42,0.35)" }} className="relative max-h-[calc(100vh-24px)] overflow-y-auto rounded-2xl bg-white p-4 [@media(max-height:500px)]:py-2.5">
           <div onPointerDown={startDrag} title="Drag to move this card out of the way" style={{ touchAction: "none" }} className="flex cursor-grab items-center gap-2 active:cursor-grabbing">
             {!step.noCounter && <span className="text-[11px] font-bold tabular-nums text-ink-faint">Step {index + 1} of {total}</span>}
             <span style={{ background: badge.bg, color: badge.color }} className="rounded-full px-2 py-0.5 text-[10.5px] font-bold">{badge.label}</span>
             {onMinimize && <button type="button" onClick={onMinimize} aria-label="Minimise — keep the tour for later" title="Minimise: the page is free to use, the tour waits in the bar" className="ml-auto flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-ink-faint hover:bg-canvas"><Minus size={14} aria-hidden="true" /></button>}
             <button type="button" onClick={onFinishLater} aria-label="Close — finish later" title="Close — finish later" className={`${onMinimize ? "" : "ml-auto "}flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-ink-faint hover:bg-canvas`}><X size={14} aria-hidden="true" /></button>
           </div>
-          <h4 id={titleId} className="mt-2 text-[15px] font-bold text-navy">{step.title}</h4>
+          <h4 id={titleId} className="mt-2 [@media(max-height:500px)]:mt-0.5 text-[15px] font-bold text-navy">{step.title}</h4>
           <p id={textId} className="mt-1 text-[13px] leading-relaxed text-ink-soft">{step.text}</p>
-          {step.note && <p className="mt-2 text-xs text-ink-muted">{step.note}</p>}
+          {/* On a phone on its side the card keeps to what the field needs: the "Required" badge says the rest. */}
+          {step.note && <p className={`mt-2 text-xs text-ink-muted ${step.gateHint ? "[@media(max-height:500px)]:hidden" : ""}`}>{step.note}</p>}
           {step.gateHint && !lost && (blocked
             ? <p style={{ color: "var(--warning-ink)" }} className="mt-2 flex items-start gap-1.5 text-xs font-semibold"><Lock size={12} aria-hidden="true" className="mt-0.5 shrink-0" /> {step.gateHint}</p>
             : <p style={{ color: "var(--success-ink)" }} className="mt-2 text-xs font-semibold">Looks good — you can continue.</p>)}
@@ -288,7 +293,7 @@ function TourStepView({ step, index, total, onBack, onNext, onSkipTour, onFinish
               </div>
             </div>
           )}
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2 [@media(max-height:500px)]:mt-2">
             {index > 0 && <button type="button" onClick={onBack} className="cursor-pointer text-xs font-semibold text-ink-muted hover:underline">Back</button>}
             {!step.hideSkipTour && <button type="button" onClick={onSkipTour} className="cursor-pointer text-xs font-semibold text-ink-muted hover:underline">Skip tour</button>}
             <span className="flex-1" />

@@ -1,0 +1,8 @@
+/* The website header's dropdowns drop in a little; the narrow-screen Menu panel slides down. */
+@layer components {
+  .site-pop { animation: site-pop .18s cubic-bezier(.2, .7, .2, 1) both; transform-origin: top left; }
+  .site-menu { animation: site-menu .22s cubic-bezier(.2, .7, .2, 1) both; }
+}
+@keyframes site-pop { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+@keyframes site-menu { from { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .site-pop, .site-menu { animation: none; } }

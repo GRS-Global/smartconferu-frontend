@@ -72,6 +72,29 @@ summary {
 .cert-face { transition: transform .15s ease, box-shadow .15s ease; }
 .cert-badge:hover .cert-face, .cert-badge:focus-visible .cert-face { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(124,58,237,.38); }
 
+/* Phones and touch screens: text links (hover:underline), buttons in tables and anything marked .tap get a clickable area of at least 24 x 24px,
+   centred on them. Nothing looks different. In the base layer, so a utility such as `absolute` still decides the position. */
+@layer base {
+  @media (pointer: coarse), (max-width: 639px) {
+    :where(a, button):where(.tap, [class*="hover:underline"]),
+    :where(th, td) :where(button):not(:has(.absolute)) { position: relative; }
+    :where(a, button):where(.tap, [class*="hover:underline"])::after,
+    :where(th, td) :where(button):not(:has(.absolute))::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 24px); height: max(100%, 24px); transform: translate(-50%, -50%); }
+  }
+}
+
+/* A drop-down panel that would run off a small screen is pinned to its bottom corner instead; its list takes what is left and scrolls. */
+@media (max-width: 639px), (max-width: 1023px) and (max-height: 700px) {
+  .fit-sheet { position: fixed; inset: auto 16px 16px auto; width: min(23rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; }
+  .fit-sheet > * { flex-shrink: 0; }
+  .fit-sheet > .fit-sheet-scroll { flex: 0 1 auto; min-height: 0; max-height: none; }
+}
+
+/* A phone held upright keeps a strip of the page above the panel: tapping it closes the panel. */
+@media (max-width: 639px) and (min-height: 600px) {
+  .fit-sheet { max-height: calc(100dvh - 140px); }
+}
+
 /* Modal header tint (prototype: .ui-modal-head). */
 .ui-modal-head { background: linear-gradient(180deg, #f7f5ff 0%, #fbfaff 100%); border-bottom: 1px solid var(--border); }
 
@@ -115,6 +138,10 @@ summary {
 .hd-id { transition: box-shadow 0.18s ease, transform 0.18s ease; }
 .group:hover .hd-id { box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12), 0 6px 16px rgba(124, 58, 237, 0.22); transform: translateY(-1px); }
 .hd-card:hover, .hd-card:focus-within { position: relative; z-index: 5; }
+/* Less space under the page title, so the content starts higher (laptops, 125% / 150% display scaling). Outside the layers, so it wins over p-8. */
+@media (min-width: 640px) {
+  .hd-page { padding-top: 16px; }
+}
 @media (max-width: 639px) {
   .hd-page { padding: 16px !important; }
   /* The filter strip wraps into a 3-column grid; a card stacks its "Next step" under the paper. */

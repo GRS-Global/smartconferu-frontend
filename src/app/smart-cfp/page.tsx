@@ -1,15 +1,10 @@
 import type { Metadata } from "next";
-import { AuthBackdrop } from "@/components/layout/auth-backdrop";
-import { SmartCfpSoon } from "@/features/cfp/components/smart-cfp-soon";
+import { DirectoryPage } from "@/features/smart-cfp/components/directory-page";
+import { smartCfpFonts } from "./fonts";
 
-export const metadata: Metadata = { title: "Smart CFP — coming soon" };
+export const metadata: Metadata = { title: "Smart CFP — Calls for Papers" };
 
-/** Smart CFP (the public directory of Calls for Papers) is not built into this app yet: the menu and the sign-in page lead here. Open to everyone. */
+/** Smart CFP: the public directory of open Calls for Papers. Open to everyone. (Design preview: sample data for now.) */
 export default function SmartCfpPage() {
-  return (
-    <main className="relative flex min-h-screen w-full items-center justify-center px-4 py-10">
-      <AuthBackdrop />
-      <SmartCfpSoon />
-    </main>
-  );
+  return <DirectoryPage fontClass={smartCfpFonts} />;
 }

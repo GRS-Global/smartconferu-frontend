@@ -36,7 +36,7 @@ const pick = (i: ConferenceInfo): Form => ({ name: i.name, webPage: i.webPage, v
 export function NewCfpWizard({ slug }: { slug: string }) {
   useMasterDataVersion("areas"); // render again when the lists arrive from the backend
   const { state, retry, reload } = useConferenceInfo(slug);
-  const gate = workspaceGate(state, retry, { title: "New Call for Papers", loadingLabel: "Loading the conference", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load this conference." });
+  const gate = workspaceGate(state, retry, { topClass: "", title: "New Call for Papers", loadingLabel: "Loading the conference", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load this conference." });
   if (gate || state.status !== "ready") return gate;
   return <WizardForm key={slug} slug={slug} conference={state.conference} info={state.info} retry={retry} reload={reload} />;
 }

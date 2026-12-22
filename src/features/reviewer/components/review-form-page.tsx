@@ -294,7 +294,7 @@ function Workspace({ detail, conference, due, onChanged, onToast, onSessionEnded
                 {!submitted && !locked && paper.response === "accepted" && (
                   <div style={{ border: "1px solid var(--border)" }} className="mb-5 flex flex-wrap items-center gap-3 rounded-xl bg-white px-4 py-3">
                     <Info size={15} aria-hidden="true" className="shrink-0 text-primary" />
-                    <span className="min-w-0 flex-1 text-xs leading-relaxed text-ink-soft"><b className="text-navy">The chair gave you this paper, so it is already accepted.</b> If you can&apos;t review it, decline it and tell the chair why so it can be given to someone else.</span>
+                    <span className="min-w-0 flex-1 text-xs leading-relaxed text-ink-soft max-sm:basis-[calc(100%-1.75rem)]"><b className="text-navy">The chair gave you this paper, so it is already accepted.</b> If you can&apos;t review it, decline it and tell the chair why so it can be given to someone else.</span>
                     <button type="button" onClick={() => setRespond({ paper, kind: "decline" })} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3.5 text-xs font-bold text-ink-soft transition-colors hover:border-danger hover:text-danger-ink"><XCircle size={13} aria-hidden="true" /> Decline this paper</button>
                   </div>
                 )}
@@ -340,7 +340,7 @@ function Workspace({ detail, conference, due, onChanged, onToast, onSessionEnded
                         {saveError ? <span role="alert" className="mt-0.5 text-[11px] font-semibold text-danger-ink">{saveError}</span> : savedAt && <span className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-faint"><Check size={11} aria-hidden="true" /> Draft saved {draftAge(savedAt)}</span>}
                       </span>
                       <div className="flex items-center gap-3">
-                        <Link href={overview} className="cursor-pointer text-sm font-semibold text-ink-muted transition-colors hover:text-navy">{savedAt ? "Save & close" : "Cancel"}</Link>
+                        <Link href={overview} className="tap cursor-pointer text-sm font-semibold text-ink-muted transition-colors hover:text-navy">{savedAt ? "Save & close" : "Cancel"}</Link>
                         <button type="button" onClick={() => { void send(); }} disabled={!complete || sending} style={{ background: complete ? "var(--primary)" : "var(--muted)", color: complete ? "#FFFFFF" : "var(--ink-faint)" }} className="flex cursor-pointer items-center gap-1.5 rounded-lg px-5 py-2.5 text-sm font-bold transition-colors disabled:cursor-not-allowed"><FileCheck size={15} aria-hidden="true" /> {sending ? "Sending…" : submitted ? "Update review" : "Submit review"}</button>
                       </div>
                     </div>
@@ -374,7 +374,7 @@ export function ReviewFormPage({ slug, label }: { slug: string; label: string })
   // The toast belongs to the page, not to the form: reading the review again after a save rebuilds the form.
   const [toast, setToast] = useState<FlowToastData | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
-  const gate = workspaceGate(state, retry, { title: `Review — ${label}`, loadingLabel: "Loading this review", missingTitle: "We couldn't find that paper.", missingText: "It isn't assigned to you in this conference. Open one from your dashboard.", errorTitle: "Couldn't load this review." });
+  const gate = workspaceGate(state, retry, { topClass: "sm:pt-6 lg:pt-8", title: `Review — ${label}`, loadingLabel: "Loading this review", missingTitle: "We couldn't find that paper.", missingText: "It isn't assigned to you in this conference. Open one from your dashboard.", errorTitle: "Couldn't load this review." });
   if (gate || state.status !== "ready") return gate;
   const { conference, roles, others, detail, queue } = state;
   const i = queue.findIndex((p: ReviewerPaper) => p.id === detail.paper.id);
