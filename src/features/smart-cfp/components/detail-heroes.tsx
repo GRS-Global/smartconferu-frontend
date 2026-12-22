@@ -38,7 +38,7 @@ export function PhotoCredit({ photo, className = "" }: { photo: PlacePhoto; clas
 }
 
 function Breadcrumb({ call, list, light = false }: { call: SmartCall; list: HeroProps["list"]; light?: boolean }) {
-  const link = light ? "text-primary hover:underline" : "text-violet-200 hover:underline";
+  const link = light ? "text-primary hover:underline" : "text-[var(--primary-light)] hover:underline";
   return (
     <nav aria-label="Breadcrumb" className={`flex flex-wrap gap-2 text-sm ${light ? "text-ink-faint" : "text-slate-400"}`}>
       <Link href="/smart-cfp" className={link}>Smart CFP</Link><span aria-hidden="true">/</span>
@@ -85,7 +85,7 @@ function Actions({ p, light = false, center = false }: { p: HeroProps; light?: b
 }
 
 function Badges({ call, light = false }: { call: SmartCall; light?: boolean }) {
-  const chip = light ? "rounded-full border border-border-strong bg-white px-3 py-1 text-ink" : "rounded-full bg-white/10 px-3 py-1 text-violet-100 backdrop-blur-sm";
+  const chip = light ? "rounded-full border border-border-strong bg-white px-3 py-1 text-ink" : "rounded-full bg-white/10 px-3 py-1 text-white/90 backdrop-blur-sm";
   return (
     <div className="flex flex-wrap gap-2 text-xs font-bold">
       <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 ${light ? "bg-success-soft text-success-ink" : "bg-emerald-400/15 text-emerald-300"}`}><span className={`sc-live h-1.5 w-1.5 rounded-full ${light ? "bg-success" : "bg-emerald-400"}`} aria-hidden="true" /> Accepting papers</span>
@@ -121,10 +121,10 @@ export function BoardingHero(p: HeroProps) {
           <div className="flex min-w-0 flex-col gap-5">
             <Badges call={call} />
             <h1 className="sc-display m-0 text-[36px] font-semibold leading-[1.06] tracking-[-0.015em] sm:text-[50px]">{call.title}</h1>
-            <p className="m-0 text-lg text-slate-300"><span className="sc-mono text-violet-200">{call.acronym}</span> · {call.edition} edition · organized by <span className="text-white">{call.organizer}</span></p>
+            <p className="m-0 text-lg text-slate-300"><span className="sc-mono text-[var(--primary-light)]">{call.acronym}</span> · {call.edition} edition · organized by <span className="text-white">{call.organizer}</span></p>
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-slate-200">
-              <span className="inline-flex items-center gap-2"><CalendarDays size={17} className="text-violet-300" aria-hidden="true" />{dateSpan(call)}</span>
-              <span className="inline-flex items-center gap-2"><MapPin size={17} className="text-violet-300" aria-hidden="true" />{placeOf(call)}</span>
+              <span className="inline-flex items-center gap-2"><CalendarDays size={17} className="text-[var(--primary-light)]" aria-hidden="true" />{dateSpan(call)}</span>
+              <span className="inline-flex items-center gap-2"><MapPin size={17} className="text-[var(--primary-light)]" aria-hidden="true" />{placeOf(call)}</span>
             </div>
             <div className="self-start"><StartsIn startsIn={p.startsIn} call={call} /></div>
             <div className="mt-1"><Actions p={p} /></div>
@@ -136,7 +136,7 @@ export function BoardingHero(p: HeroProps) {
               <span className="bp-shine" aria-hidden="true" />
               <div className="flex min-w-0 flex-col">
                 <div className="bp-head flex items-center justify-between gap-3 px-6 py-4">
-                  <span className="sc-mono text-[11px] font-bold tracking-[0.18em] text-violet-200">CALL FOR PAPERS</span>
+                  <span className="sc-mono text-[11px] font-bold tracking-[0.18em] text-[var(--primary-light)]">CALL FOR PAPERS</span>
                   <span className="sc-mono rounded bg-white/15 px-2 py-0.5 text-[11px] font-bold tracking-[0.12em]">{call.mode.toUpperCase()}</span>
                 </div>
                 <div className="flex flex-col gap-5 px-6 py-5">
@@ -297,7 +297,7 @@ export function TechHero(p: HeroProps) {
           <div className="flex min-w-0 flex-col gap-5">
             <span className="sc-mono text-[13px] font-bold text-cyan-300">&gt; call_for_papers <span className="text-slate-500">--status</span> open<span className="tg-caret" aria-hidden="true" /></span>
             <h1 className="tg-title sc-mono m-0 text-[34px] font-bold leading-[1.08] tracking-[-0.02em] sm:text-[48px]">{call.title}</h1>
-            <p className="sc-mono m-0 text-[15px] text-slate-400"><span className="text-violet-300">{call.acronym}</span> · v{call.edition.replace(/\D/g, "")}.0 · {call.organizer}</p>
+            <p className="sc-mono m-0 text-[15px] text-slate-400"><span className="text-[var(--primary-light)]">{call.acronym}</span> · v{call.edition.replace(/\D/g, "")}.0 · {call.organizer}</p>
             <Badges call={call} />
             <div className="self-start"><StartsIn startsIn={p.startsIn} call={call} /></div>
             <div className="mt-1"><Actions p={p} /></div>
@@ -312,7 +312,7 @@ export function TechHero(p: HeroProps) {
             <pre className="sc-mono m-0 overflow-x-auto whitespace-pre px-5 py-4 text-[13px] leading-[1.9]">
               <span className="text-slate-500">{"{"}</span>{"\n"}
               {rows.map(([k, v], i) => (
-                <span key={k}>  <span className="text-violet-300">&quot;{k}&quot;</span><span className="text-slate-500">: </span><span className={k === "deadline" ? "text-amber-300" : "text-cyan-200"}>{v}</span>{i < rows.length - 1 ? <span className="text-slate-500">,</span> : null}{"\n"}</span>
+                <span key={k}>  <span className="text-[var(--primary-light)]">&quot;{k}&quot;</span><span className="text-slate-500">: </span><span className={k === "deadline" ? "text-amber-300" : "text-cyan-200"}>{v}</span>{i < rows.length - 1 ? <span className="text-slate-500">,</span> : null}{"\n"}</span>
               ))}
               <span className="text-slate-500">{"}"}</span>
             </pre>

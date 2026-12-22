@@ -4,6 +4,7 @@ import { Check, Link2, Loader2, Sparkles, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SAMPLE_CALLS, photoOptions, shortDate, type Attendance, type PlacePhoto, type SmartCall, type TemplateId } from "../sample-data";
 import { suggestTemplate, templateInfo } from "../templates";
+import { ColourPicker } from "./colour-picker";
 import { LookPicker, LookPreview, PhotoPicker } from "./look-picker";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SplitFlap } from "./split-flap";
@@ -68,6 +69,7 @@ export function PostCfpPage({ fontClass }: { fontClass: string }) {
   const [lookPick, setLookPick] = useState<TemplateId | null>(null); // null = follow the suggestion
   const [photoPick, setPhotoPick] = useState<PlacePhoto | null | undefined>(undefined); // undefined = the photo found for the city
   const [preview, setPreview] = useState<TemplateId | null>(null);
+  const [accent, setAccent] = useState<string | null>(null); // null = the look's own colour
   const closePreview = useCallback(() => setPreview(null), []);
   const timer = useRef<ReturnType<typeof setInterval>>(undefined);
   useEffect(() => () => clearInterval(timer.current), []);
@@ -93,8 +95,8 @@ export function PostCfpPage({ fontClass }: { fontClass: string }) {
     ...SAMPLE_CALLS[0], title, acronym, subject, start, end, deadline,
     mode: (mode === "On-site" ? "In person" : mode) as Attendance,
     city: mode === "Online" ? "" : city, country: mode === "Online" ? "" : country,
-    topics: topics.slice(0, 4), look, photo,
-  }), [title, acronym, subject, start, end, deadline, mode, city, country, topics, look, photo]);
+    topics: topics.slice(0, 4), look, photo, accent,
+  }), [title, acronym, subject, start, end, deadline, mode, city, country, topics, look, photo, accent]);
   const pass = <MiniPass acronym={acronym} title={title} place={place} dates={rangeLabel(start, end)} deadline={deadline ? `Full paper · ${shortDate(deadline)}` : ""} mode={mode} />;
   const display = phase === "link" ? "READY" : phase === "fetching" ? (read < PAGES_READ.length ? PAGES_READ[read] : "PRINTING") : "PRINTED";
   const stepIdx = phase === "link" ? 0 : phase === "fetching" ? 1 : 2;
@@ -314,7 +316,14 @@ export function PostCfpPage({ fontClass }: { fontClass: string }) {
                   <button type="button" onClick={() => setPreview(look)} className="text-sm font-semibold text-primary hover:underline">Preview your page ↗</button>
                 </div>
                 {mode !== "Online" && <PhotoPicker city={city} options={options} value={photo} onChange={setPhotoPick} />}
-                <LookPicker value={look} suggested={suggested} photo={photo} onChange={setLookPick} onPreview={setPreview} />
+                <LookPicker value={look} suggested={suggested} photo={photo} accent={accent} onChange={setLookPick} onPreview={setPreview} />
+                <div className="flex flex-col gap-3 rounded-[16px] border border-border bg-canvas px-5 py-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="text-sm font-semibold">Page colour</span>
+                    <span className="text-[12px] text-ink-soft">Buttons, links and highlights in your look use this colour. Match your conference logo.</span>
+                  </div>
+                  <ColourPicker value={accent} look={look} onChange={setAccent} />
+                </div>
               </section>
 
               <section className={`${CARD} flex flex-col gap-[18px] px-6 py-7 sm:px-8`}>
@@ -333,7 +342,7 @@ export function PostCfpPage({ fontClass }: { fontClass: string }) {
                 <div className="flex items-center justify-between"><span className="sc-display text-[17px] font-semibold">Your ticket</span><button type="button" onClick={() => setPreview(look)} className="text-sm font-semibold text-primary hover:underline">Full page ↗</button></div>
                 <div className="text-[13px] text-ink-soft">Updates as you edit the form.</div>
                 {pass}
-                <a href="#look" className="flex items-center justify-between rounded-xl border border-border px-3.5 py-2.5 text-sm hover:border-primary"><span className="text-ink-soft">Page look</span><span className="font-semibold">{templateInfo(look).name} →</span></a>
+                <a href="#look" className="flex items-center justify-between rounded-xl border border-border px-3.5 py-2.5 text-sm hover:border-primary"><span className="text-ink-soft">Page look</span><span className="flex items-center gap-2 font-semibold">{accent && <span className="h-3.5 w-3.5 rounded-full" style={{ background: accent }} aria-hidden="true" />}{templateInfo(look).name} →</span></a>
               </div>
 
               <div className={`${CARD} flex flex-col gap-3.5 px-6 py-[22px]`}>
@@ -369,7 +378,7 @@ export function PostCfpPage({ fontClass }: { fontClass: string }) {
         </>
       )}
 
-      {preview && <LookPreview call={previewCall} look={preview} chosen={look} onLook={setPreview} onUse={(t) => { setLookPick(t); setPreview(null); }} onClose={closePreview} />}
+      {preview && <LookPreview call={previewCall} look={preview} chosen={look} onLook={setPreview} onUse={(t) => { setLookPick(t); setPreview(null); }} onClose={closePreview} onColour={setAccent} />}
     </div>
   );
 }

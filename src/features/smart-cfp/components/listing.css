@@ -1,0 +1,95 @@
+/* Smart CFP listing — marketing landing. A bright aurora hero with a rotating venue city and a fanned stack of photo postcards, a
+   moving band of topics and cities, "closing soon" bento cards, photo tiles for destinations, colour tiles for fields, photo event
+   cards, three steps and an organizer band. In the components layer so Tailwind classes on the same elements still win. */
+
+@layer components {
+
+/* ---------- hero ---------- */
+.lp-hero { position: relative; isolation: isolate; overflow: hidden; background: #fbfaff; }
+.lp-aurora { position: absolute; z-index: -1; border-radius: 50%; filter: blur(70px); opacity: .75; animation: lp-drift 18s ease-in-out infinite alternate; }
+.lp-aurora-a { width: 620px; height: 620px; left: -180px; top: -220px; background: radial-gradient(circle, #c4b5fd 0%, transparent 65%); }
+.lp-aurora-b { width: 560px; height: 560px; right: -160px; top: -120px; background: radial-gradient(circle, #a5f3fc 0%, transparent 65%); animation-delay: -6s; }
+.lp-aurora-c { width: 520px; height: 520px; left: 38%; bottom: -320px; background: radial-gradient(circle, #fbcfe8 0%, transparent 65%); animation-delay: -12s; }
+.lp-gridlines {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: linear-gradient(rgba(46, 16, 101, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(46, 16, 101, .05) 1px, transparent 1px);
+  background-size: 64px 64px; mask-image: radial-gradient(70% 60% at 50% 30%, #000 20%, transparent 85%);
+}
+.lp-h1 { font-weight: 800; letter-spacing: -.035em; line-height: .98; }
+.lp-grad { background: linear-gradient(100deg, #6d28d9 0%, #c026d3 45%, #0891b2 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lp-word { display: inline-block; padding-right: .06em; animation: lp-word-in .7s cubic-bezier(.2, .8, .2, 1) both; }
+.lp-underline { position: relative; white-space: nowrap; }
+.lp-underline::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -.08em; height: .14em; border-radius: 99px;
+  background: linear-gradient(90deg, #a78bfa, #f0abfc, #67e8f9); transform-origin: left; animation: lp-line 1s cubic-bezier(.2, .8, .2, 1) .3s both;
+}
+
+/* the search, raised like a product search bar */
+.lp-search { box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 30px 60px -28px rgba(46, 16, 101, .35), 0 0 0 1px rgba(46, 16, 101, .08); }
+
+/* ---------- postcard stack ---------- */
+.lp-stack { position: relative; perspective: 1400px; }
+.lp-card {
+  position: absolute; inset: 0; border-radius: 28px; overflow: hidden; background: #1e1b4b center / cover no-repeat;
+  box-shadow: 0 50px 80px -40px rgba(30, 27, 75, .65), 0 0 0 1px rgba(255, 255, 255, .5) inset;
+  transition: transform .9s cubic-bezier(.2, .8, .2, 1), opacity .6s, filter .6s; transform-origin: 50% 90%; will-change: transform;
+}
+.lp-card[data-pos="0"] { z-index: 3; transform: translate3d(0, 0, 0) rotate(0deg); }
+.lp-card[data-pos="1"] { z-index: 2; transform: translate3d(-12%, 4%, -80px) rotate(-8deg) scale(.9); filter: saturate(.7) brightness(.85); }
+.lp-card[data-pos="2"] { z-index: 1; transform: translate3d(12%, 7%, -160px) rotate(7deg) scale(.82); filter: saturate(.6) brightness(.75); }
+.lp-card[data-pos="hidden"] { z-index: 0; opacity: 0; transform: translate3d(0, 12%, -240px) scale(.75); pointer-events: none; }
+.lp-card[data-pos="0"]:hover { transform: translate3d(0, -8px, 0) rotate(-1deg); }
+.lp-card-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15, 12, 41, .05) 30%, rgba(15, 12, 41, .88) 100%); }
+.lp-float { animation: lp-bob 5s ease-in-out infinite alternate; }
+.lp-float-2 { animation-delay: -2.5s; }
+
+/* ---------- moving band ---------- */
+.lp-band { mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.lp-band-track { display: flex; width: max-content; gap: 12px; animation: lp-marquee var(--speed, 48s) linear infinite; }
+.lp-band-track[data-reverse="true"] { animation-direction: reverse; }
+.lp-band:hover .lp-band-track { animation-play-state: paused; }
+
+/* ---------- photo surfaces: destinations, bento, cards ---------- */
+.lp-photo { background: center / cover no-repeat; transition: transform 1.2s cubic-bezier(.2, .8, .2, 1); }
+.group:hover .lp-photo, .group:focus-visible .lp-photo { transform: scale(1.07); }
+.lp-tile-shade { background: linear-gradient(180deg, rgba(11, 16, 32, 0) 35%, rgba(11, 16, 32, .82) 100%); }
+.lp-online { background: radial-gradient(60% 80% at 80% 10%, rgba(103, 232, 249, .55), transparent 70%), radial-gradient(60% 70% at 10% 90%, rgba(232, 121, 249, .5), transparent 70%), #4c1d95; }
+
+/* event cards */
+.lp-ev { transition: transform .45s cubic-bezier(.2, .8, .2, 1), box-shadow .45s, border-color .3s; }
+.lp-ev:hover, .lp-ev:focus-within { transform: translateY(-6px); box-shadow: 0 34px 60px -30px rgba(46, 16, 101, .45); border-color: var(--primary-soft-border); }
+.lp-ev:hover .lp-go { transform: translateX(4px); background: var(--primary); color: #fff; }
+.lp-go { transition: transform .3s, background-color .3s, color .3s; }
+.lp-hot { animation: lp-hot 1.8s ease-in-out infinite; }
+
+/* field tiles: each has its own colour pair (--a, --b) */
+.lp-field { background: linear-gradient(145deg, var(--a) 0%, var(--b) 100%); transition: transform .4s cubic-bezier(.2, .8, .2, 1), box-shadow .4s; }
+.lp-field:hover, .lp-field:focus-visible { transform: translateY(-6px) rotate(-.6deg); box-shadow: 0 30px 50px -26px var(--b); }
+.lp-field-icon { transition: transform .5s cubic-bezier(.2, .9, .3, 1.4); }
+.lp-field:hover .lp-field-icon { transform: scale(1.15) rotate(-8deg); }
+
+/* steps: the number outlined, filling on hover */
+.lp-step-num { color: transparent; -webkit-text-stroke: 1.5px var(--primary-soft-border); transition: color .4s, -webkit-text-stroke-color .4s; }
+.lp-step:hover .lp-step-num { color: var(--primary); -webkit-text-stroke-color: var(--primary); }
+
+/* organizer band */
+.lp-cta { background: radial-gradient(50% 80% at 90% 0%, rgba(103, 232, 249, .35), transparent 70%), radial-gradient(50% 70% at 0% 100%, rgba(232, 121, 249, .35), transparent 70%), linear-gradient(135deg, #2e1065 0%, #6d28d9 60%, #7c3aed 100%); }
+.lp-swatch { animation: lp-swatch 6s ease-in-out infinite; }
+
+}
+
+@keyframes lp-drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(60px, 40px) scale(1.12); } }
+@keyframes lp-word-in { from { opacity: 0; transform: translateY(.35em); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes lp-line { from { transform: scaleX(0); } }
+@keyframes lp-bob { from { transform: translateY(0); } to { transform: translateY(-10px); } }
+@keyframes lp-marquee { to { transform: translateX(-50%); } }
+@keyframes lp-hot { 50% { box-shadow: 0 0 0 6px rgba(225, 29, 72, 0); } 0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, .45); } }
+@keyframes lp-swatch { 0%, 100% { background: #7c3aed; } 25% { background: #0f766e; } 50% { background: #c2410c; } 75% { background: #1d4ed8; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-aurora, .lp-word, .lp-underline::after, .lp-float, .lp-hot, .lp-swatch { animation: none; }
+  .lp-band-track { animation: none; }
+  .lp-band { overflow-x: auto; }
+  .lp-card, .lp-photo, .lp-ev, .lp-field { transition: none; }
+  .group:hover .lp-photo, .lp-ev:hover, .lp-field:hover, .lp-card[data-pos="0"]:hover { transform: none; }
+}

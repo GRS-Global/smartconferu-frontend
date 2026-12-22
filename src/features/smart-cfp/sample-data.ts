@@ -102,6 +102,8 @@ export interface SmartCall {
   look: TemplateId;
   /** The organizer's photo choice: missing = the city's photo found automatically, null = no photo. */
   photo?: PlacePhoto | null;
+  /** The organizer's own colour for the page (hex); unset = the look's own colour. */
+  accent?: string | null;
 }
 
 const BASE = {
@@ -250,7 +252,7 @@ website: "https://trustllm-workshop.org",
   },
   {
     ...BASE,
-    slug: "wcisa-2027", look: "classic", acronym: "WCISA 2027", edition: "7th", type: "Conference", mode: "In person", featured: true,
+    slug: "wcisa-2027", look: "classic", accent: "#1d4ed8", acronym: "WCISA 2027", edition: "7th", type: "Conference", mode: "In person", featured: true,
     title: "World Congress on Information Systems and Analytics",
     subject: "Business & Economics", city: "London", country: "United Kingdom", organizer: "University College London", contact: { name: "Dr. Hannah Clarke", email: "wcisa@ucl.ac.uk" },
     start: "2027-05-12", end: "2027-05-14", deadline: "2027-01-28", deadlineFor: "Abstract", listed: "2026-12-05", updated: "2026-12-09",

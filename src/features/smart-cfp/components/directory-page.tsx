@@ -1,19 +1,20 @@
 "use client";
 
-import { MapPin, Printer, Search, SlidersHorizontal, X } from "lucide-react";
-import Link from "next/link";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EVENT_TYPES, INDEXES, REGION_OF, SUBJECTS, daysLeft, loadCalls, monthKey, monthLabel, shortDate, type Attendance, type SmartCall } from "../sample-data";
-import { useReducedMotion, useRise } from "./motion";
+import { useRise } from "./motion";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SmartCfpFooter } from "./smart-cfp-footer";
-import { SplitFlap } from "./split-flap";
-import { TicketCard } from "./tickets";
+import { EventCard } from "./event-card";
+import { ListingHero } from "./listing-hero";
+import { ClosingSoon, Destinations, Fields, HowItWorks, OrganizerCta, TopicBand } from "./listing-sections";
 import "./smart-cfp.css";
+import "./listing.css";
 
-/* Smart CFP listing — "Departures board". The hero is a split-flap board of the next deadlines (it refreshes itself every few seconds,
-   rows open the call); under it a 60-day deadline timeline, month chips, the filters, every open call as a ticket, and "Browse open
-   calls" by topic / country (by region) / city / month with counts.
+/* Smart CFP listing — a marketing landing that is also the full directory. A bright hero ("Your research, on stage in <city>") with a
+   stack of venue-photo postcards and the search; a moving band of topics and cities; closing-soon cards with a live countdown;
+   destinations and fields as big tiles; then every open call as a photo card with the filters; how it works; browse A–Z; organizers.
    DESIGN PREVIEW — reads sample data (see ../sample-data.ts); search, filters and saving work on it so the flow can be tried. */
 
 const TABS = ["All open", "Closing soon", "Happening soon", "Newly added", "Featured"] as const;
@@ -21,95 +22,6 @@ type Tab = (typeof TABS)[number];
 const MODES: ("All" | Attendance)[] = ["All", "In person", "Online", "Hybrid"];
 const WINDOWS = [{ label: "Any time", days: 0 }, { label: "Within 7 days", days: 7 }, { label: "Within 30 days", days: 30 }, { label: "Within 90 days", days: 90 }];
 const LEGEND = "mb-2.5 text-[12px] font-bold uppercase tracking-[0.08em] text-ink-faint";
-const BOARD_ROWS = 5;
-const TIMELINE_DAYS = 60;
-const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-
-function boardDate(iso: string) {
-  const [, m, d] = iso.split("-").map(Number);
-  return `${String(d).padStart(2, "0")} ${MONTHS[m - 1]}`;
-}
-
-/** The hero's departures board. Rows roll up one place every 6 s (paused while the pointer or focus is on it, and never with
- *  "reduce motion"), so the tiles keep flipping. */
-function DeparturesBoard({ calls }: { calls: SmartCall[] }) {
-  const reduce = useReducedMotion();
-  const [offset, setOffset] = useState(0);
-  const [paused, setPaused] = useState(false);
-  useEffect(() => {
-    if (reduce || paused || calls.length <= 1) return undefined;
-    const t = setInterval(() => setOffset((o) => (o + 1) % calls.length), 6000);
-    return () => clearInterval(t);
-  }, [reduce, paused, calls.length]);
-
-  const rows = Array.from({ length: Math.min(BOARD_ROWS, calls.length || BOARD_ROWS) }, (_, i) => (calls.length ? calls[(i + offset) % calls.length] : null));
-  const grid = "sc-board-grid";
-  return (
-    <div className="sc-board-stage" onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-      <div className="sc-board">
-        <div className="mb-3 flex items-center justify-between gap-3 px-2.5">
-          <span className="sc-mono inline-flex items-center gap-2 text-[12px] font-bold tracking-[0.18em] text-violet-200">
-            <span className="sc-live h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" aria-hidden="true" /> NEXT DEADLINES
-          </span>
-          <span className="sc-mono hidden text-[11px] tracking-[0.14em] text-slate-500 sm:inline">SORTED BY DEADLINE · LIVE</span>
-        </div>
-        <div className={`sc-mono ${grid} px-2.5 pb-2 font-bold text-slate-500`} aria-hidden="true">
-          <span className="sc-board-label">DEADLINE</span><span className="sc-board-label">CONFERENCE</span><span className="sc-board-label hidden lg:block">CITY</span><span className="sc-board-label hidden sm:block">DAYS</span><span className="sc-board-label hidden sm:block">STATUS</span>
-        </div>
-        <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Next deadlines">
-          {rows.map((c, i) => {
-            if (!c) return <li key={i} className={`sc-board-row ${grid}`}><SplitFlap text="" length={6} size="inherit" /><span className="min-w-0 overflow-hidden"><SplitFlap text="" length={13} size="inherit" /></span></li>;
-            const left = daysLeft(c.deadline);
-            const status = left <= 15 ? "CLOSING" : "OPEN";
-            return (
-              <li key={i}>
-                <Link href={`/smart-cfp/${c.slug}`} data-cursor="Open" aria-label={`${c.acronym}, deadline ${shortDate(c.deadline)}, ${left} days left`} className={`sc-board-row ${grid}`}>
-                  <SplitFlap text={boardDate(c.deadline)} length={6} tone="amber" size="inherit" />
-                  <span className="min-w-0 overflow-hidden"><SplitFlap text={c.acronym} length={13} size="inherit" /></span>
-                  <span className="hidden lg:block"><SplitFlap text={c.city || "ONLINE"} length={9} size="inherit" /></span>
-                  <span className="hidden sm:block"><SplitFlap text={String(left).padStart(3, " ")} length={3} tone={left <= 15 ? "red" : "light"} size="inherit" /></span>
-                  <span className="hidden sm:block"><SplitFlap text={status} length={7} tone={status === "CLOSING" ? "red" : "green"} size="inherit" /></span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </div>
-  );
-}
-
-/** The next 60 days as a line, one pin per open call at its deadline. Hovering a pin lights its ticket; clicking jumps to it. */
-function DeadlineTimeline({ calls, hovered, onHover }: { calls: SmartCall[]; hovered: string | null; onHover: (s: string | null) => void }) {
-  const pins = calls.map((c) => ({ c, left: daysLeft(c.deadline) })).filter((p) => p.left >= 0 && p.left <= TIMELINE_DAYS);
-  const ticks = [0, 15, 30, 45, 60];
-  return (
-    <section data-rise aria-label="Deadlines in the next 60 days" className="rounded-[22px] border border-border bg-white px-5 pb-3 pt-5 sm:px-7">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="sc-display m-0 text-lg font-semibold">Your next 60 days</h2>
-        <span className="text-[13px] text-ink-soft">Each pin is a deadline. Hover to find the ticket, click to jump to it.</span>
-      </div>
-      <div className="tl-track mx-3 mt-2">
-        <div className="tl-axis" />
-        {ticks.map((t) => (
-          <span key={t} className="sc-mono absolute bottom-0 -translate-x-1/2 text-[10px] font-bold tracking-[0.1em] text-ink-faint" style={{ left: `${(t / TIMELINE_DAYS) * 100}%` }}>{t === 0 ? "TODAY" : `+${t}D`}</span>
-        ))}
-        {pins.map(({ c, left }) => {
-          const urgent = left <= 15;
-          return (
-            <a
-              key={c.slug} href={`#t-${c.slug}`} data-on={hovered === c.slug} onPointerEnter={() => onHover(c.slug)} onPointerLeave={() => onHover(null)} onFocus={() => onHover(c.slug)} onBlur={() => onHover(null)}
-              className={`tl-pin ${urgent ? "text-[#e11d48]" : "text-primary"}`} style={{ left: `${(left / TIMELINE_DAYS) * 100}%` }} aria-label={`${c.acronym}: ${left} days left`}
-            >
-              <span className="sc-mono whitespace-nowrap rounded-md bg-navy px-1.5 py-0.5 text-[10px] font-bold tracking-[0.06em] text-white">{c.acronym.replace(/ \d{4}$/, "")}</span>
-              <span className="tl-dot" />
-            </a>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
 
 /** Counts of a value across calls, A–Z. */
 function countBy(calls: SmartCall[], pick: (c: SmartCall) => string[]): [string, number][] {
@@ -135,12 +47,12 @@ function BrowseSection({ calls, initial, onPick }: { calls: SmartCall[]; initial
   })();
 
   return (
-    <section id="browse" data-rise aria-labelledby="browse-title" className="mx-auto mb-16 max-w-[1240px] scroll-mt-[calc(var(--site-nav-h,72px)+16px)] px-6 sm:px-8">
-      <div className="rounded-[26px] border border-border bg-white p-6 sm:p-9">
+    <section id="browse" data-rise aria-labelledby="browse-title" className="mx-auto mb-16 mt-24 max-w-[1240px] scroll-mt-[calc(var(--site-nav-h,72px)+16px)] px-6 sm:px-8">
+      <div className="rounded-[32px] border border-border bg-white p-6 sm:p-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-1.5">
             <span className="sc-mono text-[11px] font-bold tracking-[0.16em] text-primary">EXPLORE</span>
-            <h2 id="browse-title" className="sc-display m-0 text-[28px] font-semibold leading-tight">Browse open calls</h2>
+            <h2 id="browse-title" className="m-0 text-[30px] font-extrabold leading-tight tracking-[-0.03em]">Browse every open call</h2>
           </div>
           <div className="flex flex-wrap gap-1 rounded-[14px] border border-border bg-canvas p-1" role="group" aria-label="Browse by">
             {BROWSE_TABS.map((t) => (
@@ -201,7 +113,6 @@ export function DirectoryPage({ fontClass }: { fontClass: string }) {
   const [sort, setSort] = useState<"deadline" | "event" | "new">("deadline");
   const [saved, setSaved] = useState<string[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [hovered, setHovered] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [browseFirst, setBrowseFirst] = useState<BrowseTab>("Topic");
 
@@ -249,7 +160,8 @@ export function DirectoryPage({ fontClass }: { fontClass: string }) {
   const topicCounts = useMemo(() => countBy(open, (c) => c.topics), [open]);
   const monthCounts = useMemo(() => countBy(open, (c) => [monthKey(c.start)]).sort((a, b) => a[0].localeCompare(b[0])), [open]);
   const popularTopics = byCount(topicCounts).slice(0, 4);
-  const popularPlaces = byCount(cities).slice(0, 3);
+  const cityTiles = useMemo(() => byCount(cities.filter(([c]) => c)).map(([c, n]): [string, number, string] => [c, n, open.find((x) => x.city === c)?.country ?? ""]), [cities, open]);
+  const subjectCounts = useMemo(() => Object.fromEntries(countBy(open, (c) => [c.subject])), [open]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -307,6 +219,8 @@ export function DirectoryPage({ fontClass }: { fontClass: string }) {
     if (kind === "Month") setMonths([value]);
     toResults();
   };
+  const pickSubject = (v: string) => { resetAll(); setSubjects([v]); toResults(); };
+  const pickOnline = () => { resetAll(); setMode("Online"); toResults(); };
 
   const visibleTopics = topicCounts.filter(([t]) => t.toLowerCase().includes(topicSearch.trim().toLowerCase()));
   const topicList = allTopics || topicSearch ? visibleTopics : visibleTopics.slice(0, 6);
@@ -392,142 +306,96 @@ export function DirectoryPage({ fontClass }: { fontClass: string }) {
     </aside>
   );
 
-  const pill = "inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-violet-100 transition-colors hover:border-violet-300 hover:bg-white/10";
-
   return (
     <div ref={root} className={`${fontClass} min-h-screen bg-canvas text-ink`}>
       <SiteHeader />
 
-      {/* Hero: title, the departures board, search */}
-      <section className="sc-night relative overflow-hidden text-white">
-        <div className="mx-auto flex max-w-[1240px] flex-col items-center gap-9 px-6 pb-20 pt-14 text-center sm:px-8">
-          <div className="flex max-w-[780px] flex-col items-center gap-5">
-            <span className="sc-mono rounded-full border border-violet-300/30 bg-white/5 px-3.5 py-1.5 text-[12px] font-bold tracking-[0.18em] text-violet-200">SMART CFP · CALLS FOR PAPERS</span>
-            <h1 className="sc-display m-0 text-[42px] font-semibold leading-[1.02] tracking-[-0.02em] sm:text-[68px]">Every deadline.<br /><span className="italic text-violet-300">One board.</span></h1>
-            <p className="m-0 max-w-[600px] text-lg leading-relaxed text-slate-300">Open calls for papers from conferences worldwide, sorted by the next deadline. Pick where your research goes next, then submit straight from Smartconferu.</p>
-          </div>
+      <ListingHero calls={open} query={query} place={place} onQuery={setQuery} onPlace={setPlace} onSearch={toResults} popular={popularTopics} onTopic={(t) => pick("Topic", t)} />
 
-          <div className="w-full max-w-[1000px] text-left">
-            <DeparturesBoard calls={open} />
-          </div>
+      <TopicBand topics={byCount(topicCounts).map(([t]) => t)} places={cityTiles.map(([c]) => c)} onTopic={(t) => pick("Topic", t)} onCity={(c) => pick("City", c)} />
 
-          <form role="search" onSubmit={(e) => { e.preventDefault(); toResults(); }} className="-mt-2 flex w-full max-w-[760px] flex-wrap gap-2 rounded-[20px] bg-white p-2 text-left shadow-[0_30px_60px_-20px_rgba(0,0,0,.6)]">
-            <label className="flex flex-[2_1_220px] items-center gap-2.5 px-3.5 text-ink-faint">
-              <Search size={20} aria-hidden="true" /><span className="sr-only">Keyword</span>
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Topic, conference or acronym" className="h-12 w-full border-0 bg-transparent text-base text-ink outline-none placeholder:text-ink-faint" />
+      <ClosingSoon calls={open} />
+      <Destinations cities={cityTiles} onCity={(c) => pick("City", c)} online={open.filter((c) => c.mode === "Online").length} onOnline={pickOnline} />
+      <Fields counts={subjectCounts} onSubject={pickSubject} />
+
+      <main id="results" className="mx-auto max-w-[1240px] scroll-mt-[calc(var(--site-nav-h,72px)+16px)] px-6 pb-8 pt-24 sm:px-8">
+        <div data-rise className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-col gap-3">
+            <span className="sc-mono text-[12px] font-bold tracking-[0.16em] text-primary">ALL OPEN CALLS</span>
+            <h2 className="m-0 text-[32px] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-[44px]">Find the one <span className="lp-grad">made for your paper.</span></h2>
+          </div>
+          <div className="flex items-center gap-3 text-sm text-ink-soft">
+            <span><b className="text-ink">{calls ? shown.length : "…"}</b> of {open.length} open {open.length === 1 ? "call" : "calls"}</span>
+            <label className="flex items-center gap-2">Sort
+              <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="h-10 rounded-[12px] border border-border-strong bg-white px-2.5 text-sm text-ink">
+                <option value="deadline">Deadline: soonest</option><option value="event">Event date: soonest</option><option value="new">Newly added</option>
+              </select>
             </label>
-            <label className="flex flex-[1_1_150px] items-center gap-2 border-border px-3.5 text-ink-faint sm:border-l">
-              <MapPin size={18} aria-hidden="true" /><span className="sr-only">City, country or online</span>
-              <input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="City, country or online" className="h-12 w-full border-0 bg-transparent text-base text-ink outline-none placeholder:text-ink-faint" />
-            </label>
-            <button type="submit" className="h-[52px] flex-[1_1_auto] rounded-[14px] bg-primary px-6 text-base font-semibold text-white transition-colors hover:bg-primary-hover sm:flex-none">Find calls</button>
-          </form>
-          <div className="-mt-3 flex max-w-[900px] flex-col items-center gap-2.5 text-sm">
-            {popularTopics.length > 0 && (
-              <div className="flex flex-wrap justify-center gap-2">
-                <span className="py-1.5 text-slate-400">Popular topics:</span>
-                {popularTopics.map(([t, n]) => (
-                  <button key={t} type="button" onClick={() => pick("Topic", t)} className={pill}>{t}<span className="sc-mono text-[11px] text-violet-300">{n}</span></button>
-                ))}
-              </div>
-            )}
-            {popularPlaces.length > 0 && (
-              <div className="flex flex-wrap justify-center gap-2">
-                <span className="py-1.5 text-slate-400">Popular places:</span>
-                {popularPlaces.map(([c, n]) => (
-                  <button key={c} type="button" onClick={() => pick("City", c)} className={pill}><MapPin size={13} aria-hidden="true" />{c}<span className="sc-mono text-[11px] text-violet-300">{n}</span></button>
-                ))}
-                <a href="#browse" className="py-1.5 font-semibold text-violet-200 hover:underline">Browse all →</a>
-              </div>
-            )}
           </div>
         </div>
-      </section>
 
-      <div className="relative z-[1] mx-auto -mt-8 max-w-[1240px] px-6 sm:px-8">
-        <DeadlineTimeline calls={shown} hovered={hovered} onHover={setHovered} />
-      </div>
+        <div className="flex flex-wrap items-start gap-8">
+          <div className="w-full lg:hidden">
+            <button type="button" onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-strong bg-white px-4 text-[15px] font-semibold">
+              <SlidersHorizontal size={17} aria-hidden="true" /> Refine{chips.length ? ` (${chips.length})` : ""}
+            </button>
+            {filtersOpen && <div className="mt-4">{filters}</div>}
+          </div>
+          <div className="hidden w-[280px] shrink-0 lg:block">{filters}</div>
 
-      <main id="results" className="mx-auto flex max-w-[1240px] scroll-mt-[calc(var(--site-nav-h,72px)+16px)] flex-wrap items-start gap-8 px-6 pb-16 pt-8 sm:px-8">
-        <div className="w-full lg:hidden">
-          <button type="button" onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-strong bg-white px-4 text-[15px] font-semibold">
-            <SlidersHorizontal size={17} aria-hidden="true" /> Refine{chips.length ? ` (${chips.length})` : ""}
-          </button>
-          {filtersOpen && <div className="mt-4">{filters}</div>}
-        </div>
-        <div className="hidden w-[280px] shrink-0 lg:block">{filters}</div>
-
-        <section aria-label="Open calls" className="flex min-w-0 flex-[999_1_600px] flex-col gap-5">
-          {/* Months the events take place in */}
-          {monthCounts.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Event month">
-              <button type="button" aria-pressed={months.length === 0} onClick={() => setMonths([])} className={`h-10 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors ${months.length === 0 ? "border-navy bg-navy text-white" : "border-border-strong bg-white text-ink hover:border-primary"}`}>Any month</button>
-              {monthCounts.map(([k, n]) => {
-                const on = months.includes(k);
-                return (
-                  <button key={k} type="button" aria-pressed={on} onClick={() => setMonths(toggle(months, k))} className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors ${on ? "border-primary bg-primary text-white" : "border-border-strong bg-white text-ink hover:border-primary"}`}>
-                    {monthLabel(k)}<span className={`sc-mono text-[11px] ${on ? "text-violet-100" : "text-ink-faint"}`}>{n}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-1 rounded-[14px] border border-border bg-white p-1" role="group" aria-label="Show">
+          <section aria-label="Open calls" className="flex min-w-0 flex-[999_1_600px] flex-col gap-5">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Show">
               {TABS.map((t) => (
-                <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)} className={`h-9 rounded-[10px] px-3.5 text-sm font-semibold transition-colors ${tab === t ? "bg-navy text-white" : "text-ink-soft hover:text-ink"}`}>{t}</button>
+                <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)} className={`h-10 rounded-full px-4 text-sm font-semibold transition-colors ${tab === t ? "bg-ink text-white" : "border border-border-strong bg-white text-ink-soft hover:border-ink hover:text-ink"}`}>{t}</button>
               ))}
             </div>
-            <div className="flex items-center gap-3 text-sm text-ink-soft">
-              <span><b className="text-ink">{calls ? shown.length : "…"}</b> of {open.length} open {open.length === 1 ? "call" : "calls"}</span>
-              <label className="flex items-center gap-2">Sort
-                <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="h-10 rounded-[10px] border border-border-strong bg-white px-2.5 text-sm text-ink">
-                  <option value="deadline">Deadline: soonest</option><option value="event">Event date: soonest</option><option value="new">Newly added</option>
-                </select>
-              </label>
-            </div>
-          </div>
 
-          {chips.length > 0 && (
-            <div className="flex flex-wrap gap-2 text-[13px]">
-              {chips.map((c) => (
-                <span key={c.label} className="inline-flex items-center gap-1 rounded-full bg-primary-soft py-1 pl-3 pr-1 font-semibold text-primary">
-                  {c.label}
-                  <button type="button" onClick={c.clear} aria-label={`Remove filter ${c.label}`} className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-primary-soft-hover"><X size={14} aria-hidden="true" /></button>
-                </span>
-              ))}
-              <button type="button" onClick={clearAll} className="px-2 font-semibold text-ink-soft hover:text-primary hover:underline">Clear all</button>
-            </div>
-          )}
+            {monthCounts.length > 0 && (
+              <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Event month">
+                <button type="button" aria-pressed={months.length === 0} onClick={() => setMonths([])} className={`h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold transition-colors ${months.length === 0 ? "border-primary bg-primary-soft text-primary" : "border-border bg-white text-ink-soft hover:border-primary"}`}>Any month</button>
+                {monthCounts.map(([k, n]) => {
+                  const on = months.includes(k);
+                  return (
+                    <button key={k} type="button" aria-pressed={on} onClick={() => setMonths(toggle(months, k))} className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition-colors ${on ? "border-primary bg-primary-soft text-primary" : "border-border bg-white text-ink-soft hover:border-primary"}`}>
+                      {monthLabel(k)}<span className="text-[11px] opacity-70">{n}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
-          {calls && shown.length === 0 && (
-            <div className="flex flex-col items-center gap-3 rounded-[22px] border border-dashed border-border-strong bg-white p-10 text-center">
-              <SplitFlap text="NO MATCH" length={8} size="md" />
-              <p className="m-0 font-semibold">No calls match these filters.</p>
-              <button type="button" onClick={resetAll} className="text-sm font-semibold text-primary hover:underline">Clear filters and search</button>
-            </div>
-          )}
+            {chips.length > 0 && (
+              <div className="flex flex-wrap gap-2 text-[13px]">
+                {chips.map((c) => (
+                  <span key={c.label} className="inline-flex items-center gap-1 rounded-full bg-primary-soft py-1 pl-3 pr-1 font-semibold text-primary">
+                    {c.label}
+                    <button type="button" onClick={c.clear} aria-label={`Remove filter ${c.label}`} className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-primary-soft-hover"><X size={14} aria-hidden="true" /></button>
+                  </span>
+                ))}
+                <button type="button" onClick={clearAll} className="px-2 font-semibold text-ink-soft hover:text-primary hover:underline">Clear all</button>
+              </div>
+            )}
 
-          {shown.map((c) => (
-            <TicketCard key={c.slug} call={c} saved={saved.includes(c.slug)} onSave={() => setSaved(toggle(saved, c.slug))} highlighted={hovered === c.slug} onHover={setHovered} />
-          ))}
-        </section>
+            {calls && shown.length === 0 && (
+              <div className="flex flex-col items-center gap-3 rounded-[24px] border border-dashed border-border-strong bg-white p-12 text-center">
+                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary"><Search size={24} aria-hidden="true" /></span>
+                <p className="m-0 text-lg font-bold">No calls match these filters.</p>
+                <button type="button" onClick={resetAll} className="text-sm font-semibold text-primary hover:underline">Clear filters and search</button>
+              </div>
+            )}
+
+            <div className="grid gap-5 sm:grid-cols-2">
+              {shown.map((c) => <EventCard key={c.slug} call={c} saved={saved.includes(c.slug)} onSave={() => setSaved(toggle(saved, c.slug))} />)}
+            </div>
+          </section>
+        </div>
       </main>
+
+      <HowItWorks />
 
       {open.length > 0 && <BrowseSection calls={open} initial={browseFirst} onPick={pick} />}
 
-      {/* For organizers */}
-      <section className="mx-auto mb-16 max-w-[1240px] px-6 sm:px-8">
-        <div data-rise className="sc-night relative flex flex-wrap items-center justify-between gap-8 overflow-hidden rounded-[28px] px-7 py-10 text-white sm:px-12">
-          <div className="flex max-w-[620px] flex-col gap-3">
-            <span className="sc-mono text-[12px] font-bold tracking-[0.18em] text-violet-300">FOR ORGANIZERS</span>
-            <h2 className="sc-display m-0 text-[30px] font-semibold leading-tight sm:text-[38px]">Put your conference on the board in minutes.</h2>
-            <p className="m-0 text-base leading-relaxed text-slate-300">Paste your website. Our AI reads it and prints your listing — dates, topics, venue, fees and indexing. You check it and publish.</p>
-          </div>
-          <Link href="/smart-cfp/post" data-cursor="Start" className="inline-flex h-14 items-center gap-2.5 rounded-2xl bg-white px-7 text-base font-bold text-[#2e1065] transition-transform hover:-translate-y-0.5"><Printer size={19} aria-hidden="true" /> Post a CFP with AI</Link>
-        </div>
-      </section>
+      <OrganizerCta />
 
       <SmartCfpFooter />
     </div>

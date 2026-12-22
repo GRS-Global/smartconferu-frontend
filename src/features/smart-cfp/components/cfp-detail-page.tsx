@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, BadgeCheck, Bell, CalendarPlus, Check, ChevronDown, CircleCheck, Clock, Download, FileText, Flag, Globe, Link2, Mail, MapPin, Pencil, Send, Ticket, User } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BadgeCheck, Bell, CalendarPlus, Check, ChevronDown, CircleCheck, Palette, Clock, Download, FileText, Flag, Globe, Link2, Mail, MapPin, Pencil, Send, Ticket, User } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { SAMPLE_CALLS, SDG_NAMES, callPhoto, daysLeft, downloadIcs, eventDays, loadCall, monthKey, monthLabel, placeOf, shortDate, type KeyDate, type Person, type SmartCall, type TemplateId } from "../sample-data";
-import { TEMPLATES } from "../templates";
+import { LOOK_COLOUR, TEMPLATES, colourVars } from "../templates";
+import { ColourPicker } from "./colour-picker";
 import { BoardingHero, ClassicHero, EditorialHero, LifeHero, SpotlightHero, TechHero, type HeroProps } from "./detail-heroes";
 import { useRise } from "./motion";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -166,7 +167,7 @@ function Route({ dates, multiDay, call }: { dates: KeyDate[]; multiDay: boolean;
       {/* wide screens: a horizontal line */}
       <div className="relative mx-6 hidden pb-2 pt-14 md:block">
         <div className="absolute left-0 right-0 top-[67px] h-[3px] rounded-full bg-border" />
-        <div className="rt-fill absolute left-0 top-[67px] h-[3px] rounded-full" style={{ "--to": `${pct}%`, background: "linear-gradient(90deg, var(--primary), #a78bfa)" } as CSSProperties} />
+        <div className="rt-fill absolute left-0 top-[67px] h-[3px] rounded-full" style={{ "--to": `${pct}%`, background: "linear-gradient(90deg, var(--primary), var(--primary-light))" } as CSSProperties} />
         <div className="rt-fly absolute top-[34px] -translate-x-1/2" style={{ "--to": `${pct}%` } as CSSProperties}>
           <span className="rt-plane flex flex-col items-center">
             <span className="sc-mono mb-1 whitespace-nowrap rounded-md bg-navy px-1.5 py-0.5 text-[10px] font-bold tracking-[0.1em] text-white">TODAY</span>
@@ -219,9 +220,12 @@ function Route({ dates, multiDay, call }: { dates: KeyDate[]; multiDay: boolean;
 export function CfpDetailPage({ slug, fontClass }: { slug: string; fontClass: string }) {
   const [call, setCall] = useState<SmartCall | null | undefined>(undefined);
   const [look, setLook] = useState<TemplateId | null>(null);
+  const [colour, setColour] = useState<string | null | undefined>(undefined); // undefined = the organizer's colour
   useEffect(() => {
     void loadCall(slug).then((c) => {
       const q = new URLSearchParams(window.location.search).get("look");
+      const hex = new URLSearchParams(window.location.search).get("colour");
+      if (hex && /^[0-9a-f]{6}$/i.test(hex)) setColour(`#${hex}`);
       if (TEMPLATES.some((t) => t.id === q)) setLook(q as TemplateId);
       setCall(c);
     });
@@ -248,25 +252,44 @@ export function CfpDetailPage({ slug, fontClass }: { slug: string; fontClass: st
     if (t === call.look) u.searchParams.delete("look"); else u.searchParams.set("look", t);
     window.history.replaceState(window.history.state, "", u.toString());
   };
+  const pickColour = (hex: string | null) => {
+    setColour(hex);
+    const u = new URL(window.location.href);
+    if (hex) u.searchParams.set("colour", hex.replace("#", "")); else u.searchParams.delete("colour");
+    window.history.replaceState(window.history.state, "", u.toString());
+  };
+  const shown = colour === undefined ? call : { ...call, accent: colour };
   return (
     <div className={`${fontClass} min-h-screen bg-canvas text-ink`}>
       <SiteHeader />
-      <CfpDetailView call={call} template={template} />
+      <CfpDetailView call={shown} template={template} />
       <SmartCfpFooter />
-      <LookSwitcher value={template} onChange={choose} />
+      <LookSwitcher value={template} onChange={choose} colour={shown.accent ?? null} onColour={pickColour} />
     </div>
   );
 }
 
 /** Design preview only: switch the page between the looks. */
-function LookSwitcher({ value, onChange }: { value: TemplateId; onChange: (t: TemplateId) => void }) {
+function LookSwitcher({ value, onChange, colour, onColour }: { value: TemplateId; onChange: (t: TemplateId) => void; colour: string | null; onColour: (hex: string | null) => void }) {
+  const [open, setOpen] = useState(false);
   return (
+    <>
+    {open && (
+      <div className="fixed bottom-[76px] left-1/2 z-40 w-[min(560px,calc(100vw-24px))] -translate-x-1/2 rounded-[20px] border border-white/10 bg-[#0b1020]/95 p-4 text-white shadow-[0_20px_40px_-12px_rgba(0,0,0,.6)] backdrop-blur">
+        <div className="mb-3 text-[13px] font-semibold text-slate-200">Page colour <span className="font-normal text-slate-400">· organizers pick this when posting</span></div>
+        <ColourPicker value={colour} look={value} onChange={onColour} dark />
+      </div>
+    )}
     <div role="group" aria-label="Design preview: page look" className="fixed bottom-4 left-1/2 z-40 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-full border border-white/10 bg-[#0b1020]/95 p-1.5 pl-4 text-white shadow-[0_20px_40px_-12px_rgba(0,0,0,.6)] backdrop-blur">
       <span className="sc-mono mr-1 hidden text-[10px] font-bold tracking-[0.16em] text-violet-200 sm:inline">PREVIEW LOOK</span>
       {TEMPLATES.map((t) => (
         <button key={t.id} type="button" aria-pressed={value === t.id} onClick={() => onChange(t.id)} className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold transition-colors ${value === t.id ? "bg-white text-[#2e1065]" : "text-slate-300 hover:bg-white/10 hover:text-white"}`}>{t.name}</button>
       ))}
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`ml-1 inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-white/15 px-3.5 text-[13px] font-semibold transition-colors ${open ? "bg-white text-[#0b1020]" : "text-slate-200 hover:bg-white/10"}`}>
+        <Palette size={15} aria-hidden="true" />Colour<span className="h-3.5 w-3.5 rounded-full border border-white/50" style={{ background: colour ?? LOOK_COLOUR[value] }} aria-hidden="true" />
+      </button>
     </div>
+    </>
   );
 }
 
@@ -329,7 +352,7 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
     <div
       ref={root}
       className={`tpl tpl-${template} bg-canvas text-ink`}
-      style={preview ? ({ "--site-nav-h": "0px" } as CSSProperties) : undefined}
+      style={{ ...colourVars(call.accent, template), ...(preview ? { "--site-nav-h": "0px" } : {}) } as CSSProperties}
       onClickCapture={preview ? (e) => { const a = (e.target as HTMLElement).closest("a"); if (a && !a.getAttribute("href")?.startsWith("#")) e.preventDefault(); } : undefined}
     >
 
@@ -454,7 +477,7 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
               </ol>
               <div className="flex flex-col gap-4">
                 <div className="sc-night flex flex-col gap-3 rounded-[20px] p-5 text-white">
-                  <span className="sc-mono text-[11px] font-bold tracking-[0.14em] text-violet-200">AT A GLANCE</span>
+                  <span className="sc-mono text-[11px] font-bold tracking-[0.14em] text-[var(--primary-light)]">AT A GLANCE</span>
                   <div className="grid grid-cols-3 gap-2 text-center">
                     {[[days, days === 1 ? "day" : "days"], [call.tracks.length, call.tracks.length === 1 ? "track" : "tracks"], [topicCount, "topics"]].map(([v, k]) => (
                       <div key={String(k)} className="rounded-xl bg-white/5 py-3"><div className="sc-display text-[28px] font-semibold leading-none">{v}</div><div className="mt-1 text-[12px] text-slate-400">{k}</div></div>
@@ -607,7 +630,7 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
               ))}
             </div>
             <div className="text-sm text-slate-300">{shortDate(call.deadline)} · 23:59 {call.timeZone}</div>
-            <a href="#" data-cursor="Submit" className="sc-keep-light flex h-12 items-center justify-center gap-2 rounded-xl bg-white font-bold text-[#2e1065] transition-colors hover:bg-violet-100"><Send size={16} aria-hidden="true" /> Submit via Smartconferu</a>
+            <a href="#" data-cursor="Submit" className="sc-keep-light flex h-12 items-center justify-center gap-2 rounded-xl bg-white font-bold text-[var(--primary-deep)] transition-colors hover:bg-[var(--primary-soft)]"><Send size={16} aria-hidden="true" /> Submit via Smartconferu</a>
           </div>
 
           <RemindCard call={call} />
