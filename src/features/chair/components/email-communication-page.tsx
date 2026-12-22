@@ -1,6 +1,7 @@
 "use client";
 
 import { Bold, BookOpen, Check, ChevronDown, Clock, FileCheck, FileText, Italic, Layers, Link2, List, ListOrdered, Mail, Pencil, Send, Tag, Underline, User, Users, type LucideIcon } from "lucide-react";
+import { cleanEmailHtml } from "@/lib/clean-email-html";
 import Link from "next/link";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -46,7 +47,7 @@ const RichBox = forwardRef<EditorHandle, { onChange: (html: string) => void; pla
   const emit = () => { const e = el.current; if (!e) return; if (!e.textContent?.trim() && !e.querySelector("li,a")) e.innerHTML = ""; onChange(e.innerHTML); };
   useImperativeHandle(ref, () => ({
     insertText: (t) => { el.current?.focus(); document.execCommand("insertText", false, t); emit(); },
-    setHtml: (h) => { if (el.current) { el.current.innerHTML = h; emit(); } },
+    setHtml: (h) => { if (el.current) { el.current.innerHTML = cleanEmailHtml(h); emit(); } },
   }));
   const cmd = (name: string, value?: string) => { el.current?.focus(); document.execCommand(name, false, value); emit(); };
   const link = () => { const url = window.prompt("Link address (https://…)"); if (url && /^https?:\/\//i.test(url.trim())) cmd("createLink", url.trim()); };

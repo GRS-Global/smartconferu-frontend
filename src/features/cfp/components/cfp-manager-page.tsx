@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronRight, Clock, Eye, FileText, FileUp, Lock, Send, Settings, ShieldCheck, Sparkles, User, XCircle } from "lucide-react";
+import { safeHref } from "@/lib/safe-href";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -137,7 +138,7 @@ export function CfpManagerPage({ slug }: { slug: string }) {
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
         <div style={CARD} className="overflow-hidden rounded-2xl bg-white">
-          {row("Conference web page", info.webPage ? <><a href={info.webPage} target="_blank" rel="noreferrer" className="min-w-0 max-w-full flex-1 break-all text-sm font-medium text-primary hover:underline sm:truncate sm:break-normal">{info.webPage}</a><CopyButton text={info.webPage} label="Copy" /></> : <span className="text-sm text-ink-faint">Not set</span>, true)}
+          {row("Conference web page", info.webPage ? <>{safeHref(info.webPage) ? <a href={safeHref(info.webPage) ?? undefined} target="_blank" rel="noreferrer" className="min-w-0 max-w-full flex-1 break-all text-sm font-medium text-primary hover:underline sm:truncate sm:break-normal">{info.webPage}</a> : <span className="min-w-0 max-w-full flex-1 break-all text-sm text-ink-soft">{info.webPage}</span>}<CopyButton text={info.webPage} label="Copy" /></> : <span className="text-sm text-ink-faint">Not set</span>, true)}
           {draft && row("Submission link", <span className="text-sm italic text-ink-faint">{SUBMISSION_LINK_PENDING}</span>)}
           {cfp.status === "published" && cfp.publicSlug && row("CFP page", <><a href={pageLink} target="_blank" rel="noreferrer" className="min-w-0 max-w-full flex-1 break-all text-sm font-medium text-primary hover:underline sm:truncate sm:break-normal">{pageLink}</a><CopyButton text={pageLink} label="Copy" /></>)}
           {cfp.status === "published" && row("Submission link", <><a href={link} target="_blank" rel="noreferrer" className="min-w-0 max-w-full flex-1 break-all text-sm font-medium text-primary hover:underline sm:truncate sm:break-normal">{link}</a><CopyButton text={link} label="Copy" /></>)}

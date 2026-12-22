@@ -355,7 +355,7 @@ export interface AdminUser {
   affiliation: string | null;
   country: string | null;
   roles: string[];
-  status: "active" | "disabled";
+  status: "active" | "disabled" | "deleted";
   emailVerified: boolean;
   twoStepOn: boolean;
   createdAt: string;
@@ -370,7 +370,7 @@ export interface AdminUserDetail extends AdminUser {
   recentActivity: ActivityEntry[];
 }
 export type UserRoleFilter = "chair" | "reviewer" | "author";
-export type UserStateFilter = "active" | "unverified" | "suspended";
+export type UserStateFilter = "active" | "unverified" | "suspended" | "deleted";
 export interface AdminUsersSummary { total: number; joinedWeek: number; chairs: number; reviewers: number; activeReviewers: number; authors: number; unverified: number; suspended: number }
 export const loadUsersSummary = () => get<AdminUsersSummary>("/admin/users/summary");
 /** When they last signed in: in the last week, not for 30 / 90 days (or never), or never. */
@@ -594,7 +594,7 @@ export interface AdminTeamMember {
   /** Made admin from an existing user: they also use the user app. */
   alsoUser: boolean;
   twoStepOn: boolean;
-  status: "active" | "disabled";
+  status: "active" | "disabled" | "deleted";
   lastSignInAt: string | null;
   adminSince: string | null;
   addedBy: string | null;

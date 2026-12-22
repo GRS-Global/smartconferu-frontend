@@ -70,7 +70,7 @@ export function SecuritySettingsModal({ profile, save, onClose, onAddPhone }: { 
               {AUTH_API && <ActionItem icon={Laptop} title="Active sessions" subtitle="See where you are signed in and sign devices out" onClick={() => setDialog("sessions")} />}
               <ActionItem icon={Link2} title="Linked sign-in methods" subtitle="Google, ORCID, Microsoft" onClick={() => setDialog("linked")} />
               <ActionItem icon={GitMerge} title="Merge accounts" subtitle="Combine two accounts into one" onClick={() => setDialog("merge")} danger />
-              <ActionItem icon={Trash2} title="Delete account" subtitle="Permanently remove your account and all its data" onClick={() => setDialog("delete")} danger />
+              <ActionItem icon={Trash2} title="Delete account" subtitle="Close your account for good; papers, reviews and conferences stay with their conferences" onClick={() => setDialog("delete")} danger />
             </div>
           </Card>
 
@@ -137,7 +137,7 @@ export function SecuritySettingsModal({ profile, save, onClose, onAddPhone }: { 
       {dialog === "linked" && <LinkedSignInModal onClose={() => setDialog(null)} />}
       {dialog === "merge" && (AUTH_API ? <ConnectAccountModal mainEmail={profile.mainEmail} onClose={() => setDialog(null)} /> : <MergeAccountsModal onClose={() => setDialog(null)} />)}
       {dialog === "email" && <ChangeEmailModal currentEmail={profile.mainEmail} hasPassword={profile.hasPassword !== false} onClose={() => setDialog(null)} />}
-      {dialog === "twostep" && <TwoStepModal onClose={() => setDialog(null)} />}
+      {dialog === "twostep" && <TwoStepModal hasPassword={profile.hasPassword !== false} hasEmail={Boolean(profile.mainEmail)} onClose={() => setDialog(null)} />}
       {dialog === "sessions" && <SessionsModal onClose={() => setDialog(null)} />}
       {dialog === "delete" && <DeleteAccountModal onClose={() => setDialog(null)} />}
     </>

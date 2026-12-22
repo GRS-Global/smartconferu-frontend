@@ -101,7 +101,7 @@ export function DeleteAccountModal({ onClose }: { onClose: () => void }) {
     <Modal title="Delete Account" onClose={() => { if (!busy) onClose(); }}>
       <div className="mb-4 flex items-start gap-2 rounded-lg border border-[var(--danger-border-soft,#FECACA)] bg-danger-soft p-3">
         <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-danger-ink" />
-        <p className="text-xs font-medium leading-relaxed text-danger-ink">This permanently deletes your account and profile. This can&apos;t be undone.</p>
+        <p className="text-xs font-medium leading-relaxed text-danger-ink">You will be signed out and can&apos;t sign in again. This can&apos;t be undone by you. If you have papers, reviews or a conference, they stay with the conference and show your name with “Deleted user”. This email address can&apos;t be used for a new account.</p>
       </div>
       <p className="mb-3 text-sm leading-relaxed text-ink-muted">Type <span className="font-bold">DELETE</span> below to confirm.</p>
       <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void run(); } }} placeholder="DELETE" aria-label="Type DELETE to confirm" className="mb-5 w-full rounded-lg border-[1.5px] border-line px-3.5 py-2.5 text-sm text-ink outline-none placeholder:text-slate-400 focus:border-danger" />

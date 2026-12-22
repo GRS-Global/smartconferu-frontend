@@ -21,7 +21,11 @@ export async function enableTotp(code: string): Promise<string[]> {
   setAccessToken(r.accessToken);
   return r.recoveryCodes;
 }
-export const disableTotp = (code: string) => api("/auth/mfa/totp/disable", { method: "POST", body: { code: code.trim() } });
+/** Turning it off also needs the account password, or (no password) the code from requestReauthCode. */
+export const disableTotp = (code: string, currentPassword?: string, emailCode?: string) =>
+  api("/auth/mfa/totp/disable", { method: "POST", body: { code: code.trim(), currentPassword: currentPassword || undefined, emailCode: emailCode?.trim() || undefined } });
+/** Emails a confirmation code to an account that has no password (changing the email, turning two-step off). */
+export const requestReauthCode = () => api("/auth/reauth/code", { method: "POST" });
 /** Replaces the recovery codes (the old ones stop working). Resolves the new ones, shown once. */
 export async function newRecoveryCodes(code: string): Promise<string[]> {
   return (await api<{ recoveryCodes: string[] }>("/auth/mfa/recovery-codes", { method: "POST", body: { code: code.trim() } })).recoveryCodes;
@@ -38,12 +42,18 @@ export async function signOutEverywhere(): Promise<void> {
 
 /* ---- sign-in email address ---- */
 /** Emails a confirmation link to the new address. The password is required when the account has one. */
-export const requestEmailChange = (newEmail: string, currentPassword?: string) =>
-  api("/auth/email/change", { method: "POST", body: { newEmail: newEmail.trim(), currentPassword: currentPassword || undefined } });
+export const requestEmailChange = (newEmail: string, currentPassword?: string, emailCode?: string) =>
+  api("/auth/email/change", { method: "POST", body: { newEmail: newEmail.trim(), currentPassword: currentPassword || undefined, emailCode: emailCode?.trim() || undefined } });
 /** The emailed link (public: it works without being signed in). */
 export async function confirmEmailChange(token: string): Promise<void> {
   try { await api("/auth/email/change/confirm", { auth: false, method: "POST", body: { token } }); }
   catch (e) { throw asBrokenLink(e, "This link has expired or was already used. Please ask for a new one in Settings."); }
+}
+
+/** The "This wasn't me" link sent to the OLD address after an email change (public: the link itself is the proof). */
+export async function revertEmailChange(token: string): Promise<void> {
+  try { await api("/auth/email/revert", { auth: false, method: "POST", body: { token } }); }
+  catch (e) { throw asBrokenLink(e, "This link has expired or was already used."); }
 }
 
 /** The emailed link of a personal / professional address saved under My Profile › Email addresses (public: the link itself proves the address). */
