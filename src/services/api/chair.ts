@@ -7,7 +7,7 @@ import {
   type CfpFacts, type SubmissionPolicy, type ChairAuthor, type ChairConference, type ChairPaper, type InitialFacets, type PlagFacets, type PeerFacets, type ReviewRow, type ReviewerRowsPage, type PaperFacets, type PaperPageResult, type PaperQuery, type ChairPaperDetail, type PaperRegistration, type ChairReviewer, type DeclinedReviewer, type ReviewBoard, type ScreeningFile, type ConferenceInfo, type ConferenceSettings, type DecisionType, type DeletionRequest,
   type ChairEmailLog, type ChairActivityLog, type ChairDashboard, type LogPage, type LicenseRequest, type ConferenceTemplate, type EmailTemplates, type InviteResult, type Outcome, type PoolReviewer, type ReviewerPool, type ScreeningCriteria, type ScreeningReminder, type ScreeningReminders, type ScreeningRecord,
 } from "@/types/chair";
-import type { ChairService, ReportReading } from "../chair";
+import type { AssignResult, ChairService, ReportReading } from "../chair";
 import { ServiceError } from "../errors";
 import { EMPTY_HYBRID_DATES, hybridDetails, readHybridDates, type HybridDates } from "@/lib/hybrid-dates";
 import { isValidEmail } from "@/lib/email";
@@ -323,7 +323,7 @@ const implemented: Partial<ChairService> = {
 
   async loadReviewerRows(slug, query, { offset, limit = PAGE_LIMIT }) {
     const p = new URLSearchParams();
-    for (const k of ["track", "load", "ontime", "helpful", "status"] as const) if (query[k] !== "all") p.set(k, query[k]);
+    for (const k of ["track", "load", "ontime", "status"] as const) if (query[k] !== "all") p.set(k, query[k]);
     if (query.search.trim()) p.set("search", query.search.trim());
     if (query.sort) { p.set("sort", query.sort); p.set("dir", query.dir); }
     if (offset) p.set("offset", String(offset));
@@ -610,14 +610,22 @@ const implemented: Partial<ChairService> = {
   },
 
   /** Gives papers to a reviewer (an invited one gets them queued on the invitation). Returns the papers given. */
-  async assignPapers(reviewer, paperDbIds, dueISO) {
-    const given: string[] = [];
+  async assignPapers(reviewer, paperDbIds, dueISO, options) {
+    const given: AssignResult = [];
+    const skipped: Array<{ id: string; reason: string }> = [];
     let last: unknown = null;
+    // Several papers to one reviewer: the server holds the per-paper emails and ONE email listing them all is asked for at the end.
+    const oneMail = paperDbIds.length > 1 && Boolean(options?.conference) && Boolean(reviewer.userId);
     for (const id of paperDbIds) {
-      try { await api(`/submissions/${id}/assignments`, { method: "POST", body: { memberIds: [reviewer.memberId], dueDate: dueISO || null } }); given.push(id); }
-      catch (e) { last = e; }
+      try { await api(`/submissions/${id}/assignments`, { method: "POST", body: { memberIds: [reviewer.memberId], dueDate: dueISO || null, ...(oneMail ? { holdEmail: true } : {}) } }); given.push(id); }
+      catch (e) { last = e; skipped.push({ id, reason: e instanceof Error ? e.message : "Something went wrong." }); }
     }
     if (!given.length && last) throw last;
+    given.skipped = skipped;
+    if (oneMail && given.length) {
+      try { await api(`/conferences/${options!.conference}/review-assignments/notify`, { method: "POST", body: { memberId: reviewer.memberId, submissionIds: [...given] } }); }
+      catch (e) { given.mailProblem = `${reviewer.name} has the papers, but the email telling them wasn't sent: ${e instanceof Error ? e.message : "something went wrong"}`; }
+    }
     return given;
   },
   /** Takes someone off the committee: the backend also takes them off their papers. */

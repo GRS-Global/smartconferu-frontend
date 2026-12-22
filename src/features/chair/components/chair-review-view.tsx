@@ -4,6 +4,7 @@ import { AlertTriangle, Bell, Calendar, Check, Clock, KeyRound, MessageSquare, P
 import type { CSSProperties, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { ChairPaperDetail, ChairReviewer, DecisionType } from "@/types/chair";
+import type { ReviewSection } from "@/features/reviewer/form-schema";
 import { daysUntil } from "../peer-review";
 import { textColor } from "@/lib/text-color";
 
@@ -103,7 +104,58 @@ function status(r: ChairReviewer): { text: string; tone: string; note: string } 
 const SMALL = "inline-flex cursor-pointer items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] font-semibold text-ink-muted transition-colors hover:border-primary-soft-border hover:text-primary disabled:cursor-not-allowed disabled:opacity-50";
 const PILL = "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 
-function ReviewerCard({ r, locked, shareOff = false, onShare, onEdit, onDecide, onAction }: { r: ChairReviewer; locked: boolean; /** Sharing results with authors is turned off for the conference. */ shareOff?: boolean; onShare: (r: ChairReviewer, shared: boolean) => void; onEdit: (r: ChairReviewer) => void; onDecide: (r: ChairReviewer, approve: boolean) => void; onAction: (type: "remind" | "extend" | "message" | "remove", r: ChairReviewer) => void }) {
+/** Every answer of the reviewer's form, section by section (the comments to the author and to the chair are shown below it, in their own boxes). */
+function ReviewAnswers({ form, review }: { form: ReviewSection[]; review: NonNullable<ChairReviewer["review"]> }) {
+  // Older reviews kept the overall score and the confidence only in their own columns: they count as the answers to those two questions.
+  const answers: Record<string, unknown> = { ...review.answers, "f-score": review.answers["f-score"] ?? review.score ?? undefined, "f-confidence": review.answers["f-confidence"] ?? (review.confidence ? cap(review.confidence) : undefined) };
+  const SKIP = new Set(["f-to-chair", "f-to-author"]);
+  const blank = (v: unknown) => v === undefined || v === null || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && v.length === 0);
+  const sections = form.map((sec) => ({ sec, fields: sec.fields.filter((fl) => !SKIP.has(fl.id)) })).filter((x) => x.fields.length);
+  if (!sections.length) return null;
+  const any = sections.some(({ fields }) => fields.some((fl) => !blank(answers[fl.id]) && fl.id !== "f-score" && fl.id !== "f-confidence"));
+  if (!any) return <p className="mt-3 rounded-lg bg-canvas px-3.5 py-2.5 text-xs text-ink-faint">The detailed answers of the review form were not saved for this review: only the overall score, confidence and comments are on record. Use “View &amp; edit review” to fill them in.</p>;
+  return (
+    <div className="mt-3 space-y-3 rounded-lg bg-canvas px-3.5 py-3">
+      {sections.map(({ sec, fields }) => {
+        const scores = fields.filter((fl) => fl.type === "score");
+        const others = fields.filter((fl) => fl.type !== "score");
+        return (
+          <div key={sec.id}>
+            <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-faint">{sec.name}</div>
+            {scores.length > 0 && (
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
+                {scores.map((fl) => {
+                  const v = answers[fl.id]; const max = fl.max ?? 5; const n = typeof v === "number" ? v : Number(v);
+                  return (
+                    <div key={fl.id} className="flex items-center justify-between gap-3 text-[12.5px]">
+                      <dt className="min-w-0 text-ink-soft">{fl.label}</dt>
+                      <dd className="flex shrink-0 items-center gap-2 font-bold tabular-nums text-navy">
+                        {blank(v) || Number.isNaN(n) ? <span className="font-normal text-ink-faint">Not answered</span> : <><span aria-hidden="true" className="inline-flex h-1.5 w-16 overflow-hidden rounded-full bg-line"><span style={{ width: `${Math.min(100, (n / max) * 100)}%` }} className="h-full bg-[#F59E0B]" /></span>{n}<span className="text-[10.5px] font-semibold text-ink-faint">/{max}</span></>}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            )}
+            {others.map((fl) => {
+              const v = answers[fl.id];
+              return (
+                <div key={fl.id} className="mt-2 text-[13px]">
+                  <div className="text-xs font-semibold text-ink-muted">{fl.label}</div>
+                  {blank(v) ? <p className="mt-0.5 text-ink-faint">Not answered</p>
+                    : fl.type === "single_choice" ? <span className="mt-0.5 inline-block rounded bg-muted px-2 py-0.5 text-[12px] font-semibold text-ink-soft">{Array.isArray(v) ? v.join(", ") : String(v)}</span>
+                    : <p className="mt-0.5 whitespace-pre-wrap leading-relaxed text-ink">{String(v)}</p>}
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ReviewerCard({ form, r, locked, shareOff = false, onShare, onEdit, onDecide, onAction }: { form: ReviewSection[]; r: ChairReviewer; locked: boolean; /** Sharing results with authors is turned off for the conference. */ shareOff?: boolean; onShare: (r: ChairReviewer, shared: boolean) => void; onEdit: (r: ChairReviewer) => void; onDecide: (r: ChairReviewer, approve: boolean) => void; onAction: (type: "remind" | "extend" | "message" | "remove", r: ChairReviewer) => void }) {
   const st = status(r); const rec = recOf(r); const rv = r.review;
   return (
     <li className="rounded-xl border border-line p-3.5">
@@ -154,6 +206,7 @@ function ReviewerCard({ r, locked, shareOff = false, onShare, onEdit, onDecide, 
             <span className="text-xs text-ink-muted tabular-nums">{rv.score ?? "–"} / 5</span>
             {rv.confidence && <span className="rounded bg-muted px-2 py-0.5 text-[11px] font-semibold text-ink-soft">{cap(rv.confidence)} confidence</span>}
           </div>
+          <ReviewAnswers form={form} review={rv} />
           {rv.commentsToAuthor && (
             <div className="mt-3 border-l-2 border-line pl-3">
               <div className="text-xs font-semibold text-ink-muted">Comments to author</div>
@@ -204,7 +257,7 @@ export function ReviewBody(p: ReviewBodyProps) {
             </div>
           )}>Reviewers &amp; Scores</Title>
           {detail.reviewers.length === 0 ? <p className="text-sm text-ink-soft">No reviewers assigned yet.</p> : (
-            <ul className="space-y-3">{detail.reviewers.map((r) => <ReviewerCard key={r.assignmentId} r={r} locked={locked} shareOff={detail.shareResults === false} onShare={p.onShare} onEdit={p.onEdit} onDecide={p.onDecideExtension} onAction={p.onReviewerAction} />)}</ul>
+            <ul className="space-y-3">{detail.reviewers.map((r) => <ReviewerCard key={r.assignmentId} form={detail.form} r={r} locked={locked} shareOff={detail.shareResults === false} onShare={p.onShare} onEdit={p.onEdit} onDecide={p.onDecideExtension} onAction={p.onReviewerAction} />)}</ul>
           )}
           {detail.declined.length > 0 && (
             <div className="mt-5">

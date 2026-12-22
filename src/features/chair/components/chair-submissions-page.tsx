@@ -188,7 +188,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
   };
   const performDelete = (ids: string[]) => run(async () => { await (await getChairService()).deleteSubmissions(ids); }, () => { setSelection((cur) => { const next = { ...cur }; ids.forEach((id) => delete next[id]); return next; }); setConfirmDelete(null); });
   const closeBulk = () => { setBulk(null); setActionError(""); };
-  const bulkAssign = (reviewers: PoolReviewer[], due: string) => run(async () => { const svc = await getChairService(); for (const r of reviewers) await svc.assignPapers(r, selectedPapers.map((p) => p.dbId), due); }, closeBulk);
+  const bulkAssign = (reviewers: PoolReviewer[], due: string) => run(async () => { const svc = await getChairService(); const notes: string[] = []; for (const r of reviewers) { const given = await svc.assignPapers(r, selectedPapers.map((p) => p.dbId), due, { conference: slug }); const refused = [...new Set((given.skipped ?? []).map((x) => x.reason))].slice(0, 2); if (refused.length) notes.push(`${r.name}: ${given.skipped!.length} of ${selectedPapers.length} papers not assigned. ${refused.join(" ")}`); if (given.mailProblem) notes.push(given.mailProblem); } if (notes.length) { reload(); paged.reload(); throw new Error(`Done for the rest. ${notes.join(" ")}`); } }, closeBulk);
   const bulkDecision = (type: DecisionType) => run(async () => { const svc = await getChairService(); for (const p of selectedPapers) await svc.recordDecision(p.dbId, type.id, ""); }, closeBulk);
   const bulkTrack = (track: string) => run(async () => { await (await getChairService()).setSubmissionTrack(selectedPapers.map((p) => p.dbId), track); }, closeBulk);
 

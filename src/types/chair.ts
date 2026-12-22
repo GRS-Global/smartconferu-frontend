@@ -417,17 +417,16 @@ export interface ReviewerRow {
   tracks: string[];
   status: "invited" | "active" | "declined";
   invitedAt: string;
-  papers: Array<{ paperId: string; paperDbId: string; title: string; state: "done" | "active" | "waiting" | "invite" | "overdue"; due: string; submittedAt: string | null; decided: boolean }>;
+  papers: Array<{ paperId: string; paperDbId: string; assignmentId: string; title: string; state: "done" | "active" | "waiting" | "invite" | "overdue"; due: string; submittedAt: string | null; decided: boolean }>;
   assigned: number;
   done: number;
   reviewStatus: "not_started" | "in_progress" | "completed";
   sent: number;
   onTime: number;
   rate: number | null;
-  helpful: number;
   overdueNow: number;
 }
-export interface ReviewerRowsQuery { search: string; track: string; load: string; ontime: string; helpful: string; status: string; sort: "name" | "assigned" | "ontime" | "helpful" | null; dir: "asc" | "desc" }
+export interface ReviewerRowsQuery { search: string; track: string; load: string; ontime: string; status: string; sort: "name" | "assigned" | "ontime" | null; dir: "asc" | "desc" }
 export interface ReviewerRowsPage { total: number; all: number; offset: number; rows: ReviewerRow[]; canAssign: boolean }
 export interface PaperPageResult {
   /** Papers that match (all pages), and every paper of the conference. */
