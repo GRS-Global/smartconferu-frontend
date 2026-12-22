@@ -6,6 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { tickIds, useRangeSelect } from "@/lib/use-range-select";
 import { sendEmailEvent } from "@/services/action-emails";
 import type { ChairPaper, DecisionType, PoolReviewer } from "@/types/chair";
+import { ReviewerPickLabel, ReviewerSearchBox, filterReviewers } from "./reviewer-pick-label";
 
 /* The Submissions list's bulk-action dialogs (the prototype's ContactModal, AssignReviewersBulkModal, EditDecisionsModal and
    EditTrackModal): each one works on the papers ticked in the list. */
@@ -75,17 +76,21 @@ export function ContactDialog({ open, papers, onClose }: { open: boolean; papers
 export function AssignReviewersDialog({ open, count, reviewers, defaultDue, busy, error, onAssign, onClose }: { open: boolean; count: number; reviewers: PoolReviewer[]; defaultDue: string; busy: boolean; error: string; onAssign: (members: PoolReviewer[], due: string) => void; onClose: () => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [due, setDue] = useState(defaultDue);
+  const [q, setQ] = useState("");
+  const shown = filterReviewers(reviewers, q);
   const range = useRangeSelect();
-  const pick = range({ ids: reviewers.map((r) => r.memberId), isSelected: (id) => picked.includes(id), setMany: (ids, on) => setPicked((l) => tickIds(l, ids, on)) });
+  const pick = range({ ids: shown.map((r) => r.memberId), isSelected: (id) => picked.includes(id), setMany: (ids, on) => setPicked((l) => tickIds(l, ids, on)) });
   return (
     <Dialog open={open} onClose={onClose} title="Assign Reviewers" size="lg">
       <p className="mb-4 text-sm text-ink-muted">Assign to {count} selected submission{plural(count)}.</p>
+      <ReviewerSearchBox value={q} onChange={setQ} />
       <div className="mb-5 max-h-64 space-y-1 overflow-y-auto rounded-xl border border-line px-3 py-1.5">
         {reviewers.length === 0 && <p className="text-xs text-ink-faint">No reviewers invited yet — add some from Reviewers first.</p>}
-        {reviewers.map((r) => (
+        {reviewers.length > 0 && shown.length === 0 && <p className="py-2 text-xs text-ink-faint">No reviewer matches “{q.trim()}”.</p>}
+        {shown.map((r) => (
           <label key={r.memberId} {...pick.row(r.memberId)} className="flex cursor-pointer items-start gap-2.5 py-2 text-sm text-ink">
             <input type="checkbox" checked={picked.includes(r.memberId)} {...pick.box(r.memberId)} style={{ accentColor: "var(--primary)" }} className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded" />
-            <span className="font-medium">{r.name}</span>
+            <ReviewerPickLabel rev={r} />
           </label>
         ))}
       </div>

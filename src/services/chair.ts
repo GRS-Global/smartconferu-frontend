@@ -31,6 +31,9 @@ export interface ScreeningEmailPreview {
   attachPaper?: boolean;
 }
 
+/** The papers a reviewer was given. `skipped`: the papers the server refused (with its reason, e.g. the reviewer is at the paper limit); `mailProblem`: set when the one email listing the papers couldn't be queued. */
+export type AssignResult = string[] & { skipped?: Array<{ id: string; reason: string }>; mailProblem?: string };
+
 export interface ChairService {
   /** Every submitted paper of a conference (by its slug) as its chair sees it (with `paper`: only that paper, "ICX-12", for its own page), the conference's decision types and its screening
    *  steps. Row Level Security returns them only to the conference's chairs. */
@@ -66,7 +69,7 @@ export interface ChairService {
   /** Takes someone off the committee, with their assignments in this conference. */
   removeReviewer(conferenceSlug: string, reviewer: PoolReviewer, paperDbIds: string[]): Promise<void>;
   /** Gives papers to a reviewer. Someone without an account yet gets them queued on their committee invitation. Returns the papers given. */
-  assignPapers(reviewer: PoolReviewer, paperDbIds: string[], dueISO: string | null): Promise<string[]>;
+  assignPapers(reviewer: PoolReviewer, paperDbIds: string[], dueISO: string | null, options?: { conference?: string }): Promise<AssignResult>;
   /** Every paper's uploaded versions (newest last) with what the PDF check found, for the Initial Check and Plagiarism Check pages. By the paper's database id. */
   loadScreeningFiles(conferenceSlug: string, options?: { paper?: string }): Promise<Record<string, ScreeningFile[]>>;
   /** Saves the chair's screening record of one version (`save_screening`; the database refuses anyone who is not a chair of the conference). */

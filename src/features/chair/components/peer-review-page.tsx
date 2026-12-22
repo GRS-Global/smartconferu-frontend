@@ -3,7 +3,7 @@
 import { ListScrollEnd } from "@/components/ui/scroll-paging";
 import { useDebounced } from "@/lib/use-debounced";
 import { paperNo, showPaperId } from "@/lib/paper-id";
-import { Bell, Check, ChevronDown, ChevronRight, Download, ChevronsUpDown, ChevronUp, Clock, FileCheck, FileText, Info, Mail, Send, Sparkles, UserMinus, UserPlus, X, type LucideIcon } from "lucide-react";
+import { Bell, Check, ChevronDown, ChevronRight, Download, ChevronsUpDown, ChevronUp, Clock, FileCheck, FileText, Info, Mail, RefreshCw, Send, Sparkles, UserMinus, UserPlus, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
@@ -16,13 +16,14 @@ import { FlowToast, type FlowToastData } from "@/components/ui/flow-toast";
 import { ConferenceShell } from "@/features/workspace/components/conference-shell";
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { sendActionEmails } from "@/services/action-emails";
-import { getChairService } from "@/services/chair";
+import { getChairService, type AssignResult } from "@/services/chair";
 import type { ChairPaper, DecisionType, PaperQuery, PeerFacets, PoolReviewer, ReviewBoard } from "@/types/chair";
 import { AssignReviewerPopover, type AssignCandidate } from "./assign-reviewer-popover";
 import { AddReviewersModal } from "./add-reviewers-modal";
 import { addReviewersToPaper, type AddPick } from "../add-reviewers";
 import { ReviewTimelineStrip } from "./review-timeline-strip";
 import { AssignSameModal } from "./assign-same-modal";
+import { limitOf } from "./reviewer-pick-label";
 import { AutoAssignModal } from "./auto-assign-modal";
 import { EditDecisionsModal } from "./edit-decisions-modal";
 import { isOnPaper, loadOf, newAssignmentDue, rankReviewersFor, reviewerConflict, type LoadSource, type PlanItem } from "../assign-rules";
@@ -156,13 +157,14 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   const icNow = icOn ? icF : "all", plNow = plOn ? plF : "all";
   const viewKey = `${filter}|${track}|${tq}|${icNow}|${plNow}|${idq}|${f.reviewers}|${f.due}|${f.score}|${f.decision}`;
   const keptIds = kept.view === viewKey ? kept.ids : [];
-  const keptKey = keptIds.join(",");
   const baseQuery = useDebounced<PaperQuery>({ stage: "all", sort: null, dir: sort.dir, filters: {}, from: "", to: "", list: "peer", peer: { filter, track, id: f.id, title: f.title, reviewers: f.reviewers, due: f.due, score: f.score, decision: f.decision, ic: icNow, pl: plNow, keep: [], sort: sort.key } }, 300);
-  // The papers the chair just worked on stay in the list at once (not after the search delay).
-  const query = useMemo<PaperQuery>(() => ({ ...baseQuery, peer: { ...baseQuery.peer!, keep: keptKey ? keptKey.split(",") : [] } }), [baseQuery, keptKey]);
+  // The list is not re-asked when a paper is worked on: `touch` swaps just that row (see use-paged-papers `patch`).
+  const query = useMemo<PaperQuery>(() => ({ ...baseQuery, peer: { ...baseQuery.peer!, keep: [] } }), [baseQuery]);
   const paged = usePagedPapers(slug, query, { board: true, enabled: ready0 });
   const [version, setVersion] = useState(0);
   const refresh = () => { reload(); paged.reload(); setVersion((v) => v + 1); };
+  // After a change to some papers: only those rows and the counts are read again, so the list, the pages scrolled in and the scroll position stay.
+  const touch = (ids: string[]) => { keep(ids); void paged.patch(ids); reload(); setVersion((v) => v + 1); };
   const fac: PeerFacets = paged.peer ?? EMPTY_PEER;
   const screening = ready0 ? state.data.screening : null;
   const rowsBoard: ReviewBoard = { target: fac.target, deadline: fac.deadline, papers: paged.board?.papers ?? {} };
@@ -257,9 +259,9 @@ export function PeerReviewPage({ slug }: { slug: string }) {
     setBusy(true);
     try {
       await (await getChairService()).recordDecision(r.paper.dbId, type.id, "");
-      keep([r.paper.dbId]);
+      const touched = [r.paper.dbId];
       setToast({ title: `${showPaperId(r.paper.id)} · ${type.label}`, text: type.outcome === "no_decision" ? "The decision was taken back." : "Decision recorded. The authors aren't emailed yet — use Notify authors." });
-      refresh();
+      touch(touched);
     } catch (e) { setToast({ title: "Couldn't record the decision", text: e instanceof Error ? e.message : "Something went wrong." }); } finally { setBusy(false); }
   };
   const notifyAll = async () => {
@@ -290,9 +292,9 @@ export function PeerReviewPage({ slug }: { slug: string }) {
       if (rev.userId) for (const id of given) { mail = (await sendActionEmails("reviews_assigned", { submissionId: id, reviewerIds: [rev.userId] })) ?? mail; }
       // The popover stays open so the chair can add the next reviewer; it closes by itself once the paper has all the reviewers the conference wants.
       if (r.reviewers.length + 1 >= r.target) setAssignFor(null);
-      keep([r.paper.dbId]);
+      const touched = [r.paper.dbId];
       setToast({ title: "Reviewer assigned", text: `${rev.name} · ${showPaperId(r.paper.id)} · review due ${day(due)}. They're emailed to accept the paper.${mail ? ` ${mail}` : ""}` });
-      refresh();
+      touch(touched);
     } catch (e) { setToast({ title: "Couldn't assign the reviewer", text: e instanceof Error ? e.message : "Something went wrong." }); } finally { setBusy(false); }
   };
   const addReviewers = async (r: PrRow, picks: AddPick[], due: string) => {
@@ -300,30 +302,33 @@ export function PeerReviewPage({ slug }: { slug: string }) {
     try {
       const { names, count, mail } = await addReviewersToPaper(slug, r.paper.dbId, picks, due);
       setAddFor(null);
-      keep([r.paper.dbId]);
+      const touched = [r.paper.dbId];
       setToast({ title: names.length > 1 ? `${names.length} reviewers assigned` : "Reviewer assigned", text: `${names.join(", ")} · ${showPaperId(r.paper.id)} · review due ${day(due)}.${count === 0 ? " Already on the paper." : ""}${mail ? ` ${mail}` : ""}` });
-      refresh();
+      touch(touched);
     } catch (e) { setAddError(e instanceof Error ? e.message : "Something went wrong."); } finally { setBusy(false); }
   };
-  const mailAssigned = async (rev: PoolReviewer, given: string[]) => { let mail: string | null = null; if (rev.userId) for (const id of given) { mail = (await sendActionEmails("reviews_assigned", { submissionId: id, reviewerIds: [rev.userId] })) ?? mail; } return mail; };
+  const mailAssigned = async (rev: PoolReviewer, given: AssignResult) => { if (given.mailProblem) return given.mailProblem; let mail: string | null = null; if (rev.userId) for (const id of given) { mail = (await sendActionEmails("reviews_assigned", { submissionId: id, reviewerIds: [rev.userId] })) ?? mail; } return mail; };
+  /** The papers the server refused in a bulk assignment (e.g. a reviewer at the paper limit), as a sentence for the toast. */
+  const refusedNote = (reasons: string[]) => { if (!reasons.length) return ""; const uniq = [...new Set(reasons)].slice(0, 2); return ` ${reasons.length} paper${reasons.length === 1 ? " was" : "s were"} not assigned: ${uniq.join(" ")}`; };
   const bulkSame = async (ids: string[], due: string) => {
     setBusy(true); setBulkError("");
     try {
       const svc = await getChairService();
-      let made = 0; let skipped = 0; let problem: string | null = null;
+      let made = 0; let skipped = 0; let problem: string | null = null; const refused: string[] = [];
       for (const rev of poolList.filter((x) => ids.includes(x.memberId))) {
         // As in the prototype, every selected paper gets the reviewers; one is skipped only where the reviewer is in conflict or is already on the paper.
         const eligible = selectedRows.filter((r) => !isOnPaper(rev, r) && !reviewerConflict(rev, r.paper));
         skipped += selectedRows.length - eligible.length;
         if (!eligible.length) continue;
-        const given = await svc.assignPapers(rev, eligible.map((r) => r.paper.dbId), due);
+        const given = await svc.assignPapers(rev, eligible.map((r) => r.paper.dbId), due, { conference: slug });
         made += given.length;
+        refused.push(...(given.skipped ?? []).map((x) => x.reason));
         problem = (await mailAssigned(rev, given)) ?? problem;
       }
-      keep(selectedRows.map((r) => r.paper.dbId));
+      const touched = selectedRows.map((r) => r.paper.dbId);
       setBulk(null); setSelected([]);
-      setToast({ title: `${made} assignment${made === 1 ? "" : "s"} made`, text: `Conflicts of interest were skipped automatically.${skipped && made === 0 ? " Nothing could be assigned to the selected papers." : ""}${problem ? ` ${problem}` : ""}` });
-      refresh();
+      setToast({ title: `${made} assignment${made === 1 ? "" : "s"} made`, text: `Conflicts of interest were skipped automatically.${skipped && made === 0 ? " Nothing could be assigned to the selected papers." : ""}${refusedNote(refused)}${problem ? ` ${problem}` : ""}` });
+      touch(touched);
     } catch (e) { setBulkError(e instanceof Error ? e.message : "Something went wrong."); } finally { setBusy(false); }
   };
   const bulkAuto = async (plan: PlanItem[], due: string) => {
@@ -332,12 +337,12 @@ export function PeerReviewPage({ slug }: { slug: string }) {
       const svc = await getChairService();
       const byReviewer = new Map<string, { rev: PoolReviewer; ids: string[] }>();
       plan.forEach((x) => x.reviewers.forEach((rev) => { const e = byReviewer.get(rev.memberId) ?? { rev, ids: [] }; e.ids.push(x.row.paper.dbId); byReviewer.set(rev.memberId, e); }));
-      let made = 0; let problem: string | null = null;
-      for (const { rev, ids } of byReviewer.values()) { const given = await svc.assignPapers(rev, ids, due); made += given.length; problem = (await mailAssigned(rev, given)) ?? problem; }
-      keep(plan.filter((x) => x.reviewers.length).map((x) => x.row.paper.dbId));
+      let made = 0; let problem: string | null = null; const refused: string[] = [];
+      for (const { rev, ids } of byReviewer.values()) { const given = await svc.assignPapers(rev, ids, due, { conference: slug }); made += given.length; refused.push(...(given.skipped ?? []).map((x) => x.reason)); problem = (await mailAssigned(rev, given)) ?? problem; }
+      const touched = plan.filter((x) => x.reviewers.length).map((x) => x.row.paper.dbId);
       setBulk(null); setSelected([]);
-      setToast({ title: `${made} assignment${made === 1 ? "" : "s"} made`, text: `${plan.filter((x) => x.reviewers.length).length} papers · ${byReviewer.size} reviewer${byReviewer.size === 1 ? "" : "s"} emailed.${problem ? ` ${problem}` : ""}` });
-      refresh();
+      setToast({ title: `${made} assignment${made === 1 ? "" : "s"} made`, text: `${plan.filter((x) => x.reviewers.length).length} papers · ${byReviewer.size} reviewer${byReviewer.size === 1 ? "" : "s"} emailed.${refusedNote(refused)}${problem ? ` ${problem}` : ""}` });
+      touch(touched);
     } catch (e) { setBulkError(e instanceof Error ? e.message : "Something went wrong."); } finally { setBusy(false); }
   };
   const bulkDecide = async (type: DecisionType) => {
@@ -346,11 +351,11 @@ export function PeerReviewPage({ slug }: { slug: string }) {
       const svc = await getChairService();
       let ok = 0; const failed: string[] = [];
       for (const r of selectedRows) { try { await svc.recordDecision(r.paper.dbId, type.id, ""); ok += 1; } catch { failed.push(r.paper.id); } }
-      keep(selectedRows.map((r) => r.paper.dbId));
+      const touched = selectedRows.map((r) => r.paper.dbId);
       if (failed.length === selectedRows.length) { setBulkError(`Couldn't record the decision for ${failed.slice(0, 4).join(", ")}${failed.length > 4 ? "…" : ""}.`); return; }
       setBulk(null); setSelected([]);
       setToast({ title: "Decisions updated", text: `${ok} paper${ok === 1 ? "" : "s"} set to “${type.label}”.${failed.length ? ` ${failed.length} could not be changed (${failed.slice(0, 4).join(", ")}).` : ""}` });
-      refresh();
+      touch(touched);
     } catch (e) { setBulkError(e instanceof Error ? e.message : "Something went wrong."); } finally { setBusy(false); }
   };
   // A reminder goes to a reviewer who is overdue, hasn't accepted the paper, or hasn't accepted the committee invitation. It is the email event "reviewer_reminder",
@@ -366,7 +371,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
       const mail = x.state === "invite" ? null : await sendActionEmails("reviewer_removed", { submissionId: row.paper.dbId, reviewerId: x.r.reviewerId, reviewed: false });
       setRemoveFor(null);
       setToast({ title: "Reviewer removed", text: `${x.r.name} no longer reviews ${showPaperId(row.paper.id)}.${x.state === "invite" ? "" : mail ? ` ${mail}` : " They are emailed."} The paper is open for another reviewer.` });
-      refresh();
+      touch([row.paper.dbId]);
     } catch (e) { setRemoveError(e instanceof Error ? e.message : "Something went wrong."); } finally { setBusy(false); }
   };
   /** What the hover card shows for a reviewer on a paper: the committee pool entry (institution, tracks, status) and where they stand here. */
@@ -473,7 +478,8 @@ export function PeerReviewPage({ slug }: { slug: string }) {
               {tracks.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           )}
-          <Link href={`/chair/${encodeURIComponent(conference.id)}/peer-review/manage?tab=reviews`} title="Every review as a row — scores per criterion, filter by reviewer, export CSV" className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas"><Download size={13} aria-hidden="true" /> All reviews &amp; export</Link>
+          <button type="button" onClick={refresh} disabled={paged.loading} title="Read the papers and counts again from the server" className="ml-auto inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas disabled:cursor-default disabled:opacity-70"><RefreshCw size={13} aria-hidden="true" className={paged.loading ? "animate-spin" : ""} /> {paged.loading ? "Refreshing…" : "Refresh"}</button>
+          <Link href={`/chair/${encodeURIComponent(conference.id)}/peer-review/manage?tab=reviews`} title="Every review as a row — scores per criterion, filter by reviewer, export CSV" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas"><Download size={13} aria-hidden="true" /> All reviews &amp; export</Link>
           <div className="relative">
             <button type="button" onClick={() => setColsOpen((o) => !o)} aria-expanded={colsOpen} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas">
               Columns{extraCols.length ? ` (+${extraCols.length})` : ""} <ChevronDown size={13} aria-hidden="true" />
@@ -751,7 +757,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
         })()}
       </Dialog>
       {bulk === "auto" && pool && <AutoAssignModal rows={selectedRows.filter((r) => r.canAssign && r.reviewers.length < r.target)} all={loadSrc} scope="selected" pool={poolList} maxLoad={maxLoad} defaultDeadline={dueDefault} busy={busy} onConfirm={(plan, due) => void bulkAuto(plan, due)} onClose={() => { if (!busy) setBulk(null); }} />}
-      {bulk === "same" && pool && <AssignSameModal reviewers={poolList} submissionCount={selected.length} defaultDeadline={dueDefault} busy={busy} error={bulkError} onAssign={(ids, due) => void bulkSame(ids, due)} onClose={() => { if (!busy) setBulk(null); }} />}
+      {bulk === "same" && pool && <AssignSameModal reviewers={poolList} submissionCount={selected.length} limitFor={(rev) => limitOf(loadOf(rev, loadSrc), maxLoad, selected.length)} defaultDeadline={dueDefault} busy={busy} error={bulkError} onAssign={(ids, due) => void bulkSame(ids, due)} onClose={() => { if (!busy) setBulk(null); }} />}
       {bulk === "decide" && <EditDecisionsModal types={data.decisionTypes} papers={selectedRows.map((r) => ({ id: r.paper.id }))} currentTypeOf={(id) => { const r = selectedRows.find((x) => x.paper.id === id); return r ? (typeOf(r)?.id ?? null) : null; }} settingsHref={`/chair/${slug}/settings/decision`} busy={busy} error={bulkError} onApply={(t) => void bulkDecide(t)} onClose={() => { if (!busy) setBulk(null); }} />}
       {reportFor && <ScreeningReportModal paper={reportFor} n={reportFor.versions} criteria={data.criteria} screening={data.screening} onClose={() => setReportFor(null)} />}
       <FlowToast toast={toast} onClose={closeToast} />
