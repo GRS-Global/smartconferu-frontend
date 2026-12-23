@@ -128,8 +128,9 @@ function SignedInMenu() {
     manual.current = true;
     try {
       await (await authService()).signOut();
-      router.replace("/login");
-      router.refresh();
+      // A full load on purpose: the page being left must not stay on screen (and show "couldn’t find" errors) while a soft navigation is pending.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/login");
     } finally {
       // The header stays mounted (the app keeps pages alive in the background), so signing in again lands on this same menu: it must not still say
       // "Logging out…", and a session that later ends on its own must send the user to sign-in again (not be taken for another manual sign-out).
