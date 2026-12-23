@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, ChevronRight, LifeBuoy, Power, ShieldCheck, UserCog } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, LifeBuoy, Plus, Power, ShieldCheck, UserCog } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -14,6 +14,7 @@ import { getProfileCompleteness } from "@/features/profile/completeness";
 import { initialsOf, ProfileAvatar } from "@/features/profile/components/profile-avatar";
 import { useOptionalProfile } from "@/features/profile/profile-context";
 import { authService } from "../auth-service";
+import { loadAccounts, MAX_ACCOUNTS, onAccountChange, reloadAs, signOutAllAccounts, switchAccount, type AccountChoice } from "@/services/api/accounts";
 
 /** Profile progress in the header, on every page, until the profile is complete (as in the prototype's top bar). */
 export function ProfileProgress() {
@@ -53,6 +54,10 @@ function SignedInMenu() {
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const manual = useRef(false); // a sign-out the user asked for isn't an "expired" session
+  const [accounts, setAccounts] = useState<AccountChoice[]>([]); // the accounts signed in on this browser (own backend only)
+  const [multi, setMulti] = useState(false); // the Super Admin has switched "Switch account" on; off: no switching is shown
+  const [switching, setSwitching] = useState(false);
+  const [switchError, setSwitchError] = useState("");
   const close = useCallback(() => setOpen(false), []);
   useDismiss(ref, open, close);
 
@@ -74,6 +79,48 @@ function SignedInMenu() {
     });
     return () => { live = false; off(); };
   }, [router, pathname]);
+
+  // The accounts of this browser are read when the menu opens (they change only when the person signs in, out or switches).
+  useEffect(() => {
+    if (!AUTH_API || !open) return undefined;
+    let live = true;
+    loadAccounts().then((r) => { if (live) { setMulti(r.enabled); setAccounts(r.accounts); } }).catch(() => undefined);
+    return () => { live = false; };
+  }, [open]);
+
+  // Another tab of this browser switched account: load this one again, so it does not keep showing the first account's pages.
+  useEffect(() => (AUTH_API ? onAccountChange(() => window.location.reload()) : undefined), []);
+
+  const switchTo = async () => {
+    if (switching) return;
+    setSwitching(true);
+    setSwitchError("");
+    manual.current = true;
+    try {
+      await switchAccount();
+      reloadAs("/dashboard");
+    } catch (e) {
+      manual.current = false;
+      setSwitching(false);
+      setSwitchError(e instanceof Error ? e.message : "Couldn't switch account — please try again.");
+    }
+  };
+  const addAccount = () => { setOpen(false); router.push(`/login?add=1&next=${encodeURIComponent(pathname)}`); };
+  const signOutEverywhereHere = async () => {
+    if (busy) return;
+    setBusy(true);
+    manual.current = true;
+    try {
+      await signOutAllAccounts();
+      // A full load on purpose: nothing of the accounts that were signed in stays in the app.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/login");
+    } catch (e) {
+      manual.current = false;
+      setBusy(false);
+      setSwitchError(e instanceof Error ? e.message : "Couldn't log out — please try again.");
+    }
+  };
 
   const signOut = async () => {
     if (busy) return;
@@ -100,7 +147,7 @@ function SignedInMenu() {
     <div ref={ref} className="relative">
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => { setSwitchError(""); setOpen((o) => !o); }}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Account menu, signed in as ${fullName || email}`}
@@ -122,6 +169,26 @@ function SignedInMenu() {
               {profile?.designation && <div className="truncate text-[11px] text-ink-faint">{profile.designation}</div>}
             </div>
           </div>
+          {AUTH_API && multi && (
+            <div className="border-b border-line py-2">
+              <div className="px-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-ink-faint">Accounts</div>
+              {accounts.filter((a) => !a.active).map((a) => (
+                <button key={a.id} type="button" role="menuitem" onClick={() => void switchTo()} disabled={switching} title={`Switch to ${a.name}`} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-canvas disabled:cursor-wait disabled:opacity-60">
+                  <ProfileAvatar photoUrl="" initials={initialsOf(a.name.split(" ")[0] ?? "", a.name.split(" ").slice(1).join(" "), a.email)} size={32} />
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-navy">{a.name}</span><span className="block truncate text-xs text-ink-muted">{a.email}</span></span>
+                  <span className="shrink-0 text-xs font-bold text-primary">{switching ? "Switching…" : "Switch"}</span>
+                </button>
+              ))}
+              {accounts.length < MAX_ACCOUNTS ? (
+                <button type="button" role="menuitem" onClick={addAccount} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-canvas">
+                  <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-line-strong text-ink-muted"><Plus size={15} /></span> Add another account
+                </button>
+              ) : (
+                <p className="px-2 py-1.5 text-[11px] leading-snug text-ink-faint">You are signed in to {MAX_ACCOUNTS} accounts, the most one browser keeps. Log out of one to add another.</p>
+              )}
+              {switchError && <p role="alert" className="px-2 pt-1 text-xs font-medium text-danger-ink">{switchError}</p>}
+            </div>
+          )}
           <div className="border-b border-line py-2">
             <Link href="/profile" role="menuitem" onClick={close} className={cn("flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-sm font-medium transition-colors hover:bg-canvas", pathname.startsWith("/profile") ? "text-primary" : "text-ink")}>
               <UserCog size={17} aria-hidden="true" className={cn("shrink-0", pathname.startsWith("/profile") ? "text-primary" : "text-ink-muted")} /> My Profile
@@ -136,6 +203,11 @@ function SignedInMenu() {
           <button type="button" role="menuitem" onClick={signOut} disabled={busy} className="mt-2 flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-left text-sm font-medium text-ink transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-60">
             <Power size={17} aria-hidden="true" className="shrink-0" /> {busy ? "Logging out…" : "Log Out"}
           </button>
+          {AUTH_API && multi && accounts.length > 1 && (
+            <button type="button" role="menuitem" onClick={() => void signOutEverywhereHere()} disabled={busy} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-left text-sm font-medium text-ink-muted transition-colors hover:bg-canvas disabled:cursor-wait disabled:opacity-60">
+              <Power size={17} aria-hidden="true" className="shrink-0 opacity-60" /> Log out of all accounts
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -59,7 +59,7 @@ export function gateOpen(key: string): boolean {
 }
 
 /** `open` is what was missing when the tour started (see missingDetails): kept for the whole tour so the steps do not shift as the chair fills things in. */
-export function buildTourSteps(open: string[]): TourStep[] {
+export function buildTourSteps(open: string[], features: { emailServer: boolean } = { emailServer: false }): TourStep[] {
   const has = (k: string) => open.includes(k);
   const missing = {
     webPage: has("webPage"), abstractDeadline: has("abstractDeadline"), submissionDeadline: has("submissionDeadline"),
@@ -72,7 +72,7 @@ export function buildTourSteps(open: string[]): TourStep[] {
   // A settings page worth knowing: a step on its menu item (with an "Open …" button), then, once opened, one step per important field on the page itself.
   const optional = (key: string, rec: string, nav: string, title: string, text: string, open: { label: string; path: string }, skip = "Skip for now"): TourStep => ({ key, group: key, rec, targets: [nav], openGroup: "settings", badge: "recommended", title, text, open, skip });
   const onPage = (group: string, key: string, path: string, target: string, title: string, text: string, badge: TourStep["badge"] = "recommended"): TourStep => ({ key, group, path, targets: [target], badge, title, text, skip: "Skip this section" });
-  return [
+  const all: TourStep[] = [
     { key: "settings", path: "settings", targets: ["nav-settings"], openGroup: "settings", badge: "info", title: "Conference Settings", text: "Manage your conference configuration from here. We'll guide you through the essential settings first." },
     { key: "details", targets: ["nav-settings-details"], openGroup: "settings", badge: anyDetails ? "required" : "info", title: "Conference Details", text: "Set your conference identity, website, dates, language, research areas, and other relevant details.", open: { label: "Open Conference Details", path: "settings" } },
     ...(missing.webPage ? [field("webPage", "cd-identity", "Website", "Where authors can read more about the conference.")] : []),
@@ -106,10 +106,17 @@ export function buildTourSteps(open: string[]): TourStep[] {
     onPage("emails", "em-tabs", "settings/email-templates", "et-tabs", "Find a template", "Emails are grouped by who receives them, such as authors or reviewers. Pick a group to see only its emails."),
     onPage("emails", "em-card", "settings/email-templates", "et-first-card", "Every email is a template", "Each card says when the email is sent and to whom. Use the switch to turn it on or off, and the pencil to change its subject and message."),
     onPage("emails", "em-create", "settings/email-templates", "et-create", "Write your own", "Need something we don't send automatically? Create a custom email and send it to the people you choose."),
+    // Email Server: optional (the platform's default sender is used when nothing is set), so every step is "Good to know" and can be skipped
+    { key: "emailServer", group: "emailserver", targets: ["nav-settings-email-server"], openGroup: "settings", badge: "info", title: "Email Server (optional)", text: "Optional. Send this conference's emails from your own mail (SMTP) server, such as your university's or a Gmail account. If you set nothing, emails go through the platform's default sender, which works fine.", open: { label: "Open Email Server", path: "settings/email-server" }, skip: "Skip" },
+    onPage("emailserver", "es-server", "settings/email-server", "es-server", "Your mail server", "Enter the host, port, username and password your mail provider gave you. The password is stored encrypted and is never shown again. Gmail needs an App Password, not your normal one.", "info"),
+    onPage("emailserver", "es-sender", "settings/email-server", "es-sender", "Who the email is from", "The name and address recipients see. Use an address your mail server allows, usually the same as the login.", "info"),
+    onPage("emailserver", "es-use", "settings/email-server", "es-use", "Test, then switch on", "Send a test email to yourself first. The switch unlocks once it arrives. If your server has a problem later, the reason shows here and in Email Logs; emails are not sent through the default sender meanwhile.", "info"),
     // Logs: nothing to set up, so these say what they are for
     { key: "activityLogs", group: "activity", targets: ["nav-settings-activity-logs"], openGroup: "settings", badge: "info", title: "Activity Logs", text: "A record of who did what in your conference: settings changed, decisions recorded, reviewers assigned. Use it to answer “who changed this?” and to keep your team accountable.", open: { label: "Open Activity Logs", path: "settings/activity-logs" }, skip: "Skip" },
     onPage("activity", "act-page", "settings/activity-logs", "al-filters", "Find any change", "Filter by module, action, person or date, or search by keyword. Open a row for the full detail. Nothing here needs setting up — it fills in as you and your team work.", "info"),
     { key: "emailLogs", group: "emaillogs", targets: ["nav-settings-email-logs"], openGroup: "settings", badge: "info", title: "Email Logs", text: "Every email this conference has sent, with its delivery status. Use it to check that an author or reviewer really received their email.", open: { label: "Open Email Logs", path: "settings/email-logs" }, skip: "Skip" },
     onPage("emaillogs", "el-page", "settings/email-logs", "el-filters", "Check what was sent", "Filter by status, recipient type or template, or search by subject or person. To change what an email says, go to Email Templates — this is the delivery record only.", "info"),
   ];
+  // The Email Server steps are part of the tour only while the Super Admin has switched the Email Server on.
+  return features.emailServer ? all : all.filter((st) => st.group !== "emailserver");
 }

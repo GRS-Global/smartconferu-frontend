@@ -1,13 +1,13 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Mail, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Mail, RefreshCw, Search } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Modal } from "@/components/ui/modal";
 import { ConferenceShell } from "@/features/workspace/components/conference-shell";
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { frameEmailHtml } from "@/lib/email-frame";
-import type { ChairEmailLog } from "@/types/chair";
+import type { ChairEmailLog, ConferenceSmtp } from "@/types/chair";
 import { getChairService } from "@/services/chair";
 import { Spinner } from "@/components/ui/load-more";
 import { useEmailLogs } from "../use-email-logs";
@@ -40,7 +40,7 @@ function HeaderRow({ label, value }: { label: string; value: string | null }) {
   return <div className="flex items-start gap-2.5 text-sm"><span className="w-10 shrink-0 font-semibold text-ink-faint">{label}</span><span className="min-w-0 break-words text-ink">{value}</span></div>;
 }
 
-function LogDialog({ log, acronym, onClose }: { log: ChairEmailLog | null; acronym: string; onClose: () => void }) {
+function LogDialog({ log, acronym, smtp, onClose }: { log: ChairEmailLog | null; acronym: string; smtp: ConferenceSmtp | null; onClose: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const doc = useMemo(() => {
     if (!log) return "";
@@ -55,7 +55,7 @@ function LogDialog({ log, acronym, onClose }: { log: ChairEmailLog | null; acron
     <Modal title={log.subject} subtitle={`${log.template} · ${when}`} icon={Mail} onClose={onClose} maxWidth="max-w-lg">
       <div className="space-y-4">
         <div className="space-y-1.5 rounded-xl border border-line bg-canvas p-3.5">
-          <HeaderRow label="From" value={`${acronym ? `${acronym} Secretariat ` : ""}<notifications@example.com>`} />
+          <HeaderRow label="From" value={smtp ? `${smtp.fromName ? `${smtp.fromName} ` : ""}<${smtp.fromEmail}>` : `${acronym ? `${acronym} Secretariat ` : ""}<notifications@example.com>`} />
           <HeaderRow label="To" value={to} />
           <HeaderRow label="Bcc" value={log.bcc && log.bcc.length > 0 ? log.bcc.map((r) => `${r.name} <${r.email}>`).join(", ") : null} />
         </div>
@@ -63,7 +63,7 @@ function LogDialog({ log, acronym, onClose }: { log: ChairEmailLog | null; acron
           <span className="flex items-center gap-1.5"><span className="text-ink-faint">Status</span><StatusBadge status={log.status} /></span>
           <span className="text-ink-faint">Recipient: <span className="font-semibold text-ink">{log.recipientType || "—"}</span></span>
         </div>
-        {log.status === "failed" && log.error && <p role="alert" className="text-xs font-semibold text-danger-ink">{log.error}</p>}
+        {log.error && log.status !== "sent" && <p role="alert" className="text-xs font-semibold text-danger-ink">{log.status === "queued" ? "Couldn’t be sent yet, will try again: " : ""}{log.error}</p>}
         <div>
           <div className="mb-1.5 text-xs font-semibold text-ink-faint">Message</div>
           {log.body
@@ -76,7 +76,7 @@ function LogDialog({ log, acronym, onClose }: { log: ChairEmailLog | null; acron
 }
 
 export function EmailLogsPage({ slug }: { slug: string }) {
-  const { state, retry } = useEmailLogs(slug);
+  const { state, retry, refresh, refreshing, refreshError } = useEmailLogs(slug);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [recipient, setRecipient] = useState("all");
@@ -114,8 +114,9 @@ export function EmailLogsPage({ slug }: { slug: string }) {
             <select aria-label="Template" value={template} onChange={(e) => reset(setTemplate)(e.target.value)} className={SELECT}><option value="all">All Templates</option>{templates.map((t) => <option key={t} value={t}>{t}</option>)}</select>
             <span className="flex items-center gap-1.5"><input type="date" aria-label="From date" value={from} onChange={(e) => reset(setFrom)(e.target.value)} className={`${DATE_BOX} ${from ? "text-ink" : "text-ink-faint"}`} /><span className="text-xs text-ink-faint">to</span><input type="date" aria-label="To date" value={to} onChange={(e) => reset(setTo)(e.target.value)} className="rounded-lg border border-line bg-canvas px-2.5 py-2 text-xs outline-none" /></span>
           </div>
-          <label className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2"><Search size={15} aria-hidden="true" className="text-ink-faint" /><input value={search} onChange={(e) => reset(setSearch)(e.target.value)} placeholder="Search by subject or recipient..." aria-label="Search by subject or recipient" className="-my-2 w-56 bg-transparent py-2 text-sm outline-none" /></label>
+          <div className="flex items-center gap-2"><button type="button" onClick={refresh} disabled={refreshing} title="Read the emails and their status again from the server" className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas disabled:cursor-default disabled:opacity-70"><RefreshCw size={13} aria-hidden="true" className={refreshing ? "animate-spin" : ""} /> {refreshing ? "Refreshing…" : "Refresh"}</button><label className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2"><Search size={15} aria-hidden="true" className="text-ink-faint" /><input value={search} onChange={(e) => reset(setSearch)(e.target.value)} placeholder="Search by subject or recipient..." aria-label="Search by subject or recipient" className="-my-2 w-56 bg-transparent py-2 text-sm outline-none" /></label></div>
         </div>
+        {refreshError && <p role="alert" className="mb-3 text-sm text-danger-ink">Couldn’t refresh: {refreshError}</p>}
         <div style={CARD} className="overflow-hidden rounded-2xl bg-white">
           {shown.length > 0 ? (
             <>
@@ -158,7 +159,7 @@ export function EmailLogsPage({ slug }: { slug: string }) {
           {older.error && <span role="alert" className="font-semibold text-danger-ink">{older.error}</span>}
         </div>
       </div>
-      <LogDialog log={open} acronym={conference.acronym} onClose={() => setOpen(null)} />
+      <LogDialog log={open} acronym={conference.acronym} smtp={state.smtp} onClose={() => setOpen(null)} />
     </ConferenceShell>
   );
 }

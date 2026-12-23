@@ -4,8 +4,8 @@
 
 const e = encodeURIComponent;
 
-/** The chair's page for one paper; `view` "review" is its peer review, "review/add" the chair's own review. */
-export const chairPaperHref = (conference: string, paper: string, view?: "review" | "review/add") =>
+/** The chair's page for one paper; `view` "review" is its peer review, "review/add" the chair's own review, "review/edit/<assignment>" the chair editing a reviewer's review. */
+export const chairPaperHref = (conference: string, paper: string, view?: "review" | "review/add" | `review/edit/${string}`) =>
   `/chair/${e(conference)}/submissions/${e(paper)}${view ? `/${view}` : ""}`;
 export const authorPaperHref = (conference: string, paper: string) => `/author/${e(conference)}/submissions/${e(paper)}`;
 export const chairDashboardHref = (conference: string) => `/chair/${e(conference)}/dashboard`;

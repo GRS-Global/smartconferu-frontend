@@ -5,6 +5,7 @@ import { AlertTriangle, BookOpen, Building2, Calendar, Check, ChevronDown, Chevr
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useOptionalProfile } from "@/features/profile/profile-context";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CountrySelect } from "@/components/ui/country-select";
 import { LoadingOverlay, Spinner } from "@/components/ui/load-more";
@@ -118,8 +119,12 @@ export function CreateConferencePage() {
   const [confirmClear, setConfirmClear] = useState(false);
   const editedRef = useRef(false);
   // Read after mount (local storage does not exist on the server, so reading it while rendering would not match the server's HTML).
-  useEffect(() => { setDraftOffer(readDraft()); }, []);
+  // ...and only once the session is known: the draft is kept per account (the key holds the person's id), so reading it before the token is back would look under the wrong key.
+  const profileCtx = useOptionalProfile();
+  const sessionReady = !profileCtx || profileCtx.state.status !== "loading";
+  useEffect(() => { if (sessionReady) setDraftOffer(readDraft()); }, [sessionReady]);
   useEffect(() => {
+    if (!sessionReady) return;
     if (isDirty) {
       editedRef.current = true;
       writeDraft(draftForm);
@@ -130,7 +135,7 @@ export function CreateConferencePage() {
     }
     // draftForm is rebuilt from form + policy every render; those two are the real inputs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form, policy, isDirty]);
+  }, [form, policy, isDirty, sessionReady]);
   useEffect(() => {
     if (!isDirty || saving) return undefined;
     const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };

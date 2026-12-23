@@ -1,5 +1,6 @@
 "use client";
 
+import { personKey } from "@/lib/api-client";
 import { viewPdf } from "@/components/ui/pdf-popup";
 import { Check, ChevronLeft, FileCheck, Info } from "lucide-react";
 import Link from "next/link";
@@ -17,6 +18,8 @@ import { setPendingToast } from "../pending-toast";
 import { AbstractCard, PaperHeader, age } from "./review-paper-parts";
 import { PaperSplit } from "./paper-split";
 import { EnhanceReviewDialog } from "./enhance-review-dialog";
+import { PlagiarismReportsCard } from "./plagiarism-reports-card";
+import { sendActionEmails } from "@/services/action-emails";
 import { ReviewFormBody } from "./review-form-preview";
 import { useChairPaper } from "../use-chair-paper";
 import { chairPaperHref } from "@/lib/routes";
@@ -37,36 +40,48 @@ function valuesOf(r: ChairReviewer | undefined): ReviewValues {
   if (!v) return {};
   return { ...(v.answers as ReviewValues), "f-score": (v.answers["f-score"] as number | undefined) ?? v.score ?? undefined, "f-confidence": (v.answers["f-confidence"] as string | undefined) ?? v.confidence, "f-to-author": v.commentsToAuthor, "f-to-chair": v.commentsToChair };
 }
-const readDraft = (key: string): { values: ReviewValues; savedAt: number } | null => { try { return JSON.parse(window.sessionStorage.getItem(DRAFT + key) || "null"); } catch { return null; } };
-const writeDraft = (key: string, d: { values: ReviewValues; savedAt: number } | null) => { try { if (d) window.sessionStorage.setItem(DRAFT + key, JSON.stringify(d)); else window.sessionStorage.removeItem(DRAFT + key); } catch { /* storage off */ } };
+const readDraft = (key: string): { values: ReviewValues; savedAt: number } | null => { try { return JSON.parse(window.sessionStorage.getItem(personKey(DRAFT + key)) || "null"); } catch { return null; } };
+const writeDraft = (key: string, d: { values: ReviewValues; savedAt: number } | null) => { try { if (d) window.sessionStorage.setItem(personKey(DRAFT + key), JSON.stringify(d)); else window.sessionStorage.removeItem(personKey(DRAFT + key)); } catch { /* storage off */ } };
 
-export function ChairAddReviewPage({ label }: { label: string }) {
+export function ChairAddReviewPage({ label, assignmentId }: { label: string; assignmentId?: string }) {
   const { state, retry } = useChairPaper(label);
-  useCanonicalPath(state.status === "ready" ? chairPaperHref(state.conference.id, label, "review/add") : null);
+  useCanonicalPath(state.status === "ready" ? chairPaperHref(state.conference.id, label, assignmentId ? `review/edit/${assignmentId}` : "review/add") : null);
   const gate = workspaceGate(state, retry, { title: label, loadingLabel: "Loading this paper", missingTitle: "We couldn't find that paper.", missingText: "It doesn't exist, or you are not a chair of its conference.", errorTitle: "Couldn't load this paper." });
   if (gate || state.status !== "ready") return gate;
-  return <AddReview label={label} state={state} />;
+  const target = assignmentId ? state.detail.reviewers.find((r) => r.assignmentId === assignmentId) : undefined;
+  // An edit link for a reviewer who has no review (or no longer exists) goes back to the paper’s review page.
+  if (assignmentId && !target?.review) return <BackToReview href={chairPaperHref(state.conference.id, label, "review")} />;
+  return <AddReview label={label} assignmentId={assignmentId} state={state} />;
 }
 
-function AddReview({ label, state }: { label: string; state: Extract<ReturnType<typeof useChairPaper>["state"], { status: "ready" }> }) {
+function BackToReview({ href }: { href: string }) {
+  const router = useRouter();
+  useEffect(() => { router.replace(href); }, [router, href]);
+  return null;
+}
+
+function AddReview({ label, assignmentId, state }: { label: string; assignmentId?: string; state: Extract<ReturnType<typeof useChairPaper>["state"], { status: "ready" }> }) {
   const router = useRouter();
   const { conference, roles, others, detail } = state;
   const { paper, data } = detail;
-  const mine = detail.reviewers.find((r) => r.byChair);
+  // The chair’s own review, or (edit page) the review of the reviewer the chair is correcting.
+  const mine = assignmentId ? detail.reviewers.find((r) => r.assignmentId === assignmentId) : detail.reviewers.find((r) => r.byChair);
+  const editingOther = Boolean(mine && !mine.byChair);
+  const draftKey = assignmentId ? `${label}#${assignmentId}` : label;
   const initial = valuesOf(mine);
   const baseline = JSON.stringify(initial);
   // An unsent draft wins over the saved review (it is newer).
-  const [values, setValues] = useState<ReviewValues>(() => readDraft(label)?.values ?? initial);
-  const [savedAt, setSavedAt] = useState<number | null>(() => readDraft(label)?.savedAt ?? null);
+  const [values, setValues] = useState<ReviewValues>(() => readDraft(draftKey)?.values ?? initial);
+  const [savedAt, setSavedAt] = useState<number | null>(() => readDraft(draftKey)?.savedAt ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [polish, setPolish] = useState(false);
   const dirty = JSON.stringify(values) !== baseline;
   useEffect(() => {
     if (!dirty || !Object.keys(values).length) return undefined;
-    const t = setTimeout(() => { const at = Date.now(); writeDraft(label, { values, savedAt: at }); setSavedAt(at); }, AUTOSAVE_MS);
+    const t = setTimeout(() => { const at = Date.now(); writeDraft(draftKey, { values, savedAt: at }); setSavedAt(at); }, AUTOSAVE_MS);
     return () => clearTimeout(t);
-  }, [values, dirty, label]);
+  }, [values, dirty, draftKey]);
 
   const fields = detail.form.flatMap((s) => s.fields);
   const required = fields.filter((f) => f.required);
@@ -78,9 +93,10 @@ function AddReview({ label, state }: { label: string; state: Extract<ReturnType<
     setBusy(true); setError("");
     try {
       const svc = await getChairService();
-      if (mine?.review) await svc.editReview(mine.review.id, values); else await svc.submitOwnReview(paper.dbId, values);
-      writeDraft(label, null);
-      setPendingToast({ title: mine?.review ? "Your review is updated" : "Your review is submitted", text: `${showPaperId(paper.id)} · it now counts in the average score and Compare reviews.` });
+      let mail: string | null = null;
+      if (mine?.review) { await svc.editReview(mine.review.id, values); if (editingOther) mail = await sendActionEmails("review_edited_by_chair", { reviewId: mine.review.id }); } else await svc.submitOwnReview(paper.dbId, values);
+      writeDraft(draftKey, null);
+      setPendingToast(editingOther ? { title: "Review updated", text: mail ?? `${mine?.name ?? "The"} reviewer is told their review was edited.` } : { title: mine?.review ? "Your review is updated" : "Your review is submitted", text: `${showPaperId(paper.id)} · it now counts in the average score and Compare reviews.` });
       router.push(back);
     } catch (e) {
       setError(e instanceof AuthRequiredError ? "Your session ended — please sign in again." : e instanceof Error ? e.message : "Something went wrong.");
@@ -88,7 +104,7 @@ function AddReview({ label, state }: { label: string; state: Extract<ReturnType<
     }
   };
   const change = (id: string, v: string | number) => setValues((x) => ({ ...x, [id]: v }));
-  const title = mine?.review ? "Your review" : "Add your review";
+  const title = editingOther ? `Edit ${mine?.name}’s review` : mine?.review ? "Your review" : "Add your review";
   // The newest paper file shows beside the form.
   const paperFile = detail.files.at(-1);
   const openFile = async (download: boolean) => {
@@ -100,7 +116,7 @@ function AddReview({ label, state }: { label: string; state: Extract<ReturnType<
 
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="peer-review/list" screening={data.screening} foldMenu>
-      <PageHeader title={`${title} — ${showPaperId(paper.id)}`} breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: "Submissions", href: confBase }, { label: showPaperId(paper.id), href: back }, { label: mine?.review ? "Your review" : "Add review" }]}
+      <PageHeader title={`${title} — ${showPaperId(paper.id)}`} breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: "Submissions", href: confBase }, { label: showPaperId(paper.id), href: back }, { label: editingOther ? "Edit review" : mine?.review ? "Your review" : "Add review" }]}
         actions={<Link href={back} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:bg-canvas"><ChevronLeft size={14} aria-hidden="true" /> Back to review</Link>} />
       <div className="hd-page p-8">
         <PaperSplit title={showPaperId(paper.id)} file={paperFile ?? null} loadUrl={loadUrl} chat={{ id: paper.id, dbId: paper.dbId, title: paper.title, abstract: detail.abstract, keywords: detail.keywords, track: paper.track }}>
@@ -109,9 +125,10 @@ function AddReview({ label, state }: { label: string; state: Extract<ReturnType<
               <PaperHeader paper={paper} acronym={conference.acronym} keywords={detail.keywords} compact={open} file={paperFile ?? null} onFile={(download) => void openFile(download)} />
               <div style={{ background: "var(--primary-soft)", border: "1px solid var(--primary-soft-border)" }} className="mb-4 flex items-start gap-2 rounded-xl px-3.5 py-2.5">
                 <Info size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
-                <p className="text-xs leading-relaxed text-navy">Your review counts like any reviewer&apos;s: it&apos;s part of the average score and shows in <b>Compare reviews</b>, marked <b>Chair</b>. Authors only see your comments if you share them — never your name or scores.</p>
+                {editingOther ? <p className="text-xs leading-relaxed text-navy">You are editing <b>{mine?.name}</b>&apos;s review as the chair. When you save, the reviewer is told that their review was edited.</p> : <p className="text-xs leading-relaxed text-navy">Your review counts like any reviewer&apos;s: it&apos;s part of the average score and shows in <b>Compare reviews</b>, marked <b>Chair</b>. Authors only see your comments if you share them — never your name or scores.</p>}
               </div>
               {detail.abstract && <AbstractCard text={detail.abstract} compact={open} />}
+              <PlagiarismReportsCard paperDbId={paper.dbId} compact={open} />
               <div className="space-y-5"><ReviewFormBody form={detail.form} values={values} onChange={change} disabled={busy} onPolish={() => setPolish(true)} /></div>
               <EnhanceReviewDialog open={polish} input={{ review: String(values["f-summary"] ?? ""), title: paper.title, abstract: detail.abstract, ratings: detail.form.flatMap((s) => s.fields).filter((f) => f.type === "score" && Number(values[f.id]) > 0).map((f) => ({ label: f.label, value: Number(values[f.id]) })), submissionId: paper.dbId || undefined }} onApply={(t) => { change("f-summary", t); setPolish(false); }} onClose={() => setPolish(false)} />
               {error && <p role="alert" className="rounded-lg bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger-ink">{error}</p>}

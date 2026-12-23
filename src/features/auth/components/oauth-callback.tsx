@@ -32,7 +32,7 @@ export function OAuthCallback() {
     const status = q.get("status");
     const error = q.get("error");
     const fail = (message: string) => { if (live) setPhase({ kind: "error", message }); };
-    if (error) { fail(ERRORS[error] ?? "The sign-in didn't work. Please try again."); return undefined; }
+    if (error) { fail(ERRORS[error] ?? (error.startsWith("You can stay signed in to 2 accounts") ? error : "The sign-in didn't work. Please try again.")); return undefined; }
     if (status === "mfa_required") { const t = setTimeout(() => { if (live) setPhase({ kind: "mfa", next }); }, 0); return () => { live = false; clearTimeout(t); }; }
     if (status !== "signed_in" && status !== "linked") { fail("This page is opened by a provider sign-in. Please start from the sign-in page."); return undefined; }
     void refreshSession().then((ok) => {

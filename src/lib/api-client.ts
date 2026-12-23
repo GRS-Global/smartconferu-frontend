@@ -33,6 +33,18 @@ function supportToken(): string | null {
   if (hadSupportView()) endSupportView();
   return null;
 }
+/** The id of the signed-in person (the token's subject), or null. Browser-kept drafts and preferences add it to their key so two accounts
+ *  on one browser never see each other's unfinished work. */
+export function currentUserId(): string | null {
+  if (!accessToken) return null;
+  try {
+    const part = accessToken.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/");
+    const sub = (JSON.parse(atob(part ?? "")) as { sub?: unknown }).sub;
+    return typeof sub === "string" && sub ? sub : null;
+  } catch { return null; }
+}
+/** `key` made private to the signed-in person (unchanged while nobody is known). */
+export const personKey = (key: string): string => { const id = currentUserId(); return id ? `${key}:${id}` : key; };
 export const hasAccessToken = () => accessToken !== null || supportToken() !== null;
 
 /* ---- who is listening to the session (the header menu watches it to send people back to sign-in) ---- */

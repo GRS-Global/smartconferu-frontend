@@ -1,6 +1,6 @@
 import { DATA_SOURCE } from "@/lib/config";
 import type { ReviewValues } from "@/types/reviewer";
-import type { DeletionRequest, CfpFacts, LicenseRequest, ChairActivityLog, ChairConference, PaperPageResult, PaperQuery, ReviewRowsPage, ReviewRowsQuery, ReviewerRowsPage, ReviewerRowsQuery, ChairEmailLog, ChairDashboard, LogPage, ChairPaperDetail, ReviewSetup, ConferenceInfo, ConferenceSettings, ConferenceTrack, ReviewLimits, ReviewTimeline, ScreeningReminders, SubmissionPolicy, ReviewPolicy, ScreeningCriteria, ConferenceTemplate, EmailTemplates, DecisionType, InviteResult, ScreeningFile, PoolReviewer, ReviewBoard, ReviewerPool } from "@/types/chair";
+import type { ConferenceSmtp, ConferenceSmtpForm, DeletionRequest, CfpFacts, LicenseRequest, ChairActivityLog, ChairConference, PaperPageResult, PaperQuery, ReviewRowsPage, ReviewRowsQuery, ReviewerRowsPage, ReviewerRowsQuery, ChairEmailLog, ChairDashboard, LogPage, ChairPaperDetail, ReviewSetup, ConferenceInfo, ConferenceSettings, ConferenceTrack, ReviewLimits, ReviewTimeline, ScreeningReminders, SubmissionPolicy, ReviewPolicy, ScreeningCriteria, ConferenceTemplate, EmailTemplates, DecisionType, InviteResult, ScreeningFile, PoolReviewer, ReviewBoard, ReviewerPool } from "@/types/chair";
 // The own backend is the data source: loaded with the page, not as a separate request when first used (it sits on every page's first data read).
 import { apiChairService } from "./api/chair";
 
@@ -49,6 +49,13 @@ export interface ChairService {
   loadReviewRows?(conferenceSlug: string, query: ReviewRowsQuery, options: { offset: number; limit?: number; facets?: boolean }): Promise<ReviewRowsPage>;
   loadPaperPage?(conferenceSlug: string, query: PaperQuery, options: { offset: number; limit?: number; facets?: boolean; board?: boolean }): Promise<PaperPageResult>;
   /** The id of every paper that matches the query (select all). Own backend only. */
+  /** The conference's own mail server (own backend only). */
+  loadSmtp?(conferenceSlug: string): Promise<ConferenceSmtp>;
+  saveSmtp?(conferenceSlug: string, form: ConferenceSmtpForm): Promise<ConferenceSmtp>;
+  setSmtpEnabled?(conferenceSlug: string, enabled: boolean): Promise<ConferenceSmtp>;
+  /** Sends a test email to the signed-in chair through the saved server; resolves to the address it went to. */
+  testSmtp?(conferenceSlug: string): Promise<string>;
+  removeSmtp?(conferenceSlug: string): Promise<void>;
   loadPaperIds?(conferenceSlug: string, query: PaperQuery): Promise<string[]>;
   /** The paper id ("ICX-12") of every paper that matches the query, in the list's order: Previous / Next on a paper's own page. Own backend only. */
   loadPaperLabels?(conferenceSlug: string, query: PaperQuery): Promise<string[]>;

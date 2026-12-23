@@ -1,10 +1,11 @@
+import { personKey } from "@/lib/api-client";
 // Guided-tour progress for one chair on one conference (the prototype's setup-tour/tourState.js): whether they saw the welcome, skipped the tour or chose
 // "finish later", which step they reached, and which recommended pages they skipped or looked at. Presentation state only, kept in this browser
 // (localStorage can be unavailable: then it just is not remembered). Nothing here marks any setup item as done.
 export interface TourState { welcomed: boolean; dismissed: boolean; finishLater: boolean; tourDone: boolean; tourStep: number; skipped: Record<string, true>; reviewed: Record<string, true> }
 
 const EMPTY: TourState = { welcomed: false, dismissed: false, finishLater: false, tourDone: false, tourStep: 0, skipped: {}, reviewed: {} };
-const storageKey = (conference: string) => `grs_setup_tour_chair_${conference}`;
+const storageKey = (conference: string) => personKey(`grs_setup_tour_chair_${conference}`);
 const flags = (o: unknown): Record<string, true> => Object.fromEntries(Object.entries(o && typeof o === "object" ? (o as Record<string, unknown>) : {}).filter(([, v]) => v === true)) as Record<string, true>;
 function normalise(raw: unknown): TourState {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;

@@ -119,7 +119,7 @@ function AssignDialog({ slug, rev, screening, deadline, load, maxLoad, onClose, 
   const paged = usePagedPapers(slug, dq, { board: true });
   // Only papers that are through the initial and plagiarism checks reach this list (the server asks for them), in paper-number order, so "Jump to" can find a number.
   const items = useMemo(() => paged.papers.map((p) => prRowOf(p, { target: paged.peer?.target ?? 2, deadline: paged.peer?.deadline ?? "", papers: paged.board?.papers ?? {} }, screening))
-    .filter((r) => !r.decided && !r.paper.withdrawn && r.stage !== "upload" && r.canAssign).map((r) => {
+    .filter((r) => !r.decided && !r.paper.withdrawn && r.stage !== "upload" && r.canAssign && r.reviewers.length < r.target).map((r) => {
       const mine = r.reviewers.some((x) => (x.r.awaitingInvite ? x.r.reviewerId === rev.memberId : rev.userId !== null && x.r.reviewerId === rev.userId));
       const conflict = reviewerConflict(rev, r.paper);
       const block = mine ? "Already assigned" : conflict ? `Conflict · ${conflict}` : null;
@@ -134,7 +134,7 @@ function AssignDialog({ slug, rev, screening, deadline, load, maxLoad, onClose, 
   const hit = seek ? items.find((x) => x.no === seek) : undefined;
   const flash = hit?.r.paper.dbId ?? null;
   const searching = Boolean(seek) && !hit && !pagedError && (loading || loadingMore || hasMore);
-  const jumpNote = !seek || hit || searching ? "" : pagedError ? "Couldn't read the rest of the list. Try again." : `#${seek} is not in this list: only papers that passed the initial and plagiarism checks and are not decided yet can be assigned.${q ? " Clear the search to look in every paper." : ""}`;
+  const jumpNote = !seek || hit || searching ? "" : pagedError ? "Couldn't read the rest of the list. Try again." : `#${seek} is not in this list: only papers that passed the initial and plagiarism checks, are not decided yet and still need reviewers can be assigned.${q ? " Clear the search to look in every paper." : ""}`;
   useEffect(() => { if (searching && !loading && !loadingMore && hasMore) more(); }, [searching, loading, loadingMore, hasMore, more, items]);
   useEffect(() => {
     if (!hit) return;
@@ -161,7 +161,7 @@ function AssignDialog({ slug, rev, screening, deadline, load, maxLoad, onClose, 
       {jumpNote && <p role="status" className="mb-2 text-xs font-semibold text-warning-ink">{jumpNote}</p>}
       {atLimit && maxLoad !== null && <p className="mb-2 text-xs font-semibold text-warning-ink">{rev.name} would reach the maximum of {maxLoad} papers — no more can be selected.</p>}
       <ul ref={listRef} className="max-h-[44vh] divide-y divide-muted overflow-y-auto rounded-xl border border-line">
-        {items.length === 0 && <li className="px-4 py-8 text-center text-sm text-ink-faint">{paged.error ?? (paged.loading ? "Loading the papers…" : "No paper has passed the plagiarism check yet, so none can take a reviewer.")}</li>}
+        {items.length === 0 && <li className="px-4 py-8 text-center text-sm text-ink-faint">{paged.error ?? (paged.loading ? "Loading the papers…" : "No paper can take another reviewer right now: none has passed the plagiarism check yet, or each already has all the reviewers it needs.")}</li>}
         {items.map(({ r, block, mine, no, needs }) => {
           const on = picked.includes(r.paper.dbId);
           const off = Boolean(block) || (!on && atLimit);

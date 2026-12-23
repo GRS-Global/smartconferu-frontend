@@ -610,6 +610,12 @@ export interface AdminInvitePreview { email: string; name: string; invitedBy: st
 export const loadAdminInvite = (token: string) => get<AdminInvitePreview>(`/admin-invite${qs({ token })}`);
 export const acceptAdminInvite = (token: string, password?: string) => post<{ email: string }>("/admin-invite/accept", { token, password });
 
+/* ---- Platform settings: switches for the whole platform (every switch starts off) ---- */
+export interface AdminPlatformSettings { multiAccountEnabled: boolean; emailServerEnabled: boolean; updatedAt: string | null; updatedByName: string | null }
+export const loadPlatformSettings = () => get<AdminPlatformSettings>("/admin/platform-settings");
+/** Changes only the switches that are given. */
+export const savePlatformSettings = (patch: Partial<Pick<AdminPlatformSettings, "multiAccountEnabled" | "emailServerEnabled">>) => put<AdminPlatformSettings>("/admin/platform-settings", patch);
+
 /* ---- System update notice: a message at the top of every screen, to warn people before an update ---- */
 export type SystemNoticeTone = "info" | "warning" | "urgent";
 export interface AdminSystemNotice {

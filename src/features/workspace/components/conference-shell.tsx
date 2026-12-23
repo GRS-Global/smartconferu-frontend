@@ -12,6 +12,7 @@ const ConferenceTour = lazy(() => import("@/features/tour/conference-tour").then
 import { barHeight, readTourState, tourUnderWay } from "@/features/tour/tour-state";
 import { setupLocked, useConferenceSetup } from "@/features/tour/use-setup";
 import type { Conference, ConferenceRole } from "@/types/conference";
+import { usePlatformFeatures } from "@/services/api/platform-features";
 import { SOON, SOON_ORDER, MENUS, hrefOf, roleLanding, type MenuItem } from "../menus";
 
 /* The frame of a conference workspace (the prototype's Sidebar + ConferenceShell): the conference's menu on the left, the page on
@@ -225,8 +226,9 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
   const checking = role === "chair" && !setup.ready && !gaveUp;
   useEffect(() => { if (blocked) router.replace(`/chair/${encodeURIComponent(slug)}/settings`); }, [blocked, router, slug]);
   const LOCK_TITLE = "Finish setting up your conference to unlock this";
+  const features = usePlatformFeatures();
   const items: MenuItem[] = MENUS[role]
-    .map((i) => (i.children ? { ...i, children: i.children.filter((c) => !c.screening || screening[c.screening]) } : i))
+    .map((i) => (i.children ? { ...i, children: i.children.filter((c) => (!c.screening || screening[c.screening]) && (!c.feature || features[c.feature])) } : i))
     .filter((i) => !i.children || i.children.length > 0);
   // Everything not available yet (switched off in lib/config.ts, or announced only) is listed together at the bottom, under "Coming soon".
   const menuItems = items.filter((i) => !i.soon);

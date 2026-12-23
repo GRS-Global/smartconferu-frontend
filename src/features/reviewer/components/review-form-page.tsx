@@ -14,6 +14,7 @@ import { EnhanceReviewDialog } from "@/features/chair/components/enhance-review-
 import { PaperSplit } from "@/features/chair/components/paper-split";
 import { InstructionsPreview, ReviewFormBody } from "@/features/chair/components/review-form-preview";
 import { AbstractCard, PaperHeader } from "@/features/chair/components/review-paper-parts";
+import { PlagiarismReportsCard } from "@/features/chair/components/plagiarism-reports-card";
 import { ConferenceShell } from "@/features/workspace/components/conference-shell";
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
 import { sendActionEmails } from "@/services/action-emails";
@@ -279,6 +280,7 @@ function Workspace({ detail, conference, due, onChanged, onToast, onSessionEnded
             </div>
 
             {paper.abstract && <AbstractCard text={paper.abstract} compact={open} />}
+            <PlagiarismReportsCard paperDbId={paper.dbId} compact={open} />
             <InstructionsPreview key={`${instructionsKey}-${submitted || awaitingResponse ? "collapsed" : "open"}${open ? "-beside" : ""}`} text={detail.instructions} mode={detail.instructionsMode} pdf={detail.instructionsPdf} defaultOpen={!submitted && !awaitingResponse && !open} className="mb-5" />
 
             {awaitingResponse ? (
