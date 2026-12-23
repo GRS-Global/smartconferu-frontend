@@ -2,8 +2,11 @@
 
 import { Check, Link2, Loader2, Sparkles, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { PlaceName } from "@/components/ui/country-name";
+import { CountrySelect } from "@/components/ui/country-select";
 import { SAMPLE_CALLS, photoOptions, shortDate, type Attendance, type PlacePhoto, type SmartCall, type TemplateId } from "../sample-data";
 import { suggestTemplate, templateInfo } from "../templates";
+import { BackgroundPicker, ColourPicker } from "./colour-picker";
 import { LookPicker, LookPreview, PhotoPicker } from "./look-picker";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SplitFlap } from "./split-flap";
@@ -68,6 +71,8 @@ export function PostCfpPage({ fontClass }: { fontClass: string }) {
   const [lookPick, setLookPick] = useState<TemplateId | null>(null); // null = follow the suggestion
   const [photoPick, setPhotoPick] = useState<PlacePhoto | null | undefined>(undefined); // undefined = the photo found for the city
   const [preview, setPreview] = useState<TemplateId | null>(null);
+  const [accent, setAccent] = useState<string | null>(null); // null = the look's own colour
+  const [background, setBackground] = useState<string | null>(null); // null = the look's own background
   const closePreview = useCallback(() => setPreview(null), []);
   const timer = useRef<ReturnType<typeof setInterval>>(undefined);
   useEffect(() => () => clearInterval(timer.current), []);
@@ -83,7 +88,7 @@ export function PostCfpPage({ fontClass }: { fontClass: string }) {
       if (n > PAGES_READ.length) { clearInterval(timer.current); setPhase("review"); }
     }, 480);
   };
-  const place = mode === "Online" ? "Online" : [city, country].filter(Boolean).join(", ");
+  const place = mode === "Online" ? "Online" : <PlaceName parts={[city]} country={country} />;
   const options = mode === "Online" ? [] : photoOptions(city, country);
   const photo = photoPick === undefined ? (options[0] ?? null) : photoPick;
   const suggested = suggestTemplate(subject, mode, !!photo);
@@ -93,8 +98,8 @@ export function PostCfpPage({ fontClass }: { fontClass: string }) {
     ...SAMPLE_CALLS[0], title, acronym, subject, start, end, deadline,
     mode: (mode === "On-site" ? "In person" : mode) as Attendance,
     city: mode === "Online" ? "" : city, country: mode === "Online" ? "" : country,
-    topics: topics.slice(0, 4), look, photo,
-  }), [title, acronym, subject, start, end, deadline, mode, city, country, topics, look, photo]);
+    topics: topics.slice(0, 4), look, photo, accent, background,
+  }), [title, acronym, subject, start, end, deadline, mode, city, country, topics, look, photo, accent, background]);
   const pass = <MiniPass acronym={acronym} title={title} place={place} dates={rangeLabel(start, end)} deadline={deadline ? `Full paper · ${shortDate(deadline)}` : ""} mode={mode} />;
   const display = phase === "link" ? "READY" : phase === "fetching" ? (read < PAGES_READ.length ? PAGES_READ[read] : "PRINTING") : "PRINTED";
   const stepIdx = phase === "link" ? 0 : phase === "fetching" ? 1 : 2;
@@ -244,7 +249,11 @@ export function PostCfpPage({ fontClass }: { fontClass: string }) {
                   <div className="grid gap-4 sm:grid-cols-3">
                     <Field label="Venue" mark="check"><Input mark="check" defaultValue="J.N. Tata Auditorium, IISc" /></Field>
                     <Field label="City" mark="ai"><Input mark="ai" value={city} onChange={(e) => setCity(e.target.value)} /></Field>
-                    <Field label="Country" mark="ai"><select className={fieldClass("ai")} value={country} onChange={(e) => setCountry(e.target.value)}><option>India</option><option>Singapore</option><option>United Kingdom</option></select></Field>
+                    {/* Not a <Field>: that is a <label>, and a click inside the open list would press its button again. */}
+                    <div className="flex min-w-0 flex-col gap-1.5 text-sm">
+                      <span className="font-semibold text-ink">Country<Badge mark="ai" /></span>
+                      <CountrySelect value={country} onChange={setCountry} ariaLabel="Country" className={fieldClass("ai")} />
+                    </div>
                   </div>
                 )}
               </section>
@@ -314,7 +323,21 @@ export function PostCfpPage({ fontClass }: { fontClass: string }) {
                   <button type="button" onClick={() => setPreview(look)} className="text-sm font-semibold text-primary hover:underline">Preview your page ↗</button>
                 </div>
                 {mode !== "Online" && <PhotoPicker city={city} options={options} value={photo} onChange={setPhotoPick} />}
-                <LookPicker value={look} suggested={suggested} photo={photo} onChange={setLookPick} onPreview={setPreview} />
+                <LookPicker value={look} suggested={suggested} photo={photo} accent={accent} background={background} onChange={setLookPick} onPreview={setPreview} />
+                <div className="flex flex-col gap-3 rounded-[16px] border border-border bg-canvas px-5 py-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="text-sm font-semibold">Page colour</span>
+                    <span className="text-[12px] text-ink-soft">Buttons, links and highlights in your look use this colour. Match your conference logo.</span>
+                  </div>
+                  <ColourPicker value={accent} background={background} look={look} onChange={setAccent} />
+                </div>
+                <div className="flex flex-col gap-3 rounded-[16px] border border-border bg-canvas px-5 py-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="text-sm font-semibold">Page background</span>
+                    <span className="text-[12px] text-ink-soft">Light backgrounds only. Text and borders adjust for you; cards stay white.</span>
+                  </div>
+                  <BackgroundPicker value={background} look={look} onChange={setBackground} />
+                </div>
               </section>
 
               <section className={`${CARD} flex flex-col gap-[18px] px-6 py-7 sm:px-8`}>
@@ -333,7 +356,7 @@ export function PostCfpPage({ fontClass }: { fontClass: string }) {
                 <div className="flex items-center justify-between"><span className="sc-display text-[17px] font-semibold">Your ticket</span><button type="button" onClick={() => setPreview(look)} className="text-sm font-semibold text-primary hover:underline">Full page ↗</button></div>
                 <div className="text-[13px] text-ink-soft">Updates as you edit the form.</div>
                 {pass}
-                <a href="#look" className="flex items-center justify-between rounded-xl border border-border px-3.5 py-2.5 text-sm hover:border-primary"><span className="text-ink-soft">Page look</span><span className="font-semibold">{templateInfo(look).name} →</span></a>
+                <a href="#look" className="flex items-center justify-between rounded-xl border border-border px-3.5 py-2.5 text-sm hover:border-primary"><span className="text-ink-soft">Page look</span><span className="flex items-center gap-2 font-semibold">{accent && <span className="h-3.5 w-3.5 rounded-full" style={{ background: accent }} aria-hidden="true" />}{templateInfo(look).name} →</span></a>
               </div>
 
               <div className={`${CARD} flex flex-col gap-3.5 px-6 py-[22px]`}>
@@ -369,7 +392,7 @@ export function PostCfpPage({ fontClass }: { fontClass: string }) {
         </>
       )}
 
-      {preview && <LookPreview call={previewCall} look={preview} chosen={look} onLook={setPreview} onUse={(t) => { setLookPick(t); setPreview(null); }} onClose={closePreview} />}
+      {preview && <LookPreview call={previewCall} look={preview} chosen={look} onLook={setPreview} onUse={(t) => { setLookPick(t); setPreview(null); }} onClose={closePreview} onColour={setAccent} onBackground={setBackground} />}
     </div>
   );
 }

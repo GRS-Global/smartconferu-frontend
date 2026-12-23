@@ -2,8 +2,9 @@
 
 import { ArrowUpRight, BadgeCheck, Bookmark, CalendarDays, CalendarPlus, Camera, Check, MapPin, Mic, Share2, Ticket } from "lucide-react";
 import Link from "next/link";
-import type { CSSProperties } from "react";
-import { daysLeft, placeOf, shortDate, type PlacePhoto, type SmartCall } from "../sample-data";
+import type { CSSProperties, ReactNode } from "react";
+import { PlaceName } from "@/components/ui/country-name";
+import { daysLeft, shortDate, type PlacePhoto, type SmartCall } from "../sample-data";
 import { useTilt } from "./motion";
 import { SplitFlap } from "./split-flap";
 import { dateSpan } from "./tickets";
@@ -38,7 +39,7 @@ export function PhotoCredit({ photo, className = "" }: { photo: PlacePhoto; clas
 }
 
 function Breadcrumb({ call, list, light = false }: { call: SmartCall; list: HeroProps["list"]; light?: boolean }) {
-  const link = light ? "text-primary hover:underline" : "text-violet-200 hover:underline";
+  const link = light ? "text-primary hover:underline" : "text-[var(--primary-light)] hover:underline";
   return (
     <nav aria-label="Breadcrumb" className={`flex flex-wrap gap-2 text-sm ${light ? "text-ink-faint" : "text-slate-400"}`}>
       <Link href="/smart-cfp" className={link}>Smart CFP</Link><span aria-hidden="true">/</span>
@@ -79,13 +80,13 @@ function Actions({ p, light = false, center = false }: { p: HeroProps; light?: b
         <button type="button" onClick={p.onCalendar} aria-label="Add the conference to your calendar" className={icon}><CalendarPlus size={18} aria-hidden="true" /></button>
         <button type="button" onClick={p.onShare} aria-label={copied ? "Link copied" : "Share"} className={icon}>{copied ? <Check size={18} aria-hidden="true" /> : <Share2 size={18} aria-hidden="true" />}</button>
       </div>
-      {copied && <span role="status" className={`text-sm ${light ? "text-success-ink" : "text-emerald-300"}`}>Link copied</span>}
+      {copied && <span role="status" className={`text-sm ${light ? "text-ink-soft" : "text-emerald-300"}`}>Link copied</span>}
     </div>
   );
 }
 
 function Badges({ call, light = false }: { call: SmartCall; light?: boolean }) {
-  const chip = light ? "rounded-full border border-border-strong bg-white px-3 py-1 text-ink" : "rounded-full bg-white/10 px-3 py-1 text-violet-100 backdrop-blur-sm";
+  const chip = light ? "rounded-full border border-border-strong bg-white px-3 py-1 text-ink" : "rounded-full bg-white/10 px-3 py-1 text-white/90 backdrop-blur-sm";
   return (
     <div className="flex flex-wrap gap-2 text-xs font-bold">
       <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 ${light ? "bg-success-soft text-success-ink" : "bg-emerald-400/15 text-emerald-300"}`}><span className={`sc-live h-1.5 w-1.5 rounded-full ${light ? "bg-success" : "bg-emerald-400"}`} aria-hidden="true" /> Accepting papers</span>
@@ -121,10 +122,10 @@ export function BoardingHero(p: HeroProps) {
           <div className="flex min-w-0 flex-col gap-5">
             <Badges call={call} />
             <h1 className="sc-display m-0 text-[36px] font-semibold leading-[1.06] tracking-[-0.015em] sm:text-[50px]">{call.title}</h1>
-            <p className="m-0 text-lg text-slate-300"><span className="sc-mono text-violet-200">{call.acronym}</span> · {call.edition} edition · organized by <span className="text-white">{call.organizer}</span></p>
+            <p className="m-0 text-lg text-slate-300"><span className="sc-mono text-[var(--primary-light)]">{call.acronym}</span> · {call.edition} edition · organized by <span className="text-white">{call.organizer}</span></p>
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-slate-200">
-              <span className="inline-flex items-center gap-2"><CalendarDays size={17} className="text-violet-300" aria-hidden="true" />{dateSpan(call)}</span>
-              <span className="inline-flex items-center gap-2"><MapPin size={17} className="text-violet-300" aria-hidden="true" />{placeOf(call)}</span>
+              <span className="inline-flex items-center gap-2"><CalendarDays size={17} className="text-[var(--primary-light)]" aria-hidden="true" />{dateSpan(call)}</span>
+              <span className="inline-flex items-center gap-2"><MapPin size={17} className="text-[var(--primary-light)]" aria-hidden="true" /><span><PlaceName parts={[call.city]} country={call.country} empty="Online" /></span></span>
             </div>
             <div className="self-start"><StartsIn startsIn={p.startsIn} call={call} /></div>
             <div className="mt-1"><Actions p={p} /></div>
@@ -136,7 +137,7 @@ export function BoardingHero(p: HeroProps) {
               <span className="bp-shine" aria-hidden="true" />
               <div className="flex min-w-0 flex-col">
                 <div className="bp-head flex items-center justify-between gap-3 px-6 py-4">
-                  <span className="sc-mono text-[11px] font-bold tracking-[0.18em] text-violet-200">CALL FOR PAPERS</span>
+                  <span className="sc-mono text-[11px] font-bold tracking-[0.18em] text-[var(--primary-light)]">CALL FOR PAPERS</span>
                   <span className="sc-mono rounded bg-white/15 px-2 py-0.5 text-[11px] font-bold tracking-[0.12em]">{call.mode.toUpperCase()}</span>
                 </div>
                 <div className="flex flex-col gap-5 px-6 py-5">
@@ -145,14 +146,14 @@ export function BoardingHero(p: HeroProps) {
                     <div className="sc-display mt-1 text-[34px] font-semibold leading-none">{call.acronym}</div>
                   </div>
                   <dl className="m-0 grid grid-cols-2 gap-x-5 gap-y-4">
-                    <div className="min-w-0"><dt className={LABEL}>WHERE</dt><dd className="m-0 mt-1 truncate font-semibold">{placeOf(call)}</dd></div>
+                    <div className="min-w-0"><dt className={LABEL}>WHERE</dt><dd className="m-0 mt-1 truncate font-semibold"><PlaceName parts={[call.city]} country={call.country} empty="Online" /></dd></div>
                     <div className="min-w-0"><dt className={LABEL}>WHEN</dt><dd className="m-0 mt-1 truncate font-semibold">{dateSpan(call)}</dd></div>
                     <div className="min-w-0"><dt className={LABEL}>SUBJECT</dt><dd className="m-0 mt-1 truncate font-semibold">{call.subject}</dd></div>
                     <div className="min-w-0"><dt className={LABEL}>INDEXED IN</dt><dd className="m-0 mt-1 truncate font-semibold">{call.indexing.join(" · ")}</dd></div>
                   </dl>
                 </div>
               </div>
-              <div className="bp-stub flex flex-col justify-between gap-4 rounded-r-[24px] bg-[#faf8ff] p-5 max-sm:rounded-b-[24px] max-sm:rounded-tr-none">
+              <div className="bp-stub flex flex-col justify-between gap-4 rounded-r-[24px] bg-[var(--page-light,#faf8ff)] p-5 max-sm:rounded-b-[24px] max-sm:rounded-tr-none">
                 <div>
                   <div className={LABEL}>{call.deadlineFor.toUpperCase()} CLOSES IN</div>
                   <div className="mt-2"><SplitFlap text={String(Math.max(0, left)).padStart(2, "0")} length={Math.max(2, String(left).length)} size="lg" tone="violet" /></div>
@@ -173,7 +174,6 @@ export function BoardingHero(p: HeroProps) {
 export function SpotlightHero(p: HeroProps) {
   const { call, photo } = p;
   const left = daysLeft(call.deadline);
-  const city = call.city || call.country || "Online";
   return (
     <section className="relative isolate overflow-hidden bg-navy pb-28 text-white">
       {photo ? (
@@ -190,7 +190,7 @@ export function SpotlightHero(p: HeroProps) {
 
         <div className="mt-auto grid items-end gap-10 pt-24 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="flex min-w-0 flex-col gap-5">
-            <span className="sc-mono inline-flex items-center gap-2 text-[13px] font-bold tracking-[0.28em] text-white/85"><MapPin size={15} aria-hidden="true" />{city.toUpperCase()}{call.city && call.country && call.country !== call.city ? ` · ${call.country.toUpperCase()}` : ""}</span>
+            <span className="sc-mono inline-flex items-center gap-2 text-[13px] font-bold tracking-[0.28em] text-white/85"><MapPin size={15} aria-hidden="true" /><span><PlaceName parts={[call.city]} country={call.country} empty="ONLINE" separator=" · " upper /></span></span>
             <h1 className="sc-display m-0 max-w-[900px] text-[40px] font-semibold leading-[1.02] tracking-[-0.02em] [text-shadow:0_2px_30px_rgba(0,0,0,.45)] sm:text-[62px]">{call.title}</h1>
             <p className="m-0 text-lg text-white/85"><span className="sc-mono font-bold text-white">{call.acronym}</span> · {call.edition} edition · {call.organizer}</p>
             <Badges call={call} />
@@ -245,10 +245,10 @@ export function ClassicHero(p: HeroProps) {
         <dl className="cl-facts m-0 mt-9 grid grid-cols-1 border-y-2 border-double border-border-strong sm:grid-cols-3">
           {[
             ["Dates", dateSpan(call), call.start && daysLeft(call.start) >= 0 ? `Starts in ${daysLeft(call.start)} days` : ""],
-            ["Venue", placeOf(call), call.venue.name],
+            ["Venue", <PlaceName key="place" parts={[call.city]} country={call.country} empty="Online" flagSize={16} />, call.venue.name],
             [`${call.deadlineFor} deadline`, shortDate(call.deadline), left >= 0 ? `${left} ${left === 1 ? "day" : "days"} left` : "Closed"],
           ].map(([k, v, sub]) => (
-            <div key={k} className="flex flex-col items-center gap-1 px-4 py-5 text-center">
+            <div key={String(k)} className="flex flex-col items-center gap-1 px-4 py-5 text-center">
               <dt className="sc-mono text-[11px] font-bold uppercase tracking-[0.2em] text-ink-faint">{k}</dt>
               <dd className="sc-display m-0 text-[22px] font-semibold">{v}</dd>
               {sub && <dd className="m-0 text-[13px] text-ink-soft">{sub}</dd>}
@@ -277,9 +277,9 @@ export function ClassicHero(p: HeroProps) {
 export function TechHero(p: HeroProps) {
   const { call, photo } = p;
   const left = daysLeft(call.deadline);
-  const rows: [string, string][] = [
+  const rows: [string, ReactNode][] = [
     ["deadline", `"${call.deadline}"  // ${Math.max(0, left)} days left`],
-    ["venue", `"${placeOf(call)}"`],
+    ["venue", <>&quot;<PlaceName parts={[call.city]} country={call.country} empty="Online" />&quot;</>],
     ["dates", `"${dateSpan(call)}"`],
     ["mode", `"${call.mode.toLowerCase()}"`],
     ["indexed", `[${call.indexing.map((i) => `"${i}"`).join(", ")}]`],
@@ -297,7 +297,7 @@ export function TechHero(p: HeroProps) {
           <div className="flex min-w-0 flex-col gap-5">
             <span className="sc-mono text-[13px] font-bold text-cyan-300">&gt; call_for_papers <span className="text-slate-500">--status</span> open<span className="tg-caret" aria-hidden="true" /></span>
             <h1 className="tg-title sc-mono m-0 text-[34px] font-bold leading-[1.08] tracking-[-0.02em] sm:text-[48px]">{call.title}</h1>
-            <p className="sc-mono m-0 text-[15px] text-slate-400"><span className="text-violet-300">{call.acronym}</span> · v{call.edition.replace(/\D/g, "")}.0 · {call.organizer}</p>
+            <p className="sc-mono m-0 text-[15px] text-slate-400"><span className="text-[var(--primary-light)]">{call.acronym}</span> · v{call.edition.replace(/\D/g, "")}.0 · {call.organizer}</p>
             <Badges call={call} />
             <div className="self-start"><StartsIn startsIn={p.startsIn} call={call} /></div>
             <div className="mt-1"><Actions p={p} /></div>
@@ -312,7 +312,7 @@ export function TechHero(p: HeroProps) {
             <pre className="sc-mono m-0 overflow-x-auto whitespace-pre px-5 py-4 text-[13px] leading-[1.9]">
               <span className="text-slate-500">{"{"}</span>{"\n"}
               {rows.map(([k, v], i) => (
-                <span key={k}>  <span className="text-violet-300">&quot;{k}&quot;</span><span className="text-slate-500">: </span><span className={k === "deadline" ? "text-amber-300" : "text-cyan-200"}>{v}</span>{i < rows.length - 1 ? <span className="text-slate-500">,</span> : null}{"\n"}</span>
+                <span key={k}>  <span className="text-[var(--primary-light)]">&quot;{k}&quot;</span><span className="text-slate-500">: </span><span className={k === "deadline" ? "text-amber-300" : "text-cyan-200"}>{v}</span>{i < rows.length - 1 ? <span className="text-slate-500">,</span> : null}{"\n"}</span>
               ))}
               <span className="text-slate-500">{"}"}</span>
             </pre>
@@ -345,7 +345,7 @@ export function LifeHero(p: HeroProps) {
             <p className="m-0 text-lg text-ink-soft"><b className="text-ink">{call.acronym}</b> · {call.edition} edition · {call.organizer}</p>
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-ink-soft">
               <span className="inline-flex items-center gap-2"><CalendarDays size={17} className="text-primary" aria-hidden="true" />{dateSpan(call)}</span>
-              <span className="inline-flex items-center gap-2"><MapPin size={17} className="text-primary" aria-hidden="true" />{placeOf(call)}</span>
+              <span className="inline-flex items-center gap-2"><MapPin size={17} className="text-primary" aria-hidden="true" /><span><PlaceName parts={[call.city]} country={call.country} empty="Online" /></span></span>
             </div>
             <Badges call={call} light />
             <div className="mt-1"><Actions p={p} light /></div>
@@ -400,12 +400,12 @@ export function EditorialHero(p: HeroProps) {
           <aside className="flex flex-col gap-0 self-start border-t-[3px] border-ink">
             {[
               ["When", dateSpan(call)],
-              ["Where", placeOf(call)],
+              ["Where", <PlaceName key="place" parts={[call.city]} country={call.country} empty="Online" />],
               [`${call.deadlineFor} deadline`, `${shortDate(call.deadline)}`],
               ["Days left", left >= 0 ? String(left) : "Closed"],
               ["Organizer", call.organizer],
             ].map(([k, v]) => (
-              <div key={k} className="flex flex-col gap-0.5 border-b border-border py-3">
+              <div key={String(k)} className="flex flex-col gap-0.5 border-b border-border py-3">
                 <span className="sc-mono text-[10px] font-bold uppercase tracking-[0.18em] text-ink-faint">{k}</span>
                 <span className={k === "Days left" ? "sc-display text-[40px] font-semibold leading-none text-primary" : "text-[16px] font-semibold"}>{v}</span>
               </div>

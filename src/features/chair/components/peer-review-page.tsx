@@ -35,6 +35,7 @@ import { daysUntil, declinedShown, isShort, PR_FILTERS, PR_STAGES, prRowOf, REVI
 import { useChairConference } from "../use-chair-conference";
 import { useReviewerPool } from "../use-reviewer-pool";
 import { usePagedPapers } from "../use-paged-papers";
+import { downloadReviews, loadAllReviewRows } from "../review-download";
 import { readPeerReviewView, savePeerReviewView } from "../peer-review-view";
 import { chairPaperHref } from "@/lib/routes";
 
@@ -146,6 +147,16 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   const router = useRouter();
   const [toast, setToast] = useState<FlowToastData | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
+  const [exporting, setExporting] = useState(false);
+  /** "All reviews & export": the Excel file of every submitted review, whatever the list is filtered on. */
+  const exportReviews = async () => {
+    setExporting(true);
+    try {
+      const [rows, setup] = await Promise.all([loadAllReviewRows(slug, { search: "", status: "all", reviewer: "all", dir: null }), getChairService().then((svc) => svc.loadReviewSetup(slug))]);
+      const done = await downloadReviews(rows, setup.form, state.status === "ready" ? state.conference.acronym : "");
+      setToast({ title: done.saved ? "Reviews exported" : "Nothing exported", text: done.message, tone: done.saved ? "success" : "warning" });
+    } catch { setToast({ title: "Couldn't export the reviews", text: "Please try again.", tone: "warning" }); } finally { setExporting(false); }
+  };
 
   useEffect(() => {
     savePeerReviewView({ ...readPeerReviewView(slug), conferenceId: slug, filter, query: f.title, track, sort, ic: icF, pl: plF, idq: f.id, rv: f.reviewers, du: f.due, sc: f.score, dc: f.decision });
@@ -509,7 +520,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
             </select>
           )}
           <button type="button" onClick={refresh} disabled={paged.loading} title="Read the papers and counts again from the server" className="ml-auto inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas disabled:cursor-default disabled:opacity-70"><RefreshCw size={13} aria-hidden="true" className={paged.loading ? "animate-spin" : ""} /> {paged.loading ? "Refreshing…" : "Refresh"}</button>
-          <Link href={`/chair/${encodeURIComponent(conference.id)}/peer-review/manage?tab=reviews`} title="Every review as a row — scores per criterion, filter by reviewer, export CSV" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas"><Download size={13} aria-hidden="true" /> All reviews &amp; export</Link>
+          <button type="button" onClick={() => void exportReviews()} disabled={exporting} title="Download every submitted review as an Excel file, one row per paper" className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas disabled:cursor-default disabled:opacity-70"><Download size={13} aria-hidden="true" /> {exporting ? "Exporting…" : <>All reviews &amp; export</>}</button>
           <div className="relative">
             <button type="button" onClick={() => setColsOpen((o) => !o)} aria-expanded={colsOpen} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas">
               Columns{extraCols.length ? ` (+${extraCols.length})` : ""} <ChevronDown size={13} aria-hidden="true" />

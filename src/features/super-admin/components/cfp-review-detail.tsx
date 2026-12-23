@@ -4,6 +4,7 @@
    it is approved, so it can't be opened in a new tab). The CFP is read through GET /conferences/:id/cfp (a verified Super Admin counts as a chair). */
 import { useEffect, useState } from "react";
 import { Eye } from "lucide-react";
+import { PlaceName } from "@/components/ui/country-name";
 import { CfpPublicPreview } from "@/features/cfp/components/cfp-public-preview";
 import { docOf } from "@/features/cfp/content";
 import { themeOf } from "@/features/cfp/themes";
@@ -34,7 +35,6 @@ export function CfpReviewDetail({ c }: { c: AdminConference }) {
   const theme = themeOf(str(cfp?.theme.id) || "classic");
   const html = docOf(str(cfp?.content.doc), { about: c.about ?? "", topics, venue: c.venue ?? "", city: c.city ?? "", country: c.country ?? "", contactEmail: c.contactEmail ?? "" }, c.acronym);
   const preview = { acronym: c.acronym, name: c.title, venue: c.venue ?? "", country: c.country ?? "", deadline: showDate(c.submissionDeadline), webPage: c.webPage ?? "", html, accent: theme.accent };
-  const where = [c.venue, c.city, c.country].filter(Boolean).join(", ");
 
   return (
     <>
@@ -75,7 +75,7 @@ export function CfpReviewDetail({ c }: { c: AdminConference }) {
           rows={[
             ["Conference dates", c.startDate ? `${fmtDate(c.startDate)} – ${fmtDate(c.endDate)}` : "—"],
             ["Format", c.mode ? c.mode.replace("_", "-").replace(/^./, (m) => m.toUpperCase()) : "—"],
-            ["Venue", where || "—"],
+            ["Venue", <PlaceName key="venue" parts={[c.venue, c.city]} country={c.country} empty="—" />],
             ["Website", c.webPage ? <ExtLink key="w" href={c.webPage} /> : "—"],
             ["Abstract deadline", str(d.abstractDeadline) ? fmtDate(str(d.abstractDeadline)) : "—"],
             ["Submission deadline", fmtDate(c.submissionDeadline) || "—"],

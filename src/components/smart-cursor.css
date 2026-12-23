@@ -1,6 +1,8 @@
 /* The animated cursor (smart-cursor.tsx). The system cursor is hidden only while it runs (class on <html>), and comes back in text fields. */
 
-html.has-smart-cursor, html.has-smart-cursor * { cursor: none !important; }
+html.has-smart-cursor, html.has-smart-cursor :not(dialog:modal, dialog:modal *) { cursor: none !important; }
+/* Native modals sit in the browser's top layer, above this cursor whatever its z-index: the system cursor comes back in them. */
+html.has-smart-cursor dialog:modal { cursor: auto; }
 html.has-smart-cursor :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]):not([type="color"]):not([type="file"]), textarea, [contenteditable="true"]) { cursor: text !important; }
 
 .smart-cursor { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; opacity: 0; transition: opacity .25s; }

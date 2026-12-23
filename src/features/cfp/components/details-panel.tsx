@@ -3,7 +3,7 @@
 import { Calendar, Check, Info, MapPin, Settings, Tag, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { COUNTRIES } from "@/lib/country-codes";
+import { CountrySelect } from "@/components/ui/country-select";
 import { getChairService } from "@/services/chair";
 import { AuthRequiredError } from "@/services/errors";
 import type { ConferenceInfo } from "@/types/chair";
@@ -104,10 +104,7 @@ export function DetailsPanel({ slug, info, submissionLink, onDone, onSaved, onSe
               <div><label htmlFor="cd-city" className={LABEL}>City</label><input id="cd-city" value={form.city} onChange={(e) => set("city", e.target.value)} className={FIELD} /></div>
               <div>
                 <label htmlFor="cd-country" className={LABEL}>Country / region</label>
-                <select id="cd-country" value={form.country} onChange={(e) => set("country", e.target.value)} className={`${FIELD} cursor-pointer ${form.country ? "" : "text-ink-faint"}`}>
-                  <option value="">Select…</option>
-                  {COUNTRIES.map((o) => <option key={o} value={o}>{o}</option>)}
-                </select>
+                <CountrySelect id="cd-country" value={form.country} onChange={(c) => set("country", c)} placeholder="Select…" emptyLabel="Select…" ariaLabel="Country / region" className={FIELD} />
               </div>
             </div>
             <div><label htmlFor="cd-state" className={LABEL}>State / province</label><input id="cd-state" value={form.state} onChange={(e) => set("state", e.target.value)} className={FIELD} /></div>

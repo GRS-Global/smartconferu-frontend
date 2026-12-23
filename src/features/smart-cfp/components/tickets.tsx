@@ -2,7 +2,9 @@
 
 import { Bookmark, Building2, CalendarDays, MapPin, Star } from "lucide-react";
 import Link from "next/link";
-import { daysLeft, placeOf, shortDate, type SmartCall } from "../sample-data";
+import type { ReactNode } from "react";
+import { PlaceName } from "@/components/ui/country-name";
+import { daysLeft, shortDate, type SmartCall } from "../sample-data";
 import { useTilt } from "./motion";
 import { SplitFlap } from "./split-flap";
 
@@ -44,7 +46,7 @@ export function TicketCard({ call, saved, onSave, highlighted, onHover }: {
           <Link href={href} data-cursor="View" className="sc-display text-[21px] font-semibold leading-snug text-ink transition-colors hover:text-primary">{call.title}</Link>
         </h3>
         <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
-          <span className="inline-flex items-center gap-1.5"><MapPin size={15} aria-hidden="true" />{placeOf(call)}</span>
+          <span className="inline-flex items-center gap-1.5"><MapPin size={15} aria-hidden="true" /><span><PlaceName parts={[call.city]} country={call.country} empty="Online" /></span></span>
           <span className="inline-flex items-center gap-1.5"><CalendarDays size={15} aria-hidden="true" />{dateSpan(call)}</span>
           <span className="inline-flex items-center gap-1.5"><Building2 size={15} aria-hidden="true" />{call.organizer}</span>
         </div>
@@ -79,7 +81,7 @@ export function TicketCard({ call, saved, onSave, highlighted, onHover }: {
 }
 
 /** A small ticket: the printer's output on "Post a CFP" and its live preview. */
-export function MiniPass({ acronym, title, place, dates, deadline, mode }: { acronym: string; title: string; place: string; dates: string; deadline: string; mode: string }) {
+export function MiniPass({ acronym, title, place, dates, deadline, mode }: { acronym: string; title: string; place: ReactNode; dates: string; deadline: string; mode: string }) {
   return (
     <div className="overflow-hidden rounded-[18px] bg-white text-ink shadow-[0_24px_40px_-20px_rgba(0,0,0,.6)]">
       <div className="flex items-center justify-between gap-3 px-4 py-3 text-white" style={{ background: "var(--gradient-header)" }}>
