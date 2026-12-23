@@ -9,8 +9,8 @@ import { cn } from "@/lib/cn";
 export interface SelectItem {
   key: string;
   label: string;
-  /** ISO alpha-2 code of the flag shown before the label. */
-  flag: string;
+  /** ISO alpha-2 code of the flag shown before the label; leave out for no flag ("Any country"). */
+  flag?: string;
   /** Right-aligned secondary text (a dial code). */
   detail?: string;
   /** Extra lowercase text the search also matches (a timezone's offset spellings). */
@@ -145,7 +145,7 @@ export function SearchableSelect({ items, selectedKey, onPick, matches, triggerC
                   onMouseEnter={() => setHighlight(i)} onClick={() => pick(item)}
                   className={cn("flex w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-left text-sm", selected ? "bg-primary-soft text-primary" : i === highlight ? "bg-canvas text-ink" : "bg-transparent text-ink")}
                 >
-                  <CountryFlag code={item.flag} />
+                  {item.flag !== undefined && <CountryFlag code={item.flag} />}
                   <span className="flex-1 truncate">{item.label}</span>
                   {item.detail && <span className="shrink-0 text-ink-faint">{item.detail}</span>}
                   {selected && <Check size={14} aria-hidden="true" className="shrink-0" />}

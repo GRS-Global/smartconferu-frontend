@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useRangeSelect } from "@/lib/use-range-select";
 import { ChevronDown, ChevronsUpDown, ChevronUp, Plus, Search, Star, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { CountryName } from "@/components/ui/country-name";
 import { getAccountExtrasService } from "@/services/account-extras";
 import type { WatchedCfp } from "@/types/account";
 import { PageLoading, PageProblem } from "./page-states";
@@ -200,7 +201,7 @@ export function WatchlistPage() {
                         </button>
                       </td>
                       <td className="px-4 py-3.5 max-w-xs truncate" style={{ color: "var(--ink)" }}>{w.name}</td>
-                      <td className="px-4 py-3.5 whitespace-nowrap" style={{ color: "var(--ink-muted)" }}>{w.country}</td>
+                      <td className="px-4 py-3.5 whitespace-nowrap" style={{ color: "var(--ink-muted)" }}><CountryName country={w.country} /></td>
                       <td className="px-4 py-3.5 font-medium whitespace-nowrap" style={{ color: "var(--ink)" }}>{w.submissionDeadline ? formatDisplayDate(w.submissionDeadline) : "—"}</td>
                       <td className="px-4 py-3.5 whitespace-nowrap" style={{ color: "var(--ink-muted)" }}>{w.endDate ? formatDisplayDate(w.endDate) : "—"}</td>
                       <td className="px-4 py-3.5">

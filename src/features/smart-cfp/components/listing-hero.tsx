@@ -3,7 +3,8 @@
 import { ArrowRight, BadgeCheck, Clock, MapPin, Search, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { INDEXES, callPhoto, daysLeft, placeOf, shortDate, type SmartCall } from "../sample-data";
+import { PlaceName } from "@/components/ui/country-name";
+import { INDEXES, callPhoto, daysLeft, shortDate, type SmartCall } from "../sample-data";
 import { useReducedMotion } from "./motion";
 
 /* The listing hero: "Your research, on stage in <city>". The city word changes every few seconds in step with a fanned stack of photo
@@ -130,7 +131,7 @@ export function ListingHero({ calls, query, place, onQuery, onPlace, onSearch, p
                   <span className="lp-card-shade" />
                   <span className="absolute left-5 top-5 rounded-full bg-white/20 px-3 py-1 text-[12px] font-semibold text-white backdrop-blur">{photo?.landmark}</span>
                   <span className="absolute inset-x-6 bottom-6 flex flex-col gap-2 text-white">
-                    <span className="sc-mono text-[12px] font-bold tracking-[0.14em] text-white/80">{c.acronym} · {placeOf(c).toUpperCase()}</span>
+                    <span className="sc-mono text-[12px] font-bold tracking-[0.14em] text-white/80">{c.acronym} · <PlaceName parts={[c.city]} country={c.country} empty="Online" upper /></span>
                     <span className="line-clamp-2 text-[24px] font-bold leading-tight tracking-[-0.01em]">{c.title}</span>
                     <span className="mt-1 inline-flex w-fit items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-[13px] font-bold text-ink">Submit by {shortDate(c.deadline)} <ArrowRight size={15} aria-hidden="true" /></span>
                   </span>

@@ -19,6 +19,9 @@ export interface OpenCall {
   dates: string;
   /** "Pune, India", else "Online" / "Hybrid" / "In person", else "". */
   where: string;
+  city: string;
+  /** "" for an online call: then `where` says so. */
+  country: string;
   areas: string[];
   /** "17 Feb 2027", or "" when there is no deadline. */
   deadline: string;
@@ -44,6 +47,8 @@ function toOpenCall(c: DirectoryEntryDto): OpenCall {
     about: c.about?.trim() ?? "",
     dates: start ? formatDateRange(start, end) : "",
     where: place || mode,
+    city: c.city?.trim() ?? "",
+    country: c.country?.trim() ?? "",
     areas: [c.primaryArea, c.secondaryArea].map((a) => a?.trim() ?? "").filter(Boolean),
     deadline: deadline ? formatDateRange(deadline, deadline) : "",
     year: start.slice(0, 4),

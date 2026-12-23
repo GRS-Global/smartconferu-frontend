@@ -104,6 +104,8 @@ export interface SmartCall {
   photo?: PlacePhoto | null;
   /** The organizer's own colour for the page (hex); unset = the look's own colour. */
   accent?: string | null;
+  /** The organizer's own page background (hex, shown as a light tint); unset = the look's own background. */
+  background?: string | null;
 }
 
 const BASE = {
@@ -381,13 +383,6 @@ export function callPhoto(c: Pick<SmartCall, "photo" | "city" | "country" | "mod
   if (c.photo !== undefined) return c.photo;
   return c.mode === "Online" ? null : photoFor(c.city, c.country);
 }
-
-/** Which region each country is in, for "Explore by region". */
-export const REGION_OF: Record<string, string> = {
-  India: "Asia", Singapore: "Asia", Japan: "Asia", "United Arab Emirates": "Middle East",
-  "United Kingdom": "Europe", Germany: "Europe", France: "Europe",
-  "United States": "Americas", Canada: "Americas", Brazil: "Americas", Australia: "Oceania",
-};
 
 /** The UN Sustainable Development Goals, short names. */
 export const SDG_NAMES: Record<number, string> = {

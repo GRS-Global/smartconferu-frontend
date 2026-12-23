@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, BadgeCheck, Bell, CalendarPlus, Check, ChevronDown, CircleCheck, Palette, Clock, Download, FileText, Flag, Globe, Link2, Mail, MapPin, Pencil, Send, Ticket, User } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BadgeCheck, Bell, CalendarPlus, Check, ChevronDown, CircleCheck, Palette, Clock, Download, FileText, Flag, Globe, Mail, MapPin, Pencil, Send, Ticket, User } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { CountryName, PlaceName } from "@/components/ui/country-name";
 import { SAMPLE_CALLS, SDG_NAMES, callPhoto, daysLeft, downloadIcs, eventDays, loadCall, monthKey, monthLabel, placeOf, shortDate, type KeyDate, type Person, type SmartCall, type TemplateId } from "../sample-data";
-import { LOOK_COLOUR, TEMPLATES, colourVars } from "../templates";
-import { ColourPicker } from "./colour-picker";
+import { LOOK_COLOUR, TEMPLATES, pageBackground, pageVars } from "../templates";
+import { BackgroundPicker, ColourPicker } from "./colour-picker";
 import { BoardingHero, ClassicHero, EditorialHero, LifeHero, SpotlightHero, TechHero, type HeroProps } from "./detail-heroes";
 import { useRise } from "./motion";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -221,11 +222,14 @@ export function CfpDetailPage({ slug, fontClass }: { slug: string; fontClass: st
   const [call, setCall] = useState<SmartCall | null | undefined>(undefined);
   const [look, setLook] = useState<TemplateId | null>(null);
   const [colour, setColour] = useState<string | null | undefined>(undefined); // undefined = the organizer's colour
+  const [background, setBackground] = useState<string | null | undefined>(undefined); // undefined = the organizer's background
   useEffect(() => {
     void loadCall(slug).then((c) => {
       const q = new URLSearchParams(window.location.search).get("look");
       const hex = new URLSearchParams(window.location.search).get("colour");
       if (hex && /^[0-9a-f]{6}$/i.test(hex)) setColour(`#${hex}`);
+      const page = new URLSearchParams(window.location.search).get("background");
+      if (page && /^[0-9a-f]{6}$/i.test(page)) setBackground(`#${page}`);
       if (TEMPLATES.some((t) => t.id === q)) setLook(q as TemplateId);
       setCall(c);
     });
@@ -258,26 +262,34 @@ export function CfpDetailPage({ slug, fontClass }: { slug: string; fontClass: st
     if (hex) u.searchParams.set("colour", hex.replace("#", "")); else u.searchParams.delete("colour");
     window.history.replaceState(window.history.state, "", u.toString());
   };
-  const shown = colour === undefined ? call : { ...call, accent: colour };
+  const pickBackground = (hex: string | null) => {
+    setBackground(hex);
+    const u = new URL(window.location.href);
+    if (hex) u.searchParams.set("background", hex.replace("#", "")); else u.searchParams.delete("background");
+    window.history.replaceState(window.history.state, "", u.toString());
+  };
+  const shown = { ...call, accent: colour === undefined ? call.accent : colour, background: background === undefined ? call.background : background };
   return (
     <div className={`${fontClass} min-h-screen bg-canvas text-ink`}>
       <SiteHeader />
       <CfpDetailView call={shown} template={template} />
       <SmartCfpFooter />
-      <LookSwitcher value={template} onChange={choose} colour={shown.accent ?? null} onColour={pickColour} />
+      <LookSwitcher value={template} onChange={choose} colour={shown.accent ?? null} onColour={pickColour} background={shown.background ?? null} onBackground={pickBackground} />
     </div>
   );
 }
 
 /** Design preview only: switch the page between the looks. */
-function LookSwitcher({ value, onChange, colour, onColour }: { value: TemplateId; onChange: (t: TemplateId) => void; colour: string | null; onColour: (hex: string | null) => void }) {
+function LookSwitcher({ value, onChange, colour, onColour, background, onBackground }: { background: string | null; onBackground: (hex: string | null) => void; value: TemplateId; onChange: (t: TemplateId) => void; colour: string | null; onColour: (hex: string | null) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <>
     {open && (
       <div className="fixed bottom-[76px] left-1/2 z-40 w-[min(560px,calc(100vw-24px))] -translate-x-1/2 rounded-[20px] border border-white/10 bg-[#0b1020]/95 p-4 text-white shadow-[0_20px_40px_-12px_rgba(0,0,0,.6)] backdrop-blur">
         <div className="mb-3 text-[13px] font-semibold text-slate-200">Page colour <span className="font-normal text-slate-400">· organizers pick this when posting</span></div>
-        <ColourPicker value={colour} look={value} onChange={onColour} dark />
+        <ColourPicker value={colour} background={background} look={value} onChange={onColour} dark />
+        <div className="mb-3 mt-4 text-[13px] font-semibold text-slate-200">Page background</div>
+        <BackgroundPicker value={background} look={value} onChange={onBackground} dark />
       </div>
     )}
     <div role="group" aria-label="Design preview: page look" className="fixed bottom-4 left-1/2 z-40 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-full border border-white/10 bg-[#0b1020]/95 p-1.5 pl-4 text-white shadow-[0_20px_40px_-12px_rgba(0,0,0,.6)] backdrop-blur">
@@ -286,7 +298,7 @@ function LookSwitcher({ value, onChange, colour, onColour }: { value: TemplateId
         <button key={t.id} type="button" aria-pressed={value === t.id} onClick={() => onChange(t.id)} className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold transition-colors ${value === t.id ? "bg-white text-[#2e1065]" : "text-slate-300 hover:bg-white/10 hover:text-white"}`}>{t.name}</button>
       ))}
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`ml-1 inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-white/15 px-3.5 text-[13px] font-semibold transition-colors ${open ? "bg-white text-[#0b1020]" : "text-slate-200 hover:bg-white/10"}`}>
-        <Palette size={15} aria-hidden="true" />Colour<span className="h-3.5 w-3.5 rounded-full border border-white/50" style={{ background: colour ?? LOOK_COLOUR[value] }} aria-hidden="true" />
+        <Palette size={15} aria-hidden="true" />Colour<span className="h-3.5 w-3.5 rounded-full border border-white/50" style={{ background: colour ?? LOOK_COLOUR[value] }} aria-hidden="true" /><span className="-ml-1 h-3.5 w-3.5 rounded-full border border-slate-400" style={{ background: pageBackground(background, value) }} aria-hidden="true" />
       </button>
     </div>
     </>
@@ -352,7 +364,7 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
     <div
       ref={root}
       className={`tpl tpl-${template} bg-canvas text-ink`}
-      style={{ ...colourVars(call.accent, template), ...(preview ? { "--site-nav-h": "0px" } : {}) } as CSSProperties}
+      style={{ ...pageVars(call.accent, call.background, template), ...(preview ? { "--site-nav-h": "0px" } : {}) } as CSSProperties}
       onClickCapture={preview ? (e) => { const a = (e.target as HTMLElement).closest("a"); if (a && !a.getAttribute("href")?.startsWith("#")) e.preventDefault(); } : undefined}
     >
 
@@ -599,7 +611,7 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
               <div className="flex flex-col gap-2.5 p-7">
                 <span className="sc-display text-xl font-semibold">{call.venue.name}</span>
                 <span className="text-[15px] leading-relaxed text-ink-soft">{call.venue.address}</span>
-                <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold"><MapPin size={15} className="text-primary" aria-hidden="true" />{placeOf(call)}</span>
+                <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold"><MapPin size={15} className="text-primary" aria-hidden="true" /><span><PlaceName parts={[call.city]} country={call.country} empty="Online" /></span></span>
                 <span className="text-[15px] text-ink-soft">{call.venue.note}</span>
                 {call.mode !== "Online" && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${call.venue.name}, ${call.venue.address}`)}`} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary hover:underline">Open in Maps <ArrowUpRight size={15} aria-hidden="true" /></a>}
               </div>
@@ -638,8 +650,8 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
           <div className={`${CARD} px-6 py-5`}>
             <span className={LABEL}>QUICK INFO</span>
             <dl className="m-0 mt-3 grid grid-cols-[104px_1fr] gap-y-3 text-sm">
-              {[["Event type", call.type], ["Format", call.mode], ["Country", call.country || "Online"], ["Month", monthLabel(month)], ["Series", `${call.edition} edition`], ["Language", call.language], ["Listed", shortDate(call.listed)]].map(([k, v]) => (
-                <div key={k} className="contents"><dt className="text-ink-soft">{k}</dt><dd className="m-0 font-semibold">{v}</dd></div>
+              {[["Event type", call.type], ["Format", call.mode], ["Country", call.country ? <CountryName country={call.country} /> : "Online"], ["Month", monthLabel(month)], ["Series", `${call.edition} edition`], ["Language", call.language], ["Listed", shortDate(call.listed)]].map(([k, v]) => (
+                <div key={String(k)} className="contents"><dt className="text-ink-soft">{k}</dt><dd className="m-0 font-semibold">{v}</dd></div>
               ))}
             </dl>
           </div>
@@ -678,10 +690,11 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
             {[
               ...call.topics.slice(0, 2).map((t) => [`More on ${t}`, list({ topic: t })]),
               ...(call.city ? [[`Conferences in ${call.city}`, list({ city: call.city })]] : []),
-              ...(call.country && call.country !== call.city ? [[`Conferences in ${call.country}`, list({ country: call.country })]] : []),
+              ...(call.country && call.country !== call.city ? [[`Conferences in ${call.country}`, list({ country: call.country }), call.country]] : []),
               [`Happening in ${monthLabel(month)}`, list({ month })],
-            ].map(([label, href]) => (
-              <Link key={href} href={href} className="group inline-flex h-11 items-center gap-2 rounded-full border border-border-strong px-4 text-sm font-semibold transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary">{label}<ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></Link>
+              ["All open calls", "/smart-cfp#results"],
+            ].map(([label, href, country]) => (
+              <Link key={href} href={href} className="group inline-flex h-11 items-center gap-2 rounded-full border border-border-strong px-4 text-sm font-semibold transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary"><span>{country ? <>Conferences in <CountryName country={country} /></> : label}</span><ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></Link>
             ))}
           </div>
 
@@ -700,7 +713,7 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
                       <h4 className="sc-display m-0 line-clamp-2 text-[18px] font-semibold leading-snug"><Link href={`/smart-cfp/${s.slug}`} data-cursor="View" className="hover:text-primary">{s.title}</Link></h4>
                       <div className="flex flex-col gap-1 text-[13px] text-ink-soft">
                         <span className="inline-flex items-center gap-1.5"><CalendarPlus size={14} aria-hidden="true" />{dateSpan(s)}</span>
-                        <span className="inline-flex items-center gap-1.5"><MapPin size={14} aria-hidden="true" />{placeOf(s)}</span>
+                        <span className="inline-flex items-center gap-1.5"><MapPin size={14} aria-hidden="true" /><span><PlaceName parts={[s.city]} country={s.country} empty="Online" /></span></span>
                       </div>
                       <Link href={`/smart-cfp/${s.slug}`} className="mt-auto inline-flex h-10 items-center justify-center gap-1.5 rounded-[11px] bg-navy text-sm font-semibold text-white hover:bg-primary">View details <ArrowRight size={14} aria-hidden="true" /></Link>
                     </article>
@@ -710,16 +723,6 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
             </div>
           )}
 
-          <div className="flex flex-col gap-4">
-            <h3 className="m-0 text-lg font-semibold">Explore related pages</h3>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              {[["Browse by topic", "topic"], ["Browse by country", "country"], ["Browse by city", "city"], ["Browse by month", "month"]].map(([label, by]) => (
-                <Link key={by} href={`/smart-cfp?browse=${by}#browse`} className="group flex items-center justify-between gap-2 rounded-[16px] border border-border px-4 py-4 font-semibold transition-colors hover:border-primary-soft-border hover:bg-primary-soft hover:text-primary">
-                  <span className="inline-flex items-center gap-2"><Link2 size={16} className="text-ink-faint group-hover:text-primary" aria-hidden="true" />{label}</span><ArrowRight size={15} aria-hidden="true" />
-                </Link>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
 

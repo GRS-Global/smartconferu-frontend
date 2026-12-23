@@ -3,9 +3,9 @@
 import { Check, Eye, ImageOff, Sparkles, Upload, X } from "lucide-react";
 import { useEffect, useRef, type CSSProperties } from "react";
 import type { PlacePhoto, SmartCall, TemplateId } from "../sample-data";
-import { TEMPLATES, colourVars, templateInfo } from "../templates";
+import { TEMPLATES, pageVars, templateInfo } from "../templates";
 import { CfpDetailView } from "./cfp-detail-page";
-import { ColourPicker } from "./colour-picker";
+import { BackgroundPicker, ColourPicker } from "./colour-picker";
 
 /* Post a CFP — "Choose a look": the venue photo and the page look, with a full preview of the real details page built from what the
    organizer has typed so far. */
@@ -31,7 +31,7 @@ export function TemplateThumb({ id, photo }: { id: TemplateId; photo: PlacePhoto
   }
   if (id === "life") {
     return (
-      <div aria-hidden="true" className="relative h-full w-full overflow-hidden bg-gradient-to-b from-[#e3f5f1] to-[#f3faf8]">
+      <div aria-hidden="true" className="relative h-full w-full overflow-hidden bg-gradient-to-b from-[var(--page-light,#e3f5f1)] to-canvas">
         <span className="absolute -right-8 -top-10 h-28 w-28 rounded-full bg-teal-300/30" />
         <div className="absolute left-3 top-5 flex w-[46%] flex-col gap-1.5">
           <span className="h-2 w-14 rounded-full bg-white shadow-sm" /><span className="h-2.5 w-full rounded bg-[#10302f]" /><span className="h-2.5 w-3/4 rounded bg-[#10302f]" />
@@ -44,7 +44,7 @@ export function TemplateThumb({ id, photo }: { id: TemplateId; photo: PlacePhoto
   }
   if (id === "editorial") {
     return (
-      <div aria-hidden="true" className="flex h-full w-full flex-col gap-1.5 bg-white px-3 pt-2.5">
+      <div aria-hidden="true" className="flex h-full w-full flex-col gap-1.5 bg-canvas px-3 pt-2.5">
         <span className="h-[3px] w-full bg-[#111]" />
         <div className="flex gap-2">
           <div className="flex flex-1 flex-col gap-1">
@@ -73,7 +73,7 @@ export function TemplateThumb({ id, photo }: { id: TemplateId; photo: PlacePhoto
   }
   if (id === "classic") {
     return (
-      <div aria-hidden="true" className="flex h-full w-full flex-col items-center gap-1.5 bg-[#faf7f0] px-4 pt-3">
+      <div aria-hidden="true" className="flex h-full w-full flex-col items-center gap-1.5 bg-canvas px-4 pt-3">
         <span className="h-1 w-12 rounded bg-primary/60" />
         <span className="mt-0.5 h-5 w-5 rounded-full border-2 border-double border-primary" />
         <span className="h-2 w-4/5 rounded bg-[#1b2338]" /><span className="h-2 w-3/5 rounded bg-[#1b2338]" />
@@ -91,7 +91,7 @@ export function TemplateThumb({ id, photo }: { id: TemplateId; photo: PlacePhoto
       </div>
       <div className="absolute right-3 top-4 flex h-[62%] w-[42%] overflow-hidden rounded-md bg-white shadow-lg">
         <span className="h-full flex-1"><span className="block h-3 bg-[linear-gradient(135deg,var(--primary-deep),var(--primary))]" /></span>
-        <span className="h-full w-[32%] border-l-2 border-dashed border-slate-300 bg-[#faf8ff]" />
+        <span className="h-full w-[32%] border-l-2 border-dashed border-slate-300 bg-[var(--page-light,#faf8ff)]" />
       </div>
     </div>
   );
@@ -148,8 +148,9 @@ export function PhotoPicker({ city, options, value, onChange }: {
 }
 
 /** The three looks as cards; one is suggested from the subject and the mode. */
-export function LookPicker({ value, suggested, photo, accent = null, onChange, onPreview }: {
+export function LookPicker({ value, suggested, photo, accent = null, background = null, onChange, onPreview }: {
   accent?: string | null;
+  background?: string | null;
   value: TemplateId;
   suggested: TemplateId;
   photo: PlacePhoto | null;
@@ -163,8 +164,11 @@ export function LookPicker({ value, suggested, photo, accent = null, onChange, o
         return (
           <div key={t.id} className={`group flex flex-col overflow-hidden rounded-[16px] border-2 bg-white transition-all ${on ? "border-primary shadow-[0_18px_36px_-20px_rgba(46,16,101,.5)]" : "border-border hover:border-primary-soft-border"}`}>
             <button type="button" role="radio" aria-checked={on} onClick={() => onChange(t.id)} className="flex flex-col text-left">
-              <span className={`tpl tpl-${t.id} relative block h-[132px] overflow-hidden`} style={colourVars(accent, t.id) as CSSProperties}>
-                <TemplateThumb id={t.id} photo={photo} />
+              <span className={`tpl tpl-${t.id} relative block h-[132px] overflow-hidden`} style={pageVars(accent, background, t.id) as CSSProperties}>
+                {/* these two open with a dark banner: a strip below it shows the chosen background */}
+                {background && (t.id === "boarding" || t.id === "spotlight") ? (
+                  <><span className="absolute inset-x-0 bottom-6 top-0 block"><TemplateThumb id={t.id} photo={photo} /></span><span className="absolute inset-x-0 bottom-0 flex h-6 items-center gap-1.5 bg-canvas px-3"><span className="h-3 flex-1 rounded-sm border border-border bg-white" /><span className="h-3 flex-1 rounded-sm border border-border bg-white" /></span></>
+                ) : <TemplateThumb id={t.id} photo={photo} />}
                 {t.id === suggested && <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-primary shadow"><Sparkles size={11} aria-hidden="true" /> Suggested</span>}
                 {on && <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-white shadow"><Check size={15} aria-hidden="true" /></span>}
               </span>
@@ -183,7 +187,8 @@ export function LookPicker({ value, suggested, photo, accent = null, onChange, o
 }
 
 /** Full-screen preview of the real details page in a look, with a switcher between looks. */
-export function LookPreview({ call, look, chosen, onLook, onUse, onClose, onColour }: {
+export function LookPreview({ call, look, chosen, onLook, onUse, onClose, onColour, onBackground }: {
+  onBackground: (hex: string | null) => void;
   onColour: (hex: string | null) => void;
   call: SmartCall;
   look: TemplateId;
@@ -223,8 +228,10 @@ export function LookPreview({ call, look, chosen, onLook, onUse, onClose, onColo
           <button ref={closeBtn} type="button" onClick={onClose} aria-label="Close preview" className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-border-strong hover:bg-muted"><X size={18} aria-hidden="true" /></button>
         </div>
         <div className="flex flex-wrap items-center gap-3 border-b border-border bg-canvas px-4 py-2.5 sm:px-5">
-          <span className="text-[13px] font-semibold text-ink-soft">Page colour</span>
-          <ColourPicker value={call.accent ?? null} look={look} onChange={onColour} />
+          <div className="flex flex-wrap items-center gap-3"><span className="w-[84px] text-[13px] font-semibold text-ink-soft">Page colour</span>
+          <ColourPicker value={call.accent ?? null} background={call.background} look={look} onChange={onColour} /></div>
+          <div className="flex flex-wrap items-center gap-3"><span className="w-[84px] text-[13px] font-semibold text-ink-soft">Background</span>
+          <BackgroundPicker value={call.background ?? null} look={look} onChange={onBackground} /></div>
         </div>
         <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
           <CfpDetailView key={look} call={call} template={look} preview />

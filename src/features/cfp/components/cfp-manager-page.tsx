@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
+import { PlaceName } from "@/components/ui/country-name";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Dialog } from "@/components/ui/dialog";
 import { useConferenceInfo } from "@/features/chair/use-conference-info";
@@ -102,7 +103,7 @@ export function CfpManagerPage({ slug }: { slug: string }) {
   const link = typeof window === "undefined" ? "" : `${window.location.origin}/submit/${e}`;
   const pageLink = typeof window === "undefined" || !cfp.publicSlug ? "" : `${window.location.origin}/cfp/${encodeURIComponent(cfp.publicSlug)}`;
   const submissionLink = cfp.status === "published" ? link : "";
-  const where = [info.venue || [info.city, info.state].filter(Boolean).join(", "), info.country].filter(Boolean).join(" · ");
+  const where = <PlaceName parts={[info.venue || [info.city, info.state].filter(Boolean).join(", ")]} country={info.country} separator=" · " empty="Not set" />;
   const missing = setup.ready ? setup.tasks.filter((t) => !t.done).map((t) => t.label) : [];
   // Closed for good, or waiting for the Super Admin: what was sent is what gets reviewed, so nothing can be changed meanwhile.
   const frozen = closed || review;
@@ -142,7 +143,7 @@ export function CfpManagerPage({ slug }: { slug: string }) {
           {draft && row("Submission link", <span className="text-sm italic text-ink-faint">{SUBMISSION_LINK_PENDING}</span>)}
           {cfp.status === "published" && cfp.publicSlug && row("CFP page", <><a href={pageLink} target="_blank" rel="noreferrer" className="min-w-0 max-w-full flex-1 break-all text-sm font-medium text-primary hover:underline sm:truncate sm:break-normal">{pageLink}</a><CopyButton text={pageLink} label="Copy" /></>)}
           {cfp.status === "published" && row("Submission link", <><a href={link} target="_blank" rel="noreferrer" className="min-w-0 max-w-full flex-1 break-all text-sm font-medium text-primary hover:underline sm:truncate sm:break-normal">{link}</a><CopyButton text={link} label="Copy" /></>)}
-          {row("Venue", <span className="text-sm text-ink">{where || "Not set"}</span>)}
+          {row("Venue", <span className="text-sm text-ink">{where}</span>)}
           {draft ? row("Contact", info.contactEmail ? <a href={`mailto:${info.contactEmail}`} className="truncate text-sm font-medium text-primary hover:underline">{info.contactEmail}</a> : <span className="text-sm text-ink-faint">Not set</span>) : row("Submission deadline", <span className="text-sm font-medium text-ink">{showDate(info.submissionDeadline) || "Not set"}</span>)}
         </div>
         <div style={CARD} className="rounded-2xl bg-white p-6">

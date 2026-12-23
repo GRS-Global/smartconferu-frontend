@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { PlaceName } from "@/components/ui/country-name";
+import { CountrySelect } from "@/components/ui/country-select";
 import { useConferenceInfo } from "@/features/chair/use-conference-info";
 import { workspaceGate } from "@/features/workspace/components/workspace-gate";
-import { COUNTRIES } from "@/lib/country-codes";
 import { RESEARCH_AREAS, RESEARCH_SUBAREAS } from "@/lib/research-areas";
 import { useMasterDataVersion } from "@/lib/master-data";
 import { getChairService } from "@/services/chair";
@@ -109,7 +110,7 @@ function WizardForm({ slug, conference, info, retry, reload }: { slug: string; c
   };
 
   const crumbs = [{ label: "Calls for Papers", href: "/cfp" }, { label: "Add New", href: "/cfp/new" }, { label: conference.acronym }];
-  const reviewRow = (label: string, value: string) => <div className="flex gap-3 px-5 py-2.5 text-sm"><span className="w-40 shrink-0 text-xs font-semibold text-ink-faint">{label}</span><span className="min-w-0 flex-1 break-words text-ink">{value || "—"}</span></div>;
+  const reviewRow = (label: string, value: React.ReactNode) => <div className="flex gap-3 px-5 py-2.5 text-sm"><span className="w-40 shrink-0 text-xs font-semibold text-ink-faint">{label}</span><span className="min-w-0 flex-1 break-words text-ink">{value || "—"}</span></div>;
   const optionCard = (key: typeof how, icon: React.ReactNode, title: string, text: string) => (
     <button key={key} type="button" onClick={() => { setHow(key); setError(""); }} aria-pressed={how === key} style={{ border: how === key ? "2px solid var(--primary)" : "1.5px solid var(--border)", background: how === key ? "var(--primary-soft)" : "#FFFFFF" }} className="flex cursor-pointer items-start gap-3 rounded-xl p-4 text-left transition-colors">
       <span className="mt-0.5 text-primary">{icon}</span>
@@ -153,7 +154,7 @@ function WizardForm({ slug, conference, info, retry, reload }: { slug: string; c
                   <div><label htmlFor="nw-city" className={LABEL}>City</label><input id="nw-city" value={form.city} onChange={(e) => set("city", e.target.value)} className={FIELD} /></div>
                   <div><label htmlFor="nw-state" className={LABEL}>State / province</label><input id="nw-state" value={form.state} onChange={(e) => set("state", e.target.value)} className={FIELD} /></div>
                 </div>
-                <div><label htmlFor="nw-country" className={LABEL}>Country / region</label><select id="nw-country" value={form.country} onChange={(e) => set("country", e.target.value)} className={`${FIELD} cursor-pointer`}><option value="">Select…</option>{COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
+                <div><label htmlFor="nw-country" className={LABEL}>Country / region</label><CountrySelect id="nw-country" value={form.country} onChange={(c) => set("country", c)} placeholder="Select…" emptyLabel="Select…" ariaLabel="Country / region" className={FIELD} /></div>
               </>
             )}
             {step === 2 && (
@@ -187,7 +188,7 @@ function WizardForm({ slug, conference, info, retry, reload }: { slug: string; c
                 <div className="divide-y divide-muted overflow-hidden rounded-xl border border-line">
                   {reviewRow("Conference", `${conference.acronym}: ${form.name}`)}
                   {reviewRow("Website", form.webPage)}
-                  {reviewRow("Venue", [form.venue, form.city, form.state, form.country].filter(Boolean).join(", "))}
+                  {reviewRow("Venue", <PlaceName parts={[form.venue, form.city, form.state]} country={form.country} empty="—" />)}
                   {reviewRow("Dates", `${showDate(form.startDate)} – ${showDate(form.endDate)}`)}
                   {reviewRow("Abstract deadline", showDate(form.abstractDeadline))}
                   {reviewRow("Submission deadline", showDate(form.submissionDeadline))}

@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { PlaceName } from "@/components/ui/country-name";
 
 /* The whole public CFP page (the prototype's CFPPublicPreview): a banner in the theme's accent with the acronym, name, venue and deadline, the
    conference web page and the submission link, then the CFP's text. The theme page's live preview, the manager's "View" and the page authors visit
@@ -37,7 +38,7 @@ export function CfpPublicPreview({ acronym, name, venue, country, deadline, webP
       <div style={{ border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" }} className="overflow-hidden rounded-2xl bg-white">
         <div style={{ background: accent, transition: "background 160ms ease" }} className="p-6">
           <div className="text-lg font-bold leading-tight text-white">{acronym}: {name}</div>
-          <div style={{ color: "rgba(255,255,255,0.82)" }} className="mt-1 text-sm">{[venue, country].filter(Boolean).join(", ")}{deadline ? ` · ${deadline}` : ""}</div>
+          <div style={{ color: "rgba(255,255,255,0.82)" }} className="mt-1 text-sm"><PlaceName parts={[venue]} country={country} />{deadline ? ` · ${deadline}` : ""}</div>
         </div>
         <div className="space-y-5 p-6">
           <div style={{ border: "1px solid var(--border)", borderRadius: "0.7rem" }} className="overflow-hidden">

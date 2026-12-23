@@ -146,7 +146,7 @@
   --gradient-header: linear-gradient(135deg, #1b2338 0%, #3b1f35 100%);
   --primary-light: #e8b4c4; --primary-deep: #3b0f1f; --primary-rgb: 139, 30, 63;
 }
-.tpl-classic .cl-hero { background: radial-gradient(70% 60% at 50% 0%, #fffdf8 0%, transparent 70%), var(--canvas); }
+.tpl-classic .cl-hero { background: radial-gradient(70% 60% at 50% 0%, var(--page-light, #fffdf8) 0%, transparent 70%), var(--canvas); }
 .tpl-classic .cl-kicker { display: flex; align-items: center; gap: 14px; }
 .tpl-classic .cl-kicker::before, .tpl-classic .cl-kicker::after { content: ""; width: 48px; height: 1px; background: currentColor; opacity: .5; }
 .tpl-classic .cl-facts > div + div { border-left: 1px solid var(--border); }
@@ -184,10 +184,10 @@
 .tpl-life .sc-display { font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -.01em; }
 .tpl-life .sc-night { background: linear-gradient(150deg, #0b3b3a 0%, #0f766e 100%); }
 .tpl-life .track, .tpl-life .fare { border-radius: 26px; }
-.ls-hero { background: linear-gradient(180deg, #e3f5f1 0%, var(--canvas) 100%); }
+.ls-hero { background: linear-gradient(180deg, var(--page-light, #e3f5f1) 0%, var(--canvas) 100%); }
 .ls-blob { border-radius: 50%; animation: ls-float 14s ease-in-out infinite alternate; }
-.ls-blob-a { width: 560px; height: 560px; right: -140px; top: -180px; background: radial-gradient(circle, rgba(20, 184, 166, .30), transparent 65%); }
-.ls-blob-b { width: 440px; height: 440px; left: -160px; bottom: -140px; background: radial-gradient(circle, rgba(56, 189, 248, .20), transparent 65%); animation-delay: -6s; }
+.ls-blob-a { width: 560px; height: 560px; right: -140px; top: -180px; background: radial-gradient(circle, var(--page-glow, rgba(20, 184, 166, .30)), transparent 65%); }
+.ls-blob-b { width: 440px; height: 440px; left: -160px; bottom: -140px; background: radial-gradient(circle, var(--page-glow, rgba(56, 189, 248, .20)), transparent 65%); animation-delay: -6s; }
 .ls-arch { border-radius: 999px 999px 32px 32px; border: 6px solid #fff; box-shadow: 0 40px 70px -35px rgba(11, 59, 58, .55); }
 .ls-arch-empty { background: linear-gradient(160deg, #99f6e4 0%, #0f766e 100%); }
 

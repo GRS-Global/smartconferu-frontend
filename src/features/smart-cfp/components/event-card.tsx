@@ -3,7 +3,8 @@
 import { ArrowRight, Heart, MapPin } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { callPhoto, daysLeft, monthDay, placeOf, shortDate, type SmartCall } from "../sample-data";
+import { PlaceName } from "@/components/ui/country-name";
+import { callPhoto, daysLeft, monthDay, shortDate, type SmartCall } from "../sample-data";
 import { dateSpan } from "./tickets";
 
 /* A listing card: the venue city's photo on top (a colour wash for online events), the event date as a calendar chip, a "closes in"
@@ -49,7 +50,7 @@ export function EventCard({ call, saved, onSave }: { call: SmartCall; saved: boo
           <Link href={`/smart-cfp/${call.slug}`} data-cursor="Open" className="after:absolute after:inset-0 after:content-['']">{call.title}</Link>
         </h3>
         <div className="flex flex-col gap-1 text-[14px] text-ink-soft">
-          <span className="inline-flex items-center gap-1.5"><MapPin size={15} className="shrink-0 text-ink-faint" aria-hidden="true" />{placeOf(call)} · {dateSpan(call)}</span>
+          <span className="inline-flex items-center gap-1.5"><MapPin size={15} className="shrink-0 text-ink-faint" aria-hidden="true" /><span><PlaceName parts={[call.city]} country={call.country} empty="Online" /> · {dateSpan(call)}</span></span>
           <span>Paper deadline <b className="font-semibold text-ink">{shortDate(call.deadline)}</b></span>
         </div>
         <div className="flex flex-wrap gap-1.5">

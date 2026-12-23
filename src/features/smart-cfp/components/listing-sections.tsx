@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, Briefcase, Cpu, Globe, Landmark, Palette, Search, Send, Sparkles, Stethoscope, Wand2, Wrench, Trophy } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Briefcase, Cpu, Globe, Landmark, Palette, Search, Send, Stethoscope, Wand2, Wrench, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ComponentType, type CSSProperties } from "react";
-import { SUBJECTS, callPhoto, daysLeft, photoFor, placeOf, shortDate, type SmartCall } from "../sample-data";
+import { CountryName, PlaceName } from "@/components/ui/country-name";
+import { SUBJECTS, callPhoto, daysLeft, photoFor, shortDate, type SmartCall } from "../sample-data";
 
 /* The marketing sections of the listing, between the hero and the full list. */
 
@@ -19,36 +20,6 @@ function SectionHead({ eyebrow, title, action }: { eyebrow: string; title: React
       </div>
       {action}
     </div>
-  );
-}
-
-/* ---------- the moving band of topics and cities ---------- */
-export function TopicBand({ topics, places, onTopic, onCity }: { topics: string[]; places: string[]; onTopic: (t: string) => void; onCity: (c: string) => void }) {
-  if (!topics.length) return null;
-  const row = (items: string[], kind: "topic" | "city", reverse: boolean, speed: string) => (
-    <div className="lp-band overflow-hidden py-1.5">
-      <div className="lp-band-track" data-reverse={reverse} style={{ "--speed": speed } as CSSProperties}>
-        {[0, 1].map((copy) => items.map((v) => (
-          <button
-            key={`${copy}-${v}`} type="button" tabIndex={copy ? -1 : 0} aria-hidden={copy ? true : undefined} onClick={() => (kind === "topic" ? onTopic(v) : onCity(v))}
-            className={`inline-flex h-12 shrink-0 items-center gap-2.5 rounded-full border px-5 text-[15px] font-semibold transition-colors ${kind === "topic" ? "border-white/15 bg-white/5 text-white hover:border-violet-300 hover:bg-white/15" : "border-transparent bg-white text-[#0b1020] hover:bg-violet-100"}`}
-          >
-            {kind === "topic" ? <Sparkles size={15} className="text-violet-300" aria-hidden="true" /> : <Globe size={15} className="text-primary" aria-hidden="true" />}{v}
-          </button>
-        )))}
-      </div>
-    </div>
-  );
-  // Short lists are repeated so the band always fills the screen.
-  const fill = (l: string[]) => (l.length ? Array.from({ length: Math.ceil(10 / l.length) }, () => l).flat() : l);
-  return (
-    <section aria-label="Topics and cities" className="relative overflow-hidden bg-[#0b1020] py-7">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(40%_120%_at_10%_50%,rgba(124,58,237,.35),transparent_70%),radial-gradient(40%_120%_at_90%_50%,rgba(8,145,178,.3),transparent_70%)]" aria-hidden="true" />
-      <div className="relative flex flex-col gap-2">
-        {row(fill(topics), "topic", false, "60s")}
-        {places.length > 0 && row(fill(places), "city", true, "70s")}
-      </div>
-    </section>
   );
 }
 
@@ -100,7 +71,7 @@ export function ClosingSoon({ calls }: { calls: SmartCall[] }) {
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,16,32,.1)_0%,rgba(11,16,32,.85)_100%)]" aria-hidden="true" />
           <span className="absolute left-7 top-7 inline-flex items-center gap-2 rounded-full bg-rose-600 px-3.5 py-1.5 text-[12px] font-bold tracking-[0.06em] sm:left-9 sm:top-9"><span className="h-2 w-2 animate-pulse rounded-full bg-white" />NEXT DEADLINE</span>
           <div className="relative flex flex-col gap-4">
-            <span className="sc-mono text-[13px] font-bold tracking-[0.14em] text-white/80">{big.acronym} · {placeOf(big).toUpperCase()}</span>
+            <span className="sc-mono text-[13px] font-bold tracking-[0.14em] text-white/80">{big.acronym} · <PlaceName parts={[big.city]} country={big.country} empty="Online" upper /></span>
             <span className="max-w-[560px] text-[30px] font-extrabold leading-[1.08] tracking-[-0.02em] sm:text-[38px]">{big.title}</span>
             <Countdown iso={big.deadline} />
             <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-5 py-3 text-[15px] font-bold text-ink transition-transform group-hover:translate-x-1">See the call <ArrowRight size={17} aria-hidden="true" /></span>
@@ -115,7 +86,7 @@ export function ClosingSoon({ calls }: { calls: SmartCall[] }) {
                 <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 px-5 py-4">
                   <span className={`w-fit rounded-full px-2.5 py-0.5 text-[12px] font-bold ${left <= 15 ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800"}`}>{left} days left</span>
                   <span className="line-clamp-2 text-[17px] font-bold leading-snug">{c.title}</span>
-                  <span className="text-[13px] text-ink-soft">{placeOf(c)} · deadline {shortDate(c.deadline)}</span>
+                  <span className="text-[13px] text-ink-soft"><PlaceName parts={[c.city]} country={c.country} empty="Online" /> · deadline {shortDate(c.deadline)}</span>
                 </div>
                 <ArrowUpRight size={20} className="absolute right-4 top-4 text-ink-faint transition-colors group-hover:text-primary" aria-hidden="true" />
               </Link>
@@ -133,7 +104,7 @@ export function Destinations({ cities, onCity, onOnline, online }: { cities: [st
   const tiles = cities.slice(0, 6);
   return (
     <section className="mx-auto max-w-[1240px] px-6 pt-24 sm:px-8">
-      <SectionHead eyebrow="DESTINATIONS" title={<>Where will your paper <span className="lp-grad">take you?</span></>} action={<a href="#browse" className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary hover:underline">All cities and countries <ArrowRight size={16} aria-hidden="true" /></a>} />
+      <SectionHead eyebrow="DESTINATIONS" title={<>Where will your paper <span className="lp-grad">take you?</span></>} action={<a href="#results" className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary hover:underline">Filter by city or country <ArrowRight size={16} aria-hidden="true" /></a>} />
       <div className="grid auto-rows-[200px] grid-cols-2 gap-4 lg:grid-cols-4">
         {tiles.map(([city, n, country], i) => {
           const photo = photoFor(city, country);
@@ -147,7 +118,7 @@ export function Destinations({ cities, onCity, onOnline, online }: { cities: [st
               <span className="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[12px] font-bold text-ink">{n} {n === 1 ? "call" : "calls"}</span>
               <span className="absolute bottom-5 left-5 flex flex-col">
                 <span className={`font-extrabold tracking-[-0.02em] ${i === 0 ? "text-[40px]" : "text-[24px]"}`}>{city}</span>
-                <span className="text-[13px] text-white/80">{country}</span>
+                <span className="text-[13px] text-white/80"><CountryName country={country} /></span>
               </span>
             </button>
           );
@@ -224,7 +195,7 @@ export function HowItWorks() {
 /* ---------- for organizers ---------- */
 export function OrganizerCta() {
   return (
-    <section className="mx-auto max-w-[1240px] px-6 pb-20 pt-8 sm:px-8">
+    <section className="mx-auto max-w-[1240px] px-6 pb-20 pt-24 sm:px-8">
       <div data-rise className="lp-cta relative grid items-center gap-10 overflow-hidden rounded-[32px] px-7 py-12 text-white sm:px-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-5">
           <span className="sc-mono text-[12px] font-bold tracking-[0.18em] text-violet-200">FOR ORGANIZERS</span>

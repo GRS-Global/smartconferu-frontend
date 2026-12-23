@@ -43,12 +43,6 @@
 .lp-float { animation: lp-bob 5s ease-in-out infinite alternate; }
 .lp-float-2 { animation-delay: -2.5s; }
 
-/* ---------- moving band ---------- */
-.lp-band { mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-.lp-band-track { display: flex; width: max-content; gap: 12px; animation: lp-marquee var(--speed, 48s) linear infinite; }
-.lp-band-track[data-reverse="true"] { animation-direction: reverse; }
-.lp-band:hover .lp-band-track { animation-play-state: paused; }
-
 /* ---------- photo surfaces: destinations, bento, cards ---------- */
 .lp-photo { background: center / cover no-repeat; transition: transform 1.2s cubic-bezier(.2, .8, .2, 1); }
 .group:hover .lp-photo, .group:focus-visible .lp-photo { transform: scale(1.07); }
@@ -82,14 +76,11 @@
 @keyframes lp-word-in { from { opacity: 0; transform: translateY(.35em); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes lp-line { from { transform: scaleX(0); } }
 @keyframes lp-bob { from { transform: translateY(0); } to { transform: translateY(-10px); } }
-@keyframes lp-marquee { to { transform: translateX(-50%); } }
 @keyframes lp-hot { 50% { box-shadow: 0 0 0 6px rgba(225, 29, 72, 0); } 0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, .45); } }
 @keyframes lp-swatch { 0%, 100% { background: #7c3aed; } 25% { background: #0f766e; } 50% { background: #c2410c; } 75% { background: #1d4ed8; } }
 
 @media (prefers-reduced-motion: reduce) {
   .lp-aurora, .lp-word, .lp-underline::after, .lp-float, .lp-hot, .lp-swatch { animation: none; }
-  .lp-band-track { animation: none; }
-  .lp-band { overflow-x: auto; }
   .lp-card, .lp-photo, .lp-ev, .lp-field { transition: none; }
   .group:hover .lp-photo, .lp-ev:hover, .lp-field:hover, .lp-card[data-pos="0"]:hover { transform: none; }
 }

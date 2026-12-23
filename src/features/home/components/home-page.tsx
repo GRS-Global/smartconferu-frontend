@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, BarChart3, BookOpen, CreditCard, FileUp, Globe, Plus, Rocket, SearchCheck, ShieldCheck, Sparkles, Users, Workflow } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { authService } from "@/features/auth/auth-service";
@@ -13,6 +14,9 @@ import "./home.css";
 /* The public home page: "Every conference tells a story". A 3D book whose chapters are the conferences with an open Call for Papers,
    a bookshelf of the same conferences, how it works, who it is for, and a closing call to action. Colours are the sign-in page's:
    navy under the same photo, violet buttons. */
+
+/** Loaded on its own, after the page: it brings every country's flag, which the home page itself doesn't need. */
+const PlaceName = dynamic(() => import("@/components/ui/country-name").then((m) => m.PlaceName));
 
 /** At most this many conferences get a page in the book (soonest deadline first); the shelf shows more. */
 const BOOK_CHAPTERS = 3;
@@ -174,7 +178,7 @@ export function HomePage({ fontClass }: { fontClass: string }) {
                         <p className="hb-clamp-2 m-0 text-sm text-ink-soft">{c.title}</p>
                         <div className="mt-1.5 grid grid-cols-[88px_1fr] gap-x-2.5 gap-y-2 text-[13px] leading-snug">
                           {c.dates && <Detail label="Dates">{c.dates}</Detail>}
-                          {c.where && <Detail label="Where">{c.where}</Detail>}
+                          {c.where && <Detail label="Where">{c.country ? <PlaceName parts={[c.city]} country={c.country} /> : c.where}</Detail>}
                           {c.areas[0] && <Detail label="Area">{c.areas[0]}</Detail>}
                           {c.deadline && <Detail label="Submissions">Close {c.deadline}</Detail>}
                         </div>

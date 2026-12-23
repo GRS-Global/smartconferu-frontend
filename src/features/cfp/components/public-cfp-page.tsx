@@ -4,6 +4,7 @@ import { FileText, Link2, Send, XCircle } from "lucide-react";
 import { safeHref } from "@/lib/safe-href";
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
+import { PlaceName } from "@/components/ui/country-name";
 import { ConferenceMonogram } from "@/features/workspace/components/conference-shell";
 import { getCfpService } from "@/services/cfps";
 import type { PublicCfp } from "@/types/cfp";
@@ -53,7 +54,7 @@ export function PublicCfpPage({ page }: { page: string }) {
 
   const accent = themeOf(cfp.themeId).accent;
   const html = docOf(cfp.doc, { about: cfp.about, topics: cfp.topics, venue: cfp.venue, city: cfp.city, country: cfp.country, contactEmail: cfp.contactEmail }, cfp.acronym);
-  const where = [cfp.venue || cfp.city, cfp.country].filter(Boolean).join(", ");
+  const where = cfp.venue || cfp.city || cfp.country;
   const submit = `/submit/${encodeURIComponent(cfp.slug)}`;
   const conferenceDays = cfp.startDate ? `${showDate(cfp.startDate)}${cfp.endDate ? ` – ${showDate(cfp.endDate)}` : ""}` : "";
   const copy = () => { void navigator.clipboard?.writeText(window.location.href).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500); }, () => undefined); };
@@ -70,7 +71,7 @@ export function PublicCfpPage({ page }: { page: string }) {
                 <span style={{ background: "rgba(255,255,255,0.16)" }} className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white">Published</span>
               </div>
               <h1 className="text-2xl font-bold leading-tight text-white">{cfp.acronym}: {cfp.name}</h1>
-              <p style={{ color: "rgba(255,255,255,0.82)" }} className="mt-1.5 text-sm">{where}{cfp.submissionDeadline ? `${where ? " · " : ""}${showDate(cfp.submissionDeadline)}` : ""}</p>
+              <p style={{ color: "rgba(255,255,255,0.82)" }} className="mt-1.5 text-sm"><PlaceName parts={[cfp.venue || cfp.city]} country={cfp.country} />{cfp.submissionDeadline ? `${where ? " · " : ""}${showDate(cfp.submissionDeadline)}` : ""}</p>
             </div>
           </div>
           <button type="button" onClick={copy} style={{ background: "rgba(255,255,255,0.16)" }} className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-white/25"><Link2 size={13} aria-hidden="true" /> {copied ? "Link copied" : "Share"}</button>

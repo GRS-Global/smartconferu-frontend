@@ -2,19 +2,22 @@
 
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { EVENT_TYPES, INDEXES, REGION_OF, SUBJECTS, daysLeft, loadCalls, monthKey, monthLabel, shortDate, type Attendance, type SmartCall } from "../sample-data";
+import { CountryName } from "@/components/ui/country-name";
+import { CountrySelect } from "@/components/ui/country-select";
+import { EVENT_TYPES, INDEXES, SUBJECTS, daysLeft, loadCalls, monthKey, monthLabel, shortDate, type Attendance, type SmartCall } from "../sample-data";
 import { useRise } from "./motion";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SmartCfpFooter } from "./smart-cfp-footer";
 import { EventCard } from "./event-card";
 import { ListingHero } from "./listing-hero";
-import { ClosingSoon, Destinations, Fields, HowItWorks, OrganizerCta, TopicBand } from "./listing-sections";
+import { ClosingSoon, Destinations, Fields, HowItWorks, OrganizerCta } from "./listing-sections";
 import "./smart-cfp.css";
 import "./listing.css";
 
 /* Smart CFP listing — a marketing landing that is also the full directory. A bright hero ("Your research, on stage in <city>") with a
-   stack of venue-photo postcards and the search; a moving band of topics and cities; closing-soon cards with a live countdown;
-   destinations and fields as big tiles; then every open call as a photo card with the filters; how it works; browse A–Z; organizers.
+   stack of venue-photo postcards and the search; closing-soon cards with a live countdown;
+   destinations and fields as big tiles; then every open call as a photo card with the filters; how it works; organizers.
+   Topic, country, city and month are chosen in the results' filters only: no second list of them on this page.
    DESIGN PREVIEW — reads sample data (see ../sample-data.ts); search, filters and saving work on it so the flow can be tried. */
 
 const TABS = ["All open", "Closing soon", "Happening soon", "Newly added", "Featured"] as const;
@@ -30,62 +33,6 @@ function countBy(calls: SmartCall[], pick: (c: SmartCall) => string[]): [string,
   return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
 }
 const byCount = (list: [string, number][]) => [...list].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-
-const BROWSE_TABS = ["Topic", "Country", "City", "Month"] as const;
-type BrowseTab = (typeof BROWSE_TABS)[number];
-
-/** "Browse open calls": every topic, country, city and month A–Z with how many calls it has. Countries can be narrowed by region. */
-function BrowseSection({ calls, initial, onPick }: { calls: SmartCall[]; initial: BrowseTab; onPick: (kind: BrowseTab, value: string) => void }) {
-  const [tab, setTab] = useState<BrowseTab>(initial);
-  const [region, setRegion] = useState("All regions");
-  const regions = ["All regions", ...new Set(calls.map((c) => REGION_OF[c.country]).filter(Boolean))].sort((a, b) => (a === "All regions" ? -1 : b === "All regions" ? 1 : a.localeCompare(b)));
-  const items: [string, number, string?][] = (() => {
-    if (tab === "Topic") return countBy(calls, (c) => c.topics);
-    if (tab === "Country") return countBy(calls.filter((c) => region === "All regions" || REGION_OF[c.country] === region), (c) => [c.country]);
-    if (tab === "City") return countBy(calls, (c) => [c.city]).map(([city, n]) => [city, n, calls.find((c) => c.city === city)?.country]);
-    return countBy(calls, (c) => [monthKey(c.start)]).sort((a, b) => a[0].localeCompare(b[0])).map(([k, n]) => [k, n, monthLabel(k)]);
-  })();
-
-  return (
-    <section id="browse" data-rise aria-labelledby="browse-title" className="mx-auto mb-16 mt-24 max-w-[1240px] scroll-mt-[calc(var(--site-nav-h,72px)+16px)] px-6 sm:px-8">
-      <div className="rounded-[32px] border border-border bg-white p-6 sm:p-10">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-col gap-1.5">
-            <span className="sc-mono text-[11px] font-bold tracking-[0.16em] text-primary">EXPLORE</span>
-            <h2 id="browse-title" className="m-0 text-[30px] font-extrabold leading-tight tracking-[-0.03em]">Browse every open call</h2>
-          </div>
-          <div className="flex flex-wrap gap-1 rounded-[14px] border border-border bg-canvas p-1" role="group" aria-label="Browse by">
-            {BROWSE_TABS.map((t) => (
-              <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)} className={`h-9 rounded-[10px] px-4 text-sm font-semibold transition-colors ${tab === t ? "bg-navy text-white" : "text-ink-soft hover:text-ink"}`}>By {t.toLowerCase()}</button>
-            ))}
-          </div>
-        </div>
-
-        {tab === "Country" && regions.length > 2 && (
-          <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Region">
-            {regions.map((r) => (
-              <button key={r} type="button" aria-pressed={region === r} onClick={() => setRegion(r)} className={`h-9 rounded-full border px-3.5 text-sm transition-colors ${region === r ? "border-primary bg-primary-soft font-semibold text-primary" : "border-border-strong text-ink hover:border-primary"}`}>{r}</button>
-            ))}
-          </div>
-        )}
-
-        <ul className="m-0 mt-6 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-4">
-          {items.map(([value, n, sub]) => (
-            <li key={value}>
-              <button type="button" onClick={() => onPick(tab, value)} data-cursor="Show" className="group flex w-full items-center justify-between gap-3 rounded-[14px] border border-border px-4 py-3 text-left transition-colors hover:border-primary-soft-border hover:bg-primary-soft">
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold group-hover:text-primary">{tab === "Month" ? sub : value}</span>
-                  {tab === "City" && sub && <span className="block truncate text-[13px] text-ink-soft">{sub}</span>}
-                </span>
-                <span className="sc-mono shrink-0 rounded-md bg-muted px-2 py-0.5 text-[12px] font-bold text-ink-soft group-hover:bg-white group-hover:text-primary">{n}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
 
 /* Filters live in the address too (?topic=…&country=…&city=…&month=…&type=…&subject=…&q=…), so the details page's "Find what next"
    links open the listing already filtered, and a filtered listing can be shared. */
@@ -114,7 +61,6 @@ export function DirectoryPage({ fontClass }: { fontClass: string }) {
   const [saved, setSaved] = useState<string[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [ready, setReady] = useState(false);
-  const [browseFirst, setBrowseFirst] = useState<BrowseTab>("Topic");
 
   // Load, then take any filters from the address.
   useEffect(() => {
@@ -134,11 +80,10 @@ export function DirectoryPage({ fontClass }: { fontClass: string }) {
       setRange(r); setDraft(r);
       const t = u.get("tab");
       if (t && (TABS as readonly string[]).includes(t)) setTab(t as Tab);
-      const b = BROWSE_TABS.find((x) => x.toLowerCase() === u.get("browse"));
-      if (b) setBrowseFirst(b);
       setCalls(list);
       setReady(true);
-      if (window.location.hash === "#browse") setTimeout(() => document.getElementById("browse")?.scrollIntoView({ behavior: "smooth" }), 300);
+      // The sections above grow once the calls are in, so the browser's own jump to #results lands too high.
+      if (window.location.hash === "#results") setTimeout(() => document.getElementById("results")?.scrollIntoView({ behavior: "smooth" }), 300);
     });
   }, []);
 
@@ -155,7 +100,10 @@ export function DirectoryPage({ fontClass }: { fontClass: string }) {
 
   const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const open = useMemo(() => (calls ?? []).filter((c) => daysLeft(c.deadline) >= 0).sort((a, b) => a.deadline.localeCompare(b.deadline)), [calls]);
-  const countries = useMemo(() => countBy(open, (c) => [c.country]), [open]);
+  const countryOptions = useMemo(() => {
+    const list = countBy(open, (c) => [c.country]);
+    return { names: list.map(([c]) => c), counts: Object.fromEntries(list.map(([c, n]) => [c, String(n)])) };
+  }, [open]);
   const cities = useMemo(() => countBy(open, (c) => [c.city]), [open]);
   const topicCounts = useMemo(() => countBy(open, (c) => c.topics), [open]);
   const monthCounts = useMemo(() => countBy(open, (c) => [monthKey(c.start)]).sort((a, b) => a[0].localeCompare(b[0])), [open]);
@@ -198,7 +146,7 @@ export function DirectoryPage({ fontClass }: { fontClass: string }) {
     ...subjects.map((s) => ({ label: s, clear: () => setSubjects(subjects.filter((x) => x !== s)) })),
     ...types.map((t) => ({ label: t, clear: () => setTypes(types.filter((x) => x !== t)) })),
     ...(mode !== "All" ? [{ label: mode, clear: () => setMode("All") }] : []),
-    ...(country ? [{ label: country, clear: () => setCountry("") }] : []),
+    ...(country ? [{ label: country, country: true, clear: () => setCountry("") }] : []),
     ...(city ? [{ label: city, clear: () => setCity("") }] : []),
     ...months.map((m) => ({ label: monthLabel(m), clear: () => setMonths(months.filter((x) => x !== m)) })),
     ...(range.from || range.to ? [{ label: `Event ${range.from ? shortDate(range.from) : "…"} – ${range.to ? shortDate(range.to) : "…"}`, clear: () => { setRange({ from: "", to: "" }); setDraft({ from: "", to: "" }); } }] : []),
@@ -211,12 +159,10 @@ export function DirectoryPage({ fontClass }: { fontClass: string }) {
   };
   const resetAll = () => { clearAll(); setQuery(""); setPlace(""); setTab("All open"); };
   const toResults = () => setTimeout(() => document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
-  const pick = (kind: BrowseTab, value: string) => {
+  const pick = (kind: "Topic" | "City", value: string) => {
     resetAll();
     if (kind === "Topic") setTopics([value]);
-    if (kind === "Country") setCountry(value);
     if (kind === "City") setCity(value);
-    if (kind === "Month") setMonths([value]);
     toResults();
   };
   const pickSubject = (v: string) => { resetAll(); setSubjects([v]); toResults(); };
@@ -269,13 +215,10 @@ export function DirectoryPage({ fontClass }: { fontClass: string }) {
           ))}
         </div>
       </fieldset>
-      <label className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
         <span className="text-[12px] font-bold uppercase tracking-[0.08em] text-ink-faint">Country</span>
-        <select value={country} onChange={(e) => { setCountry(e.target.value); setCity(""); }} className="h-11 rounded-[10px] border border-border-strong bg-white px-3 text-[15px]">
-          <option value="">Any country</option>
-          {countries.map(([c, n]) => <option key={c} value={c}>{c} ({n})</option>)}
-        </select>
-      </label>
+        <CountrySelect value={country} onChange={(c) => { setCountry(c); setCity(""); }} placeholder="Any country" emptyLabel="Any country" ariaLabel="Country" options={countryOptions.names} details={countryOptions.counts} className="h-11 w-full rounded-[10px] border border-border-strong px-3 text-[15px]" />
+      </div>
       <label className="flex flex-col gap-2">
         <span className="text-[12px] font-bold uppercase tracking-[0.08em] text-ink-faint">City</span>
         <select value={city} onChange={(e) => setCity(e.target.value)} className="h-11 rounded-[10px] border border-border-strong bg-white px-3 text-[15px]">
@@ -311,8 +254,6 @@ export function DirectoryPage({ fontClass }: { fontClass: string }) {
       <SiteHeader />
 
       <ListingHero calls={open} query={query} place={place} onQuery={setQuery} onPlace={setPlace} onSearch={toResults} popular={popularTopics} onTopic={(t) => pick("Topic", t)} />
-
-      <TopicBand topics={byCount(topicCounts).map(([t]) => t)} places={cityTiles.map(([c]) => c)} onTopic={(t) => pick("Topic", t)} onCity={(c) => pick("City", c)} />
 
       <ClosingSoon calls={open} />
       <Destinations cities={cityTiles} onCity={(c) => pick("City", c)} online={open.filter((c) => c.mode === "Online").length} onOnline={pickOnline} />
@@ -368,7 +309,7 @@ export function DirectoryPage({ fontClass }: { fontClass: string }) {
               <div className="flex flex-wrap gap-2 text-[13px]">
                 {chips.map((c) => (
                   <span key={c.label} className="inline-flex items-center gap-1 rounded-full bg-primary-soft py-1 pl-3 pr-1 font-semibold text-primary">
-                    {c.label}
+                    <span>{"country" in c ? <CountryName country={c.label} /> : c.label}</span>
                     <button type="button" onClick={c.clear} aria-label={`Remove filter ${c.label}`} className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-primary-soft-hover"><X size={14} aria-hidden="true" /></button>
                   </span>
                 ))}
@@ -392,8 +333,6 @@ export function DirectoryPage({ fontClass }: { fontClass: string }) {
       </main>
 
       <HowItWorks />
-
-      {open.length > 0 && <BrowseSection calls={open} initial={browseFirst} onPick={pick} />}
 
       <OrganizerCta />
 
