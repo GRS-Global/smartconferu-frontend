@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Info, OctagonAlert, TriangleAlert, X } from "lucide-react";
 import {
@@ -113,16 +113,58 @@ function ConsoleUpdatingStrip() {
   );
 }
 
+/** A native modal <dialog>, because the app's popups are too: those sit in the browser's top layer, above every z-index, where only a later modal can cover them. */
 function UpdatingScreen() {
+  const ref = useRef<HTMLDialogElement>(null);
   const [i, setI] = useState(0);
+  // A layout effect, so its clean-up runs while the dialog is still on the page: close() then gives focus back to the field the person was in.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const raise = () => {
+      if (el.open) el.close();
+      el.showModal();
+      el.focus({ preventScroll: true });
+    };
+    raise();
+    // A popup that opens while this screen is up (a slow answer came in) would land on top of it: go back above it.
+    const opened = new MutationObserver((changes) => {
+      if (changes.some(({ target }) => target !== el && target instanceof HTMLDialogElement && target.open)) raise();
+    });
+    opened.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+    // Escape must not close this screen, nor the popup under it (what was typed there would be lost).
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    window.addEventListener("keydown", onKey, true);
+    // Any other way the browser closes a dialog (the back gesture on Android): it opens again.
+    const onClose = () => { if (!el.open) raise(); };
+    el.addEventListener("close", onClose);
+    return () => {
+      opened.disconnect();
+      window.removeEventListener("keydown", onKey, true);
+      el.removeEventListener("close", onClose);
+      el.close();
+    };
+  }, []);
   useEffect(() => {
     const m = setInterval(() => setI((x) => (x + 1) % MESSAGES.length), MESSAGE_MS);
     return () => clearInterval(m);
   }, []);
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto p-4 backdrop-blur-[6px]" style={{ background: "rgba(11,16,32,0.86)" }}>
-      <div role="alertdialog" aria-modal="true" aria-labelledby="sc-updating-title" aria-describedby="sc-updating-body" className="w-full max-w-[820px] overflow-hidden rounded-[24px] bg-white" style={{ boxShadow: "0 32px 80px rgba(0,0,0,0.55)" }}>
+    <dialog
+      ref={ref}
+      role="alertdialog"
+      aria-labelledby="sc-updating-title"
+      aria-describedby="sc-updating-body"
+      tabIndex={-1}
+      className="fixed inset-0 z-[200] m-0 h-full max-h-none w-full max-w-none items-center justify-center overflow-y-auto border-0 p-4 outline-none backdrop-blur-[6px] backdrop:bg-transparent open:flex"
+      style={{ background: "rgba(11,16,32,0.86)" }}
+    >
+      <div className="w-full max-w-[820px] overflow-hidden rounded-[24px] bg-white" style={{ boxShadow: "0 32px 80px rgba(0,0,0,0.55)" }}>
         {/* Loaded only when this screen shows, so ordinary pages stay light. A plain <img>: an animated GIF gains nothing from the image optimiser. */}
         {/* eslint-disable-next-line @next/next/no-img-element -- see above */}
         <img src="/system-update/chai-update.gif" alt="A cup of chai and samosas next to a board saying System Updating" width={820} height={537} className="block aspect-[600/393] max-h-[50vh] w-full object-cover" />
@@ -150,7 +192,7 @@ function UpdatingScreen() {
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
