@@ -1,3 +1,4 @@
+import { personKey } from "@/lib/api-client";
 import type { RoleFilter } from "./roles";
 import { ROLE_ORDER } from "./roles";
 import type { Sort } from "./components/table-parts";
@@ -31,19 +32,19 @@ export interface SavedView {
   scrollY?: number;
 }
 
-const VIEW_KEY = "smartconferu.dashboard.view";
-const LAST_ROLE_KEY = "smartconferu.dashboard.lastRole";
+const viewKeyOf = () => personKey("smartconferu.dashboard.view");
+const lastRoleKeyOf = () => personKey("smartconferu.dashboard.lastRole");
 
 export function readView(): SavedView {
-  try { return JSON.parse(window.sessionStorage.getItem(VIEW_KEY) || "{}") || {}; } catch { return {}; }
+  try { return JSON.parse(window.sessionStorage.getItem(viewKeyOf()) || "{}") || {}; } catch { return {}; }
 }
 
 export function writeView(patch: SavedView): void {
-  try { window.sessionStorage.setItem(VIEW_KEY, JSON.stringify({ ...readView(), ...patch })); } catch { /* storage off — nothing to keep */ }
+  try { window.sessionStorage.setItem(viewKeyOf(), JSON.stringify({ ...readView(), ...patch })); } catch { /* storage off — nothing to keep */ }
 }
 
 export function writeLastRole(role: RoleFilter): void {
-  try { window.localStorage.setItem(LAST_ROLE_KEY, role); } catch { /* storage off */ }
+  try { window.localStorage.setItem(lastRoleKeyOf(), role); } catch { /* storage off */ }
 }
 
 // Read once per page load: was this load a refresh of the dashboard itself?
@@ -61,13 +62,13 @@ function isDashboardRefresh(): boolean {
 export function initialView(): SavedView {
   if (isDashboardRefresh()) {
     refreshPending = false;
-    try { window.sessionStorage.removeItem(VIEW_KEY); } catch { /* storage off */ }
+    try { window.sessionStorage.removeItem(viewKeyOf()); } catch { /* storage off */ }
     writeLastRole("all");
     return {};
   }
   const view = readView();
   if (view.roleFilter) return view;
   let last: string | null = null;
-  try { last = window.localStorage.getItem(LAST_ROLE_KEY); } catch { /* storage off */ }
+  try { last = window.localStorage.getItem(lastRoleKeyOf()); } catch { /* storage off */ }
   return ROLE_ORDER.includes(last as RoleFilter) ? { ...view, roleFilter: last as RoleFilter } : view;
 }

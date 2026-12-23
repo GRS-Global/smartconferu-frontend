@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,6 +11,8 @@ import { REGISTER_PATH, safeNext } from "@/lib/auth-redirect";
 import { AUTH_API, AUTH_CONFIGURED, DATA_SOURCE } from "@/lib/config";
 import { supabase } from "@/lib/supabase-lazy";
 import { MfaRequiredError } from "@/services/errors";
+import { loadAccounts, MAX_ACCOUNTS, reloadAs, signOutAllAccounts, switchAccount, type AccountChoice } from "@/services/api/accounts";
+import { initialsOf, ProfileAvatar } from "@/features/profile/components/profile-avatar";
 import { authService } from "../auth-service";
 import { MfaCodeForm } from "./mfa-code-form";
 import { AccountEmailDialog, type AccountEmailKind } from "./account-email-dialog";
@@ -47,6 +49,8 @@ export function LoginForm() {
   const search = useSyncExternalStore(noSubscription, () => window.location.search, () => "");
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const next = safeNext(params.get("next"));
+  // "Add another account" (from the account menu): sign in as a second person while the first one stays signed in.
+  const addMode = AUTH_API && params.get("add") === "1";
   const configured = AUTH_CONFIGURED;
   const mock = DATA_SOURCE === "mock";
 
@@ -61,11 +65,17 @@ export function LoginForm() {
   const [resend, setResend] = useState<"" | "sending" | "sent" | string>("");
   const [dialog, setDialog] = useState<AccountEmailKind | null>(null);
   const [mfa, setMfa] = useState(false); // the password was right, the account asks for its two-step code
+  // The accounts of this browser (own backend): the one it works as, and one that stays signed in after a log out ("Continue as …").
+  const [accounts, setAccounts] = useState<AccountChoice[]>([]);
+  const [chooser, setChooser] = useState(false); // show the "Continue as …" list instead of the form
+  const [choosing, setChoosing] = useState(false);
+  const fresh = addMode || accounts.length > 0; // another account is around: the new one starts with a clean app (a full load)
   const linkError = useSyncExternalStore(noSubscription, readLinkError, () => ""); // read once in the browser; empty in the built page
   const submitting = useRef(false); // blocks a second submit before React re-renders the disabled button
 
   const finish = () => {
     setDone(true);
+    if (fresh) { reloadAs(next); return; }
     router.replace(next);
     router.refresh();
   };
@@ -83,6 +93,8 @@ export function LoginForm() {
       setUnconfirmed("");
       setResend("");
       setDialog(null);
+      setChooser(false);
+      setChoosing(false);
       submitting.current = false;
     },
     [],
@@ -95,7 +107,23 @@ export function LoginForm() {
     if (AUTH_API) {
       // The backend keeps the session in an httpOnly cookie: ask it whether this browser still has one.
       let live = true;
-      void authService().then((a) => a.isSignedIn()).then((ok) => { if (live && ok) { setDone(true); router.replace(next); router.refresh(); } }).catch(() => undefined);
+      if (addMode) {
+        // Signed in already, on purpose: show who stays signed in, and do not leave this page.
+        void loadAccounts().then((r) => {
+          if (!live) return;
+          // Switching is off (or was turned off): this page has no purpose, go on to where the person was going.
+          if (!r.enabled) { setDone(true); router.replace(next); return; }
+          setAccounts(r.accounts);
+        }).catch(() => undefined);
+        return () => { live = false; };
+      }
+      void authService().then((a) => a.isSignedIn()).then(async (ok) => {
+        if (!live) return;
+        if (ok) { setDone(true); router.replace(next); router.refresh(); return; }
+        // Nobody is signed in: an account that stayed signed in (after a log out) is offered as "Continue as …".
+        const list = (await loadAccounts().catch(() => ({ enabled: false, accounts: [] as AccountChoice[] }))).accounts;
+        if (live) { setAccounts(list); setChooser(list.length > 0); }
+      }).catch(() => undefined);
       return () => { live = false; };
     }
     // The Supabase client is loaded here, not with the page.
@@ -110,7 +138,7 @@ export function LoginForm() {
       off = () => data.subscription.unsubscribe();
     });
     return () => { live = false; off(); };
-  }, [mock, configured, next, router]);
+  }, [mock, configured, next, router, addMode]);
 
   const submit = async () => {
     if (submitting.current || busy || done) return;
@@ -135,6 +163,18 @@ export function LoginForm() {
     }
   };
 
+  const continueAs = async () => {
+    if (choosing) return;
+    setChoosing(true);
+    setError("");
+    try { await switchAccount(); setDone(true); reloadAs(next); }
+    catch (e) { setError(e instanceof Error ? e.message : "Couldn't sign in — please try again."); setChoosing(false); }
+  };
+  const forgetSaved = async () => {
+    setChoosing(true);
+    try { await signOutAllAccounts(); setAccounts([]); setChooser(false); } catch (e) { setError(e instanceof Error ? e.message : "Couldn't remove the account."); } finally { setChoosing(false); }
+  };
+
   const resendConfirmation = async () => {
     setResend("sending");
     try { await (await authService()).resendConfirmation(unconfirmed); setResend("sent"); } catch (e) { setResend(e instanceof Error ? e.message : "Couldn't resend the email."); }
@@ -152,6 +192,36 @@ export function LoginForm() {
     );
   }
 
+  if (chooser && !addMode) {
+    return (
+      <div className="relative z-10 w-full max-w-[480px]">
+        <Link href="/" className="mb-8 flex flex-col items-center justify-center gap-3 text-center transition-opacity hover:opacity-90" aria-label="Smartconferu home">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white shadow-lg">
+            <Image src="/smartconferu-mark.png" alt="Smartconferu" width={24} height={36} priority className="h-9 w-6" />
+          </span>
+        </Link>
+        <div className="rounded-2xl bg-white p-8 shadow-2xl">
+          <h1 className="mb-1 text-xl font-bold text-navy">Choose an account</h1>
+          <p className="mb-5 text-sm text-ink-muted">You are still signed in to this account on this browser.</p>
+          {notice && <AuthMessage>{notice}</AuthMessage>}
+          {error && <AuthMessage tone="error">{error}</AuthMessage>}
+          {done && <AuthMessage>Signed in — taking you to your conferences…</AuthMessage>}
+          <div className="space-y-2">
+            {accounts.map((a) => (
+              <button key={a.id} type="button" onClick={() => void continueAs()} disabled={choosing || done} aria-label={`Continue as ${a.name}`} className="flex w-full cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-line px-4 py-3 text-left transition-colors hover:border-primary hover:bg-primary-soft disabled:cursor-wait disabled:opacity-60">
+                <ProfileAvatar photoUrl="" initials={initialsOf(a.name.split(" ")[0] ?? "", a.name.split(" ").slice(1).join(" "), a.email)} size={40} />
+                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-navy">Continue as {a.name}</span><span className="block truncate text-xs text-ink-muted">{a.email}</span></span>
+                <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-primary" />
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={() => { setChooser(false); setError(""); }} disabled={choosing || done} className="mt-3 w-full cursor-pointer rounded-lg border-[1.5px] border-line py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60">Use another account</button>
+          <button type="button" onClick={() => void forgetSaved()} disabled={choosing || done} className="mt-4 block w-full cursor-pointer text-center text-xs font-semibold text-ink-muted hover:underline disabled:opacity-60">Log out of {accounts.length > 1 ? "these accounts" : "this account"} on this browser</button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="relative z-10 w-full max-w-[480px]">
       <Link href="/" className="mb-8 flex flex-col items-center justify-center gap-3 text-center transition-opacity hover:opacity-90" aria-label="Smartconferu home">
@@ -161,8 +231,10 @@ export function LoginForm() {
       </Link>
 
       <div className="rounded-2xl bg-white p-8 shadow-2xl">
-        <h1 className="mb-1 text-xl font-bold text-navy">Welcome back</h1>
-        <p className="mb-6 text-sm text-ink-muted">Sign in to submit and track your papers.</p>
+        <h1 className="mb-1 text-xl font-bold text-navy">{addMode ? "Add another account" : "Welcome back"}</h1>
+        <p className="mb-6 text-sm text-ink-muted">{addMode ? "Sign in with the other account. You stay signed in to the first one and can switch between them." : "Sign in to submit and track your papers."}</p>
+        {addMode && accounts.length >= MAX_ACCOUNTS && <AuthMessage tone="error">You are signed in to {MAX_ACCOUNTS} accounts already, the most one browser keeps. Log out of one first. <Link href={next} className="underline">Go back</Link></AuthMessage>}
+        {addMode && accounts.length === 1 && <AuthMessage>You stay signed in as {accounts[0].name} ({accounts[0].email}).</AuthMessage>}
 
         {mock && <AuthMessage tone="error">Sign-in is not used in mock data mode. <Link href="/dashboard" className="underline">Open the dashboard</Link> to see the fixtures.</AuthMessage>}
         {!mock && !configured && <AuthMessage tone="error">Sign-in isn&apos;t set up on this site yet (the sign-in service isn&apos;t configured).</AuthMessage>}

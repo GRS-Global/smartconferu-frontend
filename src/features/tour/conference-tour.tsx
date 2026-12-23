@@ -10,6 +10,7 @@ import { buildTourSteps, DETAIL_LABELS, gateOpen, missingDetails, tracksReady } 
 import type { ConferenceSetup, SetupTask } from "./use-setup";
 import { readTourState, rememberBarHeight, tourUnderWay, writeTourState } from "./tour-state";
 import { rememberTourShown, tourNotShownYet } from "./tour-seen";
+import { usePlatformFeatures } from "@/services/api/platform-features";
 import { openSetupGuide, playWaiting, SETUP_OPEN_EVENT, startConferenceTour, START_EVENT } from "./tour-events";
 
 /* The chair's guided tour of Conference Settings (the prototype's SetupTourRunner + SetupTourPausedBar). "Take a tour" in the sidebar opens a short welcome,
@@ -35,6 +36,7 @@ export function ConferenceTour({ slug, acronym, setup }: { slug: string; acronym
   const [mode, setModeState] = useState<Mode>(run?.mode ?? "off");
   const [focusTask, setFocusTask] = useState<SetupTask | null>(run?.task ?? null);
   const [missing, setMissing] = useState<string[]>(run?.missing ?? []);
+  const features = usePlatformFeatures();
   const base = `/chair/${encodeURIComponent(slug)}`;
   const go = useCallback((to?: string) => { if (to) router.push(`${base}/${to}`); }, [router, base]);
   // Every page draws its own shell, so the running tour is kept for this tab (it follows the chair from one settings page to the next).
@@ -110,7 +112,7 @@ export function ConferenceTour({ slug, acronym, setup }: { slug: string; acronym
     const step: ViewStep = { key: `focus-${focusTask.key}`, path: focusTask.at, targets: [focusTask.tour], focus: focusTask.key !== "tracks", badge: "required", hideSkipTour: true, noCounter: true, title: focusTask.label, text: focusTask.why, note: focusTask.done ? "Saved — this item is complete." : "Fill it in here and save, then come back to your checklist.", primary: { label: "Back to checklist", onClick: () => setMode("checklist") }, recover: { label: "Open the page", onClick: () => go(focusTask.at) } };
     return <SpotlightTour step={step} index={0} total={1} onBack={() => setMode("checklist")} onNext={() => setMode("checklist")} onSkipTour={exit} onFinishLater={exit} />;
   }
-  if (mode === "paused") return <PausedBar next={readTourState(slug).tourStep + 1} total={buildTourSteps(missing).length} onResume={() => { wantGo(slug); setMode("tour"); }} onClose={() => { writeTourState(slug, { welcomed: true, finishLater: true }); exit(); }} />;
+  if (mode === "paused") return <PausedBar next={readTourState(slug).tourStep + 1} total={buildTourSteps(missing, features).length} onResume={() => { wantGo(slug); setMode("tour"); }} onClose={() => { writeTourState(slug, { welcomed: true, finishLater: true }); exit(); }} />;
   return <Runner key={`${slug}-${mode}`} slug={slug} open={missing} here={path} go={go} onExit={exit} onPause={() => setMode("paused")} />;
 }
 
@@ -118,7 +120,8 @@ function Runner({ slug, open, here, go, onExit, onPause }: { slug: string; open:
   // The list of open items is read when the tour starts. If the chair switches Tracks off after that (Settings › Submissions), the Tracks step has nothing to
   // point at any more, so it is dropped the moment it comes up (and the tour carries on with the step after it).
   const [tracksOff, setTracksOff] = useState(false);
-  const steps = useMemo(() => buildTourSteps(tracksOff ? open.filter((k) => k !== "tracks") : open), [open, tracksOff]);
+  const features = usePlatformFeatures();
+  const steps = useMemo(() => buildTourSteps(tracksOff ? open.filter((k) => k !== "tracks") : open, features), [open, tracksOff, features.emailServer]); // eslint-disable-line react-hooks/exhaustive-deps
   const [index, setIndex] = useState(() => { const s = readTourState(slug); return s.tourDone ? 0 : Math.min(s.tourStep, steps.length - 1); });
   const step = steps[Math.min(index, steps.length - 1)];
   const onTracksStep = step?.key === "tracks";

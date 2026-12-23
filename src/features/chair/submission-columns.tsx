@@ -1,3 +1,4 @@
+import { personKey } from "@/lib/api-client";
 import { paperNo } from "@/lib/paper-id";
 import { FileCheck } from "lucide-react";
 import type { ReactNode } from "react";
@@ -159,8 +160,8 @@ export const SCORE_BAND_OPTIONS: Array<[string, string]> = [["all", "All"], ["hi
 export const statusFilterValue = (p: ChairPaper, screening: Screening) => { const st = chairStageOf(p, screening).status; return /^\d+ of \d+ reviews in$/.test(st) ? "Reviews in progress" : st; };
 
 /* Which columns a chair has on, kept per conference in this browser (the prototype keeps them for the visit only), and the named views. */
-const colKey = (slug: string) => `smartconferu.submissionColumns.${slug}`;
-const viewKey = (slug: string) => `smartconferu.submissionViews.${slug}`;
+const colKey = (slug: string) => personKey(`smartconferu.submissionColumns.${slug}`);
+const viewKey = (slug: string) => personKey(`smartconferu.submissionViews.${slug}`);
 export interface SavedView { id: string; name: string; columns: string[]; filter: string }
 const valid = (keys: unknown): string[] | null => (Array.isArray(keys) ? keys.filter((k): k is string => typeof k === "string" && COLUMNS.some((c) => c.key === k)) : null);
 export function readColumns(slug: string): string[] {

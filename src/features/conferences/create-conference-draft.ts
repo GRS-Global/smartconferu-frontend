@@ -1,3 +1,4 @@
+import { personKey } from "@/lib/api-client";
 import { normalizeResearchArea, RESEARCH_AREAS, RESEARCH_SUBAREAS } from "@/lib/research-areas";
 import { EMPTY_NEW_CONFERENCE, type NewConferenceInput } from "@/types/conference-request";
 
@@ -6,6 +7,7 @@ import { EMPTY_NEW_CONFERENCE, type NewConferenceInput } from "@/types/conferenc
    one local-storage entry, `{ form, savedAt }`. Nothing is sent anywhere; there is no database table behind it. */
 
 export const CC_DRAFT_KEY = "grs_create_conference_draft";
+const draftKey = () => personKey(CC_DRAFT_KEY);
 
 /** The form as saved: every field of the form plus the policy tick (the prototype keeps it inside the form as `confirmPolicy`).
  *  The prototype's form also holds street number / name and the map position (lat / lng); this app has no map picker yet, so those
@@ -21,7 +23,7 @@ const MEANINGFUL_KEYS: Array<keyof NewConferenceInput> = ["title", "acronym", "c
 /** The saved draft, or null when there is none worth offering (or storage is blocked / the entry is unreadable). */
 export function readDraft(): SavedDraft | null {
   try {
-    const d = JSON.parse(window.localStorage.getItem(CC_DRAFT_KEY) || "null") as { form?: Partial<DraftForm>; savedAt?: number } | null;
+    const d = JSON.parse(window.localStorage.getItem(draftKey()) || "null") as { form?: Partial<DraftForm>; savedAt?: number } | null;
     if (!d?.form) return null;
     const saved = d.form as Record<string, unknown>;
     if (!MEANINGFUL_KEYS.some((k) => String(saved[k] ?? "").trim())) return null;
@@ -48,11 +50,11 @@ export function readDraft(): SavedDraft | null {
 }
 
 export function writeDraft(form: DraftForm): void {
-  try { window.localStorage.setItem(CC_DRAFT_KEY, JSON.stringify({ form, savedAt: Date.now() })); } catch { /* storage blocked */ }
+  try { window.localStorage.setItem(draftKey(), JSON.stringify({ form, savedAt: Date.now() })); } catch { /* storage blocked */ }
 }
 
 export function clearDraft(): void {
-  try { window.localStorage.removeItem(CC_DRAFT_KEY); } catch { /* storage blocked */ }
+  try { window.localStorage.removeItem(draftKey()); } catch { /* storage blocked */ }
 }
 
 /** "a moment ago" / "5 min ago" / "3 hours ago" / "2 days ago". */

@@ -1,7 +1,10 @@
 "use client";
 
 import { AlertTriangle, CheckCircle2, Mail, Power, Server, type LucideIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { Spinner } from "@/components/ui/load-more";
+import { usePlatformFeatures } from "@/services/api/platform-features";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Field, INPUT_CLASS } from "@/components/ui/field";
@@ -23,7 +26,12 @@ const CARD = { border: "1px solid var(--border)", boxShadow: "var(--shadow-card)
 const formOf = (s: ConferenceSmtp): ConferenceSmtpForm => ({ host: s.host, port: s.port ?? 587, secure: s.secure, username: s.username, password: "", fromName: s.fromName, fromEmail: s.fromEmail, replyTo: s.replyTo });
 
 export function EmailServerPage({ slug }: { slug: string }) {
+  const features = usePlatformFeatures();
+  const router = useRouter();
   const { state, retry } = useEmailServer(slug);
+  // The Super Admin has not made the Email Server available (Platform settings): the page does not exist for chairs, go back to Conference Details.
+  useEffect(() => { if (features.ready && !features.emailServer) router.replace(`/chair/${encodeURIComponent(slug)}/settings`); }, [features.ready, features.emailServer, router, slug]);
+  if (!features.ready || !features.emailServer) return <div className="flex min-h-[40vh] items-center justify-center"><Spinner /></div>;
   const gate = workspaceGate(state, retry, { title: "Email Server", loadingLabel: "Loading the email server", missingTitle: "We couldn't find that conference.", missingText: "It doesn't exist, or you are not a chair of it. Pick one from My Conferences.", errorTitle: "Couldn't load the email server." });
   if (gate || state.status !== "ready") return gate;
   const { conference, roles, others, screening, smtp } = state;

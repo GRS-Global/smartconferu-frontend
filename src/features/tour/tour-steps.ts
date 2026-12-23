@@ -59,7 +59,7 @@ export function gateOpen(key: string): boolean {
 }
 
 /** `open` is what was missing when the tour started (see missingDetails): kept for the whole tour so the steps do not shift as the chair fills things in. */
-export function buildTourSteps(open: string[]): TourStep[] {
+export function buildTourSteps(open: string[], features: { emailServer: boolean } = { emailServer: false }): TourStep[] {
   const has = (k: string) => open.includes(k);
   const missing = {
     webPage: has("webPage"), abstractDeadline: has("abstractDeadline"), submissionDeadline: has("submissionDeadline"),
@@ -72,7 +72,7 @@ export function buildTourSteps(open: string[]): TourStep[] {
   // A settings page worth knowing: a step on its menu item (with an "Open …" button), then, once opened, one step per important field on the page itself.
   const optional = (key: string, rec: string, nav: string, title: string, text: string, open: { label: string; path: string }, skip = "Skip for now"): TourStep => ({ key, group: key, rec, targets: [nav], openGroup: "settings", badge: "recommended", title, text, open, skip });
   const onPage = (group: string, key: string, path: string, target: string, title: string, text: string, badge: TourStep["badge"] = "recommended"): TourStep => ({ key, group, path, targets: [target], badge, title, text, skip: "Skip this section" });
-  return [
+  const all: TourStep[] = [
     { key: "settings", path: "settings", targets: ["nav-settings"], openGroup: "settings", badge: "info", title: "Conference Settings", text: "Manage your conference configuration from here. We'll guide you through the essential settings first." },
     { key: "details", targets: ["nav-settings-details"], openGroup: "settings", badge: anyDetails ? "required" : "info", title: "Conference Details", text: "Set your conference identity, website, dates, language, research areas, and other relevant details.", open: { label: "Open Conference Details", path: "settings" } },
     ...(missing.webPage ? [field("webPage", "cd-identity", "Website", "Where authors can read more about the conference.")] : []),
@@ -117,4 +117,6 @@ export function buildTourSteps(open: string[]): TourStep[] {
     { key: "emailLogs", group: "emaillogs", targets: ["nav-settings-email-logs"], openGroup: "settings", badge: "info", title: "Email Logs", text: "Every email this conference has sent, with its delivery status. Use it to check that an author or reviewer really received their email.", open: { label: "Open Email Logs", path: "settings/email-logs" }, skip: "Skip" },
     onPage("emaillogs", "el-page", "settings/email-logs", "el-filters", "Check what was sent", "Filter by status, recipient type or template, or search by subject or person. To change what an email says, go to Email Templates — this is the delivery record only.", "info"),
   ];
+  // The Email Server steps are part of the tour only while the Super Admin has switched the Email Server on.
+  return features.emailServer ? all : all.filter((st) => st.group !== "emailserver");
 }

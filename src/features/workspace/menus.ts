@@ -16,6 +16,8 @@ export interface MenuLeaf {
   app: (slug: string) => string;
   /** Shown only while the conference runs this screening step (Conference Settings › Submissions). */
   screening?: "initialCheck" | "plagiarism";
+  /** Shown only while the Super Admin has switched this platform feature on (Platform settings). */
+  feature?: "emailServer";
 }
 /** A top-level entry: a page of its own, or a group of `children` (then it has no page itself). `soon`: shown in its place, greyed out with
  *  a "Soon" tag and no link (a screen switched off in lib/config.ts). */
@@ -90,7 +92,7 @@ export const CHAIR_MENU: MenuItem[] = live([
       { key: "review", label: "Review", app: (s) => `/chair/${e(s)}/settings/review` },
       { key: "decision", label: "Decision", app: (s) => `/chair/${e(s)}/settings/decision` },
       { key: "email-templates", label: "Email Templates", app: (s) => `/chair/${e(s)}/settings/email-templates` },
-      { key: "email-server", label: "Email Server", app: (s) => `/chair/${e(s)}/settings/email-server` },
+      { key: "email-server", label: "Email Server", feature: "emailServer", app: (s) => `/chair/${e(s)}/settings/email-server` },
       { key: "activity-logs", label: "Activity Logs", app: (s) => `/chair/${e(s)}/settings/activity-logs` },
       { key: "email-logs", label: "Email Logs", app: (s) => `/chair/${e(s)}/settings/email-logs` },
     ],

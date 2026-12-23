@@ -19,8 +19,7 @@ import { getChairService } from "@/services/chair";
 import { AuthRequiredError } from "@/services/errors";
 import { attendanceLabel, type ChairPaperDetail, type ChairReviewer, type DecisionType, type ReviewBoard } from "@/types/chair";
 import { chairStageOf, isDecision } from "../stage";
-import type { ReviewValues } from "@/types/reviewer";
-import { DeskRejectDialog, ReviewDialog } from "./chair-paper-dialogs";
+import { DeskRejectDialog } from "./chair-paper-dialogs";
 import { FixRequestDialog, ReviewerActionDialog, type ReviewerAction } from "./chair-reviewer-dialogs";
 import { useChairPaper } from "../use-chair-paper";
 import { readPeerReviewView } from "../peer-review-view";
@@ -84,7 +83,7 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [dlg, setDlg] = useState<null | { kind: "edit"; reviewer: ChairReviewer } | { kind: "own" } | { kind: "desk" }>(null);
+  const [dlg, setDlg] = useState<null | { kind: "desk" }>(null);
   const [toast, setToast] = useState<FlowToastData | null>(null);
   // The chair's action on one reviewer (reminder, extend, message, remove) and the "Ask author to fix" dialog.
   const [rdlg, setRdlg] = useState<ReviewerAction | null>(null);
@@ -150,24 +149,8 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
     const ok = await run(async () => { await svc.notifyDecision(paper.dbId, text); mail = await sendActionEmails("decision_notified", { submissionId: paper.dbId }); }, { title: "Authors notified", text: `The decision on ${showPaperId(paper.id)} was sent to its authors.` });
     if (ok && mail) setToast({ title: "Authors notified", text: mail });
   };
-  const valuesOf = (r: ChairReviewer | undefined): ReviewValues => {
-    const v = r?.review;
-    if (!v) return {};
-    return { ...(v.answers as ReviewValues), "f-score": (v.answers["f-score"] as number | undefined) ?? v.score ?? undefined, "f-confidence": (v.answers["f-confidence"] as string | undefined) ?? v.confidence, "f-to-author": v.commentsToAuthor, "f-to-chair": v.commentsToChair };
-  };
   const mine = detail.reviewers.find((r) => r.byChair);
   const closeDlg = () => { if (!busy) { setDlg(null); setError(""); } };
-  const saveReviewDlg = async (values: ReviewValues) => {
-    if (!dlg || dlg.kind === "desk") return;
-    const svc = await getChairService();
-    let mail: string | null = null;
-    const own = dlg.kind === "own" || dlg.reviewer.byChair;
-    const ok = await run(async () => {
-      if (dlg.kind === "edit" && dlg.reviewer.review) { await svc.editReview(dlg.reviewer.review.id, values); if (!own) mail = await sendActionEmails("review_edited_by_chair", { reviewId: dlg.reviewer.review.id }); }
-      else await svc.submitOwnReview(paper.dbId, values);
-    }, { title: own ? "Your review was saved" : "Review updated", text: own ? "It counts in the average, marked as the chair’s." : `${dlg.kind === "edit" ? dlg.reviewer.name : "The"} reviewer is told their review was edited.` });
-    if (ok) { setDlg(null); if (mail) setToast({ title: "Review updated", text: mail }); }
-  };
   const decideExtension = async (r: ChairReviewer, approve: boolean) => {
     if (!r.extension) return;
     const ext = r.extension;
@@ -330,7 +313,7 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
         {isReview && <ReviewRoundsPanel detail={detail} busy={busy} error={confirm ? "" : error} onStart={() => void startRound()} onAddRevised={paper.withdrawn ? null : () => setManage("files-paper")} />}
         {isReview ? (
           <ReviewBody detail={detail} current={current} outcomeType={outcomeType} choices={reviewChoices} pick={pick} onPick={setPick} text={text} onNote={setNote} notified={notified} busy={busy} error={confirm ? "" : error} withdrawn={paper.withdrawn}
-            onRecord={() => { setError(""); setConfirm(true); }} onNotify={() => void notify()} onShare={(r, v) => void share(r, v)} onEdit={(r) => { if (r.byChair) { router.push(`${base}/review/add`); return; } setError(""); setDlg({ kind: "edit", reviewer: r }); }}
+            onRecord={() => { setError(""); setConfirm(true); }} onNotify={() => void notify()} onShare={(r, v) => void share(r, v)} onEdit={(r) => router.push(r.byChair ? `${base}/review/add` : `${base}/review/edit/${encodeURIComponent(r.assignmentId)}`)}
             onDecideExtension={(r, v) => void decideExtension(r, v)} onReviewerAction={(type, r) => { setError(""); setRdlg({ type, reviewer: r }); }} onAddReview={() => router.push(`${base}/review/add`)} onAddReviewer={() => void openAdd()} hasMine={Boolean(mine)} />
         ) : (
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -356,7 +339,6 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
         )}
       </div>
       <ConfirmDecision detail={detail} type={confirm ? pick : null} note={text} onClose={() => setConfirm(false)} onConfirm={record} busy={busy} error={error} />
-      <ReviewDialog form={detail.form} open={dlg?.kind === "edit" || dlg?.kind === "own"} title={dlg?.kind === "edit" ? (dlg.reviewer.byChair ? "Edit my review" : `Edit ${dlg.reviewer.name}’s review`) : mine?.review ? "Edit my review" : "Review this paper"} description={`${showPaperId(paper.id)} · ${paper.title}`} initial={dlg?.kind === "edit" ? valuesOf(dlg.reviewer) : valuesOf(mine)} confirm={dlg?.kind === "edit" && !dlg.reviewer.byChair ? "Save changes" : "Save review"} onClose={closeDlg} onSave={(v) => void saveReviewDlg(v)} busy={busy} error={error} />
       <ReviewerActionDialog action={rdlg} paperLabel={showPaperId(paper.id)} onClose={closeReviewerDlg} onConfirm={(i) => void reviewerAction(i)} busy={busy} error={error} />
       <FixRequestDialog open={fixOpen} paperLabel={showPaperId(paper.id)} onClose={closeReviewerDlg} onConfirm={(i) => void askFix(i)} busy={busy} error={error} />
       <DeskRejectDialog open={dlg?.kind === "desk"} paperLabel={showPaperId(paper.id)} onClose={closeDlg} onConfirm={(r) => void deskReject(r)} busy={busy} error={error} />
