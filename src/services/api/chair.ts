@@ -5,7 +5,7 @@ import { extrasFromStored } from "@/types/author-submission";
 import {
   type PastRound, DEFAULT_CRITERIA, DEFAULT_PRESENTATION_TYPES, DEFAULT_REVIEW_LIMITS, DEFAULT_REVIEW_POLICY, DEFAULT_REVIEW_TIMELINE, DEFAULT_SCREENING_REMINDER, DEFAULT_SUBMISSION_POLICY,
   type CfpFacts, type SubmissionPolicy, type ChairAuthor, type ChairConference, type ChairPaper, type InitialFacets, type PlagFacets, type PeerFacets, type ReviewRow, type ReviewerRowsPage, type PaperFacets, type PaperPageResult, type PaperQuery, type ChairPaperDetail, type PaperRegistration, type ChairReviewer, type DeclinedReviewer, type ReviewBoard, type ScreeningFile, type ConferenceInfo, type ConferenceSettings, type DecisionType, type DeletionRequest,
-  type ChairEmailLog, type ChairActivityLog, type ChairDashboard, type LogPage, type LicenseRequest, type ConferenceTemplate, type EmailTemplates, type InviteResult, type Outcome, type PoolReviewer, type ReviewerPool, type ScreeningCriteria, type ScreeningReminder, type ScreeningReminders, type ScreeningRecord,
+  type ConferenceSmtp, type ChairEmailLog, type ChairActivityLog, type ChairDashboard, type LogPage, type LicenseRequest, type ConferenceTemplate, type EmailTemplates, type InviteResult, type Outcome, type PoolReviewer, type ReviewerPool, type ScreeningCriteria, type ScreeningReminder, type ScreeningReminders, type ScreeningRecord,
 } from "@/types/chair";
 import type { AssignResult, ChairService, ReportReading } from "../chair";
 import { ServiceError } from "../errors";
@@ -213,6 +213,9 @@ function reviewFields(values: ReviewValues) {
   };
 }
 
+interface SmtpDto { configured: boolean; host: string | null; port: number | null; secure: boolean; username: string | null; passwordSet: boolean; fromName: string | null; fromEmail: string | null; replyTo: string | null; enabled: boolean; verifiedAt: string | null; lastError: string | null; lastErrorAt: string | null }
+const toSmtp = (d: SmtpDto): ConferenceSmtp => ({ configured: d.configured, host: d.host ?? "", port: d.port, secure: d.secure, username: d.username ?? "", passwordSet: d.passwordSet, fromName: d.fromName ?? "", fromEmail: d.fromEmail ?? "", replyTo: d.replyTo ?? "", enabled: d.enabled, verifiedAt: d.verifiedAt ?? "", lastError: d.lastError ?? "", lastErrorAt: d.lastErrorAt ?? "" });
+
 interface PaperDto {
   id: string; paperId: string; conferenceId: string; conferenceSlug: string; view: "chair" | "author" | "reviewer"; abstract: string; keywords: string[];
   files: Array<{ id: string; kind: string; version: number; fileName: string; uploadedAt: string }>;
@@ -336,6 +339,14 @@ const implemented: Partial<ChairService> = {
     const res = await api<{ labels?: string[] }>(`/conferences/${slug}/chair-papers?${paperQueryString(query, { offset: 0, idsOnly: true })}`);
     return res.labels ?? [];
   },
+
+  async loadSmtp(slug) { return toSmtp(await api<SmtpDto>(`/conferences/${slug}/smtp-settings`)); },
+  async saveSmtp(slug, f) {
+    return toSmtp(await api<SmtpDto>(`/conferences/${slug}/smtp-settings`, { method: "PUT", body: { host: f.host.trim(), port: f.port, secure: f.secure, username: f.username.trim(), ...(f.password ? { password: f.password } : {}), fromName: f.fromName.trim() || null, fromEmail: f.fromEmail.trim(), replyTo: f.replyTo.trim() || null } }));
+  },
+  async setSmtpEnabled(slug, enabled) { return toSmtp(await api<SmtpDto>(`/conferences/${slug}/smtp-settings/enabled`, { method: "PATCH", body: { enabled } })); },
+  async testSmtp(slug) { return (await api<{ sentTo: string }>(`/conferences/${slug}/smtp-settings/test`, { method: "POST", body: {} })).sentTo; },
+  async removeSmtp(slug) { await api(`/conferences/${slug}/smtp-settings`, { method: "DELETE" }); },
 
   async loadPaperIds(slug, query) {
     const res = await api<{ ids?: string[] }>(`/conferences/${slug}/chair-papers?${paperQueryString(query, { offset: 0, idsOnly: true })}`);

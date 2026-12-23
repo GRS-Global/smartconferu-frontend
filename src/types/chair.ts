@@ -483,3 +483,25 @@ export interface ChairDashboard {
   everyPaperDecided: boolean;
   everyDecisionSent: boolean;
 }
+
+/** A conference's own mail server (Conference Settings › Email Server). The password is never read back: `passwordSet` only says one is saved. */
+export interface ConferenceSmtp {
+  configured: boolean;
+  host: string;
+  port: number | null;
+  secure: boolean;
+  username: string;
+  passwordSet: boolean;
+  fromName: string;
+  fromEmail: string;
+  replyTo: string;
+  /** The conference sends its emails through this server. */
+  enabled: boolean;
+  /** When a test email last got through ("" = never, or the connection was changed since). */
+  verifiedAt: string;
+  /** The newest delivery problem through this server ("" = none). */
+  lastError: string;
+  lastErrorAt: string;
+}
+/** What the chair types. `password` empty keeps the saved one. */
+export interface ConferenceSmtpForm { host: string; port: number; secure: boolean; username: string; password: string; fromName: string; fromEmail: string; replyTo: string }

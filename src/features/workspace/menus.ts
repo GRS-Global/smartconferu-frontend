@@ -90,6 +90,7 @@ export const CHAIR_MENU: MenuItem[] = live([
       { key: "review", label: "Review", app: (s) => `/chair/${e(s)}/settings/review` },
       { key: "decision", label: "Decision", app: (s) => `/chair/${e(s)}/settings/decision` },
       { key: "email-templates", label: "Email Templates", app: (s) => `/chair/${e(s)}/settings/email-templates` },
+      { key: "email-server", label: "Email Server", app: (s) => `/chair/${e(s)}/settings/email-server` },
       { key: "activity-logs", label: "Activity Logs", app: (s) => `/chair/${e(s)}/settings/activity-logs` },
       { key: "email-logs", label: "Email Logs", app: (s) => `/chair/${e(s)}/settings/email-logs` },
     ],

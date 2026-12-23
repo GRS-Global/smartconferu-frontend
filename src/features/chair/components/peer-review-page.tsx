@@ -76,6 +76,9 @@ const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).join("").slice(0
 const day = (iso: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }) : "—");
 const LINE = "flex h-[38px] items-center gap-2 whitespace-nowrap";
 
+/** A filter column wide enough for its longest option (the text plus the select's arrow), so a label with a count such as “Check Cleared (12)” is never cut off. */
+const filterWidth = (options: Array<[string, string] | [string, string, boolean]>, min: number) => Math.max(min, Math.ceil(Math.max(0, ...options.map((o) => o[1].length)) * 6.6) + 40);
+
 function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: Array<[string, string] | [string, string, boolean]> }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className={`${FCTL} cursor-pointer px-1.5 font-semibold ${value === "all" ? "text-ink-faint" : "text-primary"}`}>
@@ -205,6 +208,33 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   const filtersOn = Boolean(icNow !== "all" || plNow !== "all" || tq || idq || f.reviewers !== "all" || f.due !== "all" || f.score !== "all" || f.decision !== "all");
   const pickedReady = !selected.length || picked.key === selKey;
   const selectedRows = picked.key === selKey ? picked.rows : rows.filter((r) => selected.includes(r.paper.dbId));
+  // What each bulk action may do with the selection: a paper still in screening cannot get reviewers or a decision yet, and a decision needs at least one reviewer
+  // (the same rules as the row's own Reviewer and Decision cells).
+  const assignRows = selectedRows.filter((r) => r.canAssign);
+  const autoRows = assignRows.filter((r) => r.reviewers.length < r.target);
+  const decideRows = selectedRows.filter((r) => r.decided || (r.canAssign && r.reviewers.length > 0));
+  const whyNot = (r: PrRow, what: "assign" | "auto" | "decide") =>
+    r.stage === "plagiarism" ? "still in the plagiarism check" : r.stage === "upload" ? "waiting for the paper upload"
+      : what !== "decide" && r.decided ? "already decided"
+        : what === "auto" && r.canAssign ? "already has all its reviewers"
+          : what === "decide" && !r.decided ? "no reviewers assigned yet" : "not available";
+  /** Why a bulk button is off (null = it works): the reason shared by the selected papers, or the most common one. */
+  const bulkBlock = (rows: PrRow[], ok: PrRow[], what: "assign" | "auto" | "decide"): { title: string; why: string } | null => {
+    if (!selected.length || !pickedReady || ok.length > 0) return null;
+    const why = [...new Set(rows.map((r) => whyNot(r, what)))];
+    const reason = why.length === 1 ? why[0] : why.slice(0, 2).join(" / ");
+    return { title: `None of the selected papers can ${what === "decide" ? "get a decision" : what === "auto" ? "be auto-assigned" : "get reviewers"}: ${reason}.`, why: reason };
+  };
+  const blockAuto = bulkBlock(selectedRows, autoRows, "auto");
+  const blockSame = bulkBlock(selectedRows, assignRows, "assign");
+  const blockDecide = bulkBlock(selectedRows, decideRows, "decide");
+  // The buttons that are off, grouped by reason, for the line in the bar ("Auto-assign, Edit decisions: still in the plagiarism check").
+  const offNotes = [["Auto-assign", blockAuto], ["Assign same reviewers", blockSame], ["Edit decisions", blockDecide]].reduce<Array<{ labels: string[]; why: string }>>((acc, [label, b]) => {
+    if (!b || typeof b === "string") return acc;
+    const g = acc.find((x) => x.why === b.why);
+    if (g) g.labels.push(label as string); else acc.push({ labels: [label as string], why: b.why });
+    return acc;
+  }, []);
   const allShownSelected = rows.length > 0 && rows.every((r) => selected.includes(r.paper.dbId));
   const pick = range({ ids: rows.map((r) => r.paper.dbId), isSelected: (id) => selected.includes(id), setMany: (ids, on) => setSelected((l) => (on ? [...new Set([...l, ...ids])] : l.filter((x) => !ids.includes(x)))) });
   const clear = () => { setF({ id: "", title: "", reviewers: "all", due: "all", score: "all", decision: "all" }); setIcF("all"); setPlF("all"); };
@@ -317,17 +347,17 @@ export function PeerReviewPage({ slug }: { slug: string }) {
       let made = 0; let skipped = 0; let problem: string | null = null; const refused: string[] = [];
       for (const rev of poolList.filter((x) => ids.includes(x.memberId))) {
         // As in the prototype, every selected paper gets the reviewers; one is skipped only where the reviewer is in conflict or is already on the paper.
-        const eligible = selectedRows.filter((r) => !isOnPaper(rev, r) && !reviewerConflict(rev, r.paper));
-        skipped += selectedRows.length - eligible.length;
+        const eligible = assignRows.filter((r) => !isOnPaper(rev, r) && !reviewerConflict(rev, r.paper));
+        skipped += assignRows.length - eligible.length;
         if (!eligible.length) continue;
         const given = await svc.assignPapers(rev, eligible.map((r) => r.paper.dbId), due, { conference: slug });
         made += given.length;
         refused.push(...(given.skipped ?? []).map((x) => x.reason));
         problem = (await mailAssigned(rev, given)) ?? problem;
       }
-      const touched = selectedRows.map((r) => r.paper.dbId);
+      const touched = assignRows.map((r) => r.paper.dbId);
       setBulk(null); setSelected([]);
-      setToast({ title: `${made} assignment${made === 1 ? "" : "s"} made`, text: `Conflicts of interest were skipped automatically.${skipped && made === 0 ? " Nothing could be assigned to the selected papers." : ""}${refusedNote(refused)}${problem ? ` ${problem}` : ""}` });
+      setToast({ title: `${made} assignment${made === 1 ? "" : "s"} made`, text: `${selectedRows.length > assignRows.length ? `${selectedRows.length - assignRows.length} selected paper${selectedRows.length - assignRows.length === 1 ? " was" : "s were"} left out (${[...new Set(selectedRows.filter((r) => !r.canAssign).map((r) => whyNot(r, "assign")))].join(", ")}). ` : ""}Conflicts of interest were skipped automatically.${skipped && made === 0 ? " Nothing could be assigned to the selected papers." : ""}${refusedNote(refused)}${problem ? ` ${problem}` : ""}` });
       touch(touched);
     } catch (e) { setBulkError(e instanceof Error ? e.message : "Something went wrong."); } finally { setBusy(false); }
   };
@@ -350,11 +380,11 @@ export function PeerReviewPage({ slug }: { slug: string }) {
     try {
       const svc = await getChairService();
       let ok = 0; const failed: string[] = [];
-      for (const r of selectedRows) { try { await svc.recordDecision(r.paper.dbId, type.id, ""); ok += 1; } catch { failed.push(r.paper.id); } }
-      const touched = selectedRows.map((r) => r.paper.dbId);
-      if (failed.length === selectedRows.length) { setBulkError(`Couldn't record the decision for ${failed.slice(0, 4).join(", ")}${failed.length > 4 ? "…" : ""}.`); return; }
+      for (const r of decideRows) { try { await svc.recordDecision(r.paper.dbId, type.id, ""); ok += 1; } catch { failed.push(r.paper.id); } }
+      const touched = decideRows.map((r) => r.paper.dbId);
+      if (failed.length === decideRows.length) { setBulkError(`Couldn't record the decision for ${failed.slice(0, 4).join(", ")}${failed.length > 4 ? "…" : ""}.`); return; }
       setBulk(null); setSelected([]);
-      setToast({ title: "Decisions updated", text: `${ok} paper${ok === 1 ? "" : "s"} set to “${type.label}”.${failed.length ? ` ${failed.length} could not be changed (${failed.slice(0, 4).join(", ")}).` : ""}` });
+      setToast({ title: "Decisions updated", text: `${ok} paper${ok === 1 ? "" : "s"} set to “${type.label}”.${selectedRows.length > decideRows.length ? ` ${selectedRows.length - decideRows.length} selected paper${selectedRows.length - decideRows.length === 1 ? " was" : "s were"} left out (${[...new Set(selectedRows.filter((r) => !decideRows.includes(r)).map((r) => whyNot(r, "decide")))].join(", ")}).` : ""}${failed.length ? ` ${failed.length} could not be changed (${failed.slice(0, 4).join(", ")}).` : ""}` });
       touch(touched);
     } catch (e) { setBulkError(e instanceof Error ? e.message : "Something went wrong."); } finally { setBusy(false); }
   };
@@ -573,10 +603,15 @@ export function PeerReviewPage({ slug }: { slug: string }) {
         {selected.length > 0 && (
           <div style={{ background: "var(--navy)" }} className="flex flex-wrap items-center gap-2 rounded-xl px-4 py-2.5 text-white">
             <span className="mr-2 text-[13px] font-bold">{selected.length} selected</span>
-            <button type="button" disabled={!pickedReady} onClick={() => { setBulkError(""); setBulk("auto"); }} className="disabled:opacity-50 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20"><Sparkles size={13} aria-hidden="true" /> Auto-assign</button>
-            <button type="button" disabled={!pickedReady} onClick={() => { setBulkError(""); setBulk("same"); }} className="disabled:opacity-50 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20"><UserPlus size={13} aria-hidden="true" /> Assign same reviewers</button>
+            <button type="button" disabled={!pickedReady || Boolean(blockAuto)} title={blockAuto?.title} onClick={() => { setBulkError(""); setBulk("auto"); }} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white/10"><Sparkles size={13} aria-hidden="true" /> Auto-assign</button>
+            <button type="button" disabled={!pickedReady || Boolean(blockSame)} title={blockSame?.title} onClick={() => { setBulkError(""); setBulk("same"); }} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white/10"><UserPlus size={13} aria-hidden="true" /> Assign same reviewers</button>
             {remindTargets(selectedRows).length > 0 && <button type="button" disabled={busy} onClick={() => void remindMany(remindTargets(selectedRows))} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:opacity-50"><Bell size={13} aria-hidden="true" /> Send reminder</button>}
-            <button type="button" disabled={!pickedReady} onClick={() => { setBulkError(""); setBulk("decide"); }} className="disabled:opacity-50 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20"><Check size={13} aria-hidden="true" /> Edit decisions</button>
+            <button type="button" disabled={!pickedReady || Boolean(blockDecide)} title={blockDecide?.title} onClick={() => { setBulkError(""); setBulk("decide"); }} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white/10"><Check size={13} aria-hidden="true" /> Edit decisions</button>
+            {pickedReady && offNotes.length > 0 && (
+              <div role="status" className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5 border-l border-white/15 pl-3 text-[11.5px] leading-snug text-white/75">
+                {offNotes.map((n) => <span key={n.why} className="flex items-start gap-1.5"><Info size={12} aria-hidden="true" className="mt-px shrink-0 text-warning" /><span><b className="font-bold text-white">{n.labels.join(", ")}</b> {n.labels.length === 1 ? "is" : "are"} off: {n.why}.</span></span>)}
+              </div>
+            )}
             <button type="button" onClick={() => setSelected([])} className="ml-auto h-8 cursor-pointer rounded-lg px-2.5 text-xs font-semibold hover:bg-white/10">Clear</button>
           </div>
         )}
@@ -590,9 +625,9 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                 {th("", { className: "w-10", filter: <div className="flex h-7 items-center justify-center"><input className="cursor-pointer accent-primary" type="checkbox" aria-label="Select all shown" checked={allShownSelected} onChange={() => setSelected(allShownSelected ? selected.filter((id) => !rows.some((r) => r.paper.dbId === id)) : [...new Set([...selected, ...rows.map((r) => r.paper.dbId)])])} /></div> })}
                 {th("ID", { sortKey: "id", className: "min-w-[88px]", filter: <input value={f.id} onChange={(e) => set("id")(e.target.value)} placeholder="Search ID" aria-label="Search ID" className={`${FCTL} px-2 font-medium`} /> })}
                 {th("Title", { className: "min-w-[200px]", filter: <input value={f.title} onChange={(e) => set("title")(e.target.value)} placeholder="Search title or track" aria-label="Search title or track" className={`${FCTL} px-2 font-medium`} /> })}
-                {th("Status", { className: "min-w-[135px]", filter: <Select label="Status" value={filter} onChange={setFilter} options={statusOpts} /> })}
-                {icOn && th("Initial check", { className: "min-w-[115px]", filter: <Select label="Initial check" {...screenFilter(true)} /> })}
-                {plOn && th("Plagiarism", { className: "min-w-[115px]", filter: <Select label="Plagiarism check" {...screenFilter(false)} /> })}
+                {th("Status", { style: { minWidth: filterWidth(statusOpts, 135) }, filter: <Select label="Status" value={filter} onChange={setFilter} options={statusOpts} /> })}
+                {icOn && th("Initial check", { style: { minWidth: filterWidth(screenFilter(true).options, 115) }, filter: <Select label="Initial check" {...screenFilter(true)} /> })}
+                {plOn && th("Plagiarism", { style: { minWidth: filterWidth(screenFilter(false).options, 115) }, filter: <Select label="Plagiarism check" {...screenFilter(false)} /> })}
                 {th("Reviewer", { className: "min-w-[160px]", filter: <Select label="Reviewers" value={f.reviewers} onChange={set("reviewers")} options={REVIEWER_OPTS} /> })}
                 {th("Review", { className: "min-w-[92px]" })}
                 {th("Due", { sortKey: "due", className: "min-w-[100px]", filter: <Select label="Due" value={f.due} onChange={set("due")} options={DUE_OPTS} /> })}
@@ -756,9 +791,9 @@ export function PeerReviewPage({ slug }: { slug: string }) {
           return row && pool ? <AddReviewersModal key={addFor} paperLabel={`${showPaperId(row.paper.id)} · ${row.paper.title}`} candidates={candidatesFor(row)} poolEmails={poolList.map((x) => x.email)} acronym={conference.acronym} maxLoad={maxLoad} deadline={dueDefault} busy={busy} error={addError} onAdd={(picks, due) => void addReviewers(row, picks, due)} onClose={() => setAddFor(null)} /> : null;
         })()}
       </Dialog>
-      {bulk === "auto" && pool && <AutoAssignModal rows={selectedRows.filter((r) => r.canAssign && r.reviewers.length < r.target)} all={loadSrc} scope="selected" pool={poolList} maxLoad={maxLoad} defaultDeadline={dueDefault} busy={busy} onConfirm={(plan, due) => void bulkAuto(plan, due)} onClose={() => { if (!busy) setBulk(null); }} />}
-      {bulk === "same" && pool && <AssignSameModal reviewers={poolList} submissionCount={selected.length} limitFor={(rev) => limitOf(loadOf(rev, loadSrc), maxLoad, selected.length)} defaultDeadline={dueDefault} busy={busy} error={bulkError} onAssign={(ids, due) => void bulkSame(ids, due)} onClose={() => { if (!busy) setBulk(null); }} />}
-      {bulk === "decide" && <EditDecisionsModal types={data.decisionTypes} papers={selectedRows.map((r) => ({ id: r.paper.id }))} currentTypeOf={(id) => { const r = selectedRows.find((x) => x.paper.id === id); return r ? (typeOf(r)?.id ?? null) : null; }} settingsHref={`/chair/${slug}/settings/decision`} busy={busy} error={bulkError} onApply={(t) => void bulkDecide(t)} onClose={() => { if (!busy) setBulk(null); }} />}
+      {bulk === "auto" && pool && <AutoAssignModal rows={autoRows} all={loadSrc} scope="selected" pool={poolList} maxLoad={maxLoad} defaultDeadline={dueDefault} busy={busy} onConfirm={(plan, due) => void bulkAuto(plan, due)} onClose={() => { if (!busy) setBulk(null); }} />}
+      {bulk === "same" && pool && <AssignSameModal reviewers={poolList} submissionCount={assignRows.length} limitFor={(rev) => limitOf(loadOf(rev, loadSrc), maxLoad, assignRows.length)} defaultDeadline={dueDefault} busy={busy} error={bulkError} onAssign={(ids, due) => void bulkSame(ids, due)} onClose={() => { if (!busy) setBulk(null); }} />}
+      {bulk === "decide" && <EditDecisionsModal types={data.decisionTypes} papers={decideRows.map((r) => ({ id: r.paper.id }))} currentTypeOf={(id) => { const r = decideRows.find((x) => x.paper.id === id); return r ? (typeOf(r)?.id ?? null) : null; }} settingsHref={`/chair/${slug}/settings/decision`} busy={busy} error={bulkError} onApply={(t) => void bulkDecide(t)} onClose={() => { if (!busy) setBulk(null); }} />}
       {reportFor && <ScreeningReportModal paper={reportFor} n={reportFor.versions} criteria={data.criteria} screening={data.screening} onClose={() => setReportFor(null)} />}
       <FlowToast toast={toast} onClose={closeToast} />
     </ConferenceShell>
