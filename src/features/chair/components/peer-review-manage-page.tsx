@@ -17,6 +17,7 @@ import type { ReviewerState } from "../peer-review";
 import type { ReviewRow, ReviewRowsQuery } from "@/types/chair";
 import { useChairConference } from "../use-chair-conference";
 import { useReviewRows } from "../use-review-rows";
+import { downloadReviews, loadAllReviewRows } from "../review-download";
 import { IdSortLabel } from "./screening-ui";
 import { ReviewFormPreview } from "./review-form-preview";
 import { ReviewFormBuilder } from "./review-form-builder";
@@ -26,7 +27,7 @@ import { chairPaperHref } from "@/lib/routes";
 
 /* Peer Review › Manage (the prototype's PeerReviewPage): the Form tab and the Reviews tab. Reviews lists every reviewer of every paper
    as a row — the review status, when it was last sent and one column per scored / chosen field of the review form — with search, a
-   status and a reviewer filter, the column chooser, row selection and "Export CSV". The Form tab shows the form every reviewer fills in
+   status and a reviewer filter, the column chooser, row selection and "Export Excel" (review-export.ts: one row per paper, in the layout the owner gave). The Form tab shows the form every reviewer fills in
    (read-only): changing the form and the review settings are Conference Settings pages, and the database keeps neither, so the
    prototype’s editor stays there until those pages are ported. */
 
@@ -39,7 +40,6 @@ const REVIEW_STATUS: Record<ReviewerState, { label: string; color: string; bg: s
   waiting: { label: "Not accepted yet", color: "#B45309", bg: "var(--warning-soft)" },
   invite: { label: "Invitation pending", color: "#B45309", bg: "var(--warning-soft)" },
 };
-const csvCell = (c: unknown) => `"${String(c).replace(/"/g, '""')}"`;
 const dayLabel = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
 
 export function PeerReviewManagePage({ slug }: { slug: string }) {
@@ -59,6 +59,7 @@ export function PeerReviewManagePage({ slug }: { slug: string }) {
   const idSort = useIdSort();
   const range = useRangeSelect();
   const [exporting, setExporting] = useState(false);
+  const [exportNote, setExportNote] = useState<string | null>(null);
   // The reviews are read from the server a page (50 rows) at a time; a search waits a moment after typing.
   const reviewQuery = useDebounced<ReviewRowsQuery>({ search, status, reviewer, dir: idSort.dir }, 300);
   const paged = useReviewRows(slug, reviewQuery, state.status === "ready" && tab === "reviews");
@@ -97,29 +98,16 @@ export function PeerReviewManagePage({ slug }: { slug: string }) {
     return null;
   };
   const allSel = filtered.length > 0 && filtered.every((r) => selected.includes(r.key));
-  const exportCsv = async () => {
-    // The selected rows, or every row that matches the filters (read from the server a page at a time).
-    let pick = filtered.filter((r) => selected.includes(r.key));
-    if (!selected.length) {
-      setExporting(true);
-      try {
-        const svc = await getChairService();
-        pick = [];
-        for (let offset = 0; ; offset += 100) {
-          const res = await svc.loadReviewRows!(slug, reviewQuery, { offset, limit: 100 });
-          pick.push(...res.rows);
-          if (res.rows.length < 100 || pick.length >= res.total) break;
-        }
-      } catch { return; } finally { setExporting(false); }
-    }
-    const header = ["Title", "Submission number", "Reviewer", "Review status", "Last modified", ...visible.map((f) => f.label)];
-    const body = pick.map((r) => [r.title, r.paperId, r.reviewer, REVIEW_STATUS[r.state].label, dayLabel(r.review?.submittedAt) || "—", ...visible.map((f) => { const v = cell(r, f.id); return v == null ? "" : `${v}${f.type === "score" ? `/${f.max ?? 5}` : ""}`; })]);
-    const csv = [header, ...body].map((row) => row.map(csvCell).join(",")).join("\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-    const a = document.createElement("a");
-    a.href = url; a.download = `${conference.acronym || "peer-review"}-reviews.csv`;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+  const exportExcel = async () => {
+    setExporting(true);
+    setExportNote(null);
+    try {
+      // The selected rows, or every row that matches the filters.
+      const pick = selected.length ? filtered.filter((r) => selected.includes(r.key)) : await loadAllReviewRows(slug, reviewQuery);
+      setExportNote((await downloadReviews(pick, setup.form, conference.acronym)).message);
+    } catch {
+      setExportNote("The export didn't work. Please try again.");
+    } finally { setExporting(false); }
   };
   const tabs: Array<[string, string]> = [["form", "Form"], ["reviews", "Reviews"]];
 
@@ -152,9 +140,10 @@ export function PeerReviewManagePage({ slug }: { slug: string }) {
               </div>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={() => setColsOpen(true)} className="flex items-center gap-1.5 rounded-lg border border-line px-3.5 py-2 text-xs font-semibold text-ink-muted hover:bg-canvas"><Layers size={13} aria-hidden="true" /> Columns</button>
-                <button type="button" onClick={() => void exportCsv()} disabled={paged.total === 0 || exporting} className="flex items-center gap-1.5 rounded-lg border border-line px-3.5 py-2 text-xs font-semibold text-ink-muted hover:bg-canvas disabled:opacity-50"><Download size={13} aria-hidden="true" /> {exporting ? "Exporting…" : `Export${selected.length ? ` (${selected.length})` : " CSV"}`}</button>
+                <button type="button" onClick={() => void exportExcel()} disabled={paged.total === 0 || exporting} className="flex items-center gap-1.5 rounded-lg border border-line px-3.5 py-2 text-xs font-semibold text-ink-muted hover:bg-canvas disabled:opacity-50"><Download size={13} aria-hidden="true" /> {exporting ? "Exporting…" : `Export${selected.length ? ` (${selected.length})` : " Excel"}`}</button>
               </div>
             </div>
+            {exportNote && <p role="status" className="mb-3 text-right text-xs font-semibold text-ink-muted">{exportNote}</p>}
             <div style={CARD} className="overflow-x-auto rounded-2xl bg-white">
               <table className="w-full border-separate border-spacing-0 text-sm [&_tbody_td]:border-b [&_tbody_td]:border-muted">
                 <thead>

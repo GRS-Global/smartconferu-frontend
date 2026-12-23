@@ -402,8 +402,11 @@ export interface ReviewRow {
   paperDbId: string;
   title: string;
   reviewer: string;
+  reviewerEmail?: string | null;
+  reviewerFirstName?: string | null;
+  reviewerLastName?: string | null;
   state: "done" | "active" | "waiting" | "invite" | "overdue";
-  review: { submittedAt: string | null; score: number | null; confidence: string | null; answers: Record<string, unknown> } | null;
+  review: { submittedAt: string | null; score: number | null; confidence: string | null; commentsToAuthor?: string | null; answers: Record<string, unknown> } | null;
 }
 export interface ReviewRowsQuery { search: string; status: string; reviewer: string; dir: "asc" | "desc" | null }
 export interface ReviewRowsPage { total: number; all: number; offset: number; rows: ReviewRow[]; reviewers: string[] | null }
