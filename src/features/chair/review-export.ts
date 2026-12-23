@@ -2,29 +2,17 @@ import type { ReviewRow } from "@/types/chair";
 import type { ReviewField } from "../reviewer/form-schema";
 
 /* "Export Excel" on Peer Review › Manage › Reviews, in the layout the owner gave (test.xlsx, sheet "Raw"): one row per paper, and for each of
-   its reviewers a block of seven columns. Only submitted reviews are in it. The words of the evaluation and the confidence are the sheet's
-   own (EasyChair's), with its space in front: " accept", " (high)". The confidential remarks column is always left blank, on purpose. */
+   its reviewers a block of seven columns. Only submitted reviews are in it. The overall evaluation is the chair's decision, and the confidence
+   is written as in the sheet, with its space in front: " (high)". The confidential remarks column is always left blank, on purpose. */
 
 export type Cell = string | number;
 export interface ReviewSheet { header: string[]; rows: Cell[][]; reviewers: number }
 
-/** The form's stars in the sheet's words, as the Dashboard names the scores (5 Strong accept … 1 Reject). */
-const BY_SCORE = ["reject", "weak reject", "borderline paper", "accept", "strong accept"];
-/** What a reviewer could choose where the form asks for a decision, in the sheet's words. */
-const BY_DECISION: Record<string, string> = { "re-review": "borderline paper", revise: "borderline paper", revision: "borderline paper" };
-
 const text = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 
-function evaluationOf(r: NonNullable<ReviewRow["review"]>, fields: ReviewField[]): string {
-  const chosen = text(r.answers["f-decision"]).toLowerCase();
-  if (chosen) return ` ${BY_DECISION[chosen] ?? chosen}`;
-  const given = Number(r.answers["f-score"] ?? r.score ?? 0);
-  if (!given) return "";
-  // A form may score out of another number than 5.
-  const max = r.answers["f-score"] != null ? fields.find((f) => f.id === "f-score")?.max ?? 5 : 5;
-  const five = max === 5 ? given : 1 + ((given - 1) / (max - 1)) * 4;
-  return ` ${BY_SCORE[Math.min(5, Math.max(1, Math.round(five))) - 1]}`;
-}
+/** "Overall evaluation" is the chair's decision on the paper (the owner's choice, 2026-12-23), so it is the same for each of its reviewers. Blank when an
+ *  older backend doesn't send it. */
+const decisionOf = (r: ReviewRow): string => (r.decision === undefined ? "" : r.decision ?? "No Decision");
 
 function confidenceOf(r: NonNullable<ReviewRow["review"]>): string {
   const v = (text(r.answers["f-confidence"]) || text(r.confidence)).toLowerCase();
@@ -60,7 +48,7 @@ export function reviewSheet(rows: ReviewRow[], fields: ReviewField[], paperNo: (
   const body = [...papers.values()].map((list, i) => {
     const id = paperNo(list[0].paperId);
     const row: Cell[] = [i + 1, /^\d+$/.test(id) ? Number(id) : id];
-    for (const r of list) row.push(...nameOf(r), text(r.reviewerEmail), evaluationOf(r.review!, fields), reviewText(r.review!, fields), confidenceOf(r.review!), "");
+    for (const r of list) row.push(...nameOf(r), text(r.reviewerEmail), decisionOf(r), reviewText(r.review!, fields), confidenceOf(r.review!), "");
     while (row.length < header.length) row.push("");
     return row;
   });

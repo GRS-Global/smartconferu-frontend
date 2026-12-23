@@ -402,6 +402,8 @@ export interface ReviewRow {
   paperDbId: string;
   title: string;
   reviewer: string;
+  /** The chair's decision on the paper, as the Decision column names it; null while there is none. */
+  decision?: string | null;
   reviewerEmail?: string | null;
   reviewerFirstName?: string | null;
   reviewerLastName?: string | null;
