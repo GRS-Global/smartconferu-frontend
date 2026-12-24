@@ -8,6 +8,7 @@ export type DataSource = "supabase" | "mock" | "api";
 /** `api`: the own NestJS backend (plain JSON REST over HTTPS, see ../API.md). Services opt in one by one via services/api/*. */
 const rawSource = process.env.NEXT_PUBLIC_DATA_SOURCE;
 export const DATA_SOURCE: DataSource = rawSource === "mock" ? "mock" : rawSource === "supabase" ? "supabase" : "api";
+if (process.env.NODE_ENV === "development") console.log("Smartconferu data source:", DATA_SOURCE);
 
 /** Own backend, e.g. http://localhost:3000 (no trailing slash, no /api/v1). Only used when DATA_SOURCE is `api`. */
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000").replace(/\/$/, "");

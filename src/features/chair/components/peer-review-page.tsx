@@ -100,6 +100,9 @@ function Lines({ r, cell }: { r: PrRow; cell: (x: PrRow["reviewers"][number]) =>
   );
 }
 
+/** The most papers "Select all" takes in one go (a longer list: filter it first). */
+const SELECT_ALL_MAX = 1000;
+
 export function PeerReviewPage({ slug }: { slug: string }) {
   const { state, retry, reload } = useChairConference(slug, { lite: true, settings: true });
   const { pool, ensure: ensurePool } = useReviewerPool(slug, false);
@@ -148,11 +151,15 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   const [toast, setToast] = useState<FlowToastData | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
   const [exporting, setExporting] = useState(false);
-  /** "All reviews & export": the Excel file of every submitted review, whatever the list is filtered on. */
+  /** "All reviews & export": the Excel file of the reviews of the papers the list shows now (its bucket and filters), or of the ticked papers when some are ticked. */
   const exportReviews = async () => {
     setExporting(true);
     try {
-      const [rows, setup] = await Promise.all([loadAllReviewRows(slug, { search: "", status: "all", reviewer: "all", dir: null }), getChairService().then((svc) => svc.loadReviewSetup(slug))]);
+      const svc = await getChairService();
+      // Which papers: the ticked ones, else every paper the list matches (all pages, not only the ones scrolled in).
+      const want = new Set(selected.length ? selected : await readMatchingIds(Infinity));
+      const [all, setup] = await Promise.all([loadAllReviewRows(slug, { search: "", status: "all", reviewer: "all", dir: null }), svc.loadReviewSetup(slug)]);
+      const rows = all.filter((r) => want.has(r.paperDbId));
       const done = await downloadReviews(rows, setup.form, state.status === "ready" ? state.conference.acronym : "");
       setToast({ title: done.saved ? "Reviews exported" : "Nothing exported", text: done.message, tone: done.saved ? "success" : "warning" });
     } catch { setToast({ title: "Couldn't export the reviews", text: "Please try again.", tone: "warning" }); } finally { setExporting(false); }
@@ -176,6 +183,27 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   const query = useMemo<PaperQuery>(() => ({ ...baseQuery, peer: { ...baseQuery.peer!, keep: [] } }), [baseQuery]);
   const paged = usePagedPapers(slug, query, { board: true, enabled: ready0 });
   const [version, setVersion] = useState(0);
+  // "Select all N" in the bulk bar: every paper the list matches (not only the pages scrolled in), read 100 at a time, up to SELECT_ALL_MAX.
+  const [selectingAll, setSelectingAll] = useState(false);
+  /** The database ids of the papers the list matches now (its bucket and every filter), read 100 at a time, at most `max`. */
+  const readMatchingIds = async (max: number) => {
+    const svc = await getChairService();
+    const ids: string[] = [];
+    for (let offset = 0; ids.length < max; offset += 100) {
+      const r = await svc.loadPaperPage!(slug, query, { offset, limit: Math.min(100, max - ids.length) });
+      r.papers.forEach((p) => ids.push(p.dbId));
+      if (r.papers.length === 0 || offset + 100 >= r.total) break;
+    }
+    return ids;
+  };
+  const selectAllMatching = async () => {
+    setSelectingAll(true); setBulkError("");
+    try {
+      const ids = await readMatchingIds(SELECT_ALL_MAX);
+      setSelected((cur) => [...new Set([...cur, ...ids])]);
+    } catch (e) { setBulkError(e instanceof Error ? e.message : "Couldn’t select the papers."); }
+    setSelectingAll(false);
+  };
   const refresh = () => { reload(); paged.reload(); setVersion((v) => v + 1); };
   // After a change to some papers: only those rows and the counts are read again, so the list, the pages scrolled in and the scroll position stay.
   const touch = (ids: string[]) => { keep(ids); void paged.patch(ids); reload(); setVersion((v) => v + 1); };
@@ -520,7 +548,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
             </select>
           )}
           <button type="button" onClick={refresh} disabled={paged.loading} title="Read the papers and counts again from the server" className="ml-auto inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas disabled:cursor-default disabled:opacity-70"><RefreshCw size={13} aria-hidden="true" className={paged.loading ? "animate-spin" : ""} /> {paged.loading ? "Refreshing…" : "Refresh"}</button>
-          <button type="button" onClick={() => void exportReviews()} disabled={exporting} title="Download every submitted review as an Excel file, one row per paper" className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas disabled:cursor-default disabled:opacity-70"><Download size={13} aria-hidden="true" /> {exporting ? "Exporting…" : <>All reviews &amp; export</>}</button>
+          <button type="button" onClick={() => void exportReviews()} disabled={exporting} title="Download the submitted reviews of the papers listed now (or of the ticked papers) as an Excel file, one row per paper" className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas disabled:cursor-default disabled:opacity-70"><Download size={13} aria-hidden="true" /> {exporting ? "Exporting…" : <>All reviews &amp; export</>}</button>
           <div className="relative">
             <button type="button" onClick={() => setColsOpen((o) => !o)} aria-expanded={colsOpen} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas">
               Columns{extraCols.length ? ` (+${extraCols.length})` : ""} <ChevronDown size={13} aria-hidden="true" />
@@ -613,7 +641,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
 
         {selected.length > 0 && (
           <div style={{ background: "var(--navy)" }} className="flex flex-wrap items-center gap-2 rounded-xl px-4 py-2.5 text-white">
-            <span className="mr-2 text-[13px] font-bold">{selected.length} selected</span>
+            <span className="mr-2 text-[13px] font-bold">{selected.length} selected{paged.total > selected.length ? <> · <button type="button" onClick={() => void selectAllMatching()} disabled={selectingAll} className="cursor-pointer font-bold underline hover:no-underline disabled:cursor-wait disabled:opacity-60">{selectingAll ? "Selecting…" : paged.total > SELECT_ALL_MAX ? `Select first ${SELECT_ALL_MAX.toLocaleString("en-US")} of ${paged.total.toLocaleString("en-US")}` : `Select all ${paged.total.toLocaleString("en-US")}`}</button></> : null}</span>
             <button type="button" disabled={!pickedReady || Boolean(blockAuto)} title={blockAuto?.title} onClick={() => { setBulkError(""); setBulk("auto"); }} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white/10"><Sparkles size={13} aria-hidden="true" /> Auto-assign</button>
             <button type="button" disabled={!pickedReady || Boolean(blockSame)} title={blockSame?.title} onClick={() => { setBulkError(""); setBulk("same"); }} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white/10"><UserPlus size={13} aria-hidden="true" /> Assign same reviewers</button>
             {remindTargets(selectedRows).length > 0 && <button type="button" disabled={busy} onClick={() => void remindMany(remindTargets(selectedRows))} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:opacity-50"><Bell size={13} aria-hidden="true" /> Send reminder</button>}
