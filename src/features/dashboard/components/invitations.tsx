@@ -16,6 +16,8 @@ export const INVITE_DECLINE_REASONS = ["Not available in that period", "Outside 
 const INVITE_URGENT_DAYS = 3;
 const INVITE_PREVIEW_COUNT = 3;
 
+const CHAIR_ADDED_NOTE = "The chair added a review for you on your behalf. Accept to join the review committee.";
+
 const inviteDetails = (inv: ReviewInvitation) =>
   [inv.invitedBy, inv.invitedAt && `invited ${inv.invitedAt}`, inv.maxPapers && `up to ${inv.maxPapers} papers`].filter(Boolean).join(" · ");
 
@@ -116,7 +118,7 @@ function AcceptDialog({ invitation, onClose, onConfirm }: { invitation: ReviewIn
   const [ack, setAck] = useState(false);
   const { busy, error, run } = useBusy();
   return (
-    <Dialog open={invitation !== null} onClose={() => { setAck(false); onClose(); }} size="md" title={`Join the ${invitation?.acronym ?? ""} review committee`} description="Confirm the guidelines to accept this invitation.">
+    <Dialog open={invitation !== null} onClose={() => { setAck(false); onClose(); }} size="md" title={`Join the ${invitation?.acronym ?? ""} review committee`} description={invitation?.reviewAddedByChair ? CHAIR_ADDED_NOTE : "Confirm the guidelines to accept this invitation."}>
       <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line p-3 text-[13px] text-ink-soft">
         <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--primary)]" />
         <span>I will review papers honestly and on time, keep them confidential, and declare any conflict of interest to the chair.</span>
@@ -169,8 +171,8 @@ export function InvitationStrip({ pending, onAccept, onDecline, onReview }: { pe
       <div className="min-w-0 flex-1">
         {single ? (
           <>
-            <div className="text-sm font-bold text-navy">You&apos;re invited to review for {single.acronym}</div>
-            <p className="mt-0.5 truncate text-xs text-ink-muted">{inviteDetails(single)}{single.respondBy ? ` · reply by ${fmtDate(single.respondBy)}` : ""}</p>
+            <div className="text-sm font-bold text-navy">{single.reviewAddedByChair ? `The ${single.acronym} chair added a review for you` : `You're invited to review for ${single.acronym}`}</div>
+            <p className="mt-0.5 truncate text-xs text-ink-muted">{single.reviewAddedByChair ? "Accept to join the review committee · " : ""}{inviteDetails(single)}{single.respondBy ? ` · reply by ${fmtDate(single.respondBy)}` : ""}</p>
           </>
         ) : (
           <>
@@ -242,6 +244,7 @@ export function InvitationList({ view, list, onAccept, onDecline, onOpenWorkspac
                 {inv.conferenceName && <span className="truncate text-sm font-medium text-ink">{inv.conferenceName}</span>}
                 {urgent && <span className="inline-flex items-center gap-1 rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-bold text-danger-ink"><Clock size={11} strokeWidth={2.6} aria-hidden="true" /> {urgentLabel}</span>}
               </div>
+              {view === "pending" && inv.reviewAddedByChair && <p className="mt-1.5 text-xs font-semibold text-primary">{CHAIR_ADDED_NOTE}</p>}
               <p className="mt-1.5 text-xs text-ink-muted">
                 {inviteDetails(inv)}{view === "pending" && inv.respondBy ? <> · <span className="font-semibold text-[#B45309]">reply by {fmtDate(inv.respondBy)}</span></> : ""}
               </p>

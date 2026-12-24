@@ -108,4 +108,6 @@ export interface ReviewInvitation {
   declineReason: string;
   /** Reply-by date as ISO (YYYY-MM-DD), when the invitation has one. */
   respondBy?: string;
+  /** A chair already added a review for this person (they hold a paper before accepting): the card says so. */
+  reviewAddedByChair?: boolean;
 }
