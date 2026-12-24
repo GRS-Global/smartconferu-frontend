@@ -57,6 +57,7 @@ export const EMAIL_SUMMARIES: Record<string, string> = {
   "reviewDeadlineExtended": "New review deadline; form reopened.",
   "assignmentCancelled": "This paper no longer needs your review; thanks.",
   "reviewThanks": "Copy of their review; can edit until decision (if allowed).",
+  "reviewAddedByChair": "Tells the reviewer the chair added their review on their behalf; they can correct it until the decision.",
   "reviewEditedByChair": "Tells the reviewer their sent review was changed.",
   "reviewSubmittedChair": "Paper, reviewer, score.",
   "chairDecisionReady": "Average score, spread, disagreement flag; decision link.",

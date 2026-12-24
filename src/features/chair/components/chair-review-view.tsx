@@ -165,6 +165,7 @@ function ReviewerCard({ form, r, locked, shareOff = false, onShare, onEdit, onDe
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="truncate text-[14px] font-bold text-navy">{r.name}</span>
             {r.byChair && <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-bold text-primary">You</span>}
+            {rv?.enteredByChair && <span title="A chair added this review on the reviewer's behalf" className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-bold text-primary">Added by chair</span>}
           </div>
           {r.email && <div className="truncate text-[11.5px] text-ink-faint">{r.email}</div>}
           <div className={`text-xs ${st.tone}`}>{st.text}</div>
@@ -175,6 +176,7 @@ function ReviewerCard({ form, r, locked, shareOff = false, onShare, onEdit, onDe
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
           {!rv && <button type="button" disabled={locked} onClick={() => onAction("remind", r)} className={SMALL}><Bell size={11} aria-hidden="true" /> Send reminder</button>}
           {!rv && <button type="button" disabled={locked} onClick={() => onAction("extend", r)} title={r.due ? `Currently due ${dayLabel(r.due)}` : undefined} className={SMALL}><Calendar size={11} aria-hidden="true" /> Extend deadline</button>}
+          {!rv && !r.byChair && <button type="button" disabled={locked} onClick={() => onEdit(r)} title={`Add the review for ${r.name}, for example when they sent it to you by email`} className={SMALL}><Pencil size={11} aria-hidden="true" /> Add review on behalf</button>}
           {!r.byChair && <button type="button" disabled={locked} onClick={() => onAction("message", r)} className={SMALL}><MessageSquare size={11} aria-hidden="true" /> Message</button>}
         </div>
       )}

@@ -93,6 +93,9 @@ export interface ChairService {
   fileUrl(storagePath: string, download?: string): Promise<string>;
   /** The chair corrects a review the reviewer has sent (`chair_edit_review`; the reviewer gets a bell notification from the database). */
   editReview(reviewId: string, values: ReviewValues): Promise<void>;
+  /** The chair adds the review of a reviewer who hasn't sent one, on their behalf (own backend only). "draft": nothing was saved, because the reviewer has started a draft
+   *  and `replaceDraft` wasn't given. */
+  submitReviewFor?(assignmentId: string, values: ReviewValues, replaceDraft: boolean): Promise<"saved" | "draft">;
   /** The chair reviews the paper themselves (`chair_submit_review`: the first save adds the review, later ones change it). Returns the review's id. */
   submitOwnReview(paperDbId: string, values: ReviewValues): Promise<string>;
   /** Moves papers to another track (`set_submission_track`, migration 0030; only a chair of the conference may). Returns how many changed. */

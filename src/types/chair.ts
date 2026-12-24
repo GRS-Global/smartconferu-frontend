@@ -154,6 +154,8 @@ export interface ChairReview {
   /** The chair chose to send the comments to the authors with the decision (no name, no score). */
   shared: boolean;
   submittedAt: string;
+  /** A chair added this review on the reviewer's behalf. */
+  enteredByChair?: boolean;
   /** The review form's answers by field id. */
   answers: Record<string, unknown>;
 }
@@ -172,6 +174,8 @@ export interface ChairReviewer {
   /** The reviewer has not accepted the committee invitation yet. */
   awaitingInvite: boolean;
   review: ChairReview | null;
+  /** The reviewer has started a draft they haven't sent. */
+  hasDraft?: boolean;
   /** An open "Ask for more time" from this reviewer, for the chair to approve or decline (migration 0043). Absent when none. */
   extension?: { id: string; date: string; reason: string; at: string } | null;
 }

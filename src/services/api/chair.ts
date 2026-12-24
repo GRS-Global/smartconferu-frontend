@@ -56,7 +56,7 @@ interface OverviewPaper {
 }
 interface BoardReview {
   id: string; status: string; score: number | null; confidence: string | null; commentsToAuthor: string | null; commentsToChair: string | null; answers: Record<string, unknown>;
-  sharedWithAuthor: boolean; submittedAt: string | null;
+  sharedWithAuthor: boolean; submittedAt: string | null; enteredByChair?: boolean;
 }
 interface BoardAssignment {
   id: string; reviewer: { userId: string; name: string; email: string | null }; status: string; byChair: boolean; dueAt: string | null; assignedAt: string;
@@ -187,8 +187,9 @@ function toReviewers(assignments: BoardAssignment[], pending: BoardPending[], de
       extension: a.extension?.status === "pending" ? { id: a.extension.id, date: a.extension.date, reason: a.extension.reason ?? "", at: label(a.extension.createdAt) } : null,
       review: r ? {
         id: r.id, score: r.score, confidence: r.confidence ? r.confidence[0].toUpperCase() + r.confidence.slice(1) : "", commentsToAuthor: r.commentsToAuthor ?? "",
-        commentsToChair: r.commentsToChair ?? "", shared: r.sharedWithAuthor, submittedAt: label(r.submittedAt), answers: r.answers ?? {},
+        commentsToChair: r.commentsToChair ?? "", shared: r.sharedWithAuthor, submittedAt: label(r.submittedAt), enteredByChair: r.enteredByChair === true, answers: r.answers ?? {},
       } : null,
+      hasDraft: a.review?.status === "draft",
     };
   });
   // Someone invited who has not joined the committee yet: the paper waits for them.
@@ -581,6 +582,11 @@ const implemented: Partial<ChairService> = {
   },
   async setReviewShared(reviewId, shared) { needUuid(reviewId); await api(`/reviews/${reviewId}/shared`, { method: "PATCH", body: { shared } }); },
   async editReview(reviewId, values) { needUuid(reviewId); await api(`/reviews/${reviewId}`, { method: "PUT", body: reviewFields(values) }); },
+  async submitReviewFor(assignmentId, values, replaceDraft) {
+    needUuid(assignmentId);
+    try { await api(`/assignments/${assignmentId}/review-on-behalf`, { method: "PUT", body: { ...reviewFields(values), ...(replaceDraft ? { replaceDraft: true } : {}) } }); return "saved"; }
+    catch (e) { if (e instanceof ApiError && e.code === "REVIEW_DRAFT_EXISTS") return "draft"; throw e; }
+  },
   async submitOwnReview(paperDbId, values) {
     needUuid(paperDbId);
     const r = await api<{ review: { id: string } | null }>(`/submissions/${paperDbId}/chair-review`, { method: "PUT", body: reviewFields(values) });

@@ -6,6 +6,8 @@ import { Check, ChevronLeft, FileCheck, Info } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/layout/page-header";
 import { isFieldAnswered } from "@/features/reviewer/form-schema";
 import { ConferenceShell } from "@/features/workspace/components/conference-shell";
@@ -49,8 +51,8 @@ export function ChairAddReviewPage({ label, assignmentId }: { label: string; ass
   const gate = workspaceGate(state, retry, { title: label, loadingLabel: "Loading this paper", missingTitle: "We couldn't find that paper.", missingText: "It doesn't exist, or you are not a chair of its conference.", errorTitle: "Couldn't load this paper." });
   if (gate || state.status !== "ready") return gate;
   const target = assignmentId ? state.detail.reviewers.find((r) => r.assignmentId === assignmentId) : undefined;
-  // An edit link for a reviewer who has no review (or no longer exists) goes back to the paper’s review page.
-  if (assignmentId && !target?.review) return <BackToReview href={chairPaperHref(state.conference.id, label, "review")} />;
+  // A link for a reviewer who isn't on the paper, or hasn't joined the committee yet (no account to save a review under), goes back to the paper’s review page.
+  if (assignmentId && (!target || target.awaitingInvite)) return <BackToReview href={chairPaperHref(state.conference.id, label, "review")} />;
   return <AddReview label={label} assignmentId={assignmentId} state={state} />;
 }
 
@@ -66,7 +68,9 @@ function AddReview({ label, assignmentId, state }: { label: string; assignmentId
   const { paper, data } = detail;
   // The chair’s own review, or (edit page) the review of the reviewer the chair is correcting.
   const mine = assignmentId ? detail.reviewers.find((r) => r.assignmentId === assignmentId) : detail.reviewers.find((r) => r.byChair);
-  const editingOther = Boolean(mine && !mine.byChair);
+  const editingOther = Boolean(mine?.review && !mine.byChair);
+  // The reviewer hasn't sent a review: the chair adds it on their behalf.
+  const forOther = Boolean(assignmentId && mine && !mine.review && !mine.byChair);
   const draftKey = assignmentId ? `${label}#${assignmentId}` : label;
   const initial = valuesOf(mine);
   const baseline = JSON.stringify(initial);
@@ -76,6 +80,7 @@ function AddReview({ label, assignmentId, state }: { label: string; assignmentId
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [polish, setPolish] = useState(false);
+  const [askDraft, setAskDraft] = useState(false);
   const dirty = JSON.stringify(values) !== baseline;
   useEffect(() => {
     if (!dirty || !Object.keys(values).length) return undefined;
@@ -89,11 +94,21 @@ function AddReview({ label, assignmentId, state }: { label: string; assignmentId
   const complete = answered === required.length;
   const confBase = `/chair/${encodeURIComponent(conference.id)}`;
   const back = chairPaperHref(conference.id, paper.id, "review");
-  const submit = async () => {
-    setBusy(true); setError("");
+  const submit = async (replaceDraft = false) => {
+    if (forOther && mine?.hasDraft && !replaceDraft) { setAskDraft(true); return; }
+    setBusy(true); setError(""); setAskDraft(false);
     try {
       const svc = await getChairService();
       let mail: string | null = null;
+      if (forOther && mine) {
+        if (!svc.submitReviewFor) throw new Error("Reviews can't be added on behalf of a reviewer here.");
+        // The reviewer started a draft after this page was opened: ask first.
+        if (await svc.submitReviewFor(mine.assignmentId, values, replaceDraft) === "draft") { setBusy(false); setAskDraft(true); return; }
+        writeDraft(draftKey, null);
+        setPendingToast({ title: "Review added", text: `Saved as ${mine.name}'s review of ${showPaperId(paper.id)}. They are told by email.` });
+        router.push(back);
+        return;
+      }
       if (mine?.review) { await svc.editReview(mine.review.id, values); if (editingOther) mail = await sendActionEmails("review_edited_by_chair", { reviewId: mine.review.id }); } else await svc.submitOwnReview(paper.dbId, values);
       writeDraft(draftKey, null);
       setPendingToast(editingOther ? { title: "Review updated", text: mail ?? `${mine?.name ?? "The"} reviewer is told their review was edited.` } : { title: mine?.review ? "Your review is updated" : "Your review is submitted", text: `${showPaperId(paper.id)} · it now counts in the average score and Compare reviews.` });
@@ -104,7 +119,7 @@ function AddReview({ label, assignmentId, state }: { label: string; assignmentId
     }
   };
   const change = (id: string, v: string | number) => setValues((x) => ({ ...x, [id]: v }));
-  const title = editingOther ? `Edit ${mine?.name}’s review` : mine?.review ? "Your review" : "Add your review";
+  const title = forOther ? `Add review for ${mine?.name}` : editingOther ? `Edit ${mine?.name}’s review` : mine?.review ? "Your review" : "Add your review";
   // The newest paper file shows beside the form.
   const paperFile = detail.files.at(-1);
   const openFile = async (download: boolean) => {
@@ -116,7 +131,7 @@ function AddReview({ label, assignmentId, state }: { label: string; assignmentId
 
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="peer-review/list" screening={data.screening} foldMenu>
-      <PageHeader title={`${title} — ${showPaperId(paper.id)}`} breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: "Submissions", href: confBase }, { label: showPaperId(paper.id), href: back }, { label: editingOther ? "Edit review" : mine?.review ? "Your review" : "Add review" }]}
+      <PageHeader title={`${title} — ${showPaperId(paper.id)}`} breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: "Submissions", href: confBase }, { label: showPaperId(paper.id), href: back }, { label: forOther ? "Add review on behalf" : editingOther ? "Edit review" : mine?.review ? "Your review" : "Add review" }]}
         actions={<Link href={back} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:bg-canvas"><ChevronLeft size={14} aria-hidden="true" /> Back to review</Link>} />
       <div className="hd-page p-8">
         <PaperSplit title={showPaperId(paper.id)} file={paperFile ?? null} loadUrl={loadUrl} chat={{ id: paper.id, dbId: paper.dbId, title: paper.title, abstract: detail.abstract, keywords: detail.keywords, track: paper.track }}>
@@ -125,7 +140,7 @@ function AddReview({ label, assignmentId, state }: { label: string; assignmentId
               <PaperHeader paper={paper} acronym={conference.acronym} keywords={detail.keywords} compact={open} file={paperFile ?? null} onFile={(download) => void openFile(download)} />
               <div style={{ background: "var(--primary-soft)", border: "1px solid var(--primary-soft-border)" }} className="mb-4 flex items-start gap-2 rounded-xl px-3.5 py-2.5">
                 <Info size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
-                {editingOther ? <p className="text-xs leading-relaxed text-navy">You are editing <b>{mine?.name}</b>&apos;s review as the chair. When you save, the reviewer is told that their review was edited.</p> : <p className="text-xs leading-relaxed text-navy">Your review counts like any reviewer&apos;s: it&apos;s part of the average score and shows in <b>Compare reviews</b>, marked <b>Chair</b>. Authors only see your comments if you share them — never your name or scores.</p>}
+                {forOther ? <p className="text-xs leading-relaxed text-navy">You are adding this review on behalf of <b>{mine?.name}</b>{mine?.email && ` (${mine.email})`}. It is saved as their review, marked <b>Added by chair</b> for the chairs, and they are told by email. They can still correct it until the paper has a decision.{mine?.hasDraft && <b className="mt-1 block text-warning-ink">This reviewer has already started a draft. Submitting replaces it.</b>}</p> : editingOther ? <p className="text-xs leading-relaxed text-navy">You are editing <b>{mine?.name}</b>&apos;s review as the chair. When you save, the reviewer is told that their review was edited.</p> : <p className="text-xs leading-relaxed text-navy">Your review counts like any reviewer&apos;s: it&apos;s part of the average score and shows in <b>Compare reviews</b>, marked <b>Chair</b>. Authors only see your comments if you share them — never your name or scores.</p>}
               </div>
               {detail.abstract && <AbstractCard text={detail.abstract} compact={open} />}
               <PlagiarismReportsCard paperDbId={paper.dbId} compact={open} />
@@ -146,6 +161,13 @@ function AddReview({ label, assignmentId, state }: { label: string; assignmentId
           )}
         </PaperSplit>
       </div>
+      <Dialog open={askDraft} onClose={() => setAskDraft(false)} title="Replace the reviewer's draft?" description={`${mine?.name ?? "This reviewer"} has started writing this review but hasn't sent it.`} size="sm">
+        <p className="text-sm text-ink-soft">If you submit yours, their draft is replaced and can&apos;t be brought back.</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setAskDraft(false)}>Keep their draft</Button>
+          <Button onClick={() => void submit(true)}>Replace and submit</Button>
+        </div>
+      </Dialog>
     </ConferenceShell>
   );
 }
