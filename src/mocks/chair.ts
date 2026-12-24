@@ -169,6 +169,8 @@ export const mockChairService: ChairService = {
   async saveDecisionTypes() { /* mock mode keeps nothing */ },
   async editReview() { /* mock mode keeps nothing */ },
   async submitReviewFor() { return "saved"; },
+  async searchReviewers() { return { people: [], full: null }; },
+  async submitReviewForPerson(_id, p) { return { name: `${p.firstName} ${p.lastName}`.trim() }; },
   async submitOwnReview() { return "mock-review"; },
   async uploadScreeningReport(_id, file) { return { name: file.name, path: `mock/${file.name}` }; },
   async fileUrl() { return PARITY ? "/__qa-paper.pdf" : "about:blank"; }, // visual QA serves a small PDF at this address
