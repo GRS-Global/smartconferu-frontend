@@ -314,7 +314,7 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
         {isReview ? (
           <ReviewBody detail={detail} current={current} outcomeType={outcomeType} choices={reviewChoices} pick={pick} onPick={setPick} text={text} onNote={setNote} notified={notified} busy={busy} error={confirm ? "" : error} withdrawn={paper.withdrawn}
             onRecord={() => { setError(""); setConfirm(true); }} onNotify={() => void notify()} onShare={(r, v) => void share(r, v)} onEdit={(r) => router.push(r.byChair ? `${base}/review/add` : `${base}/review/edit/${encodeURIComponent(r.assignmentId)}`)}
-            onDecideExtension={(r, v) => void decideExtension(r, v)} onReviewerAction={(type, r) => { setError(""); setRdlg({ type, reviewer: r }); }} onAddReview={() => router.push(`${base}/review/add`)} onAddReviewer={() => void openAdd()} hasMine={Boolean(mine)} />
+            onDecideExtension={(r, v) => void decideExtension(r, v)} onReviewerAction={(type, r) => { setError(""); setRdlg({ type, reviewer: r }); }} onAddReview={() => router.push(`${base}/review/add${mine?.review ? "?for=other" : ""}`)} onAddReviewer={() => void openAdd()} />
         ) : (
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
             <div className="min-w-0 space-y-6">

@@ -1,6 +1,6 @@
 import { DATA_SOURCE } from "@/lib/config";
 import type { ReviewValues } from "@/types/reviewer";
-import type { ConferenceSmtp, ConferenceSmtpForm, DeletionRequest, CfpFacts, LicenseRequest, ChairActivityLog, ChairConference, PaperPageResult, PaperQuery, ReviewRowsPage, ReviewRowsQuery, ReviewerRowsPage, ReviewerRowsQuery, ChairEmailLog, ChairDashboard, LogPage, ChairPaperDetail, ReviewSetup, ConferenceInfo, ConferenceSettings, ConferenceTrack, ReviewLimits, ReviewTimeline, ScreeningReminders, SubmissionPolicy, ReviewPolicy, ScreeningCriteria, ConferenceTemplate, EmailTemplates, DecisionType, InviteResult, ScreeningFile, PoolReviewer, ReviewBoard, ReviewerPool } from "@/types/chair";
+import type { ConferenceSmtp, ConferenceSmtpForm, DeletionRequest, CfpFacts, LicenseRequest, ChairActivityLog, ChairConference, PaperPageResult, PaperQuery, ReviewRowsPage, ReviewRowsQuery, ReviewerRowsPage, ReviewerRowsQuery, ChairEmailLog, ChairDashboard, LogPage, ChairPaperDetail, ReviewSetup, ConferenceInfo, ConferenceSettings, ConferenceTrack, ReviewLimits, ReviewTimeline, ScreeningReminders, SubmissionPolicy, ReviewPolicy, ScreeningCriteria, ConferenceTemplate, EmailTemplates, DecisionType, InviteResult, ScreeningFile, PoolReviewer, ReviewBoard, ReviewerPool, ReviewerSearch, ReviewPerson } from "@/types/chair";
 // The own backend is the data source: loaded with the page, not as a separate request when first used (it sits on every page's first data read).
 import { apiChairService } from "./api/chair";
 
@@ -96,6 +96,11 @@ export interface ChairService {
   /** The chair adds the review of a reviewer who hasn't sent one, on their behalf (own backend only). "draft": nothing was saved, because the reviewer has started a draft
    *  and `replaceDraft` wasn't given. */
   submitReviewFor?(assignmentId: string, values: ReviewValues, replaceDraft: boolean): Promise<"saved" | "draft">;
+  /** People the chair can add a review for: the reviewers of their conferences by name or email, anyone else with an account by the whole address (own backend only). */
+  searchReviewers?(paperDbId: string, query: string): Promise<ReviewerSearch>;
+  /** Adds the review of someone who may not be on the paper yet: they get an account when they have none, the paper, and an email (own backend only). "draft" as above;
+   *  otherwise the name the review is saved under. */
+  submitReviewForPerson?(paperDbId: string, person: ReviewPerson, values: ReviewValues, replaceDraft: boolean): Promise<"draft" | { name: string }>;
   /** The chair reviews the paper themselves (`chair_submit_review`: the first save adds the review, later ones change it). Returns the review's id. */
   submitOwnReview(paperDbId: string, values: ReviewValues): Promise<string>;
   /** Moves papers to another track (`set_submission_track`, migration 0030; only a chair of the conference may). Returns how many changed. */

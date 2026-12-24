@@ -3,7 +3,7 @@
 import { useMasterDataVersion } from "@/lib/master-data";
 import { AlertTriangle, BookOpen, Building2, Calendar, Check, ChevronDown, ChevronRight, Eraser, Globe2, History, Info, Layers, Mail, MapPin, Newspaper, Sparkles, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useOptionalProfile } from "@/features/profile/profile-context";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -73,6 +73,7 @@ const BTN_FX = "transition-all hover:shadow-[0_0_30px_rgba(124,58,237,0.35)] hov
 export function CreateConferencePage() {
   useMasterDataVersion(); // render again when the Super Admin's lists arrive from the backend
   const router = useRouter();
+  const pathname = usePathname();
   const [form, setForm] = useState<NewConferenceInput>(EMPTY_NEW_CONFERENCE);
   const [showErrors, setShowErrors] = useState(false);
   const [policy, setPolicy] = useState(false);
@@ -150,6 +151,28 @@ export function CreateConferencePage() {
     setDraftOffer(null);
   };
   const discardDraft = () => { clearDraft(); setDraftOffer(null); };
+  /* This page stays mounted behind the next one (the router keeps it), so everything on it is still there when the person comes back:
+     the "Sending…" loader, an open "Leave?" popup, a form that was already sent or discarded. Leaving therefore puts the page back to a
+     blank state: a kept draft is offered again on return ("Continue your draft?"), a discarded or sent one is gone. */
+  const blankPage = () => {
+    setForm(EMPTY_NEW_CONFERENCE);
+    setPolicy(false);
+    setShowErrors(false);
+    setTzAuto(false);
+    setError("");
+    setConfirmLeave(false);
+    setConfirmClear(false);
+  };
+  const leaveKeepingDraft = () => { editedRef.current = false; blankPage(); router.push("/dashboard"); };
+  const leaveDiscarding = () => { editedRef.current = false; clearDraft(); setDraftOffer(null); blankPage(); router.push("/dashboard"); };
+  const away = pathname !== "/create-conference";
+  const wasAway = useRef(false);
+  useEffect(() => {
+    if (away) { wasAway.current = true; setSaving(false); setConfirmLeave(false); return; }
+    // Back on the page: show the saved draft, if there is one and nothing is typed yet.
+    if (wasAway.current && sessionReady) { wasAway.current = false; if (!isDirty) setDraftOffer(readDraft()); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [away]);
   const leave = () => (isDirty ? setConfirmLeave(true) : router.push("/dashboard"));
   const clearForm = () => {
     setForm(EMPTY_NEW_CONFERENCE);
@@ -622,9 +645,9 @@ export function CreateConferencePage() {
           title="Leave without creating?" subtitle="Your conference hasn't been created yet." icon={AlertTriangle} onClose={() => setConfirmLeave(false)} maxWidth="max-w-md"
           actions={(
             <>
-              <button type="button" onClick={() => { clearDraft(); router.push("/dashboard"); }} className="mr-auto h-10 cursor-pointer rounded-xl px-3 text-sm font-semibold text-danger-ink transition-colors hover:bg-danger-soft">Discard draft</button>
+              <button type="button" onClick={leaveDiscarding} className="mr-auto h-10 cursor-pointer rounded-xl px-3 text-sm font-semibold text-danger-ink transition-colors hover:bg-danger-soft">Discard draft</button>
               <button type="button" onClick={() => setConfirmLeave(false)} className="h-10 cursor-pointer rounded-xl border-[1.5px] border-line px-4 text-sm font-semibold text-ink-soft transition-colors hover:bg-canvas">Keep editing</button>
-              <button type="button" onClick={() => router.push("/dashboard")} className={cn("h-10 cursor-pointer rounded-xl bg-primary px-4 text-sm font-bold text-white", BTN_FX)}>Leave, keep draft</button>
+              <button type="button" onClick={leaveKeepingDraft} className={cn("h-10 cursor-pointer rounded-xl bg-primary px-4 text-sm font-bold text-white", BTN_FX)}>Leave, keep draft</button>
             </>
           )}
         >

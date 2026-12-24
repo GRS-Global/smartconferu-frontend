@@ -231,7 +231,7 @@ export interface ReviewBodyProps {
   detail: ChairPaperDetail; current: DecisionType | null; outcomeType: DecisionType | null; choices: DecisionType[]; pick: DecisionType | null; onPick: (t: DecisionType) => void;
   text: string; onNote: (v: string) => void; notified: boolean; busy: boolean; error: string; withdrawn: boolean;
   onRecord: () => void; onNotify: () => void; onShare: (r: ChairReviewer, shared: boolean) => void; onEdit: (r: ChairReviewer) => void; onDecideExtension: (r: ChairReviewer, approve: boolean) => void; onReviewerAction: (type: "remind" | "extend" | "message" | "remove", r: ChairReviewer) => void;
-  onAddReview: () => void; onAddReviewer: () => void; hasMine: boolean;
+  onAddReview: () => void; onAddReviewer: () => void;
 }
 
 export function ReviewBody(p: ReviewBodyProps) {
@@ -254,7 +254,7 @@ export function ReviewBody(p: ReviewBodyProps) {
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-muted px-2.5 py-1 text-[11.5px] font-semibold text-ink-soft">{done.length} of {detail.reviewers.length} reviewed</span>
               {scores.length > 0 && <span className="rounded-full bg-primary-soft px-2.5 py-1 text-[11.5px] font-bold text-primary">Avg {one(scores.reduce((a, b) => a + b, 0) / scores.length)}/5</span>}
-              {!p.hasMine && <button type="button" disabled={locked} onClick={p.onAddReview} className={`${PILL} border-line bg-white text-ink-soft hover:bg-canvas`}><Pencil size={12} aria-hidden="true" /> Add review</button>}
+              <button type="button" disabled={locked} onClick={p.onAddReview} className={`${PILL} border-line bg-white text-ink-soft hover:bg-canvas`}><Pencil size={12} aria-hidden="true" /> Add review</button>
               <button type="button" disabled={locked} onClick={p.onAddReviewer} style={{ borderColor: "var(--primary)", color: "var(--primary)" }} className={`${PILL} bg-white hover:bg-primary-soft`}><UserPlus size={12} aria-hidden="true" /> Add reviewer</button>
             </div>
           )}>Reviewers &amp; Scores</Title>

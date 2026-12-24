@@ -514,3 +514,8 @@ export interface ConferenceSmtp {
 }
 /** What the chair types. `password` empty keeps the saved one. */
 export interface ConferenceSmtpForm { host: string; port: number; secure: boolean; username: string; password: string; fromName: string; fromEmail: string; replyTo: string }
+
+/** Someone the chair adds a review for. */
+export interface ReviewPerson { firstName: string; lastName: string; email: string }
+/** The people found for "Who wrote this review?"; `blocked` says why one can't be chosen, `full` why nobody new fits on the paper. */
+export interface ReviewerSearch { people: (ReviewPerson & { name: string; affiliation: string | null; onCommittee: boolean; blocked: string | null })[]; full: string | null }

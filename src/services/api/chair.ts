@@ -3,7 +3,7 @@ import type { ReviewValues } from "@/types/reviewer";
 import { PEER_REVIEW_FORM, PROTECTED_FIELD_IDS, sectionsFromStored } from "@/features/reviewer/form-schema";
 import { extrasFromStored } from "@/types/author-submission";
 import {
-  type PastRound, DEFAULT_CRITERIA, DEFAULT_PRESENTATION_TYPES, DEFAULT_REVIEW_LIMITS, DEFAULT_REVIEW_POLICY, DEFAULT_REVIEW_TIMELINE, DEFAULT_SCREENING_REMINDER, DEFAULT_SUBMISSION_POLICY,
+  type PastRound, type ReviewerSearch, DEFAULT_CRITERIA, DEFAULT_PRESENTATION_TYPES, DEFAULT_REVIEW_LIMITS, DEFAULT_REVIEW_POLICY, DEFAULT_REVIEW_TIMELINE, DEFAULT_SCREENING_REMINDER, DEFAULT_SUBMISSION_POLICY,
   type CfpFacts, type SubmissionPolicy, type ChairAuthor, type ChairConference, type ChairPaper, type InitialFacets, type PlagFacets, type PeerFacets, type ReviewRow, type ReviewerRowsPage, type PaperFacets, type PaperPageResult, type PaperQuery, type ChairPaperDetail, type PaperRegistration, type ChairReviewer, type DeclinedReviewer, type ReviewBoard, type ScreeningFile, type ConferenceInfo, type ConferenceSettings, type DecisionType, type DeletionRequest,
   type ConferenceSmtp, type ChairEmailLog, type ChairActivityLog, type ChairDashboard, type LogPage, type LicenseRequest, type ConferenceTemplate, type EmailTemplates, type InviteResult, type Outcome, type PoolReviewer, type ReviewerPool, type ScreeningCriteria, type ScreeningReminder, type ScreeningReminders, type ScreeningRecord,
 } from "@/types/chair";
@@ -586,6 +586,14 @@ const implemented: Partial<ChairService> = {
     needUuid(assignmentId);
     try { await api(`/assignments/${assignmentId}/review-on-behalf`, { method: "PUT", body: { ...reviewFields(values), ...(replaceDraft ? { replaceDraft: true } : {}) } }); return "saved"; }
     catch (e) { if (e instanceof ApiError && e.code === "REVIEW_DRAFT_EXISTS") return "draft"; throw e; }
+  },
+  async searchReviewers(paperDbId, query) { needUuid(paperDbId); return api<ReviewerSearch>(`/submissions/${paperDbId}/reviewer-search`, { query: { q: query } }); },
+  async submitReviewForPerson(paperDbId, person, values, replaceDraft) {
+    needUuid(paperDbId);
+    try {
+      const r = await api<{ reviewer: { name: string } }>(`/submissions/${paperDbId}/reviews-on-behalf`, { method: "POST", body: { ...reviewFields(values), email: person.email.trim(), firstName: person.firstName.trim(), lastName: person.lastName.trim(), ...(replaceDraft ? { replaceDraft: true } : {}) } });
+      return { name: r.reviewer.name };
+    } catch (e) { if (e instanceof ApiError && e.code === "REVIEW_DRAFT_EXISTS") return "draft"; throw e; }
   },
   async submitOwnReview(paperDbId, values) {
     needUuid(paperDbId);

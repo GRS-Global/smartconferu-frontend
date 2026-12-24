@@ -80,11 +80,14 @@ async function loadDashboard(): Promise<DashboardData> {
     declined: a.status === "declined",
     dueDate: a.dueAt ? isoDay(a.dueAt) : null,
   }));
+  // An invited member never holds a paper of their own accord: a paper in that conference means the chair added their review.
+  const withPaper = new Set(d.reviewerAssignments.filter((a) => a.status !== "declined").map((a) => a.conferenceId));
   const invitations: ReviewInvitation[] = d.invitations.filter((m) => m.role === "reviewer").map((m) => ({
     id: m.memberId, conferenceId: m.slug, acronym: m.acronym, conferenceName: m.title, country: m.country ?? "",
     invitedBy: `Program Chair, ${m.acronym}`, invitedAt: label(m.invitedAt), maxPapers: m.maxPapers,
     status: m.status === "invited" ? "pending" : m.status === "active" ? "accepted" : "declined",
     respondedAt: label(m.respondedAt), declineReason: m.declineReason ?? "",
+    ...(m.status === "invited" && withPaper.has(m.conferenceId) ? { reviewAddedByChair: true } : {}),
   }));
 
   // Certificates have no backend endpoint yet (see GAP-REPORT.md): none are shown as issued.
