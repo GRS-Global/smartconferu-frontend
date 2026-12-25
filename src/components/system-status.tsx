@@ -63,7 +63,7 @@ export function SystemStatus() {
       {inConsole && status.updatingByAdmin && <ConsoleUpdatingStrip />}
       {screen && <UpdatingScreen />}
       {!screen && !status.updatingByAdmin && (status.backOnline || status.newVersion) && (
-        <div className="fixed bottom-5 right-5 z-[150] w-[min(380px,calc(100vw-40px))]">
+        <div className="fixed bottom-5 right-5 z-[150] w-[min(380px,calc(100vw-2.5rem))]">
           {status.backOnline ? <BackOnline /> : <NewVersion />}
         </div>
       )}
@@ -86,15 +86,15 @@ function NoticeBanner({ notice }: { notice: SystemNotice }) {
       className="sticky top-0 z-[90] flex items-center gap-3 border-b px-4 py-1.5 sm:px-6"
       style={TONE_STYLE[notice.tone] ?? TONE_STYLE.info}
     >
-      <Icon size={20} aria-hidden="true" className="shrink-0" />
-      <p className="flex-1 py-1.5 text-[14.5px] font-semibold leading-snug">{notice.message}</p>
+      <Icon size="1.25rem" aria-hidden="true" className="shrink-0" />
+      <p className="flex-1 py-1.5 text-[0.9063rem] font-semibold leading-snug">{notice.message}</p>
       <button
         type="button"
         onClick={() => hideNoticeForMe(notice)}
         aria-label="Hide this message"
         className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-black/5"
       >
-        <X size={18} aria-hidden="true" />
+        <X size="1.125rem" aria-hidden="true" />
       </button>
     </div>
   );
@@ -104,9 +104,9 @@ function NoticeBanner({ notice }: { notice: SystemNotice }) {
 function ConsoleUpdatingStrip() {
   return (
     <div role="status" className="sticky top-0 z-[90] flex flex-wrap items-center gap-3 border-b px-4 py-2.5 sm:px-6" style={TONE_STYLE.urgent}>
-      <OctagonAlert size={20} aria-hidden="true" className="shrink-0" />
-      <p className="flex-1 text-[14.5px] font-semibold leading-snug">Everyone sees the &ldquo;System is updating&rdquo; screen. Turn it off when the update is done.</p>
-      <Link href="/super-admin/system-notice" className="flex min-h-11 items-center rounded-lg bg-white px-4 text-[14px] font-bold" style={{ color: "#7F1D1D" }}>
+      <OctagonAlert size="1.25rem" aria-hidden="true" className="shrink-0" />
+      <p className="flex-1 text-[0.9063rem] font-semibold leading-snug">Everyone sees the &ldquo;System is updating&rdquo; screen. Turn it off when the update is done.</p>
+      <Link href="/super-admin/system-notice" className="flex min-h-11 items-center rounded-lg bg-white px-4 text-[0.875rem] font-bold" style={{ color: "#7F1D1D" }}>
         Go to System update notice
       </Link>
     </div>
@@ -164,24 +164,24 @@ function UpdatingScreen() {
       className="fixed inset-0 z-[200] m-0 h-full max-h-none w-full max-w-none items-center justify-center overflow-y-auto border-0 p-4 outline-none backdrop-blur-[6px] backdrop:bg-transparent open:flex"
       style={{ background: "rgba(11,16,32,0.86)" }}
     >
-      <div className="w-full max-w-[820px] overflow-hidden rounded-[24px] bg-white" style={{ boxShadow: "0 32px 80px rgba(0,0,0,0.55)" }}>
+      <div className="w-full max-w-[51.25rem] overflow-hidden rounded-[24px] bg-white" style={{ boxShadow: "0 32px 80px rgba(0,0,0,0.55)" }}>
         {/* Loaded only when this screen shows, so ordinary pages stay light. A plain <img>: an animated GIF gains nothing from the image optimiser. */}
         {/* eslint-disable-next-line @next/next/no-img-element -- see above */}
         <img src="/system-update/chai-update.gif" alt="A cup of chai and samosas next to a board saying System Updating" width={820} height={537} className="block aspect-[600/393] max-h-[50vh] w-full object-cover" />
         <div className="flex flex-col gap-3.5 px-6 pb-8 pt-7 sm:px-10">
-          <div className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.08em] text-primary-hover">
+          <div className="flex items-center gap-2 text-[0.8125rem] font-bold uppercase tracking-[0.08em] text-primary-hover">
             <span className="h-2 w-2 animate-pulse rounded-full bg-primary" aria-hidden="true" />
             System update in progress
           </div>
-          <h2 id="sc-updating-title" aria-live="polite" className="min-h-[76px] text-[24px] font-extrabold leading-[38px] text-navy sm:text-[30px]">
+          <h2 id="sc-updating-title" aria-live="polite" className="min-h-[4.75rem] text-[1.5rem] font-extrabold leading-[2.375rem] text-navy sm:text-[1.875rem]">
             {MESSAGES[i]}
           </h2>
-          <p id="sc-updating-body" className="text-[15px] leading-[24px] text-ink-soft sm:text-[17px] sm:leading-[27px]">
+          <p id="sc-updating-body" className="text-[0.9375rem] leading-[1.5rem] text-ink-soft sm:text-[1.0625rem] sm:leading-[1.6875rem]">
             We&apos;re putting a new version on the server. It usually takes 2–3 minutes. Please don&apos;t submit anything until we&apos;re back. This screen
             will continue by itself, and anything you typed stays on the page.
           </p>
           <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-primary-soft-border bg-primary-soft px-5 py-3.5">
-            <span className="text-[15px] font-semibold sm:text-[16px]" style={{ color: "#4C1D95" }}>
+            <span className="text-[0.9375rem] font-semibold sm:text-[1rem]" style={{ color: "#4C1D95" }}>
               🙏 Sit back and relax, this page will tell you when we&apos;re done.
             </span>
             <div className="flex gap-1.5" aria-hidden="true">
@@ -199,19 +199,19 @@ function UpdatingScreen() {
 function Popup({ title, children, accent, role = "status" }: { title: string; children: React.ReactNode; accent: string; role?: "status" | "alert" }) {
   return (
     <div role={role} className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-pop" style={{ borderTop: `4px solid ${accent}` }}>
-      <p className="text-[18px] font-extrabold text-navy">{title}</p>
+      <p className="text-[1.125rem] font-extrabold text-navy">{title}</p>
       {children}
     </div>
   );
 }
 
-const primaryBtn = "min-h-11 cursor-pointer rounded-[10px] bg-primary px-[18px] text-[14px] font-bold text-white hover:bg-primary-hover";
-const plainBtn = "min-h-11 cursor-pointer rounded-[10px] border border-line-strong bg-white px-[18px] text-[14px] font-bold text-ink hover:bg-muted";
+const primaryBtn = "min-h-11 cursor-pointer rounded-[10px] bg-primary px-[1.125rem] text-[0.875rem] font-bold text-white hover:bg-primary-hover";
+const plainBtn = "min-h-11 cursor-pointer rounded-[10px] border border-line-strong bg-white px-[1.125rem] text-[0.875rem] font-bold text-ink hover:bg-muted";
 
 function BackOnline() {
   return (
     <Popup title="☕ We're back! Chai's ready." accent="#16A34A">
-      <p className="text-[14px] leading-[21px] text-ink-soft">
+      <p className="text-[0.875rem] leading-[1.3125rem] text-ink-soft">
         The update is done. Save anything you were working on, then refresh to get the newest version.
       </p>
       <div className="flex gap-2.5 pt-1">
@@ -225,7 +225,7 @@ function BackOnline() {
 function NewVersion() {
   return (
     <Popup title="🚀 Fresh masala added!" accent="#7C3AED">
-      <p className="text-[14px] leading-[21px] text-ink-soft">A new version of Smartconferu is ready. Refresh when you&apos;ve saved your work.</p>
+      <p className="text-[0.875rem] leading-[1.3125rem] text-ink-soft">A new version of Smartconferu is ready. Refresh when you&apos;ve saved your work.</p>
       <div className="flex gap-2.5 pt-1">
         <button type="button" className={primaryBtn} onClick={() => window.location.reload()}>Refresh now</button>
         <button type="button" className={plainBtn} onClick={snoozeNewVersion}>Later</button>

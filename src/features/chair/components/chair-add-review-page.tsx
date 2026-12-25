@@ -167,7 +167,7 @@ function AddReview({ label, assignmentId, addingOther, state }: { label: string;
   return (
     <ConferenceShell role="chair" conference={conference} roles={roles} others={others} active="peer-review/list" screening={data.screening} foldMenu>
       <PageHeader title={`${title} — ${showPaperId(paper.id)}`} breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: "Submissions", href: confBase }, { label: showPaperId(paper.id), href: back }, { label: forOther ? "Add review on behalf" : editingOther ? "Edit review" : mine?.review ? "Your review" : "Add review" }]}
-        actions={<Link href={back} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:bg-canvas"><ChevronLeft size={14} aria-hidden="true" /> Back to review</Link>} />
+        actions={<Link href={back} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:bg-canvas"><ChevronLeft size="0.875rem" aria-hidden="true" /> Back to review</Link>} />
       <div className="hd-page p-8">
         <PaperSplit title={showPaperId(paper.id)} file={paperFile ?? null} loadUrl={loadUrl} chat={{ id: paper.id, dbId: paper.dbId, title: paper.title, abstract: detail.abstract, keywords: detail.keywords, track: paper.track }}>
           {(open) => (
@@ -184,7 +184,7 @@ function AddReview({ label, assignmentId, addingOther, state }: { label: string;
               )}
               {canChoose && <ReviewAuthorPicker paperDbId={paper.dbId} allowMe={!addingOther} other={other} author={author} disabled={busy} onOther={setOther} onAuthor={setAuthor} />}
               <div style={{ background: "var(--primary-soft)", border: "1px solid var(--primary-soft-border)" }} className="mb-4 flex items-start gap-2 rounded-xl px-3.5 py-2.5">
-                <Info size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+                <Info size="0.875rem" aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
                 {other ? <p className="text-xs leading-relaxed text-navy">When you submit, {authorReady(author) ? <b>{authorName(author)}</b> : "the person you choose"} is added to this paper as a reviewer and the review is saved as theirs, marked <b>Added by chair</b> for the chairs. They are told by email{author?.added && ", and an account is made for them if they don't have one"}. They can still correct it until the paper has a decision.</p> : forOther ? <p className="text-xs leading-relaxed text-navy">You are adding this review on behalf of <b>{mine?.name}</b>{mine?.email && ` (${mine.email})`}. It is saved as their review, marked <b>Added by chair</b> for the chairs, and they are told by email. They can still correct it until the paper has a decision.{mine?.hasDraft && <b className="mt-1 block text-warning-ink">This reviewer has already started a draft. Submitting replaces it.</b>}</p> : editingOther ? <p className="text-xs leading-relaxed text-navy">You are editing <b>{mine?.name}</b>&apos;s review as the chair. When you save, the reviewer is told that their review was edited.</p> : <p className="text-xs leading-relaxed text-navy">Your review counts like any reviewer&apos;s: it&apos;s part of the average score and shows in <b>Compare reviews</b>, marked <b>Chair</b>. Authors only see your comments if you share them — never your name or scores.</p>}
               </div>
               {detail.abstract && <AbstractCard text={detail.abstract} compact={open} />}
@@ -195,11 +195,11 @@ function AddReview({ label, assignmentId, addingOther, state }: { label: string;
               <div style={{ border: "1px solid var(--border)", boxShadow: "0 4px 16px rgba(15,23,42,0.08)" }} className="sticky bottom-4 mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-white px-4 py-3">
                 <span className="flex flex-col">
                   <span style={{ color: complete && !whoMissing ? "var(--success-ink)" : "var(--ink-muted)" }} className="text-xs font-semibold">{complete ? (whoMissing ? "Choose who wrote this review" : "All required fields answered") : `${answered} of ${required.length} required fields answered`}</span>
-                  {savedAt && <span className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-faint"><Check size={11} aria-hidden="true" /> Draft saved {age(savedAt)}</span>}
+                  {savedAt && <span className="mt-0.5 flex items-center gap-1 text-[0.6875rem] text-ink-faint"><Check size="0.6875rem" aria-hidden="true" /> Draft saved {age(savedAt)}</span>}
                 </span>
                 <div className="flex items-center gap-3">
                   <Link href={back} className="tap text-sm font-semibold text-ink-muted transition-colors hover:text-navy">{savedAt ? "Save draft & close" : "Cancel"}</Link>
-                  <button type="button" onClick={() => void submit()} disabled={!canSend || busy} style={{ background: canSend ? "var(--primary)" : "var(--muted)", color: canSend ? "#FFFFFF" : "var(--ink-faint)" }} className="flex cursor-pointer items-center gap-1.5 rounded-lg px-5 py-2.5 text-sm font-bold transition-colors disabled:cursor-not-allowed"><FileCheck size={15} aria-hidden="true" /> {busy ? "Sending…" : mine?.review ? "Update review" : "Submit review"}</button>
+                  <button type="button" onClick={() => void submit()} disabled={!canSend || busy} style={{ background: canSend ? "var(--primary)" : "var(--muted)", color: canSend ? "#FFFFFF" : "var(--ink-faint)" }} className="flex cursor-pointer items-center gap-1.5 rounded-lg px-5 py-2.5 text-sm font-bold transition-colors disabled:cursor-not-allowed"><FileCheck size="0.9375rem" aria-hidden="true" /> {busy ? "Sending…" : mine?.review ? "Update review" : "Submit review"}</button>
                 </div>
               </div>
             </div>

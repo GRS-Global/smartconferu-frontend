@@ -98,10 +98,10 @@ function Decision({ request, onClose, onDone }: { request: ProfileRequest; onClo
         ) : undefined
       }
     >
-      <p className="mb-1 text-[13px] font-semibold" style={{ color: "var(--text)" }}>
+      <p className="mb-1 text-[0.8125rem] font-semibold" style={{ color: "var(--text)" }}>
         Requested by {request.requesters.length === 1 ? "1 member" : `${request.requesters.length} members`}
       </p>
-      <ul className="mb-4 text-[13px]" style={{ color: "var(--text-muted)" }}>
+      <ul className="mb-4 text-[0.8125rem]" style={{ color: "var(--text-muted)" }}>
         {request.requesters.map((p) => (
           <li key={p.id}>
             {p.name}
@@ -110,14 +110,14 @@ function Decision({ request, onClose, onDone }: { request: ProfileRequest; onClo
         ))}
       </ul>
       {request.url && (
-        <p className="mb-4 text-[13px]">
+        <p className="mb-4 text-[0.8125rem]">
           <span className="font-semibold" style={{ color: "var(--text)" }}>Website they gave: </span>
           <ExtLink href={request.url} />
         </p>
       )}
 
       {!pending ? (
-        <p className="text-[13px]" style={{ color: "var(--text-muted)" }}>
+        <p className="text-[0.8125rem]" style={{ color: "var(--text-muted)" }}>
           {request.status === "approved" ? `Approved on ${fmtDate(request.resolvedAt)} as “${request.resolvedName}”.` : `Rejected on ${fmtDate(request.resolvedAt)}: ${request.reason}`}
         </p>
       ) : (
@@ -128,7 +128,7 @@ function Decision({ request, onClose, onDone }: { request: ProfileRequest; onClo
               ["link", "Same as one already on the list"],
               ["reject", "Reject"],
             ] as [Mode, string][]).map(([k, label]) => (
-              <label key={k} className="flex cursor-pointer items-center gap-2 text-[13.5px]" style={{ color: "var(--text)" }}>
+              <label key={k} className="flex cursor-pointer items-center gap-2 text-[0.8438rem]" style={{ color: "var(--text)" }}>
                 <input type="radio" name="decision" checked={mode === k} onChange={() => setMode(k)} />
                 {label}
               </label>
@@ -147,7 +147,7 @@ function Decision({ request, onClose, onDone }: { request: ProfileRequest; onClo
               {kind === "institution" && <TextField label="Country" value={country} onChange={setCountry} placeholder="e.g. India" />}
               {needsGroup && (
                 <label className="mb-4 block">
-                  <span className="mb-1.5 block text-[13px] font-semibold" style={{ color: "var(--text)" }}>
+                  <span className="mb-1.5 block text-[0.8125rem] font-semibold" style={{ color: "var(--text)" }}>
                     Heading <span style={{ color: "var(--danger-ink)" }}>*</span>
                   </span>
                   <input className="sa-input" list="pr-groups" value={group} onChange={(e) => setGroup(e.target.value)} placeholder="e.g. Natural Sciences" />
@@ -156,11 +156,11 @@ function Decision({ request, onClose, onDone }: { request: ProfileRequest; onClo
                       <option key={g} value={g} />
                     ))}
                   </datalist>
-                  <span className="mt-1 block text-[12px]" style={{ color: "var(--text-muted)" }}>Pick an existing heading or type a new one.</span>
+                  <span className="mt-1 block text-[0.75rem]" style={{ color: "var(--text-muted)" }}>Pick an existing heading or type a new one.</span>
                 </label>
               )}
               {kind === "research_area" && request.parentName && (
-                <p className="mb-4 text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+                <p className="mb-4 text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>
                   It is added under the primary area “{request.parentName}”. If that primary area is not on the list yet, approve it first.
                 </p>
               )}
@@ -168,7 +168,7 @@ function Decision({ request, onClose, onDone }: { request: ProfileRequest; onClo
           )}
           {mode === "link" && (
             <div className="mb-4 block">
-              <span className="mb-1.5 block text-[13px] font-semibold" style={{ color: "var(--text)" }}>
+              <span className="mb-1.5 block text-[0.8125rem] font-semibold" style={{ color: "var(--text)" }}>
                 Which entry is it?
               </span>
               {kind === "institution" ? (
@@ -183,21 +183,21 @@ function Decision({ request, onClose, onDone }: { request: ProfileRequest; onClo
                   ))}
                 </select>
               )}
-              <span className="mt-1 block text-[12px]" style={{ color: "var(--text-muted)" }}>
+              <span className="mt-1 block text-[0.75rem]" style={{ color: "var(--text-muted)" }}>
                 The member&apos;s profile will show the listed name.
               </span>
             </div>
           )}
           {mode === "reject" && (
             <label className="mb-4 block">
-              <span className="mb-1.5 block text-[13px] font-semibold" style={{ color: "var(--text)" }}>
+              <span className="mb-1.5 block text-[0.8125rem] font-semibold" style={{ color: "var(--text)" }}>
                 Reason (the member sees this) <span style={{ color: "var(--danger-ink)" }}>*</span>
               </span>
               <textarea className="sa-input" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. We couldn't verify this. Please pick one from the list." />
             </label>
           )}
           {error && (
-            <p role="alert" className="text-[12.5px]" style={{ color: "var(--danger-ink)" }}>
+            <p role="alert" className="text-[0.7813rem]" style={{ color: "var(--danger-ink)" }}>
               {error}
             </p>
           )}
@@ -250,7 +250,7 @@ export function ProfileRequestsPanel({ kind, reqs, query = "", onApproved }: { k
   return (
     <>
       <div className="px-6 pb-3">
-        <p className="mb-3 text-[13px]" style={{ color: "var(--text-muted)" }}>
+        <p className="mb-3 text-[0.8125rem]" style={{ color: "var(--text-muted)" }}>
           {NOUN[kind][0].toUpperCase()}{NOUN[kind].slice(1)} names members typed because they were not on the list. They show “Pending review” on the member&apos;s profile until you answer.
         </p>
         <div className="flex gap-1">
@@ -283,9 +283,9 @@ export function ProfileRequestsPanel({ kind, reqs, query = "", onApproved }: { k
                 <tr key={r.id} className="cursor-pointer" onClick={() => setOpen(g)}>
                   <td className="!pl-6">
                     <span className="font-semibold" style={{ color: "var(--text)" }}>{r.name}</span>
-                    {r.parentName && <span className="block text-[12.5px]" style={{ color: "var(--text-muted)" }}>under {r.parentName}</span>}
+                    {r.parentName && <span className="block text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>under {r.parentName}</span>}
                     {others.length > 0 && (
-                      <span className="block truncate text-[12.5px]" style={{ color: "var(--text-muted)" }} title={others.map((x) => x.name).join(", ")}>
+                      <span className="block truncate text-[0.7813rem]" style={{ color: "var(--text-muted)" }} title={others.map((x) => x.name).join(", ")}>
                         also typed as {others.map((x) => `“${x.name}”`).join(", ")}
                       </span>
                     )}
@@ -296,19 +296,19 @@ export function ProfileRequestsPanel({ kind, reqs, query = "", onApproved }: { k
                             <span className="truncate" title={onList.name}>Looks like {onList.name}</span>
                           </Badge>
                         )}
-                        {looked && <Badge tone="primary"><Sparkles size={11} className="mr-1 inline" aria-hidden="true" />Looked up</Badge>}
+                        {looked && <Badge tone="primary"><Sparkles size="0.6875rem" className="mr-1 inline" aria-hidden="true" />Looked up</Badge>}
                       </span>
                     )}
                   </td>
-                  <td className="text-[13px]">{everyone.length === 1 ? everyone[0].name : `${everyone[0].name} +${everyone.length - 1} more`}</td>
-                  <td className="text-[13px]">{r.status === "pending" ? waitingLabel(oldest) : fmtDate(r.resolvedAt)}</td>
+                  <td className="text-[0.8125rem]">{everyone.length === 1 ? everyone[0].name : `${everyone[0].name} +${everyone.length - 1} more`}</td>
+                  <td className="text-[0.8125rem]">{r.status === "pending" ? waitingLabel(oldest) : fmtDate(r.resolvedAt)}</td>
                   <td className="pr-6 text-right">
                     {r.status === "pending" ? (
                       <Button variant="soft" onClick={() => setOpen(g)}>Review</Button>
                     ) : r.status === "approved" ? (
-                      <Badge tone="success"><Check size={12} className="mr-1 inline" aria-hidden="true" />Approved</Badge>
+                      <Badge tone="success"><Check size="0.75rem" className="mr-1 inline" aria-hidden="true" />Approved</Badge>
                     ) : (
-                      <Badge tone="danger"><X size={12} className="mr-1 inline" aria-hidden="true" />Rejected</Badge>
+                      <Badge tone="danger"><X size="0.75rem" className="mr-1 inline" aria-hidden="true" />Rejected</Badge>
                     )}
                   </td>
                 </tr>

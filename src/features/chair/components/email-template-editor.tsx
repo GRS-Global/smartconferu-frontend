@@ -126,31 +126,31 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
   // "Reset to default" is only for an email whose text differs from the platform's (the prototype's isEdited).
   const edited = Boolean(edit.def && (edit.subject !== edit.def.subject || edit.body.trim() !== edit.def.body.trim()));
   const tone = ROLE_TONE[edit.custom ? "custom" : edit.def?.role ?? "chair"] ?? ROLE_TONE.chair;
-  const field = (f: string) => <button key={f} type="button" onClick={() => insert(f)} disabled={mode !== "edit"} className="cursor-pointer rounded-full border border-[var(--primary-soft-border)] bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-white disabled:cursor-not-allowed disabled:opacity-50">{`{{${f}}}`}</button>;
-  const info = (label: string, value: string) => value ? <div className="border-t border-muted pt-3"><div className="text-[10.5px] font-bold uppercase tracking-wider text-ink-faint">{label}</div><div className="mt-1 text-xs leading-relaxed text-ink-muted">{value}</div></div> : null;
+  const field = (f: string) => <button key={f} type="button" onClick={() => insert(f)} disabled={mode !== "edit"} className="cursor-pointer rounded-full border border-[var(--primary-soft-border)] bg-primary-soft px-2.5 py-1 text-[0.6875rem] font-semibold text-primary hover:bg-white disabled:cursor-not-allowed disabled:opacity-50">{`{{${f}}}`}</button>;
+  const info = (label: string, value: string) => value ? <div className="border-t border-muted pt-3"><div className="text-[0.6563rem] font-bold uppercase tracking-wider text-ink-faint">{label}</div><div className="mt-1 text-xs leading-relaxed text-ink-muted">{value}</div></div> : null;
   return (
     <div>
       <div className="mb-3.5 flex flex-wrap items-center gap-4 text-xs font-bold">
-        {back && <Link href={back.href} className="inline-flex items-center gap-1 text-primary hover:underline"><ChevronLeft size={14} aria-hidden="true" /> Back to {back.label}</Link>}
-        <button type="button" onClick={onClose} disabled={busy} className="flex cursor-pointer items-center gap-1.5 text-ink-muted transition-colors hover:text-primary">{back ? "All email templates" : <><ChevronLeft size={14} aria-hidden="true" /> Email Templates</>}</button>
+        {back && <Link href={back.href} className="inline-flex items-center gap-1 text-primary hover:underline"><ChevronLeft size="0.875rem" aria-hidden="true" /> Back to {back.label}</Link>}
+        <button type="button" onClick={onClose} disabled={busy} className="flex cursor-pointer items-center gap-1.5 text-ink-muted transition-colors hover:text-primary">{back ? "All email templates" : <><ChevronLeft size="0.875rem" aria-hidden="true" /> Email Templates</>}</button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
         <div className="flex min-w-0 items-center gap-3.5">
-          <span style={{ background: tone.bg, color: tone.color }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"><Mail size={18} aria-hidden="true" /></span>
+          <span style={{ background: tone.bg, color: tone.color }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"><Mail size="1.125rem" aria-hidden="true" /></span>
           <div className="min-w-0">
             {edit.custom
-              ? <input aria-label="Name" value={edit.label} maxLength={120} placeholder="Name this email" onChange={(e) => setEdit({ ...edit, label: e.target.value })} className={`${INPUT_CLASS} h-9 min-w-[260px] text-base font-bold`} />
+              ? <input aria-label="Name" value={edit.label} maxLength={120} placeholder="Name this email" onChange={(e) => setEdit({ ...edit, label: e.target.value })} className={`${INPUT_CLASS} h-9 min-w-[16.25rem] text-base font-bold`} />
               : <h2 className="truncate text-base font-bold text-navy">{edit.label}</h2>}
-            <span style={{ background: tone.bg, color: tone.color }} className="mt-1 inline-block rounded-full px-2 py-0.5 text-[10.5px] font-bold">{tone.label}</span>
+            <span style={{ background: tone.bg, color: tone.color }} className="mt-1 inline-block rounded-full px-2 py-0.5 text-[0.6563rem] font-bold">{tone.label}</span>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-4">
           <label className="flex items-center gap-2 text-xs font-semibold text-ink-muted">{edit.enabled ? "Enabled" : "Disabled"}<Switch label="This email is sent" checked={edit.enabled} onChange={(v) => setEdit({ ...edit, enabled: v })} /></label>
           {edit.attachPaper !== undefined && <label className="flex items-center gap-2 text-xs font-semibold text-ink-muted" title="The author's latest paper (PDF) goes with this email, for every reason of it. Saved as soon as you switch it.">Attach the paper (PDF)<Switch label="Send the author's latest paper with this email" checked={edit.attachPaper} disabled={busy} onChange={onAttachPaper} /></label>}
           {/* Only an email that was changed has something to go back to (the prototype's isEdited). */}
-          {!edit.custom && !reasonShown && edited && <button type="button" disabled={busy} onClick={onReset} title={edit.versions ? "Put back the platform's subject and message for this version" : "Put back the platform's subject and message for this email"} className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-primary hover:underline disabled:opacity-50"><Undo2 size={13} aria-hidden="true" /> {edit.versions ? "Reset this version" : "Reset to default"}</button>}
-          {reasonShown && <button type="button" disabled={busy} onClick={onDeleteVersion} className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-danger-ink hover:underline disabled:opacity-50"><Trash2 size={13} aria-hidden="true" /> Delete this reason</button>}
-          {edit.custom && !edit.isNew && <button type="button" disabled={busy} onClick={onDelete} className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-danger-ink hover:underline disabled:opacity-50"><Trash2 size={13} aria-hidden="true" /> Delete</button>}
+          {!edit.custom && !reasonShown && edited && <button type="button" disabled={busy} onClick={onReset} title={edit.versions ? "Put back the platform's subject and message for this version" : "Put back the platform's subject and message for this email"} className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-primary hover:underline disabled:opacity-50"><Undo2 size="0.8125rem" aria-hidden="true" /> {edit.versions ? "Reset this version" : "Reset to default"}</button>}
+          {reasonShown && <button type="button" disabled={busy} onClick={onDeleteVersion} className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-danger-ink hover:underline disabled:opacity-50"><Trash2 size="0.8125rem" aria-hidden="true" /> Delete this reason</button>}
+          {edit.custom && !edit.isNew && <button type="button" disabled={busy} onClick={onDelete} className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-danger-ink hover:underline disabled:opacity-50"><Trash2 size="0.8125rem" aria-hidden="true" /> Delete</button>}
         </div>
       </div>
 
@@ -170,22 +170,22 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
                   );
                 })}
                 {edit.canAddVersions && (
-                  <button type="button" onClick={() => { setAdding((a) => !a); setAddError(""); }} aria-label="Add a reason" aria-expanded={adding} title="Add a reason of your own, with its own email" className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-dashed transition-colors ${adding ? "border-primary bg-white text-primary" : "border-primary text-primary hover:bg-white"}`}><Plus size={15} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => { setAdding((a) => !a); setAddError(""); }} aria-label="Add a reason" aria-expanded={adding} title="Add a reason of your own, with its own email" className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-dashed transition-colors ${adding ? "border-primary bg-white text-primary" : "border-primary text-primary hover:bg-white"}`}><Plus size="0.9375rem" aria-hidden="true" /></button>
                 )}
               </div>
               {adding && (
                 <div className="mt-3 rounded-lg border border-line bg-white p-3">
                   <label htmlFor="et-new-reason" className="mb-1.5 block text-xs font-semibold text-ink-muted">Name of the new reason <span className="font-normal text-ink-faint">— what you pick when you email an author, e.g. Missing references</span></label>
                   <div className="flex flex-wrap items-center gap-2">
-                    <input id="et-new-reason" autoFocus value={newName} maxLength={60} placeholder="Missing references" onChange={(e) => { setNewName(e.target.value); setAddError(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addReason(); } if (e.key === "Escape") { setAdding(false); setNewName(""); setAddError(""); } }} className={`${INPUT_CLASS} h-9 min-w-[240px] flex-1`} />
+                    <input id="et-new-reason" autoFocus value={newName} maxLength={60} placeholder="Missing references" onChange={(e) => { setNewName(e.target.value); setAddError(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addReason(); } if (e.key === "Escape") { setAdding(false); setNewName(""); setAddError(""); } }} className={`${INPUT_CLASS} h-9 min-w-[15rem] flex-1`} />
                     <Button size="sm" onClick={addReason}>Add reason</Button>
                     <Button size="sm" variant="outline" onClick={() => { setAdding(false); setNewName(""); setAddError(""); }}>Cancel</Button>
                   </div>
-                  {addError && <p role="alert" className="mt-1.5 text-[11.5px] font-semibold text-danger-ink">{addError}</p>}
-                  <p className="mt-1.5 text-[11.5px] text-ink-faint">It starts with the words of “Other reason” and the same merge fields. Edit them, then Save.</p>
+                  {addError && <p role="alert" className="mt-1.5 text-[0.7188rem] font-semibold text-danger-ink">{addError}</p>}
+                  <p className="mt-1.5 text-[0.7188rem] text-ink-faint">It starts with the words of “Other reason” and the same merge fields. Edit them, then Save.</p>
                 </div>
               )}
-              <p className="mt-2 text-[11.5px] text-ink-muted">{edit.versions[edit.active ?? 0]?.hint}</p>
+              <p className="mt-2 text-[0.7188rem] text-ink-muted">{edit.versions[edit.active ?? 0]?.hint}</p>
             </div>
           )}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -214,19 +214,19 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
               <div className="mb-1.5 mt-4 text-xs font-semibold text-ink-muted">Body</div>
               <div className="overflow-hidden rounded-xl border border-line bg-white">
                 <div className="flex flex-wrap items-center gap-1 border-b border-line bg-canvas px-2 py-1.5">
-                  <Tool label="Bold" onRun={() => run("bold")}><Bold size={17} aria-hidden="true" /></Tool>
-                  <Tool label="Italic" onRun={() => run("italic")}><Italic size={17} aria-hidden="true" /></Tool>
-                  <Tool label="Underline" onRun={() => run("underline")}><Underline size={17} aria-hidden="true" /></Tool>
+                  <Tool label="Bold" onRun={() => run("bold")}><Bold size="1.0625rem" aria-hidden="true" /></Tool>
+                  <Tool label="Italic" onRun={() => run("italic")}><Italic size="1.0625rem" aria-hidden="true" /></Tool>
+                  <Tool label="Underline" onRun={() => run("underline")}><Underline size="1.0625rem" aria-hidden="true" /></Tool>
                   <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
-                  <Tool label="Bulleted List" onRun={() => run("insertUnorderedList")}><List size={17} aria-hidden="true" /></Tool>
-                  <Tool label="Numbered List" onRun={() => run("insertOrderedList")}><ListOrdered size={17} aria-hidden="true" /></Tool>
+                  <Tool label="Bulleted List" onRun={() => run("insertUnorderedList")}><List size="1.0625rem" aria-hidden="true" /></Tool>
+                  <Tool label="Numbered List" onRun={() => run("insertOrderedList")}><ListOrdered size="1.0625rem" aria-hidden="true" /></Tool>
                   <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
-                  <Tool label="Link" onRun={link}><Link2 size={17} aria-hidden="true" /></Tool>
+                  <Tool label="Link" onRun={link}><Link2 size="1.0625rem" aria-hidden="true" /></Tool>
                 </div>
-                <div ref={box} role="textbox" aria-multiline="true" aria-label="Body" contentEditable suppressContentEditableWarning onInput={() => setEdit({ ...edit, body: clean(box.current?.innerHTML ?? "") })} className="min-h-[168px] space-y-3 px-4 py-3.5 text-sm leading-[1.5] text-ink outline-none [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6" />
+                <div ref={box} role="textbox" aria-multiline="true" aria-label="Body" contentEditable suppressContentEditableWarning onInput={() => setEdit({ ...edit, body: clean(box.current?.innerHTML ?? "") })} className="min-h-[10.5rem] space-y-3 px-4 py-3.5 text-sm leading-[1.5] text-ink outline-none [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6" />
               </div>
             </>
-          ) : <iframe title="Email preview" sandbox="" srcDoc={preview} className="block h-[460px] w-full rounded-xl border border-line bg-canvas" />}
+          ) : <iframe title="Email preview" sandbox="" srcDoc={preview} className="block h-[28.75rem] w-full rounded-xl border border-line bg-canvas" />}
           {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{error}</p>}
           <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
             <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
@@ -237,8 +237,8 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
         <aside className={`space-y-4 ${STICKY_SIDE_XL}`} aria-label="About this email">
           <div style={CARD} className="rounded-2xl bg-white p-4">
             <div className="text-xs font-bold text-navy">Email information</div>
-            <div className="mt-3 flex items-center justify-between text-[11.5px]"><span className="text-ink-faint">Category</span><span style={{ background: tone.bg, color: tone.color }} className="rounded-full px-2 py-0.5 text-[10.5px] font-bold">{tone.label}</span></div>
-            <div className="mt-2.5 flex items-center justify-between border-t border-muted pt-2.5 text-[11.5px]"><span className="text-ink-faint">Status</span><b className="text-xs" style={{ color: edit.enabled ? "var(--success-ink)" : "var(--ink-muted)" }}>{edit.enabled ? "Enabled" : "Turned off"}</b></div>
+            <div className="mt-3 flex items-center justify-between text-[0.7188rem]"><span className="text-ink-faint">Category</span><span style={{ background: tone.bg, color: tone.color }} className="rounded-full px-2 py-0.5 text-[0.6563rem] font-bold">{tone.label}</span></div>
+            <div className="mt-2.5 flex items-center justify-between border-t border-muted pt-2.5 text-[0.7188rem]"><span className="text-ink-faint">Status</span><b className="text-xs" style={{ color: edit.enabled ? "var(--success-ink)" : "var(--ink-muted)" }}>{edit.enabled ? "Enabled" : "Turned off"}</b></div>
             <div className="mt-3 space-y-3">
               {!edit.custom && info("Module", moduleLabel)}
               {!edit.custom && info("Send type", sendLabel)}
@@ -254,12 +254,12 @@ export function EmailTemplateEditor({ edit, setEdit, moduleLabel, sendLabel, con
             <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">Every email is sent in a plain frame (the conference name, the title and your message), shown in the Preview tab.</p>
           </div>
           <div style={CARD} className="rounded-2xl bg-white p-4">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-navy"><Tag size={13} aria-hidden="true" className="text-primary" /> Merge fields</div>
+            <div className="flex items-center gap-1.5 text-xs font-bold text-navy"><Tag size="0.8125rem" aria-hidden="true" className="text-primary" /> Merge fields</div>
             <p className="mt-1 text-xs leading-relaxed text-ink-faint">Click one to insert it — each gets swapped for the real value when the email actually goes out.{declared && !notSent ? " These are all the fields this email has a value for." : ""}</p>
             {notSent && <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-xs font-semibold text-ink-soft">The system does not send this email yet, so it has no merge fields to fill. Fields you type in it will not be replaced.</p>}
-            {inEmail.length > 0 &&<div className="mt-3"><div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-ink-faint">This email</div><div className="flex flex-wrap gap-1.5">{inEmail.map(field)}</div></div>}
+            {inEmail.length > 0 &&<div className="mt-3"><div className="mb-1.5 text-[0.625rem] font-bold uppercase tracking-wider text-ink-faint">This email</div><div className="flex flex-wrap gap-1.5">{inEmail.map(field)}</div></div>}
             {emptyFields.length > 0 && <p role="alert" className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-ink">This email has no value for {emptyFields.map((f) => `{{${f}}}`).join(", ")}: {emptyFields.length === 1 ? "it goes" : "they go"} out empty. Take {emptyFields.length === 1 ? "it" : "them"} out of the text.</p>}
-            {!declared && GROUPS.map(([name, list]) => { const rest = list.filter((f) => !inEmail.includes(f)); return rest.length ? <div key={name} className="mt-3"><div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-ink-faint">{name}</div><div className="flex flex-wrap gap-1.5">{rest.map(field)}</div></div> : null; })}
+            {!declared && GROUPS.map(([name, list]) => { const rest = list.filter((f) => !inEmail.includes(f)); return rest.length ? <div key={name} className="mt-3"><div className="mb-1.5 text-[0.625rem] font-bold uppercase tracking-wider text-ink-faint">{name}</div><div className="flex flex-wrap gap-1.5">{rest.map(field)}</div></div> : null; })}
           </div>
         </aside>
       </div>

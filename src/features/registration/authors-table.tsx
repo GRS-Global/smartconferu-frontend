@@ -98,7 +98,7 @@ export function AuthorsTable({ papers, anyAuthors, paging, formOpen, selected, o
   if (shown.length === 0) {
     return (
       <div className="py-14 text-center">
-        <Users size={28} aria-hidden="true" className="mx-auto mb-2 text-line-strong" />
+        <Users size="1.75rem" aria-hidden="true" className="mx-auto mb-2 text-line-strong" />
         <p className="mb-1 text-sm font-semibold text-ink">{anyAuthors ? "No authors match these filters" : "No accepted papers yet"}</p>
         <p className="text-xs text-ink-faint">{anyAuthors ? "Change or clear the filters." : "Accepted papers appear here, with each of their authors."}</p>
       </div>
@@ -106,10 +106,10 @@ export function AuthorsTable({ papers, anyAuthors, paging, formOpen, selected, o
   }
 
   const TH = "whitespace-nowrap px-3.5 py-3 text-left text-xs font-semibold text-ink-muted";
-  const TD = "px-3.5 py-3 align-middle text-[13.5px] text-ink";
+  const TD = "px-3.5 py-3 align-middle text-[0.8438rem] text-ink";
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[1120px] border-collapse">
+      <table className="w-full min-w-[70rem] border-collapse">
         <thead>
           <tr className="border-b border-line bg-canvas">
             <th className="w-10 px-3.5 py-3"><input type="checkbox" aria-label="Select every receipt shown" checked={everyChosen} disabled={selectable.length === 0} onChange={() => pick(selectable, !everyChosen)} className="cursor-pointer disabled:cursor-not-allowed" /></th>
@@ -131,8 +131,8 @@ export function AuthorsTable({ papers, anyAuthors, paging, formOpen, selected, o
                   </td>
                   <td colSpan={8} className="px-3.5 py-2.5">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="text-[13.5px] font-extrabold text-navy">{p.paperId}</span>
-                      <span className="min-w-0 max-w-[520px] truncate text-[13px] text-ink-soft" title={p.paperTitle}>{p.paperTitle}</span>
+                      <span className="text-[0.8438rem] font-extrabold text-navy">{p.paperId}</span>
+                      <span className="min-w-0 max-w-[32.5rem] truncate text-[0.8125rem] text-ink-soft" title={p.paperTitle}>{p.paperTitle}</span>
                       <span className="ml-auto text-xs text-ink-muted">
                         {p.all.length} author{p.all.length === 1 ? "" : "s"} · {registered} registered{got ? ` · ${got} received` : ""}
                       </span>
@@ -149,7 +149,7 @@ export function AuthorsTable({ papers, anyAuthors, paging, formOpen, selected, o
                     <tr key={r.key} {...(hasReceipt ? rows.row(r.key) : {})} className="border-b border-muted hover:bg-row-hover">
                       <td className="px-3.5 py-3"><input type="checkbox" aria-label={`Select the receipt of ${r.name}`} checked={selected.includes(r.key)} disabled={!hasReceipt} {...rows.box(r.key)} className="cursor-pointer disabled:cursor-not-allowed" /></td>
                       <td className={TD}>
-                        <div className="font-bold">{r.name} <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-bold text-ink-muted">{r.position === 0 ? "Main" : "Co-author"}</span></div>
+                        <div className="font-bold">{r.name} <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-[0.6563rem] font-bold text-ink-muted">{r.position === 0 ? "Main" : "Co-author"}</span></div>
                         <div className="text-xs text-ink-faint">{r.email || "No email yet"}</div>
                       </td>
                       <td className={`${TD} whitespace-nowrap`}>{rec?.registeredOn ? shortDate(rec.registeredOn) : <span className="text-ink-faint">—</span>}</td>
@@ -159,7 +159,7 @@ export function AuthorsTable({ papers, anyAuthors, paging, formOpen, selected, o
                         {rec?.payment === "paid" && rec.total != null ? (
                           <>
                             <div className="font-bold">{money(rec.total, rec.currency)}</div>
-                            <div className="text-[11.5px] text-ink-faint">{rec.taxes.length ? `${money(rec.amount ?? 0, null)} + ${rec.taxes.map((t) => `${t.name} ${t.rate}%`).join(" + ")}` : "No tax"}</div>
+                            <div className="text-[0.7188rem] text-ink-faint">{rec.taxes.length ? `${money(rec.amount ?? 0, null)} + ${rec.taxes.map((t) => `${t.name} ${t.rate}%`).join(" + ")}` : "No tax"}</div>
                           </>
                         ) : <span className="text-ink-faint">—</span>}
                       </td>
@@ -167,7 +167,7 @@ export function AuthorsTable({ papers, anyAuthors, paging, formOpen, selected, o
                         {hasReceipt ? (
                           <>
                             <div className="font-bold tabular-nums">{receiptNumber(rec!.receiptNo!)}</div>
-                            <div className="text-[11.5px] text-ink-faint">{rec!.receiptSentAt ? `Sent ${shortDate(rec!.receiptSentAt)}` : "Not sent"}</div>
+                            <div className="text-[0.7188rem] text-ink-faint">{rec!.receiptSentAt ? `Sent ${shortDate(rec!.receiptSentAt)}` : "Not sent"}</div>
                           </>
                         ) : <span className="text-ink-faint">—</span>}
                       </td>

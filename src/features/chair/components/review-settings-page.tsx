@@ -34,7 +34,7 @@ const int = (v: string) => (v.trim() === "" ? NaN : Number(v));
 function Card({ id, icon: Icon, title, desc, children, footer }: { id?: string; icon: typeof Clock; title: string; desc: string; children: ReactNode; footer?: ReactNode }) {
   return (
     <section id={id} data-tour={id?.replace("rs-period", "rv-window").replace(/^rs-/, "rv-")} style={CARD} className="scroll-mt-24 rounded-2xl bg-white p-6">
-      <div className="mb-4 flex items-center justify-between gap-3"><div className="flex items-center gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size={15} aria-hidden="true" /></span><h3 className="text-sm font-bold text-navy">{title}</h3></div></div>
+      <div className="mb-4 flex items-center justify-between gap-3"><div className="flex items-center gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size="0.9375rem" aria-hidden="true" /></span><h3 className="text-sm font-bold text-navy">{title}</h3></div></div>
       <p className="-mt-1 mb-4 text-xs text-ink-faint">{desc}</p>
       {children}
       {footer && <div className="mt-5 flex flex-wrap items-center justify-end gap-3">{footer}</div>}
@@ -66,7 +66,7 @@ function PeriodCard({ tl, onChange }: { tl: ReviewTimeline; onChange: (patch: Pa
         <div><label htmlFor="rs-opens" className={PERIOD_LABEL}>From <span className="text-danger-ink">*</span></label><input id="rs-opens" type="date" value={from} onChange={(e) => onOpens(e.target.value)} className={DATE_BOX} /></div>
         <div><label htmlFor="rs-closes" className={PERIOD_LABEL}>To <span className="text-danger-ink">*</span></label><input id="rs-closes" ref={closesRef} type="date" value={to} min={from || undefined} onChange={(e) => onChange({ closesAt: e.target.value })} aria-invalid={Boolean(bad)} className={`${DATE_BOX} ${bad ? "!border-danger" : ""}`} /></div>
       </div>
-      {bad && <p role="alert" className="mt-2 flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size={12} aria-hidden="true" /> {bad}</p>}
+      {bad && <p role="alert" className="mt-2 flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size="0.75rem" aria-hidden="true" /> {bad}</p>}
     </Card>
   );
 }
@@ -162,10 +162,10 @@ export function ReviewSettingsPanel({ slug, conferenceId, conferenceName, acrony
   const emails = `/chair/${e}/settings/email-templates`;
   return (
     <>
-        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18.75rem]">
         <div className="relative min-w-0 space-y-5">
         {(error || problem) && <p role="alert" className="rounded-xl border border-danger bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">{error || problem}</p>}
-        <div aria-live="polite" className="pointer-events-none absolute -top-5 right-0 h-4 text-right text-[11px] font-semibold text-ink-faint">{status === "saving" ? "Saving…" : status === "saved" ? "All changes saved" : ""}</div>
+        <div aria-live="polite" className="pointer-events-none absolute -top-5 right-0 h-4 text-right text-[0.6875rem] font-semibold text-ink-faint">{status === "saving" ? "Saving…" : status === "saved" ? "All changes saved" : ""}</div>
         <PeriodCard tl={tl} onChange={(patch) => void saveTl(patch).catch(() => undefined)} />
         <Card id="rs-timeline" icon={Clock} title="Review timeline" desc="How many days each reviewer gets, and the two automatic reminders that nudge reviewers who haven't submitted yet.">
           <ReviewTimelineEditor timeline={tl} emailsHref={emails} onSave={saveTl} />

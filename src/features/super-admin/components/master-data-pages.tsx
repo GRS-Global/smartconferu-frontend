@@ -51,7 +51,7 @@ function DrawerFooter({ onCancel, onSave, label, busy, disabled }: { onCancel: (
 
 function FormError({ error }: { error: string | null }) {
   return error ? (
-    <p role="alert" className="text-[12.5px] -mt-2 mb-3" style={{ color: "var(--danger-ink)" }}>
+    <p role="alert" className="text-[0.7813rem] -mt-2 mb-3" style={{ color: "var(--danger-ink)" }}>
       {error}
     </p>
   ) : null;
@@ -82,12 +82,12 @@ function Monogram({ text, logo }: { text: string; logo?: string | null }) {
     return (
       <span className="w-10 h-10 rounded-lg inline-flex items-center justify-center shrink-0 overflow-hidden border" style={{ borderColor: "var(--border)", background: "#FFFFFF" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={logo} alt="" className="max-w-[34px] max-h-[34px] object-contain" />
+        <img src={logo} alt="" className="max-w-[2.125rem] max-h-[2.125rem] object-contain" />
       </span>
     );
   }
   return (
-    <span className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-[10.5px] font-bold shrink-0 text-center leading-tight px-1" style={{ background: "var(--primary-soft)", color: "var(--primary)" }}>
+    <span className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-[0.6563rem] font-bold shrink-0 text-center leading-tight px-1" style={{ background: "var(--primary-soft)", color: "var(--primary)" }}>
       {text.slice(0, 7)}
     </span>
   );
@@ -95,7 +95,7 @@ function Monogram({ text, logo }: { text: string; logo?: string | null }) {
 
 function FootNote({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[12.5px] mt-3" style={{ color: "var(--text-muted)" }}>
+    <p className="text-[0.7813rem] mt-3" style={{ color: "var(--text-muted)" }}>
       {children}
     </p>
   );
@@ -129,16 +129,16 @@ function SocietyDrawer({ society, existing, onClose, onSaved }: { society: Socie
       {duplicate && <FormError error="A society with this name or acronym is already in the list." />}
       <TextField label="Website" value={form.url} onChange={set("url")} placeholder="https://" />
       <div>
-        <span className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
+        <span className="block text-[0.8125rem] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
           Logo
         </span>
         <div className="flex items-center gap-3">
           <Monogram text={form.acronym || "?"} logo={logo} />
-          <span className="inline-flex items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-[13px] cursor-not-allowed" style={{ borderColor: "var(--border-strong)", color: "var(--text-faint)" }} title="Coming soon">
-            <Upload size={15} /> {logo ? "Replace logo" : "Upload logo"}
+          <span className="inline-flex items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-[0.8125rem] cursor-not-allowed" style={{ borderColor: "var(--border-strong)", color: "var(--text-faint)" }} title="Coming soon">
+            <Upload size="0.9375rem" /> {logo ? "Replace logo" : "Upload logo"}
           </span>
         </div>
-        <p className="text-[12px] mt-1.5" style={{ color: "var(--text-muted)" }}>
+        <p className="text-[0.75rem] mt-1.5" style={{ color: "var(--text-muted)" }}>
           Square PNG or SVG. Without one, the acronym tile is shown. Uploading logos is coming soon.
         </p>
       </div>
@@ -199,7 +199,7 @@ export function SocietiesPage() {
           placeholder="Search name or acronym"
           right={
             <Button onClick={() => setEditing("new")} className="shrink-0">
-              <Plus size={16} />
+              <Plus size="1rem" />
               Add
             </Button>
           }
@@ -228,20 +228,20 @@ export function SocietiesPage() {
                         <p className="font-semibold" style={{ color: "var(--text)" }}>
                           {s.acronym}
                         </p>
-                        <p className="text-[12.5px] truncate max-w-[340px]" style={{ color: "var(--text-muted)" }}>
+                        <p className="text-[0.7813rem] truncate max-w-[21.25rem]" style={{ color: "var(--text-muted)" }}>
                           {s.name}
                         </p>
                       </div>
                     </div>
                   </td>
-                  <td className="text-[13px]">
+                  <td className="text-[0.8125rem]">
                     <ExtLink href={s.url} />
                   </td>
                   <td>{s.status === "inactive" ? <Badge tone="neutral">Deactivated</Badge> : <Badge tone="success">Active</Badge>}</td>
                   <td className="pr-6">
                     <div className="flex justify-end gap-1">
                       <button className="sa-icon-btn cursor-pointer" aria-label={`Edit ${s.acronym}`} title="Edit" onClick={() => setEditing(s)}>
-                        <Pencil size={16} />
+                        <Pencil size="1rem" />
                       </button>
                       <button
                         className="sa-icon-btn cursor-pointer"
@@ -249,7 +249,7 @@ export function SocietiesPage() {
                         title={s.status === "inactive" ? "Reactivate" : "Deactivate — hide from new memberships"}
                         onClick={() => void toggle(s)}
                       >
-                        {s.status === "inactive" ? <RotateCcw size={16} /> : <Power size={16} />}
+                        {s.status === "inactive" ? <RotateCcw size="1rem" /> : <Power size="1rem" />}
                       </button>
                     </div>
                   </td>
@@ -341,22 +341,22 @@ function InstitutionDrawer({ institution, onClose, onSaved }: { institution: Ins
     >
       <TextField label="Official name" value={form.name} onChange={set("name")} placeholder="e.g. Indian Institute of Technology Bombay" required hint="Full name, no abbreviations; add the city only to tell campuses apart." />
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+        <span className="text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>
           Not sure of its other names? Let the AI search the web.
         </span>
         <Button variant="soft" onClick={() => void askAi(Boolean(ai))} busy={asking} disabled={form.name.trim().length < 2}>
-          {ai ? <RefreshCw size={14} aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
+          {ai ? <RefreshCw size="0.875rem" aria-hidden="true" /> : <Sparkles size="0.875rem" aria-hidden="true" />}
           {asking ? "Searching the web…" : ai ? "Suggest again" : "Suggest with AI"}
         </Button>
       </div>
       {aiError && <FormError error={aiError} />}
       {ai && !ai.found && (
-        <p className="mb-3 rounded-lg px-3 py-2 text-[12.5px]" style={{ background: "var(--muted)", color: "var(--text-muted)" }}>
+        <p className="mb-3 rounded-lg px-3 py-2 text-[0.7813rem]" style={{ background: "var(--muted)", color: "var(--text-muted)" }}>
           The AI found no institution by this name.{ai.note ? ` ${ai.note}` : ""}
         </p>
       )}
       {ai?.found && norm(ai.name) !== norm(form.name) && (
-        <p className="mb-3 rounded-lg px-3 py-2 text-[12.5px]" style={{ background: "var(--warning-soft)", color: "var(--text)" }}>
+        <p className="mb-3 rounded-lg px-3 py-2 text-[0.7813rem]" style={{ background: "var(--warning-soft)", color: "var(--text)" }}>
           Its official name may be <b>{ai.name}</b>.{" "}
           <button type="button" className="cursor-pointer font-semibold hover:underline" style={{ color: "var(--primary)" }} onClick={() => setForm((f) => ({ ...f, name: ai.name, aliases: f.aliases.some((a) => norm(a) === norm(f.name)) || !f.name.trim() ? f.aliases : [...f.aliases, f.name.trim()] }))}>
             Use this name
@@ -373,7 +373,7 @@ function InstitutionDrawer({ institution, onClose, onSaved }: { institution: Ins
         suggestionsLabel="Suggested by AI — click to add"
       />
       {canFill && aiFill && (
-        <div className="mb-4 flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-[12.5px]" style={{ background: "#FAFAFF", border: "1px dashed var(--border)" }}>
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-[0.7813rem]" style={{ background: "#FAFAFF", border: "1px dashed var(--border)" }}>
           <span className="min-w-0" style={{ color: "var(--text)" }}>
             <span style={{ color: "var(--text-muted)" }}>Suggested place and website: </span>
             {[aiFill.city, aiFill.country, aiFill.website.replace(/^https?:\/\//, "")].filter(Boolean).join(" · ")}
@@ -389,14 +389,14 @@ function InstitutionDrawer({ institution, onClose, onSaved }: { institution: Ins
       </div>
       <TextField label="Website" value={form.website} onChange={set("website")} placeholder="https://" />
       <label className="block mb-4">
-        <span className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
+        <span className="block text-[0.8125rem] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
           Departments{" "}
           <span className="font-normal" style={{ color: "var(--text-muted)" }}>
             ({departments.length})
           </span>
         </span>
         <textarea className="sa-input !h-auto py-2.5 leading-relaxed" rows={7} value={form.departments} onChange={(e) => set("departments")(e.target.value)} placeholder={"Department of Computer Science & Engineering\nSchool of Management"} />
-        <span className="block text-[12.5px] mt-1.5" style={{ color: "var(--text-muted)" }}>
+        <span className="block text-[0.7813rem] mt-1.5" style={{ color: "var(--text-muted)" }}>
           One per line, full official name (“Department of …”, “School of …”). Members pick from this list; anything else comes to Approvals › Department Names.
         </span>
       </label>
@@ -418,13 +418,13 @@ function MergeDrawer({ institution, onClose, onMerged }: { institution: Institut
       footer={<DrawerFooter onCancel={onClose} onSave={() => void save(async () => onMerged(await mergeInstitution(institution.id, into)))} label="Merge" busy={busy} disabled={!into} />}
     >
       <label className="block">
-        <span className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
+        <span className="block text-[0.8125rem] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
           Keep this one
         </span>
         <InstitutionSearchSelect value={target} onChange={setTarget} excludeId={institution.id} />
       </label>
       {target && (
-        <p className="text-[13px] mt-4 rounded-xl p-4" style={{ background: "var(--muted)", color: "var(--text-soft)" }}>
+        <p className="text-[0.8125rem] mt-4 rounded-xl p-4" style={{ background: "var(--muted)", color: "var(--text-soft)" }}>
           “{institution.name}” is retired and becomes a short form of <b>{target.name}</b>, so searching for it still finds the right one. Profiles and reviewer records that used it point at {target.name}, and conflict-of-interest checks run again.
         </p>
       )}
@@ -489,7 +489,7 @@ export function InstitutionsPage() {
           placeholder="Search name or short form"
           right={
             <Button onClick={() => setEditing({ mode: "new" })} className="shrink-0">
-              <Plus size={16} />
+              <Plus size="1rem" />
               Add
             </Button>
           }
@@ -519,18 +519,18 @@ export function InstitutionsPage() {
                       {i.name}
                     </p>
                     {i.website && (
-                      <p className="text-[12px]">
+                      <p className="text-[0.75rem]">
                         <ExtLink href={i.website} />
                       </p>
                     )}
                     {i.mergedInto && (
-                      <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                      <p className="text-[0.75rem]" style={{ color: "var(--text-muted)" }}>
                         Merged into {i.mergedInto.name}
                       </p>
                     )}
                   </td>
                   <td>
-                    <div className="flex flex-wrap gap-1 max-w-[280px] min-w-0">
+                    <div className="flex flex-wrap gap-1 max-w-[17.5rem] min-w-0">
                       {i.aliases.slice(0, 4).map((a) => (
                         <Badge key={a} tone="neutral" className="max-w-full min-w-0">
                           <span className="truncate" title={a}>
@@ -540,20 +540,20 @@ export function InstitutionsPage() {
                       ))}
                       {i.aliases.length > 4 && <Badge tone="neutral">+{i.aliases.length - 4}</Badge>}
                       {!i.aliases.length && (
-                        <span className="text-[12.5px]" style={{ color: "var(--text-faint)" }}>
+                        <span className="text-[0.7813rem]" style={{ color: "var(--text-faint)" }}>
                           None
                         </span>
                       )}
                     </div>
                   </td>
-                  <td className="text-[13px]">{[i.city, i.country].filter(Boolean).join(", ") || "—"}</td>
+                  <td className="text-[0.8125rem]">{[i.city, i.country].filter(Boolean).join(", ") || "—"}</td>
                   <td>
                     {i.departments.length ? (
                       <span title={i.departments.join("\n")}>
                         <Badge tone="primary">{i.departments.length}</Badge>
                       </span>
                     ) : (
-                      <span className="text-[12.5px]" style={{ color: "var(--text-faint)" }}>
+                      <span className="text-[0.7813rem]" style={{ color: "var(--text-faint)" }}>
                         None
                       </span>
                     )}
@@ -564,18 +564,18 @@ export function InstitutionsPage() {
                     <div className="flex justify-end gap-1">
                       {i.status === "retired" ? (
                         <button className="sa-icon-btn cursor-pointer" aria-label={`Restore ${i.name}`} title="Restore" onClick={() => void toggle(i)}>
-                          <RotateCcw size={16} />
+                          <RotateCcw size="1rem" />
                         </button>
                       ) : (
                         <>
                           <button className="sa-icon-btn cursor-pointer" aria-label={`Edit ${i.name}`} title="Edit" onClick={() => setEditing({ mode: "edit", institution: i })}>
-                            <Pencil size={16} />
+                            <Pencil size="1rem" />
                           </button>
                           <button className="sa-icon-btn cursor-pointer" aria-label={`Merge ${i.name}`} title="Merge into another" onClick={() => setEditing({ mode: "merge", institution: i })}>
-                            <GitMerge size={16} />
+                            <GitMerge size="1rem" />
                           </button>
                           <button className="sa-icon-btn cursor-pointer" aria-label={`Retire ${i.name}`} title="Retire — hide from search" onClick={() => void toggle(i)}>
-                            <Power size={16} />
+                            <Power size="1rem" />
                           </button>
                         </>
                       )}
@@ -720,7 +720,7 @@ export function ResearchAreasPage() {
         aria-label={`New name for ${area.name}`}
       />
     ) : (
-      <span className={`flex-1 min-w-0 ${big ? "" : "text-[13.5px]"}`} style={{ color: "var(--text)" }}>
+      <span className={`flex-1 min-w-0 ${big ? "" : "text-[0.8438rem]"}`} style={{ color: "var(--text)" }}>
         {area.name}
         {area.status === "retired" && (
           <Badge tone="neutral" className="ml-2">
@@ -750,18 +750,18 @@ export function ResearchAreasPage() {
       <>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
         <Card className="!p-5">
-          <p className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+          <p className="text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>
             Primary areas
           </p>
-          <p className="text-[22px] font-bold" style={{ color: "var(--text)" }}>
+          <p className="text-[1.375rem] font-bold" style={{ color: "var(--text)" }}>
             {primaries.filter((a) => a.status === "active").length}
           </p>
         </Card>
         <Card className="!p-5">
-          <p className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+          <p className="text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>
             Secondary areas in use
           </p>
-          <p className="text-[22px] font-bold" style={{ color: "var(--text)" }}>
+          <p className="text-[1.375rem] font-bold" style={{ color: "var(--text)" }}>
             {totalSubs}
           </p>
         </Card>
@@ -769,10 +769,10 @@ export function ResearchAreasPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6">
         <Card className="!p-0 overflow-hidden self-start">
-          <div className="max-h-[560px] overflow-y-auto py-2">
+          <div className="max-h-[35rem] overflow-y-auto py-2">
             {data.map((g) => (
               <div key={g.label}>
-                <p className="px-5 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--text-faint)" }}>
+                <p className="px-5 pt-3 pb-1 text-[0.6875rem] font-bold uppercase tracking-wider" style={{ color: "var(--text-faint)" }}>
                   {g.label}
                 </p>
                 {g.areas.map((a) => (
@@ -783,11 +783,11 @@ export function ResearchAreasPage() {
                       setSubQuery("");
                       setRenaming(null);
                     }}
-                    className="w-full flex items-center justify-between gap-2 px-5 py-2 text-left text-[13.5px] cursor-pointer"
+                    className="w-full flex items-center justify-between gap-2 px-5 py-2 text-left text-[0.8438rem] cursor-pointer"
                     style={{ ...(a.id === current?.id ? { background: "var(--primary-soft)", color: "var(--primary)", fontWeight: 600 } : { color: "var(--text-soft)" }), opacity: a.status === "retired" ? 0.6 : 1 }}
                   >
                     <span className="truncate">{a.name}</span>
-                    <span className="text-[12px] shrink-0" style={{ color: "var(--text-faint)" }}>
+                    <span className="text-[0.75rem] shrink-0" style={{ color: "var(--text-faint)" }}>
                       {a.activeSubareas}
                     </span>
                   </button>
@@ -796,7 +796,7 @@ export function ResearchAreasPage() {
             ))}
           </div>
           <div className="border-t p-4" style={{ borderColor: "var(--border)" }}>
-            <p className="text-[12.5px] font-semibold mb-2" style={{ color: "var(--text)" }}>
+            <p className="text-[0.7813rem] font-semibold mb-2" style={{ color: "var(--text)" }}>
               Add a primary area
             </p>
             <select className="sa-input mb-2 cursor-pointer" value={group} onChange={(e) => setNewPrimary((p) => ({ ...p, group: e.target.value }))} aria-label="Group">
@@ -807,7 +807,7 @@ export function ResearchAreasPage() {
             <div className="flex gap-2">
               <input className="sa-input" placeholder="e.g. Maritime Studies" value={newPrimary.name} onChange={(e) => setNewPrimary((p) => ({ ...p, name: e.target.value }))} onKeyDown={(e) => e.key === "Enter" && addPrimary()} aria-label="New primary area" />
               <Button variant="soft" onClick={addPrimary} disabled={!newPrimary.name.trim()} aria-label="Add primary area">
-                <Plus size={15} />
+                <Plus size="0.9375rem" />
               </Button>
             </div>
           </div>
@@ -829,10 +829,10 @@ export function ResearchAreasPage() {
                       setDraft(current.name);
                     }}
                   >
-                    <Pencil size={15} />
+                    <Pencil size="0.9375rem" />
                   </button>
                   <button className="sa-icon-btn cursor-pointer" title={current.status === "active" ? "Retire — hide from new conferences" : "Restore"} aria-label={current.status === "active" ? `Retire ${current.name}` : `Restore ${current.name}`} onClick={() => toggleRetire(current)}>
-                    {current.status === "active" ? <Power size={15} /> : <RotateCcw size={15} />}
+                    {current.status === "active" ? <Power size="0.9375rem" /> : <RotateCcw size="0.9375rem" />}
                   </button>
                 </div>
               }
@@ -844,7 +844,7 @@ export function ResearchAreasPage() {
               {subs.rows.map((s) => (
                 <li key={s.id} className="flex items-center gap-3 py-2.5" style={s.status === "retired" ? { opacity: 0.55 } : undefined}>
                   {nameCell(s)}
-                  <span className="text-[12px] w-[96px] text-right shrink-0" style={{ color: "var(--text-muted)" }}>
+                  <span className="text-[0.75rem] w-[6rem] text-right shrink-0" style={{ color: "var(--text-muted)" }}>
                     {s.conferences} conference{s.conferences === 1 ? "" : "s"}
                   </span>
                   <button
@@ -856,20 +856,20 @@ export function ResearchAreasPage() {
                       setDraft(s.name);
                     }}
                   >
-                    <Pencil size={15} />
+                    <Pencil size="0.9375rem" />
                   </button>
                   <button className="sa-icon-btn cursor-pointer" aria-label={`${s.status === "retired" ? "Restore" : "Retire"} ${s.name}`} title={s.status === "retired" ? "Restore" : "Retire — hide from new conferences"} onClick={() => toggleRetire(s)}>
-                    {s.status === "retired" ? <RotateCcw size={15} /> : <Power size={15} />}
+                    {s.status === "retired" ? <RotateCcw size="0.9375rem" /> : <Power size="0.9375rem" />}
                   </button>
                 </li>
               ))}
               {!subs.loading && subs.rows.length === 0 && (
-                <li className="py-3 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
+                <li className="py-3 text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>
                   {subSearched ? "No secondary area matches this search." : "No secondary areas yet."}
                 </li>
               )}
               {subs.loading && subs.rows.length === 0 && (
-                <li className="py-3 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
+                <li className="py-3 text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>
                   Loading…
                 </li>
               )}
@@ -878,12 +878,12 @@ export function ResearchAreasPage() {
             <div className="flex gap-2 mt-4">
               <input className="sa-input" placeholder={`Add a secondary area under ${current.name}`} value={newSub} onChange={(e) => setNewSub(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addSub()} aria-label="New secondary area" />
               <Button onClick={addSub} disabled={!newSub.trim()}>
-                <Plus size={15} />
+                <Plus size="0.9375rem" />
                 Add
               </Button>
             </div>
             {saveError && (
-              <p role="alert" className="text-[13px] mt-3" style={{ color: "var(--danger-ink)" }} onClick={() => setError(null)}>
+              <p role="alert" className="text-[0.8125rem] mt-3" style={{ color: "var(--danger-ink)" }} onClick={() => setError(null)}>
                 {saveError}
               </p>
             )}

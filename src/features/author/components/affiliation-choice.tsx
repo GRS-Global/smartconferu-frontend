@@ -24,7 +24,7 @@ function Options({ request, onPick, onSkip }: { request: AffiliationChoiceReques
             <button key={`${o.institution}-${i}`} type="button" role="radio" aria-checked={on} onClick={() => setIndex(i)} className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${on ? "border-primary bg-primary-soft" : "border-line bg-white hover:bg-canvas"}`}>
               <span aria-hidden="true" className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-primary" : "border-line-strong"}`}>{on && <span className="h-2 w-2 rounded-full bg-primary" />}</span>
               <span className="min-w-0">
-                <span className="flex flex-wrap items-center gap-2 text-sm font-bold text-navy">{o.institution}{o.primary && <span className="rounded-full bg-white px-2 py-0.5 text-[10.5px] font-bold text-primary">Primary</span>}</span>
+                <span className="flex flex-wrap items-center gap-2 text-sm font-bold text-navy">{o.institution}{o.primary && <span className="rounded-full bg-white px-2 py-0.5 text-[0.6563rem] font-bold text-primary">Primary</span>}</span>
                 {(o.department || placeOf(o)) && <span className="mt-0.5 block text-xs text-ink-muted">{[o.department, placeOf(o)].filter(Boolean).join(" · ")}</span>}
               </span>
             </button>

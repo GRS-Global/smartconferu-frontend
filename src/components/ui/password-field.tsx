@@ -18,7 +18,7 @@ export function PasswordField({ label = "password", className, ...props }: Omit<
         aria-pressed={shown}
         className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-ink-faint hover:bg-canvas hover:text-primary"
       >
-        {shown ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+        {shown ? <EyeOff size="1rem" aria-hidden="true" /> : <Eye size="1rem" aria-hidden="true" />}
       </button>
     </div>
   );

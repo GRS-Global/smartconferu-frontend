@@ -134,13 +134,13 @@ export function PeerReviewManagePage({ slug }: { slug: string }) {
           <>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2"><Search size={14} aria-hidden="true" className="text-ink-faint" /><input value={search} onChange={(ev) => { setSearch(ev.target.value); setSelected([]); }} placeholder="Search title or reviewer…" aria-label="Search title or reviewer" className="w-56 bg-transparent text-sm outline-none" /></label>
+                <label className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2"><Search size="0.875rem" aria-hidden="true" className="text-ink-faint" /><input value={search} onChange={(ev) => { setSearch(ev.target.value); setSelected([]); }} placeholder="Search title or reviewer…" aria-label="Search title or reviewer" className="w-56 bg-transparent text-sm outline-none" /></label>
                 <select value={status} onChange={(ev) => { setStatus(ev.target.value); setSelected([]); }} aria-label="Review status" className="cursor-pointer rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink-muted outline-none"><option value="all">All statuses</option>{(Object.keys(REVIEW_STATUS) as ReviewerState[]).map((k) => <option key={k} value={k}>{REVIEW_STATUS[k].label}</option>)}</select>
                 <select value={reviewer} onChange={(ev) => { setReviewer(ev.target.value); setSelected([]); }} aria-label="Reviewer" className="cursor-pointer rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink-muted outline-none"><option value="all">All reviewers</option>{names.map((n) => <option key={n} value={n}>{n}</option>)}</select>
               </div>
               <div className="flex items-center gap-2">
-                <button type="button" onClick={() => setColsOpen(true)} className="flex items-center gap-1.5 rounded-lg border border-line px-3.5 py-2 text-xs font-semibold text-ink-muted hover:bg-canvas"><Layers size={13} aria-hidden="true" /> Columns</button>
-                <button type="button" onClick={() => void exportExcel()} disabled={paged.total === 0 || exporting} className="flex items-center gap-1.5 rounded-lg border border-line px-3.5 py-2 text-xs font-semibold text-ink-muted hover:bg-canvas disabled:opacity-50"><Download size={13} aria-hidden="true" /> {exporting ? "Exporting…" : `Export${selected.length ? ` (${selected.length})` : " Excel"}`}</button>
+                <button type="button" onClick={() => setColsOpen(true)} className="flex items-center gap-1.5 rounded-lg border border-line px-3.5 py-2 text-xs font-semibold text-ink-muted hover:bg-canvas"><Layers size="0.8125rem" aria-hidden="true" /> Columns</button>
+                <button type="button" onClick={() => void exportExcel()} disabled={paged.total === 0 || exporting} className="flex items-center gap-1.5 rounded-lg border border-line px-3.5 py-2 text-xs font-semibold text-ink-muted hover:bg-canvas disabled:opacity-50"><Download size="0.8125rem" aria-hidden="true" /> {exporting ? "Exporting…" : `Export${selected.length ? ` (${selected.length})` : " Excel"}`}</button>
               </div>
             </div>
             {exportNote && <p role="status" className="mb-3 text-right text-xs font-semibold text-ink-muted">{exportNote}</p>}
@@ -148,8 +148,8 @@ export function PeerReviewManagePage({ slug }: { slug: string }) {
               <table className="w-full border-separate border-spacing-0 text-sm [&_tbody_td]:border-b [&_tbody_td]:border-muted">
                 <thead>
                   <tr className="bg-canvas text-xs font-semibold text-ink-muted">
-                    <th className="sticky left-0 z-[2] w-11 min-w-[44px] bg-canvas py-3 pl-4"><input type="checkbox" checked={allSel} aria-label="Select all" onChange={() => setSelected(allSel ? selected.filter((k) => !filtered.some((r) => r.key === k)) : [...new Set([...selected, ...filtered.map((r) => r.key)])])} /></th>
-                    <th className="sticky left-11 z-[2] min-w-[260px] max-w-[260px] bg-canvas px-4 py-3 text-left shadow-[2px_0_4px_-2px_rgba(15,23,42,0.12)]">Title</th>
+                    <th className="sticky left-0 z-[2] w-11 min-w-[2.75rem] bg-canvas py-3 pl-4"><input type="checkbox" checked={allSel} aria-label="Select all" onChange={() => setSelected(allSel ? selected.filter((k) => !filtered.some((r) => r.key === k)) : [...new Set([...selected, ...filtered.map((r) => r.key)])])} /></th>
+                    <th className="sticky left-11 z-[2] min-w-[16.25rem] max-w-[16.25rem] bg-canvas px-4 py-3 text-left shadow-[2px_0_4px_-2px_rgba(15,23,42,0.12)]">Title</th>
                     <th className="whitespace-nowrap px-5 py-3 text-left"><IdSortLabel label="Submission number" dir={idSort.dir} onToggle={idSort.toggle} /></th>
                     <th className="whitespace-nowrap px-5 py-3 text-left">Reviewer</th>
                     <th className="whitespace-nowrap px-5 py-3 text-left">Review status</th>
@@ -163,11 +163,11 @@ export function PeerReviewManagePage({ slug }: { slug: string }) {
                     const m = REVIEW_STATUS[r.state];
                     return (
                       <tr key={r.key} {...pick.row(r.key)} onClick={() => router.push(chairPaperHref(slug, r.paperId, "review"))} className={`cursor-pointer transition-colors hover:bg-canvas ${on ? "bg-primary-soft" : ""}`}>
-                        <td className="sticky left-0 z-[1] w-11 min-w-[44px] bg-inherit py-3 pl-4" onClick={(ev) => ev.stopPropagation()}><input type="checkbox" checked={on} aria-label={`Select ${r.title}`} {...pick.box(r.key)} /></td>
-                        <td title={r.title} className="sticky left-11 z-[1] min-w-[260px] max-w-[260px] truncate bg-inherit px-4 py-3 font-semibold text-primary shadow-[2px_0_4px_-2px_rgba(15,23,42,0.12)]">{r.title}</td>
+                        <td className="sticky left-0 z-[1] w-11 min-w-[2.75rem] bg-inherit py-3 pl-4" onClick={(ev) => ev.stopPropagation()}><input type="checkbox" checked={on} aria-label={`Select ${r.title}`} {...pick.box(r.key)} /></td>
+                        <td title={r.title} className="sticky left-11 z-[1] min-w-[16.25rem] max-w-[16.25rem] truncate bg-inherit px-4 py-3 font-semibold text-primary shadow-[2px_0_4px_-2px_rgba(15,23,42,0.12)]">{r.title}</td>
                         <td className="whitespace-nowrap px-5 py-3 text-ink-faint">{paperNo(r.paperId)}</td>
                         <td className="whitespace-nowrap px-5 py-3 text-ink">{r.reviewer}</td>
-                        <td className="whitespace-nowrap px-5 py-3"><span style={{ color: m.color, background: m.bg }} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold">{r.state === "done" && <Check size={11} strokeWidth={2.5} aria-hidden="true" />} {m.label}</span></td>
+                        <td className="whitespace-nowrap px-5 py-3"><span style={{ color: m.color, background: m.bg }} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold">{r.state === "done" && <Check size="0.6875rem" strokeWidth={2.5} aria-hidden="true" />} {m.label}</span></td>
                         <td className="whitespace-nowrap px-5 py-3 text-ink-muted">{dayLabel(r.review?.submittedAt) || "—"}</td>
                         {visible.map((f) => { const v = cell(r, f.id); return <td key={f.id} className={`whitespace-nowrap px-5 py-3 ${v == null ? "text-ink-faint" : "text-ink"}`}>{v == null ? "—" : f.type === "score" ? <span className="font-semibold">{v}<span className="font-normal text-ink-faint">/{f.max ?? 5}</span></span> : v}</td>; })}
                       </tr>

@@ -53,7 +53,7 @@ const TONES = {
   info: { color: "#0369A1", bg: "#E0F2FE", border: "#BAE6FD" },
 } as const;
 const ICONS: Record<string, LucideIcon> = { all: FileText, needs: UserPlus, waiting: Clock, ready: FileCheck, decided: Check };
-const FCTL = "h-7 w-full rounded-md border-[1.5px] border-line bg-white text-[11px] normal-case tracking-normal outline-none focus:border-primary";
+const FCTL = "h-7 w-full rounded-md border-[1.5px] border-line bg-white text-[0.6875rem] normal-case tracking-normal outline-none focus:border-primary";
 const REVIEWER_OPTS: Array<[string, string]> = [["all", "All"], ["none", "Not assigned"], ["short", "Short of target"], ["overdue", "Has overdue"], ["allin", "All reviews in"]];
 const DUE_OPTS: Array<[string, string]> = [["all", "All"], ["overdue", "Overdue"], ["week", "Next 7 days"], ["none", "Nothing due"]];
 const SCORE_OPTS: Array<[string, string]> = [["all", "All"], ["scored", "Has scores"], ["none", "No scores yet"], ["split", "Reviewers split"]];
@@ -75,27 +75,28 @@ const STICKY_DECISION: CSSProperties = { position: "sticky", right: DECISION_RIG
 const OUTCOME_LABEL: Record<string, string> = { accept: "Accept", registered: "Registered", reject: "Reject", revise: "Revision", waitlist: "Waitlist" };
 const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
 const day = (iso: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }) : "—");
-const LINE = "flex h-[38px] items-center gap-2 whitespace-nowrap";
+/** Shorter names for the hidden filters in the Status dropdown, so it (and the column) stays narrow. The cards use the same short names from PR_FILTERS. */
+const STATUS_SHORT: Record<string, string> = { declined: "Reviewer declined", overdue: "Overdue", extensions: "More time asked", unsent: "Not sent" };
+const LINE = "flex h-[2.375rem] items-center gap-2 whitespace-nowrap";
 
-/** A filter column wide enough for its longest option (the text plus the select's arrow), so a label with a count such as “Check Cleared (12)” is never cut off. */
-const filterWidth = (options: Array<[string, string] | [string, string, boolean]>, min: number) => Math.max(min, Math.ceil(Math.max(0, ...options.map((o) => o[1].length)) * 6.6) + 40);
 
 function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: Array<[string, string] | [string, string, boolean]> }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className={`${FCTL} cursor-pointer px-1.5 font-semibold ${value === "all" ? "text-ink-faint" : "text-primary"}`}>
+    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className={`${FCTL} cursor-pointer truncate pl-1.5 pr-6 font-semibold ${value === "all" ? "text-ink-faint" : "text-primary"}`}>
       {options.map(([k, l, off]) => <option key={k} value={k} disabled={off}>{l}</option>)}
     </select>
   );
 }
 
 /** One reviewer line per column: the same lines, in the same order, in Reviewer / Review / Due / Score. */
-function Lines({ r, cell }: { r: PrRow; cell: (x: PrRow["reviewers"][number]) => ReactNode }) {
+/** `compact`: the columns right of Reviewer show a declined reviewer as just the badge (the name is already in the Reviewer column). */
+function Lines({ r, cell, compact = false }: { r: PrRow; cell: (x: PrRow["reviewers"][number]) => ReactNode; compact?: boolean }) {
   const dec = declinedShown(r);
   if (r.reviewers.length === 0 && dec.length === 0) return <span className="text-ink-faint">—</span>;
   return (
     <>
       {r.reviewers.map((x, i) => <div key={x.r.assignmentId} className={`${LINE} ${i ? "border-t border-dashed border-line" : ""}`}>{cell(x)}</div>)}
-      {dec.map((d, i) => <div key={`d-${d.name}-${i}`} className={`${LINE} ${r.reviewers.length || i ? "border-t border-dashed border-line" : ""}`}><span title={`${d.name} declined: ${d.reason || "No reason given."}`} className="inline-flex cursor-help items-center gap-1.5 text-[11px] text-ink-faint"><span className="line-through">{d.name}</span><span className="rounded-full bg-danger-soft px-1.5 py-0.5 text-[9.5px] font-bold text-danger-ink no-underline">Declined</span></span></div>)}
+      {dec.map((d, i) => <div key={`d-${d.name}-${i}`} className={`${LINE} ${r.reviewers.length || i ? "border-t border-dashed border-line" : ""}`}><span title={`${d.name} declined: ${d.reason || "No reason given."}`} className="inline-flex cursor-help items-center gap-1.5 text-[0.6875rem] text-ink-faint">{!compact && <span className="max-w-[7.5rem] truncate line-through">{d.name}</span>}<span className="rounded-full bg-danger-soft px-1.5 py-0.5 text-[0.5938rem] font-bold text-danger-ink no-underline">Declined</span></span></div>)}
     </>
   );
 }
@@ -319,7 +320,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
     queue: rows.map((r) => r.paper.id),
     queueLabel: [active.key === "all" ? "All papers" : active.label, icNow !== "all" ? `Initial check: ${screeningMeta(CHECK_DECISIONS, icNow).label}` : null, plNow !== "all" ? `Plagiarism: ${screeningMeta(PLAG_DECISIONS, plNow).label}` : null, track !== "all" ? track : null, tq ? `“${f.title.trim()}”` : null].filter(Boolean).join(" · "),
   });
-  const statusOpts: Array<[string, string]> = PR_FILTERS.filter((x) => !x.hidden || x.key === filter).map((x) => [x.key, `${x.label} (${fac.buckets[x.key] ?? 0})`]);
+  const statusOpts: Array<[string, string]> = PR_FILTERS.filter((x) => !x.hidden || x.key === filter).map((x) => [x.key, `${STATUS_SHORT[x.key] ?? x.label} (${fac.buckets[x.key] ?? 0})`]);
 
   const decide = async (r: PrRow, typeId: string) => {
     const none = data.decisionTypes.find((t) => t.outcome === "no_decision");
@@ -474,9 +475,9 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   const askingForTime = fac.askingForTime;
   const remindTargets = (list: PrRow[]) => list.flatMap((r) => (r.decided ? [] : r.reviewers.filter(canRemind).map((x) => remindOf(r, x))));
   const assignHint = (r: PrRow) => (isShort(r) && r.canAssign && !r.decided ? (
-    <button type="button" onClick={(e) => { e.stopPropagation(); setAssignFor({ id: r.paper.dbId, rect: e.currentTarget.getBoundingClientRect() }); }} className="mt-1.5 inline-flex cursor-pointer items-center gap-1 text-[11.5px] font-bold text-primary hover:underline"><UserPlus size={12} aria-hidden="true" /> {r.declined.length ? "Find replacement" : "Assign"}</button>
+    <button type="button" onClick={(e) => { e.stopPropagation(); setAssignFor({ id: r.paper.dbId, rect: e.currentTarget.getBoundingClientRect() }); }} className="mt-1.5 inline-flex cursor-pointer items-center gap-1 text-[0.7188rem] font-bold text-primary hover:underline"><UserPlus size="0.75rem" aria-hidden="true" /> {r.declined.length ? "Find replacement" : "Assign"}</button>
   ) : !r.decided && r.stage === "plagiarism" ? (
-    <span title="Reviewers are assigned only after the plagiarism check" className="mt-1.5 block text-[11px] text-ink-faint">Assign after plagiarism check</span>
+    <span title="Reviewers are assigned only after the plagiarism check" className="mt-1.5 block text-[0.6875rem] text-ink-faint">Assign after plagiarism check</span>
   ) : null);
   const assignRow = assignFor ? rows.find((x) => x.paper.dbId === assignFor.id) : undefined;
 
@@ -485,8 +486,8 @@ export function PeerReviewPage({ slug }: { slug: string }) {
     const Icon = on ? (sort.dir === "asc" ? ChevronUp : ChevronDown) : ChevronsUpDown;
     return (
       <th style={o.style} aria-sort={o.sortKey ? (on ? (sort.dir === "asc" ? "ascending" : "descending") : "none") : undefined} className={`sticky top-0 z-10 bg-[#F8FAFC] px-2.5 pb-2 pt-2.5 text-left align-top sm:pt-2 text-ink-muted shadow-[inset_0_-1px_0_var(--border)] ${o.className ?? ""}`}>
-        <div className="mb-1.5 flex items-center gap-1 whitespace-nowrap text-[10.5px] sm:mb-1 font-bold uppercase tracking-wider">
-          {o.sortKey ? <button type="button" onClick={() => toggleSort(o.sortKey!)} className={`inline-flex items-center gap-1 font-bold uppercase tracking-wider hover:text-navy ${on ? "text-navy" : ""}`}>{label} <Icon size={12} className={on ? "" : "opacity-40"} aria-hidden="true" /></button> : label}
+        <div className="mb-1.5 flex items-center gap-1 whitespace-nowrap text-[0.6563rem] sm:mb-1 font-bold uppercase tracking-wider">
+          {o.sortKey ? <button type="button" onClick={() => toggleSort(o.sortKey!)} className={`inline-flex items-center gap-1 font-bold uppercase tracking-wider hover:text-navy ${on ? "text-navy" : ""}`}>{label} <Icon size="0.75rem" className={on ? "" : "opacity-40"} aria-hidden="true" /></button> : label}
         </div>
         {o.filter ?? <div className="h-7" />}
       </th>
@@ -503,7 +504,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
       <PageHeader title="Peer Review" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} />
       <div className="hd-page space-y-5 p-8 sm:space-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          {dueBadge && <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold ${dueBadge.tone === "danger" ? "bg-danger-soft text-danger-ink" : dueBadge.tone === "warning" ? "bg-warning-soft text-warning-ink" : "bg-primary-soft text-primary"}`}><Clock size={13} aria-hidden="true" /> {dueBadge.text}</span>}
+          {dueBadge && <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.7813rem] font-semibold ${dueBadge.tone === "danger" ? "bg-danger-soft text-danger-ink" : dueBadge.tone === "warning" ? "bg-warning-soft text-warning-ink" : "bg-primary-soft text-primary"}`}><Clock size="0.8125rem" aria-hidden="true" /> {dueBadge.text}</span>}
           <span className="text-xs text-ink-faint">Target {fac.target} reviewers per paper · {settings?.limits.maxPapersPerReviewer ? `up to ${settings.limits.maxPapersPerReviewer} papers each` : "no limit on papers per reviewer"} · <Link href={`/chair/${slug}/settings/review`} className="font-semibold text-primary hover:underline">Change</Link></span>
         </div>
         {settings && <ReviewTimelineStrip slug={slug} timeline={settings.timeline} onSaved={refresh} />}
@@ -517,18 +518,18 @@ export function PeerReviewPage({ slug }: { slug: string }) {
               const chips = (x.chips ?? []).map((c) => ({ ...c, n: fac.buckets[c.filter] ?? 0 })).filter((c) => c.n > 0);
               const Icon = ICONS[x.key];
               return (
-                <div key={x.key} onClick={(e) => { if (!(e.target as HTMLElement).closest("[data-chip]")) setFilter(x.key); }} style={{ border: `1px solid ${on ? "var(--primary)" : "var(--border)"}`, background: on ? "var(--primary-soft)" : "#FFFFFF", boxShadow: on ? "0 0 0 3px rgba(124,58,237,0.12)" : "var(--shadow-card)" }} className="flex min-h-[118px] cursor-pointer flex-col gap-3 rounded-2xl p-4 transition-colors hover:border-primary sm:min-h-12 sm:gap-1.5 sm:rounded-xl sm:px-3.5 sm:py-2">
+                <div key={x.key} onClick={(e) => { if (!(e.target as HTMLElement).closest("[data-chip]")) setFilter(x.key); }} style={{ border: `1px solid ${on ? "var(--primary)" : "var(--border)"}`, background: on ? "var(--primary-soft)" : "#FFFFFF", boxShadow: on ? "0 0 0 3px rgba(124,58,237,0.12)" : "var(--shadow-card)" }} className="flex min-h-[7.375rem] cursor-pointer flex-col gap-3 rounded-2xl p-4 transition-colors hover:border-primary sm:min-h-12 sm:gap-1.5 sm:rounded-xl sm:px-3.5 sm:py-2">
                   <button type="button" onClick={() => setFilter(x.key)} aria-pressed={filter === x.key} className="group text-left sm:flex sm:min-h-8 sm:flex-row-reverse sm:items-center sm:justify-end sm:gap-2.5">
-                    <div className={`flex items-center gap-1.5 text-xs font-semibold ${on ? "text-primary" : "text-ink-muted"}`}><Icon size={13} aria-hidden="true" /> {x.label}</div>
-                    <div className="mt-2 text-[26px] font-extrabold leading-none tabular-nums text-navy sm:mt-0 sm:text-xl sm:leading-6 transition-colors group-hover:text-primary"><AnimatedNumber value={fac.buckets[x.key] ?? 0} /></div>
+                    <div className={`flex items-center gap-1.5 text-xs font-semibold ${on ? "text-primary" : "text-ink-muted"}`}><Icon size="0.8125rem" aria-hidden="true" /> {x.label}</div>
+                    <div className="mt-2 text-[1.625rem] font-extrabold leading-none tabular-nums text-navy sm:mt-0 sm:text-xl sm:leading-6 transition-colors group-hover:text-primary"><AnimatedNumber value={fac.buckets[x.key] ?? 0} /></div>
                   </button>
                   {chips.length > 0 && (
                     <div className="mt-auto flex flex-wrap gap-1.5 sm:mt-0">
                       {chips.map((c) => {
                         const t = TONES[c.tone]; const chipOn = filter === c.filter;
                         return (
-                          <button key={c.filter} data-chip type="button" aria-pressed={chipOn} onClick={() => setFilter(chipOn ? x.key : c.filter)} title={chipOn ? "Show the whole bucket again" : "Show only these papers"} style={{ color: t.color, background: chipOn ? "#FFFFFF" : t.bg, border: `1px solid ${chipOn ? t.color : t.border}` }} className="inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-bold hover:brightness-95">
-                            <span className="tabular-nums">{c.n}</span> {c.text}{chipOn && <X size={11} aria-hidden="true" />}
+                          <button key={c.filter} data-chip type="button" aria-pressed={chipOn} onClick={() => setFilter(chipOn ? x.key : c.filter)} title={chipOn ? "Show the whole bucket again" : "Show only these papers"} style={{ color: t.color, background: chipOn ? "#FFFFFF" : t.bg, border: `1px solid ${chipOn ? t.color : t.border}` }} className="inline-flex h-6 items-center gap-1 rounded-full px-2 text-[0.6875rem] font-bold hover:brightness-95">
+                            <span className="tabular-nums">{c.n}</span> {c.text}{chipOn && <X size="0.6875rem" aria-hidden="true" />}
                           </button>
                         );
                       })}
@@ -542,24 +543,24 @@ export function PeerReviewPage({ slug }: { slug: string }) {
 
         <div className="flex flex-wrap items-center gap-3">
           {tracks.length > 1 && (
-            <select value={tracks.includes(track) ? track : "all"} onChange={(e) => setTrack(e.target.value)} aria-label="Track" className="h-9 max-w-[200px] cursor-pointer rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink-soft outline-none">
+            <select value={tracks.includes(track) ? track : "all"} onChange={(e) => setTrack(e.target.value)} aria-label="Track" className="h-9 max-w-[12.5rem] cursor-pointer rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink-soft outline-none">
               <option value="all">All tracks</option>
               {tracks.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           )}
-          <button type="button" onClick={refresh} disabled={paged.loading} title="Read the papers and counts again from the server" className="ml-auto inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas disabled:cursor-default disabled:opacity-70"><RefreshCw size={13} aria-hidden="true" className={paged.loading ? "animate-spin" : ""} /> {paged.loading ? "Refreshing…" : "Refresh"}</button>
-          <button type="button" onClick={() => void exportReviews()} disabled={exporting} title="Download the submitted reviews of the papers listed now (or of the ticked papers) as an Excel file, one row per paper" className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas disabled:cursor-default disabled:opacity-70"><Download size={13} aria-hidden="true" /> {exporting ? "Exporting…" : <>All reviews &amp; export</>}</button>
+          <button type="button" onClick={refresh} disabled={paged.loading} title="Read the papers and counts again from the server" className="ml-auto inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas disabled:cursor-default disabled:opacity-70"><RefreshCw size="0.8125rem" aria-hidden="true" className={paged.loading ? "animate-spin" : ""} /> {paged.loading ? "Refreshing…" : "Refresh"}</button>
+          <button type="button" onClick={() => void exportReviews()} disabled={exporting} title="Download the submitted reviews of the papers listed now (or of the ticked papers) as an Excel file, one row per paper" className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas disabled:cursor-default disabled:opacity-70"><Download size="0.8125rem" aria-hidden="true" /> {exporting ? "Exporting…" : <>All reviews &amp; export</>}</button>
           <div className="relative">
             <button type="button" onClick={() => setColsOpen((o) => !o)} aria-expanded={colsOpen} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas">
-              Columns{extraCols.length ? ` (+${extraCols.length})` : ""} <ChevronDown size={13} aria-hidden="true" />
+              Columns{extraCols.length ? ` (+${extraCols.length})` : ""} <ChevronDown size="0.8125rem" aria-hidden="true" />
             </button>
             {colsOpen && (
               <>
                 <div className="fixed inset-0 z-20" onClick={() => setColsOpen(false)} aria-hidden="true" />
                 <div style={{ border: "1px solid var(--border)", boxShadow: "0 12px 28px rgba(11,16,32,0.12)" }} className="absolute right-0 top-full z-30 mt-1 w-56 rounded-xl bg-white p-2">
-                  <div className="px-2 py-1 text-[10.5px] font-bold uppercase tracking-wide text-ink-faint">More columns</div>
+                  <div className="px-2 py-1 text-[0.6563rem] font-bold uppercase tracking-wide text-ink-faint">More columns</div>
                   {OPTIONAL_COLUMNS.map((c) => (
-                    <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] text-ink hover:bg-canvas">
+                    <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[0.8125rem] text-ink hover:bg-canvas">
                       <input className="cursor-pointer accent-primary" type="checkbox" checked={show(c.key)} onChange={() => setExtraCols((l) => (l.includes(c.key) ? l.filter((k) => k !== c.key) : [...l, c.key]))} />
                       {c.label}
                     </label>
@@ -571,20 +572,20 @@ export function PeerReviewPage({ slug }: { slug: string }) {
           {filtersOn && (
             <>
               <span className="text-xs text-ink-muted"><b className="text-navy">{paged.total}</b> paper{paged.total === 1 ? "" : "s"} match</span>
-              <button type="button" onClick={clear} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:text-primary"><X size={13} aria-hidden="true" /> Clear filters</button>
+              <button type="button" onClick={clear} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:text-primary"><X size="0.8125rem" aria-hidden="true" /> Clear filters</button>
             </>
           )}
         </div>
 
         {["waiting", "overdue", "extensions"].includes(filter) && (overdueReviews.length > 0 || askingForTime > 0) && (
           <div style={{ background: "var(--danger-soft)", border: "1px solid var(--border)" }} className="flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 sm:py-2">
-            <Bell size={16} aria-hidden="true" className="shrink-0 text-danger-ink" />
-            <div className="min-w-0 flex-1 text-[13px] text-ink-soft">
+            <Bell size="1rem" aria-hidden="true" className="shrink-0 text-danger-ink" />
+            <div className="min-w-0 flex-1 text-[0.8125rem] text-ink-soft">
               {overdueReviews.length > 0 && <><b className="text-navy">{overdueReviews.length} review{overdueReviews.length === 1 ? " is" : "s are"} overdue.</b>{" "}</>}
               {askingForTime > 0 && <>{askingForTime} paper{askingForTime === 1 ? " has a reviewer" : "s have reviewers"} asking for more time — open the paper to approve or decline.</>}
             </div>
             {overdueReviews.length > 0 && <button type="button" disabled={!overdueToRemind.length || busy} onClick={() => void remindMany(overdueToRemind)} title={overdueToRemind.length ? "One reminder email to each overdue reviewer" : "Every overdue reviewer was already reminded"} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-bold text-white enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50">
-              <Bell size={13} aria-hidden="true" /> {overdueToRemind.length ? `Send reminder to ${overdueToRemind.length} overdue reviewer${overdueToRemind.length === 1 ? "" : "s"}` : "All reminded"}
+              <Bell size="0.8125rem" aria-hidden="true" /> {overdueToRemind.length ? `Send reminder to ${overdueToRemind.length} overdue reviewer${overdueToRemind.length === 1 ? "" : "s"}` : "All reminded"}
             </button>}
           </div>
         )}
@@ -592,15 +593,15 @@ export function PeerReviewPage({ slug }: { slug: string }) {
         {filter === "ready" && readyRows.length > 0 && (
           <div style={CARD} className="rounded-xl bg-white p-4 sm:p-3">
             <div className="mb-3 sm:mb-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span className="text-[13px] font-bold text-navy">Score cut-offs</span>
+              <span className="text-[0.8125rem] font-bold text-navy">Score cut-offs</span>
               {([["reject", "Reject below"], ["accept", "Accept from"]] as const).map(([key, label]) => (
-                <label key={key} className="flex items-center gap-2 text-[13px] text-ink-soft">
+                <label key={key} className="flex items-center gap-2 text-[0.8125rem] text-ink-soft">
                   {label}
-                  <input type="number" min={1} max={5} step={0.1} value={cut[key]} onChange={(e) => setCutAt(key, e.target.value)} aria-label={`${label} (average score)`} className="h-8 w-16 rounded-lg border border-line px-2 text-[13px] font-bold tabular-nums text-navy outline-none focus:border-primary" />
+                  <input type="number" min={1} max={5} step={0.1} value={cut[key]} onChange={(e) => setCutAt(key, e.target.value)} aria-label={`${label} (average score)`} className="h-8 w-16 rounded-lg border border-line px-2 text-[0.8125rem] font-bold tabular-nums text-navy outline-none focus:border-primary" />
                 </label>
               ))}
               {rateLow != null && (
-                <span className="ml-auto text-[13px] text-ink-soft">
+                <span className="ml-auto text-[0.8125rem] text-ink-soft">
                   Acceptance rate <b className="tabular-nums text-navy">{rateLow}%</b>
                   {rateHigh !== rateLow && <span className="text-ink-faint"> · up to {rateHigh}% if you accept the ones in the middle</span>}
                 </span>
@@ -614,14 +615,14 @@ export function PeerReviewPage({ slug }: { slug: string }) {
               ] as const).map((b) => {
                 const list = bands[b.key];
                 return (
-                  <div key={b.key} style={{ background: b.bg, flexGrow: Math.max(list.length, 0.6), flexBasis: 0 }} className="flex min-w-[150px] items-center gap-2 rounded-lg px-3 py-2.5">
+                  <div key={b.key} style={{ background: b.bg, flexGrow: Math.max(list.length, 0.6), flexBasis: 0 }} className="flex min-w-[9.375rem] items-center gap-2 rounded-lg px-3 py-2.5">
                     <div className="min-w-0 flex-1">
-                      <div style={{ color: b.color }} className="text-[13px] font-bold"><span className="text-base tabular-nums">{list.length}</span> {b.label}</div>
-                      <div className="truncate text-[11px] text-ink-muted">{b.range}</div>
+                      <div style={{ color: b.color }} className="text-[0.8125rem] font-bold"><span className="text-base tabular-nums">{list.length}</span> {b.label}</div>
+                      <div className="truncate text-[0.6875rem] text-ink-muted">{b.range}</div>
                     </div>
                     {/* Reject / accept: select them for Edit decisions. The middle ones are opened one by one. */}
                     {b.key !== "borderline" && list.length > 0 && (
-                      <button type="button" onClick={() => setSelected(list.map((r) => r.id))} title="Select them, then use Edit decisions" style={{ border: `1px solid ${b.color}`, color: b.color }} className="h-7 shrink-0 cursor-pointer rounded-md bg-white px-2.5 text-[11px] font-bold">Select</button>
+                      <button type="button" onClick={() => setSelected(list.map((r) => r.id))} title="Select them, then use Edit decisions" style={{ border: `1px solid ${b.color}`, color: b.color }} className="h-7 shrink-0 cursor-pointer rounded-md bg-white px-2.5 text-[0.6875rem] font-bold">Select</button>
                     )}
                   </div>
                 );
@@ -633,22 +634,22 @@ export function PeerReviewPage({ slug }: { slug: string }) {
         {/* Shown whenever a decision is waiting to be sent (not only under the Decided filter), so the chair does not have to hunt for the button. */}
         {unsent.length > 0 && (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-warning-soft px-4 py-3 sm:py-2">
-            <Mail size={16} aria-hidden="true" className="shrink-0 text-warning-ink" />
-            <div className="min-w-0 flex-1 text-[13px] text-ink-soft"><b className="text-navy">{unsent.length} decision{unsent.length === 1 ? "" : "s"} not sent to the authors yet.</b> Authors get the decision and the reviewer comments you shared.</div>
-            <Button size="sm" onClick={() => setNotifyOpen(true)} disabled={busy}><Send size={13} aria-hidden="true" /> Notify {unsent.length} author{unsent.length === 1 ? "" : "s"}</Button>
+            <Mail size="1rem" aria-hidden="true" className="shrink-0 text-warning-ink" />
+            <div className="min-w-0 flex-1 text-[0.8125rem] text-ink-soft"><b className="text-navy">{unsent.length} decision{unsent.length === 1 ? "" : "s"} not sent to the authors yet.</b> Authors get the decision and the reviewer comments you shared.</div>
+            <Button size="sm" onClick={() => setNotifyOpen(true)} disabled={busy}><Send size="0.8125rem" aria-hidden="true" /> Notify {unsent.length} author{unsent.length === 1 ? "" : "s"}</Button>
           </div>
         )}
 
         {selected.length > 0 && (
           <div style={{ background: "var(--navy)" }} className="flex flex-wrap items-center gap-2 rounded-xl px-4 py-2.5 text-white">
-            <span className="mr-2 text-[13px] font-bold">{selected.length} selected{paged.total > selected.length ? <> · <button type="button" onClick={() => void selectAllMatching()} disabled={selectingAll} className="cursor-pointer font-bold underline hover:no-underline disabled:cursor-wait disabled:opacity-60">{selectingAll ? "Selecting…" : paged.total > SELECT_ALL_MAX ? `Select first ${SELECT_ALL_MAX.toLocaleString("en-US")} of ${paged.total.toLocaleString("en-US")}` : `Select all ${paged.total.toLocaleString("en-US")}`}</button></> : null}</span>
-            <button type="button" disabled={!pickedReady || Boolean(blockAuto)} title={blockAuto?.title} onClick={() => { setBulkError(""); setBulk("auto"); }} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white/10"><Sparkles size={13} aria-hidden="true" /> Auto-assign</button>
-            <button type="button" disabled={!pickedReady || Boolean(blockSame)} title={blockSame?.title} onClick={() => { setBulkError(""); setBulk("same"); }} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white/10"><UserPlus size={13} aria-hidden="true" /> Assign same reviewers</button>
-            {remindTargets(selectedRows).length > 0 && <button type="button" disabled={busy} onClick={() => void remindMany(remindTargets(selectedRows))} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:opacity-50"><Bell size={13} aria-hidden="true" /> Send reminder</button>}
-            <button type="button" disabled={!pickedReady || Boolean(blockDecide)} title={blockDecide?.title} onClick={() => { setBulkError(""); setBulk("decide"); }} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white/10"><Check size={13} aria-hidden="true" /> Edit decisions</button>
+            <span className="mr-2 text-[0.8125rem] font-bold">{selected.length} selected{paged.total > selected.length ? <> · <button type="button" onClick={() => void selectAllMatching()} disabled={selectingAll} className="cursor-pointer font-bold underline hover:no-underline disabled:cursor-wait disabled:opacity-60">{selectingAll ? "Selecting…" : paged.total > SELECT_ALL_MAX ? `Select first ${SELECT_ALL_MAX.toLocaleString("en-US")} of ${paged.total.toLocaleString("en-US")}` : `Select all ${paged.total.toLocaleString("en-US")}`}</button></> : null}</span>
+            <button type="button" disabled={!pickedReady || Boolean(blockAuto)} title={blockAuto?.title} onClick={() => { setBulkError(""); setBulk("auto"); }} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white/10"><Sparkles size="0.8125rem" aria-hidden="true" /> Auto-assign</button>
+            <button type="button" disabled={!pickedReady || Boolean(blockSame)} title={blockSame?.title} onClick={() => { setBulkError(""); setBulk("same"); }} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white/10"><UserPlus size="0.8125rem" aria-hidden="true" /> Assign same reviewers</button>
+            {remindTargets(selectedRows).length > 0 && <button type="button" disabled={busy} onClick={() => void remindMany(remindTargets(selectedRows))} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:opacity-50"><Bell size="0.8125rem" aria-hidden="true" /> Send reminder</button>}
+            <button type="button" disabled={!pickedReady || Boolean(blockDecide)} title={blockDecide?.title} onClick={() => { setBulkError(""); setBulk("decide"); }} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white/10"><Check size="0.8125rem" aria-hidden="true" /> Edit decisions</button>
             {pickedReady && offNotes.length > 0 && (
-              <div role="status" className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5 border-l border-white/15 pl-3 text-[11.5px] leading-snug text-white/75">
-                {offNotes.map((n) => <span key={n.why} className="flex items-start gap-1.5"><Info size={12} aria-hidden="true" className="mt-px shrink-0 text-warning" /><span><b className="font-bold text-white">{n.labels.join(", ")}</b> {n.labels.length === 1 ? "is" : "are"} off: {n.why}.</span></span>)}
+              <div role="status" className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5 border-l border-white/15 pl-3 text-[0.7188rem] leading-snug text-white/75">
+                {offNotes.map((n) => <span key={n.why} className="flex items-start gap-1.5"><Info size="0.75rem" aria-hidden="true" className="mt-px shrink-0 text-warning" /><span><b className="font-bold text-white">{n.labels.join(", ")}</b> {n.labels.length === 1 ? "is" : "are"} off: {n.why}.</span></span>)}
               </div>
             )}
             <button type="button" onClick={() => setSelected([])} className="ml-auto h-8 cursor-pointer rounded-lg px-2.5 text-xs font-semibold hover:bg-white/10">Clear</button>
@@ -657,23 +658,23 @@ export function PeerReviewPage({ slug }: { slug: string }) {
         {paged.loading && rows.length > 0 && <div role="status" className="px-1 text-xs font-semibold text-primary">Updating…</div>}
         {/* Scrolled to the end, the whole table and the note under it fit between the sticky bars (65px, and 53px more below lg) and the
             window's bottom edge. The minimum shrinks with the window, so a phone on its side still sees the table's head and rows together. */}
-        <div style={CARD} className="[--decision-right:auto] sm:[--decision-right:0px] isolate max-h-[calc(100vh-190px-var(--tour-bar-h,0px))] min-h-[360px] overflow-auto rounded-2xl bg-white sm:max-h-[calc(100svh-195px-var(--tour-bar-h,0px))] sm:min-h-[min(360px,calc(100svh-134px-var(--tour-bar-h,0px)))] lg:max-h-[calc(100svh-142px-var(--tour-bar-h,0px))]">
-          <table onPointerEnter={ensurePool} className="ui-table w-full border-separate border-spacing-0 text-[13px] [&_tbody_td]:border-b [&_tbody_td]:border-muted">
+        <div style={CARD} className="[--decision-right:auto] sm:[--decision-right:0px] isolate max-h-[calc(100vh-11.875rem-var(--tour-bar-h,0px))] min-h-[22.5rem] overflow-auto rounded-2xl bg-white sm:max-h-[calc(100svh-12.1875rem-var(--tour-bar-h,0px))] sm:min-h-[min(360px,calc(100svh-8.375rem-var(--tour-bar-h,0px)))] lg:max-h-[calc(100svh-8.875rem-var(--tour-bar-h,0px))]">
+          <table onPointerEnter={ensurePool} style={{ minWidth: `${92 - (icOn ? 0 : 7.5) - (plOn ? 0 : 7.5) + (show("plagiarism") ? 6 : 0) + (show("confidence") ? 6 : 0)}rem` }} className="ui-table w-full table-fixed border-separate border-spacing-0 text-[0.8125rem] [&_tbody_td]:border-b [&_tbody_td]:border-muted">
             <thead>
               <tr>
                 {th("", { className: "w-10", filter: <div className="flex h-7 items-center justify-center"><input className="cursor-pointer accent-primary" type="checkbox" aria-label="Select all shown" checked={allShownSelected} onChange={() => setSelected(allShownSelected ? selected.filter((id) => !rows.some((r) => r.paper.dbId === id)) : [...new Set([...selected, ...rows.map((r) => r.paper.dbId)])])} /></div> })}
-                {th("ID", { sortKey: "id", className: "min-w-[88px]", filter: <input value={f.id} onChange={(e) => set("id")(e.target.value)} placeholder="Search ID" aria-label="Search ID" className={`${FCTL} px-2 font-medium`} /> })}
-                {th("Title", { className: "min-w-[200px]", filter: <input value={f.title} onChange={(e) => set("title")(e.target.value)} placeholder="Search title or track" aria-label="Search title or track" className={`${FCTL} px-2 font-medium`} /> })}
-                {th("Status", { style: { minWidth: filterWidth(statusOpts, 135) }, filter: <Select label="Status" value={filter} onChange={setFilter} options={statusOpts} /> })}
-                {icOn && th("Initial check", { style: { minWidth: filterWidth(screenFilter(true).options, 115) }, filter: <Select label="Initial check" {...screenFilter(true)} /> })}
-                {plOn && th("Plagiarism", { style: { minWidth: filterWidth(screenFilter(false).options, 115) }, filter: <Select label="Plagiarism check" {...screenFilter(false)} /> })}
-                {th("Reviewer", { className: "min-w-[160px]", filter: <Select label="Reviewers" value={f.reviewers} onChange={set("reviewers")} options={REVIEWER_OPTS} /> })}
-                {th("Review", { className: "min-w-[92px]" })}
-                {th("Due", { sortKey: "due", className: "min-w-[100px]", filter: <Select label="Due" value={f.due} onChange={set("due")} options={DUE_OPTS} /> })}
-                {th("Score", { sortKey: "avg", className: "min-w-[104px]", filter: <Select label="Score" value={f.score} onChange={set("score")} options={SCORE_OPTS} /> })}
-                {th("Decision", { className: "min-w-[150px]", style: { right: DECISION_RIGHT, zIndex: 12, borderLeft: "1px solid var(--border)", boxShadow: "-8px 0 12px -10px rgba(11,16,32,0.25), inset 0 -1px 0 var(--border)" }, filter: <Select label="Decision" value={f.decision} onChange={set("decision")} options={[["all", "All"], ["undecided", "Undecided"], ...decTypes.map((t): [string, string] => [t.id, t.label])]} /> })}
-                {show("plagiarism") && th("Plagiarism %", { className: "text-center" })}
-                {show("confidence") && th("Confidence", { className: "text-center" })}
+                {th("ID", { sortKey: "id", className: "w-[5rem]", filter: <input value={f.id} onChange={(e) => set("id")(e.target.value)} placeholder="Search ID" aria-label="Search ID" className={`${FCTL} px-2 font-medium`} /> })}
+                {th("Title", { className: "w-full", filter: <input value={f.title} onChange={(e) => set("title")(e.target.value)} placeholder="Search title or track" aria-label="Search title or track" className={`${FCTL} px-2 font-medium`} /> })}
+                {th("Status", { className: "w-[11rem]", filter: <Select label="Status" value={filter} onChange={setFilter} options={statusOpts} /> })}
+                {icOn && th("Initial check", { className: "w-[7.5rem]", filter: <Select label="Initial check" {...screenFilter(true)} /> })}
+                {plOn && th("Plagiarism", { className: "w-[7.5rem]", filter: <Select label="Plagiarism check" {...screenFilter(false)} /> })}
+                {th("Reviewer", { className: "w-[12.5rem]", filter: <Select label="Reviewers" value={f.reviewers} onChange={set("reviewers")} options={REVIEWER_OPTS} /> })}
+                {th("Review", { className: "w-[8rem]" })}
+                {th("Due", { sortKey: "due", className: "w-[12.5rem]", filter: <Select label="Due" value={f.due} onChange={set("due")} options={DUE_OPTS} /> })}
+                {th("Score", { sortKey: "avg", className: "w-[6rem]", filter: <Select label="Score" value={f.score} onChange={set("score")} options={SCORE_OPTS} /> })}
+                {th("Decision", { className: "w-[9.5rem]", style: { right: DECISION_RIGHT, zIndex: 12, borderLeft: "1px solid var(--border)", boxShadow: "-8px 0 12px -10px rgba(11,16,32,0.25), inset 0 -1px 0 var(--border)" }, filter: <Select label="Decision" value={f.decision} onChange={set("decision")} options={[["all", "All"], ["undecided", "Undecided"], ...decTypes.map((t): [string, string] => [t.id, t.label])]} /> })}
+                {show("plagiarism") && th("Plagiarism %", { className: "w-[6rem] text-center" })}
+                {show("confidence") && th("Confidence", { className: "w-[6rem] text-center" })}
               </tr>
             </thead>
             <tbody>
@@ -693,29 +694,29 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                       <div className="flex items-start gap-1">
                         {r.pastRounds.length > 0 && (
                           <button type="button" onClick={() => toggleRounds(r.paper.dbId)} aria-expanded={openRounds.has(r.paper.dbId)} aria-label={`${openRounds.has(r.paper.dbId) ? "Hide" : "Show"} earlier review rounds of ${showPaperId(r.paper.id)}`} className="-ml-1 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-primary-soft" style={openRounds.has(r.paper.dbId) ? { color: "var(--primary)" } : undefined}>
-                            {openRounds.has(r.paper.dbId) ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />}
+                            {openRounds.has(r.paper.dbId) ? <ChevronDown size="0.9375rem" aria-hidden="true" /> : <ChevronRight size="0.9375rem" aria-hidden="true" />}
                           </button>
                         )}
                         <div>
                           {paperNo(r.paper.id)}
                           {(r.pastRounds.length > 0 || (r.paper.reviewRound ?? 1) > 1) && (
                             <div className="mt-1 flex items-center gap-1.5">
-                              <span className="rounded bg-primary-soft px-1.5 py-0.5 text-[10.5px] font-extrabold text-primary">Round {r.paper.reviewRound ?? 1}</span>
-                              {r.pastRounds.length > 0 && <span className="text-[10.5px] font-normal text-ink-faint">+{r.pastRounds.length} earlier</span>}
+                              <span className="rounded bg-primary-soft px-1.5 py-0.5 text-[0.6563rem] font-extrabold text-primary">Round {r.paper.reviewRound ?? 1}</span>
+                              {r.pastRounds.length > 0 && <span className="text-[0.6563rem] font-normal text-ink-faint">+{r.pastRounds.length} earlier</span>}
                             </div>
                           )}
                         </div>
                       </div>
                     </td>
                     <td className="px-3 py-3 sm:py-2.5">
-                      <Link href={chairPaperHref(slug, r.paper.id, "review")} onClick={rememberQueue} title={r.paper.title} className="line-clamp-2 max-w-[420px] font-semibold leading-snug text-navy hover:text-primary">{r.paper.title}</Link>
-                      {r.paper.track && <span className="mt-1 inline-block rounded bg-muted px-1.5 py-0.5 text-[10.5px] font-bold text-ink-soft">{r.paper.track}</span>}
+                      <Link href={chairPaperHref(slug, r.paper.id, "review")} onClick={rememberQueue} title={r.paper.title} className="line-clamp-2 max-w-[26.25rem] font-semibold leading-snug text-navy hover:text-primary">{r.paper.title}</Link>
+                      {r.paper.track && <span className="mt-1 inline-block rounded bg-muted px-1.5 py-0.5 text-[0.6563rem] font-bold text-ink-soft">{r.paper.track}</span>}
                     </td>
                     <td className="px-3 py-3 sm:py-2.5">
-                      <span style={{ background: st.bg, color: st.color }} className="whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-bold">{st.label}</span>
-                      {!r.decided && r.reviewers.length > 0 && <div className="mt-1 whitespace-nowrap text-[11px] tabular-nums text-ink-muted">{r.reviewsIn} of {r.reviewers.length} review{r.reviewers.length === 1 ? "" : "s"} in</div>}
-                      {!r.decided && r.reviewers.length > 0 && <div className="mt-1.5 flex gap-[3px]" aria-hidden="true">{r.reviewers.map((x) => <span key={x.r.assignmentId} title={`${x.r.name} — ${REVIEWER_STATE[x.state].label}`} style={{ background: REVIEWER_STATE[x.state].color }} className="h-[5px] w-[22px] rounded-full" />)}</div>}
-                      {keptIds.includes(r.paper.dbId) && !active.match(r) && <span title="Done here — it leaves this list when you change the filter or reopen the page" className="mt-1.5 flex items-center gap-1 text-[11px] font-bold text-success-ink"><Check size={12} strokeWidth={3} aria-hidden="true" /> Done</span>}
+                      <span style={{ background: st.bg, color: st.color }} className="whitespace-nowrap rounded-full px-2 py-1 text-[0.6875rem] font-bold">{st.label}</span>
+                      {!r.decided && r.reviewers.length > 0 && <div className="mt-1 whitespace-nowrap text-[0.6875rem] tabular-nums text-ink-muted">{r.reviewsIn} of {r.reviewers.length} review{r.reviewers.length === 1 ? "" : "s"} in</div>}
+                      {!r.decided && r.reviewers.length > 0 && <div className="mt-1.5 flex gap-[0.1875rem]" aria-hidden="true">{r.reviewers.map((x) => <span key={x.r.assignmentId} title={`${x.r.name} — ${REVIEWER_STATE[x.state].label}`} style={{ background: REVIEWER_STATE[x.state].color }} className="h-[0.3125rem] w-[1.375rem] rounded-full" />)}</div>}
+                      {keptIds.includes(r.paper.dbId) && !active.match(r) && <span title="Done here — it leaves this list when you change the filter or reopen the page" className="mt-1.5 flex items-center gap-1 text-[0.6875rem] font-bold text-success-ink"><Check size="0.75rem" strokeWidth={3} aria-hidden="true" /> Done</span>}
                     </td>
                     {([
                       { on: icOn, value: scOf(r).initial ?? "pending", list: CHECK_DECISIONS, page: "initial-check", cta: "Open Initial check", done: "passed", key: "ic" },
@@ -724,34 +725,29 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                       const m = screeningMeta([...c.list], c.value);
                       return (
                         <td key={c.key} className="whitespace-nowrap px-3 py-3 sm:py-2.5">
-                          <span style={{ background: m.bg, color: m.color }} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold">
-                            {c.value === c.done && <Check size={11} strokeWidth={3} aria-hidden="true" />} {c.value === "pending" ? "Not decided" : m.label}
+                          <span style={{ background: m.bg, color: m.color }} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[0.6875rem] font-bold">
+                            {c.value === c.done && <Check size="0.6875rem" strokeWidth={3} aria-hidden="true" />} {c.value === "pending" ? "Not decided" : m.label}
                           </span>
                           {c.value !== c.done && c.value !== "waiting" && !r.decided && (
-                            <button type="button" onClick={() => (c.value !== "pending" ? setReportFor(r.paper) : router.push(`/chair/${encodeURIComponent(conference.id)}/${c.page}`))} className="mt-1.5 block cursor-pointer text-[11px] font-bold text-primary hover:underline">{c.value !== "pending" ? "View report" : c.cta}</button>
+                            <button type="button" onClick={() => (c.value !== "pending" ? setReportFor(r.paper) : router.push(`/chair/${encodeURIComponent(conference.id)}/${c.page}`))} className="mt-1.5 block cursor-pointer text-[0.6875rem] font-bold text-primary hover:underline">{c.value !== "pending" ? "View report" : c.cta}</button>
                           )}
                         </td>
                       );
                     })}
-                    <td data-nav-stop className="min-w-[170px] px-3 py-2.5">
+                    <td data-nav-stop className="min-w-[10.625rem] px-3 py-2.5">
                       {r.reviewers.length === 0 && declinedShown(r).length === 0 ? <span className="text-xs font-semibold text-ink-muted">0 assigned</span> : (
-                        <Lines r={r} cell={(x) => (<><span className="relative inline-flex shrink-0"><span title={`${x.r.name} — ${REVIEWER_STATE[x.state].label}`} style={{ color: REVIEWER_STATE[x.state].color, boxShadow: `0 0 0 2px #FFFFFF, 0 0 0 3px ${REVIEWER_STATE[x.state].color}` }} className="ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[9.5px] font-bold">{initials(x.r.name)}</span>{!r.decided && !x.r.review && <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); setRemoveError(""); setRemoveFor({ row: r, x }); }} aria-label={`Remove ${x.r.name}`} title="Take this reviewer off the paper" className="absolute -right-1.5 -top-1.5 inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full border border-white bg-ink-faint text-white shadow-sm transition-colors hover:bg-danger-ink focus-visible:bg-danger-ink disabled:cursor-not-allowed disabled:opacity-50"><X size={9} strokeWidth={3.5} aria-hidden="true" /></button>}</span><ReviewerHover info={infoOf(x)}><span className="flex min-w-0 flex-col"><span className="flex min-w-0 items-center gap-1"><span className="max-w-[130px] truncate text-[13px] font-semibold leading-tight text-navy">{x.r.name}</span></span><span className="max-w-[150px] truncate text-[10.5px] leading-tight text-ink-faint">{x.r.email}</span></span></ReviewerHover></>)} />
+                        <Lines r={r} cell={(x) => (<><span className="relative inline-flex shrink-0"><span title={`${x.r.name} — ${REVIEWER_STATE[x.state].label}`} style={{ color: REVIEWER_STATE[x.state].color, boxShadow: `0 0 0 2px #FFFFFF, 0 0 0 3px ${REVIEWER_STATE[x.state].color}` }} className="ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[0.5938rem] font-bold">{initials(x.r.name)}</span>{!r.decided && !x.r.review && <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); setRemoveError(""); setRemoveFor({ row: r, x }); }} aria-label={`Remove ${x.r.name}`} title="Take this reviewer off the paper" className="absolute -right-1.5 -top-1.5 inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full border border-white bg-ink-faint text-white shadow-sm transition-colors hover:bg-danger-ink focus-visible:bg-danger-ink disabled:cursor-not-allowed disabled:opacity-50"><X size="0.5625rem" strokeWidth={3.5} aria-hidden="true" /></button>}</span><ReviewerHover info={infoOf(x)}><span className="flex min-w-0 flex-col"><span className="flex min-w-0 items-center gap-1"><span className="max-w-[8.125rem] truncate text-[0.8125rem] font-semibold leading-tight text-navy">{x.r.name}</span></span></span></ReviewerHover></>)} />
                       )}
                     {assignHint(r)}</td>
-                    <td className="px-3 py-2.5"><Lines r={r} cell={(x) => <span title={REVIEWER_STATE[x.state].label} style={{ color: REVIEWER_STATE[x.state].color, background: `color-mix(in srgb, ${REVIEWER_STATE[x.state].color} 7%, white)` }} className="rounded-full px-2 py-0.5 text-[11px] font-bold">{REVIEWER_STATE[x.state].word}</span>} /></td>
-                    <td data-nav-stop className="px-3 py-2.5"><Lines r={r} cell={(x) => <><span className={`text-xs font-bold ${x.lateDays ? "text-danger-ink" : x.r.review ? "text-ink-faint" : "text-ink"}`}>{x.r.due ? day(x.r.due) : "—"}</span>{x.lateDays > 0 && <span className="text-[11px] text-danger-ink">{x.lateDays}d late</span>}{!r.decided && canRemind(x) && (reminded.includes(x.r.assignmentId)
-                      ? <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink-faint"><Check size={11} aria-hidden="true" /> Reminded</span>
-                      : <button type="button" disabled={busy} onClick={() => void remindMany([remindOf(r, x)])} className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-bold text-primary hover:underline disabled:opacity-50"><Bell size={11} aria-hidden="true" /> Send reminder</button>)}</>} /></td>
+                    <td className="px-3 py-2.5"><Lines compact r={r} cell={(x) => <span title={REVIEWER_STATE[x.state].label} style={{ color: REVIEWER_STATE[x.state].color, background: `color-mix(in srgb, ${REVIEWER_STATE[x.state].color} 7%, white)` }} className="rounded-full px-2 py-0.5 text-[0.6875rem] font-bold">{REVIEWER_STATE[x.state].word}</span>} /></td>
+                    <td data-nav-stop className="px-3 py-2.5"><Lines compact r={r} cell={(x) => <><span className={`text-xs font-bold ${x.lateDays ? "text-danger-ink" : x.r.review ? "text-ink-faint" : "text-ink"}`}>{x.r.due ? day(x.r.due) : "—"}</span>{x.lateDays > 0 && <span className="text-[0.6875rem] text-danger-ink">{x.lateDays}d late</span>}{!r.decided && canRemind(x) && (reminded.includes(x.r.assignmentId)
+                      ? <span className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-ink-faint"><Check size="0.6875rem" aria-hidden="true" /> Reminded</span>
+                      : <button type="button" disabled={busy} onClick={() => void remindMany([remindOf(r, x)])} className="inline-flex cursor-pointer items-center gap-1 text-[0.6875rem] font-bold text-primary hover:underline disabled:opacity-50"><Bell size="0.6875rem" aria-hidden="true" /> Send reminder</button>)}</>} /></td>
                     <td className="whitespace-nowrap px-3 py-2.5">
-                      <Lines r={r} cell={(x) => (x.r.review?.score ? <><span className="text-[13px] font-extrabold text-navy">{x.r.review.score}<span className="text-[10.5px] font-semibold text-ink-faint">/5</span></span>{typeof x.r.review.answers["f-decision"] === "string" && <span className="text-[11px] text-ink-muted">{String(x.r.review.answers["f-decision"])}</span>}</> : <span className="text-ink-faint">—</span>)} />
-                      {r.reviewers.length > 0 && (
-                        <div className={`${LINE} mt-0.5 border-t border-line`}>
-                          {r.avg != null ? <><span className="text-[13px] font-extrabold text-navy">Avg {r.avg}<span className="text-[10.5px] font-semibold text-ink-faint">/5</span></span>{r.split && <span title="Reviewers disagree — a recommendation split or a score gap of 2+" className="rounded-md bg-warning-soft px-1.5 py-0.5 text-[10.5px] font-bold text-warning-ink">Split</span>}</> : <span className="text-[11px] text-ink-faint">No scores yet</span>}
-                        </div>
-                      )}
+                      <Lines compact r={r} cell={(x) => (x.r.review?.score ? <><span className="text-[0.8125rem] font-extrabold text-navy">{x.r.review.score}<span className="text-[0.6563rem] font-semibold text-ink-faint">/5</span></span>{typeof x.r.review.answers["f-decision"] === "string" && <span className="text-[0.6875rem] text-ink-muted">{String(x.r.review.answers["f-decision"])}</span>}</> : <span className="text-ink-faint">—</span>)} />
                     </td>
                     <td data-nav-stop style={STICKY_DECISION} className="px-3 py-3 sm:py-2.5">
-                      <div className="min-w-[132px]">
+                      <div className="min-w-[8.25rem]">
                         <select value={value} disabled={!canDecide || busy} aria-label={`Decision for ${showPaperId(r.paper.id)}`} title={canDecide ? undefined : reason} onChange={(e) => void decide(r, e.target.value)}
                           style={{ color: `color-mix(in srgb, ${color} 78%, #000000)`, background: cur ? `${cur.color}1A` : "var(--muted)", border: `1.5px solid ${value === "pending" ? "var(--border)" : "transparent"}` }}
                           className="h-8 w-full cursor-pointer rounded-md pl-2 pr-6 text-xs font-bold outline-none disabled:cursor-not-allowed disabled:opacity-60">
@@ -760,10 +756,11 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                           {cur && !decTypes.some((t) => t.id === cur.id) && <option value={cur.id} disabled>{cur.label}</option>}
                           {r.decided && !cur && <option value="decided" disabled>{OUTCOME_LABEL[r.paper.outcome] ?? r.paper.outcome}</option>}
                         </select>
-                        {!canDecide && <div className="mt-1 text-[11px] text-ink-faint">{reason}</div>}
-                        {canDecide && !r.decided && r.reviewers.length < r.target && <div className="mt-1 text-[11px] font-semibold text-warning-ink">Only {r.reviewers.length} of {r.target} reviewers</div>}
-                        {canDecide && !r.decided && (r.stage === "ready" ? <div className="mt-1 text-[11px] font-semibold text-success-ink">All reviews in</div> : pendingReviews > 0 && <div className="mt-1 text-[11px] font-semibold text-warning-ink">{pendingReviews} review{pendingReviews === 1 ? "" : "s"} still pending</div>)}
-                        {r.unsent && <div className="mt-1 text-[11px] font-semibold text-warning-ink">Not sent to authors</div>}
+                        {!canDecide && <div className="mt-1 text-[0.6875rem] text-ink-faint">{reason}</div>}
+                        {canDecide && !r.decided && r.reviewers.length < r.target && <div className="mt-1 text-[0.6875rem] font-semibold text-warning-ink">Only {r.reviewers.length} of {r.target} reviewers</div>}
+                        {canDecide && !r.decided && (r.stage === "ready" ? <div className="mt-1 text-[0.6875rem] font-semibold text-success-ink">All reviews in</div> : pendingReviews > 0 && <div className="mt-1 text-[0.6875rem] font-semibold text-warning-ink">{pendingReviews} review{pendingReviews === 1 ? "" : "s"} still pending</div>)}
+                        {r.unsent && <div className="mt-1 text-[0.6875rem] font-semibold text-warning-ink">Not sent to authors</div>}
+                        {r.reviewers.length > 1 && r.avg != null && <div className="mt-1 flex items-center gap-1.5 text-[0.6875rem] font-bold text-navy"><span>Avg {r.avg}<span className="font-semibold text-ink-faint">/5</span></span>{r.split && <span title="Reviewers disagree — a recommendation split or a score gap of 2+" className="rounded-md bg-warning-soft px-1.5 py-0.5 text-[0.6563rem] font-bold text-warning-ink">Split</span>}</div>}
                       </div>
                     </td>
                     {show("plagiarism") && (
@@ -771,7 +768,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                         {similarityOf(r) === null ? <span className="text-ink-faint">—</span> : (
                           <span style={{ color: similarityOf(r)! > similarityLimit ? (plCleared(r) ? "#B45309" : "var(--danger-ink)") : "var(--ink-soft)" }} className="text-xs font-bold tabular-nums">{similarityOf(r)}%</span>
                         )}
-                        {plCleared(r) && similarityOf(r) !== null && similarityOf(r)! > similarityLimit && <div className="text-[10px] text-ink-faint">cleared</div>}
+                        {plCleared(r) && similarityOf(r) !== null && similarityOf(r)! > similarityLimit && <div className="text-[0.625rem] text-ink-faint">cleared</div>}
                       </td>
                     )}
                     {show("confidence") && <td className="px-3 py-3 text-center sm:py-2.5 text-xs font-semibold text-ink-soft">{confidenceOf(r) == null ? "—" : confidenceOf(r)! >= 2.5 ? "High" : confidenceOf(r)! >= 1.5 ? "Medium" : "Low"}</td>}
@@ -785,26 +782,26 @@ export function PeerReviewPage({ slug }: { slug: string }) {
           </table>
           {rows.length === 0 && (
             <div className="py-14 text-center">
-              <FileCheck size={26} aria-hidden="true" className="mx-auto mb-2 text-line-strong" />
+              <FileCheck size="1.625rem" aria-hidden="true" className="mx-auto mb-2 text-line-strong" />
               <p className="text-sm font-semibold text-navy">{paged.error ?? (paged.loading ? "Loading peer review…" : paged.all ? "No papers match this view." : "No submitted papers yet.")}</p>
               {paged.all > 0 && <button type="button" onClick={() => { setFilter("all"); setTrack("all"); clear(); }} className="mt-1 text-sm font-bold text-primary hover:underline">Show all papers</button>}
             </div>
           )}
         </div>
-        <p className="flex items-center gap-1.5 text-[11.5px] text-ink-faint"><Info size={12} aria-hidden="true" /> Papers get reviewers once they&apos;re plagiarism clear on the Plagiarism page.</p>
+        <p className="flex items-center gap-1.5 text-[0.7188rem] text-ink-faint"><Info size="0.75rem" aria-hidden="true" /> Papers get reviewers once they&apos;re plagiarism clear on the Plagiarism page.</p>
       </div>
 
       <Dialog open={notifyOpen} onClose={() => { setNotifyOpen(false); setNotes({}); }} title="Notify authors" description={`${unsent.length} decision${unsent.length === 1 ? "" : "s"} · one email to each paper’s authors`} size="md">
         <ul className="max-h-[46vh] divide-y divide-muted overflow-y-auto rounded-xl border border-line">
           {unsent.map((r) => (
             <li key={r.id} className="px-4 py-2.5">
-              <div className="flex items-center gap-3"><div className="min-w-0 flex-1"><div className="text-[11px] font-bold text-ink-muted">{showPaperId(r.paperId)}</div><div className="truncate text-[13px] font-semibold text-navy">{r.title}</div></div><span className="shrink-0 text-[11px] font-semibold text-ink-muted">{r.shared} comment(s) shared</span><span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-ink-soft">{r.typeLabel}</span></div>
-              <label htmlFor={`notify-note-${r.id}`} className="mt-2 block text-[11px] font-semibold text-ink-soft">Note to the authors <span className="font-normal text-ink-faint">(optional)</span></label>
+              <div className="flex items-center gap-3"><div className="min-w-0 flex-1"><div className="text-[0.6875rem] font-bold text-ink-muted">{showPaperId(r.paperId)}</div><div className="truncate text-[0.8125rem] font-semibold text-navy">{r.title}</div></div><span className="shrink-0 text-[0.6875rem] font-semibold text-ink-muted">{r.shared} comment(s) shared</span><span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] font-bold text-ink-soft">{r.typeLabel}</span></div>
+              <label htmlFor={`notify-note-${r.id}`} className="mt-2 block text-[0.6875rem] font-semibold text-ink-soft">Note to the authors <span className="font-normal text-ink-faint">(optional)</span></label>
               <textarea id={`notify-note-${r.id}`} rows={2} maxLength={5000} value={notes[r.id] ?? ""} disabled={busy} onChange={(e) => setNotes((cur) => ({ ...cur, [r.id]: e.target.value }))} placeholder="Leave empty to send the note saved with the decision, if there is one" className="mt-1 w-full resize-y rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink outline-none focus:border-primary" />
             </li>
           ))}
         </ul>
-        <div className="mt-5 flex justify-end gap-2"><Button variant="outline" onClick={() => { setNotifyOpen(false); setNotes({}); }} disabled={busy}>Cancel</Button><Button onClick={() => void notifyAll()} disabled={busy}><Send size={15} aria-hidden="true" /> {busy ? "Sending…" : `Send ${unsent.length} email${unsent.length === 1 ? "" : "s"}`}</Button></div>
+        <div className="mt-5 flex justify-end gap-2"><Button variant="outline" onClick={() => { setNotifyOpen(false); setNotes({}); }} disabled={busy}>Cancel</Button><Button onClick={() => void notifyAll()} disabled={busy}><Send size="0.9375rem" aria-hidden="true" /> {busy ? "Sending…" : `Send ${unsent.length} email${unsent.length === 1 ? "" : "s"}`}</Button></div>
       </Dialog>
       {assignFor && assignRow && pool && <AssignReviewerPopover row={assignRow} candidates={candidatesFor(assignRow)} maxLoad={maxLoad} deadline={dueDefault} anchor={assignFor.rect} busy={busy} onAssign={(rev, due) => void assignOne(assignRow, rev, due)} onInvite={() => { setAddError(""); setAddFor(assignRow.paper.dbId); setAssignFor(null); }} onClose={() => setAssignFor(null)} />}
       <Dialog open={removeFor !== null} onClose={() => { if (!busy) setRemoveFor(null); }} title={removeFor ? `Take ${removeFor.x.r.name} off ${showPaperId(removeFor.row.paper.id)}?` : "Remove reviewer"} size="md">
@@ -819,7 +816,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
             {removeError && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{removeError}</p>}
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" disabled={busy} onClick={() => setRemoveFor(null)} className="h-10 cursor-pointer rounded-xl px-4 text-sm font-semibold text-ink-muted hover:bg-canvas disabled:opacity-50">Keep reviewer</button>
-              <button type="button" disabled={busy} onClick={() => void removeNow()} className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-danger px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"><UserMinus size={14} aria-hidden="true" /> {busy ? "Removing…" : "Remove reviewer"}</button>
+              <button type="button" disabled={busy} onClick={() => void removeNow()} className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-danger px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"><UserMinus size="0.875rem" aria-hidden="true" /> {busy ? "Removing…" : "Remove reviewer"}</button>
             </div>
           </div>
         )}

@@ -38,9 +38,9 @@ function WatchlistSortHeader({ field, label, sortField, sortAsc, onSort }: { fie
       <span className="inline-flex items-center gap-1">
         {label}
         {sortField === field ? (
-          sortAsc ? <ChevronUp size={12} /> : <ChevronDown size={12} />
+          sortAsc ? <ChevronUp size="0.75rem" /> : <ChevronDown size="0.75rem" />
         ) : (
-          <ChevronsUpDown size={12} style={{ color: "var(--border-strong)" }} />
+          <ChevronsUpDown size="0.75rem" style={{ color: "var(--border-strong)" }} />
         )}
       </span>
     </th>
@@ -130,7 +130,7 @@ export function WatchlistPage() {
             Conferences you're keeping an eye on for their submission deadlines. Click an acronym to open the CFP, or search below to add another.
           </p>
           <div className="relative w-full sm:w-72">
-            <Search size={14} style={{ color: "var(--ink-faint)" }} className="absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search size="0.875rem" style={{ color: "var(--ink-faint)" }} className="absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -150,7 +150,7 @@ export function WatchlistPage() {
                       <span style={{ color: "var(--ink)" }} className="text-sm font-semibold block truncate">{c.acronym}</span>
                       <span style={{ color: "var(--ink-faint)" }} className="text-xs block truncate">{c.name}</span>
                     </span>
-                    <Plus size={14} style={{ color: "var(--primary)" }} className="shrink-0" />
+                    <Plus size="0.875rem" style={{ color: "var(--primary)" }} className="shrink-0" />
                   </button>
                 ))}
               </div>
@@ -161,7 +161,7 @@ export function WatchlistPage() {
         <div style={{ border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" }} className="bg-white rounded-2xl overflow-hidden">
           {sorted.length === 0 ? (
             <div className="py-14 text-center">
-              <Star size={28} style={{ color: "var(--border-strong)" }} className="mx-auto mb-2" />
+              <Star size="1.75rem" style={{ color: "var(--border-strong)" }} className="mx-auto mb-2" />
               <p style={{ color: "var(--ink-faint)" }} className="text-sm">Your watchlist is empty — search above to add a CFP.</p>
             </div>
           ) : (
@@ -210,7 +210,7 @@ export function WatchlistPage() {
                             {w.topics.map((t, ti) => {
                               const c = CFP_TOPIC_COLORS[ti % CFP_TOPIC_COLORS.length];
                               return (
-                                <span key={t} style={{ background: c.bg, color: c.color }} className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full capitalize">{t}</span>
+                                <span key={t} style={{ background: c.bg, color: c.color }} className="text-[0.6563rem] font-semibold px-2 py-0.5 rounded-full capitalize">{t}</span>
                               );
                             })}
                           </div>
@@ -235,7 +235,7 @@ export function WatchlistPage() {
             style={{ background: selectedCount > 0 ? "var(--danger)" : "var(--muted)", color: selectedCount > 0 ? "#FFFFFF" : "var(--ink-faint)" }}
             className="mt-5 flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-bold transition-colors disabled:cursor-not-allowed cursor-pointer"
           >
-            <Trash2 size={14} /> Remove Selected{selectedCount > 0 ? ` (${selectedCount})` : ""}
+            <Trash2 size="0.875rem" /> Remove Selected{selectedCount > 0 ? ` (${selectedCount})` : ""}
           </button>
         )}
       </div>

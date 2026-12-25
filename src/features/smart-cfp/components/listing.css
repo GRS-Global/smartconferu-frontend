@@ -7,9 +7,9 @@
 /* ---------- hero ---------- */
 .lp-hero { position: relative; isolation: isolate; overflow: hidden; background: #fbfaff; }
 .lp-aurora { position: absolute; z-index: -1; border-radius: 50%; filter: blur(70px); opacity: .75; animation: lp-drift 18s ease-in-out infinite alternate; }
-.lp-aurora-a { width: 620px; height: 620px; left: -180px; top: -220px; background: radial-gradient(circle, #c4b5fd 0%, transparent 65%); }
-.lp-aurora-b { width: 560px; height: 560px; right: -160px; top: -120px; background: radial-gradient(circle, #a5f3fc 0%, transparent 65%); animation-delay: -6s; }
-.lp-aurora-c { width: 520px; height: 520px; left: 38%; bottom: -320px; background: radial-gradient(circle, #fbcfe8 0%, transparent 65%); animation-delay: -12s; }
+.lp-aurora-a { width: 38.75rem; height: 38.75rem; left: -180px; top: -220px; background: radial-gradient(circle, #c4b5fd 0%, transparent 65%); }
+.lp-aurora-b { width: 35rem; height: 35rem; right: -160px; top: -120px; background: radial-gradient(circle, #a5f3fc 0%, transparent 65%); animation-delay: -6s; }
+.lp-aurora-c { width: 32.5rem; height: 32.5rem; left: 38%; bottom: -320px; background: radial-gradient(circle, #fbcfe8 0%, transparent 65%); animation-delay: -12s; }
 .lp-gridlines {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background-image: linear-gradient(rgba(46, 16, 101, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(46, 16, 101, .05) 1px, transparent 1px);

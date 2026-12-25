@@ -45,7 +45,7 @@ export function NavDropdown({ group }: { group: NavGroup }) {
         )}
       >
         {group.label}
-        <ChevronDown size={13} aria-hidden="true" className={cn("shrink-0 transition-transform duration-150", open && "rotate-180")} />
+        <ChevronDown size="0.8125rem" aria-hidden="true" className={cn("shrink-0 transition-transform duration-150", open && "rotate-180")} />
       </button>
       {open && (
         // pt-2 bridges the gap under the button so moving the mouse down does not close the menu (as in the prototype).

@@ -140,18 +140,18 @@ export function PhotoCropper({ src, onCancel, onApply, applyRef }: {
         )}
         <div aria-hidden="true" style={{ boxShadow: "0 0 0 999px rgba(15,23,42,0.55)" }} className="pointer-events-none absolute inset-2 rounded-full border-2 border-white/90" />
       </div>
-      <div className="flex w-full max-w-[280px] items-center gap-2 text-ink-muted">
-        <button type="button" onClick={() => setZoomTo(zoom - 0.2)} disabled={zoom <= 1} aria-label="Zoom out" title="Zoom out" className={iconBtn}><ZoomOut size={16} aria-hidden="true" /></button>
+      <div className="flex w-full max-w-[17.5rem] items-center gap-2 text-ink-muted">
+        <button type="button" onClick={() => setZoomTo(zoom - 0.2)} disabled={zoom <= 1} aria-label="Zoom out" title="Zoom out" className={iconBtn}><ZoomOut size="1rem" aria-hidden="true" /></button>
         <input type="range" min={1} max={CROP_MAX_ZOOM} step={0.01} value={zoom} onChange={(e) => setZoomTo(Number(e.target.value))} aria-label="Zoom" className="flex-1 accent-[var(--primary)]" />
-        <button type="button" onClick={() => setZoomTo(zoom + 0.2)} disabled={zoom >= CROP_MAX_ZOOM} aria-label="Zoom in" title="Zoom in" className={iconBtn}><ZoomIn size={16} aria-hidden="true" /></button>
+        <button type="button" onClick={() => setZoomTo(zoom + 0.2)} disabled={zoom >= CROP_MAX_ZOOM} aria-label="Zoom in" title="Zoom in" className={iconBtn}><ZoomIn size="1rem" aria-hidden="true" /></button>
         <span className="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />
-        <button type="button" onClick={rotate} disabled={!img} aria-label="Rotate 90 degrees" title="Rotate" className={iconBtn}><RotateCw size={16} aria-hidden="true" /></button>
+        <button type="button" onClick={rotate} disabled={!img} aria-label="Rotate 90 degrees" title="Rotate" className={iconBtn}><RotateCw size="1rem" aria-hidden="true" /></button>
       </div>
-      <p className="-mt-1 text-[11px] text-ink-muted">Drag to position · scroll or use the slider to zoom</p>
-      {error && <p role="alert" className="text-[11.5px] text-danger-ink">{error}</p>}
+      <p className="-mt-1 text-[0.6875rem] text-ink-muted">Drag to position · scroll or use the slider to zoom</p>
+      {error && <p role="alert" className="text-[0.7188rem] text-danger-ink">{error}</p>}
       <div className="flex w-full justify-end gap-2">
         <button type="button" onClick={onCancel} className="h-9 rounded-lg px-4 text-sm font-semibold text-ink-muted hover:bg-canvas">Cancel</button>
-        <button type="button" onClick={() => void apply()} disabled={!img} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"><Crop size={14} aria-hidden="true" /> Apply</button>
+        <button type="button" onClick={() => void apply()} disabled={!img} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"><Crop size="0.875rem" aria-hidden="true" /> Apply</button>
       </div>
     </div>
   );

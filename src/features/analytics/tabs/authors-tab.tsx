@@ -20,12 +20,12 @@ function Callout({ label, descriptor, value, sublabel }: { label: string; descri
   return (
     <div style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="rounded-xl px-4 py-3 flex items-center justify-between gap-3 mb-3">
       <div className="min-w-0">
-        <div style={{ color: "var(--ink-faint)" }} className="text-[10px] font-bold uppercase tracking-wide">{label}</div>
+        <div style={{ color: "var(--ink-faint)" }} className="text-[0.625rem] font-bold uppercase tracking-wide">{label}</div>
         <div style={{ color: "var(--ink-muted)" }} className="text-xs mt-0.5">{descriptor}</div>
       </div>
       <div className="text-right shrink-0">
         <div style={{ color: "var(--navy)" }} className="text-xl font-extrabold leading-none">{value}</div>
-        <div style={{ color: "var(--ink-faint)" }} className="text-[11px] mt-0.5">{sublabel}</div>
+        <div style={{ color: "var(--ink-faint)" }} className="text-[0.6875rem] mt-0.5">{sublabel}</div>
       </div>
     </div>
   );
@@ -77,7 +77,7 @@ export default function AuthorsTab({ data }: { data: AnalyticsData }) {
             ].map((k) => (
               <div key={k.label} style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="rounded-lg px-2 py-2 text-center">
                 <div style={{ color: "var(--navy)" }} className="text-sm font-extrabold">{k.value}</div>
-                <div style={{ color: "var(--ink-faint)" }} className="text-[9.5px] font-semibold uppercase tracking-wide mt-0.5 leading-tight">{k.label}</div>
+                <div style={{ color: "var(--ink-faint)" }} className="text-[0.5938rem] font-semibold uppercase tracking-wide mt-0.5 leading-tight">{k.label}</div>
               </div>
             ))}
           </div>
@@ -108,7 +108,7 @@ export default function AuthorsTab({ data }: { data: AnalyticsData }) {
             ].map((k) => (
               <div key={k.label} style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="rounded-lg px-2 py-2 text-center">
                 <div style={{ color: "var(--navy)" }} className="text-sm font-extrabold">{k.value}</div>
-                <div style={{ color: "var(--ink-faint)" }} className="text-[9.5px] font-semibold uppercase tracking-wide mt-0.5 leading-tight">{k.label}</div>
+                <div style={{ color: "var(--ink-faint)" }} className="text-[0.5938rem] font-semibold uppercase tracking-wide mt-0.5 leading-tight">{k.label}</div>
               </div>
             ))}
           </div>

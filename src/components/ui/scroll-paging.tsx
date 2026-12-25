@@ -41,7 +41,7 @@ export function ListScrollEnd({ paging, noun = "rows", colSpan }: { paging: { sh
   if (total === 0) return null;
   const n = (v: number) => v.toLocaleString("en-US");
   const end = (
-    <div ref={ref} className="flex items-center justify-center gap-3 px-6 py-4 text-[13px]" style={{ borderTop: "1px solid var(--border)", color: "var(--text-muted)" }}>
+    <div ref={ref} className="flex items-center justify-center gap-3 px-6 py-4 text-[0.8125rem]" style={{ borderTop: "1px solid var(--border)", color: "var(--text-muted)" }}>
       {hasMore ? (
         <button type="button" onClick={() => { setStalledAt(null); ask(); }} disabled={busy} aria-busy={busy} className="inline-flex cursor-pointer items-center gap-2 font-semibold disabled:cursor-default" style={{ color: "var(--primary)" }}>
           <Loader2 size={busy ? 18 : 14} className={busy ? "animate-spin" : ""} aria-hidden="true" />

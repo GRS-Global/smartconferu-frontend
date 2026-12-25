@@ -19,7 +19,7 @@ function TitleCell({ title, sub }: { title: string; sub?: string | null }) {
         {title}
       </p>
       {sub && (
-        <p className="text-[12.5px] truncate max-w-[320px]" style={{ color: "var(--text-muted)" }}>
+        <p className="text-[0.7813rem] truncate max-w-[20rem]" style={{ color: "var(--text-muted)" }}>
           {sub}
         </p>
       )}
@@ -36,14 +36,14 @@ function Person({ name }: { name: string }) {
 }
 function CheckRow({ ok, label, detail }: { ok: boolean; label: string; detail?: string | null }) {
   return (
-    <li className="flex items-start gap-2.5 py-2 text-[13.5px]">
+    <li className="flex items-start gap-2.5 py-2 text-[0.8438rem]">
       <span className="w-5 h-5 rounded-full inline-flex items-center justify-center shrink-0 mt-px" style={{ background: ok ? "var(--success-soft)" : "var(--warning-soft)", color: ok ? "var(--success-ink)" : "var(--warning-ink)" }}>
-        {ok ? <Check size={12} strokeWidth={3} /> : <AlertTriangle size={12} />}
+        {ok ? <Check size="0.75rem" strokeWidth={3} /> : <AlertTriangle size="0.75rem" />}
       </span>
       <span>
         <span style={{ color: "var(--text)" }}>{label}</span>
         {detail && (
-          <span className="block text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+          <span className="block text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>
             {detail}
           </span>
         )}
@@ -117,7 +117,7 @@ export function LicenseRequestsPage() {
               />
             </Section>
             <Section title="Reason">
-              <p className="text-[13.5px] rounded-xl p-4" style={{ background: "var(--muted)", color: "var(--text)" }}>
+              <p className="text-[0.8438rem] rounded-xl p-4" style={{ background: "var(--muted)", color: "var(--text)" }}>
                 {r.reason ?? "No reason given."}
               </p>
             </Section>
@@ -199,12 +199,12 @@ export function CfpReviewPage() {
             const n = cfpFlags(c).length;
             return n ? (
               <Badge tone="warning">
-                <AlertTriangle size={12} />
+                <AlertTriangle size="0.75rem" />
                 {n} issue{n === 1 ? "" : "s"}
               </Badge>
             ) : (
               <Badge tone="success">
-                <Check size={12} />
+                <Check size="0.75rem" />
                 Clean
               </Badge>
             );
@@ -227,7 +227,7 @@ export function CfpReviewPage() {
               </ul>
             </Section>
             {cfpStateOf(c) === "pending" && daysSince(c.createdAt ?? "") > 30 && (
-              <p className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+              <p className="text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>
                 Conference created {fmtDate(c.createdAt)}.
               </p>
             )}

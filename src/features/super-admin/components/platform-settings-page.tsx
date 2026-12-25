@@ -17,10 +17,10 @@ function SwitchCard({ title, on, body, onTurnOn, onTurnOff, busy, icon }: { titl
   return (
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-5">
-        <div className="min-w-[260px] flex-1">
+        <div className="min-w-[16.25rem] flex-1">
           <div className="mb-2 flex flex-wrap items-center gap-2.5">
             {icon}
-            <h2 className="text-[17px] font-extrabold" style={{ color: "var(--text)" }}>{title}</h2>
+            <h2 className="text-[1.0625rem] font-extrabold" style={{ color: "var(--text)" }}>{title}</h2>
             {on ? <Badge tone="success">On</Badge> : <Badge tone="neutral">Off</Badge>}
           </div>
           {body}
@@ -68,11 +68,11 @@ export function PlatformSettingsPage() {
           onTurnOn={() => void save("multiAccountEnabled", true)} onTurnOff={() => setConfirmOff("multiAccountEnabled")}
           body={(
             <>
-              <p className="mb-2 text-[14px] leading-[21px]" style={MUTED}>
+              <p className="mb-2 text-[0.875rem] leading-[1.3125rem]" style={MUTED}>
                 When on, a person can stay signed in to 2 accounts on one browser (for example a chair account and an author account) and switch between them from the
                 account menu. After logging out of one, the login page offers &ldquo;Continue as&hellip;&rdquo; for the other.
               </p>
-              <p className="text-[14px] leading-[21px]" style={MUTED}>
+              <p className="text-[0.875rem] leading-[1.3125rem]" style={MUTED}>
                 When off, a browser keeps one account, as before: no Switch, no Add another account, no &ldquo;Continue as&rdquo; list. Turning it off signs out every
                 second account that is parked in a browser right now; the account each person is working as stays signed in.
               </p>
@@ -80,15 +80,15 @@ export function PlatformSettingsPage() {
           )}
         />
         <SwitchCard
-          title="Email Server" on={settings.emailServerEnabled} busy={busy} icon={<Server size={18} aria-hidden="true" style={{ color: "var(--primary)" }} />}
+          title="Email Server" on={settings.emailServerEnabled} busy={busy} icon={<Server size="1.125rem" aria-hidden="true" style={{ color: "var(--primary)" }} />}
           onTurnOn={() => void save("emailServerEnabled", true)} onTurnOff={() => setConfirmOff("emailServerEnabled")}
           body={(
             <>
-              <p className="mb-2 text-[14px] leading-[21px]" style={MUTED}>
+              <p className="mb-2 text-[0.875rem] leading-[1.3125rem]" style={MUTED}>
                 When on, chairs get &ldquo;Email Server&rdquo; in Conference Settings (and in the guided tour) and can send their conference&apos;s emails through their own
                 mail server, such as their university or company SMTP.
               </p>
-              <p className="text-[14px] leading-[21px]" style={MUTED}>
+              <p className="text-[0.875rem] leading-[1.3125rem]" style={MUTED}>
                 When off, the page is hidden and every conference&apos;s email goes through the platform&apos;s sender, including conferences that had their own server
                 switched on. What chairs have saved is kept, and works again when you turn this back on.
               </p>
@@ -96,7 +96,7 @@ export function PlatformSettingsPage() {
           )}
         />
         {settings.updatedAt && (
-          <p className="text-[12px]" style={{ color: "var(--text-soft)" }}>
+          <p className="text-[0.75rem]" style={{ color: "var(--text-soft)" }}>
             Last changed {fmtDateTime(settings.updatedAt)}{settings.updatedByName ? ` by ${settings.updatedByName}` : ""}.
           </p>
         )}
@@ -113,7 +113,7 @@ export function PlatformSettingsPage() {
             </>
           )}
         >
-          <p className="text-[14px] leading-[21px]" style={MUTED}>
+          <p className="text-[0.875rem] leading-[1.3125rem]" style={MUTED}>
             The account each person is working as stays signed in; only the other one ends. They can sign in to it again whenever they like.
           </p>
         </Modal>
@@ -130,7 +130,7 @@ export function PlatformSettingsPage() {
             </>
           )}
         >
-          <p className="text-[14px] leading-[21px]" style={MUTED}>
+          <p className="text-[0.875rem] leading-[1.3125rem]" style={MUTED}>
             Conferences that were sending through their own server switch to the platform&apos;s sender. Their saved settings are not deleted: turn this on again and they work as before.
           </p>
         </Modal>

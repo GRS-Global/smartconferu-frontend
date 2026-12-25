@@ -67,7 +67,7 @@ function LogDialog({ log, acronym, smtp, onClose }: { log: ChairEmailLog | null;
         <div>
           <div className="mb-1.5 text-xs font-semibold text-ink-faint">Message</div>
           {log.body
-            ? <div className="max-h-[50vh] overflow-y-auto rounded-xl border border-line bg-canvas"><iframe ref={frame} title={`Email: ${log.subject}`} sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcDoc={doc} onLoad={fit} className="block min-h-[240px] w-full border-0" /></div>
+            ? <div className="max-h-[50vh] overflow-y-auto rounded-xl border border-line bg-canvas"><iframe ref={frame} title={`Email: ${log.subject}`} sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcDoc={doc} onLoad={fit} className="block min-h-[15rem] w-full border-0" /></div>
             : <p className="rounded-xl border border-line bg-white p-4 text-sm text-ink-faint">The text of this email was not kept.</p>}
         </div>
       </div>
@@ -114,7 +114,7 @@ export function EmailLogsPage({ slug }: { slug: string }) {
             <select aria-label="Template" value={template} onChange={(e) => reset(setTemplate)(e.target.value)} className={SELECT}><option value="all">All Templates</option>{templates.map((t) => <option key={t} value={t}>{t}</option>)}</select>
             <span className="flex items-center gap-1.5"><input type="date" aria-label="From date" value={from} onChange={(e) => reset(setFrom)(e.target.value)} className={`${DATE_BOX} ${from ? "text-ink" : "text-ink-faint"}`} /><span className="text-xs text-ink-faint">to</span><input type="date" aria-label="To date" value={to} onChange={(e) => reset(setTo)(e.target.value)} className="rounded-lg border border-line bg-canvas px-2.5 py-2 text-xs outline-none" /></span>
           </div>
-          <div className="flex items-center gap-2"><button type="button" onClick={refresh} disabled={refreshing} title="Read the emails and their status again from the server" className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas disabled:cursor-default disabled:opacity-70"><RefreshCw size={13} aria-hidden="true" className={refreshing ? "animate-spin" : ""} /> {refreshing ? "Refreshing…" : "Refresh"}</button><label className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2"><Search size={15} aria-hidden="true" className="text-ink-faint" /><input value={search} onChange={(e) => reset(setSearch)(e.target.value)} placeholder="Search by subject or recipient..." aria-label="Search by subject or recipient" className="-my-2 w-56 bg-transparent py-2 text-sm outline-none" /></label></div>
+          <div className="flex items-center gap-2"><button type="button" onClick={refresh} disabled={refreshing} title="Read the emails and their status again from the server" className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas disabled:cursor-default disabled:opacity-70"><RefreshCw size="0.8125rem" aria-hidden="true" className={refreshing ? "animate-spin" : ""} /> {refreshing ? "Refreshing…" : "Refresh"}</button><label className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2"><Search size="0.9375rem" aria-hidden="true" className="text-ink-faint" /><input value={search} onChange={(e) => reset(setSearch)(e.target.value)} placeholder="Search by subject or recipient..." aria-label="Search by subject or recipient" className="-my-2 w-56 bg-transparent py-2 text-sm outline-none" /></label></div>
         </div>
         {refreshError && <p role="alert" className="mb-3 text-sm text-danger-ink">Couldn’t refresh: {refreshError}</p>}
         <div style={CARD} className="overflow-hidden rounded-2xl bg-white">
@@ -129,7 +129,7 @@ export function EmailLogsPage({ slug }: { slug: string }) {
                       return (
                         <tr key={l.id} style={{ borderBottom: i < shown.length - 1 ? "1px solid var(--muted)" : "none" }} className="transition-colors">
                           <td className="whitespace-nowrap px-4 py-3.5" title={t.utc}><div className="text-xs font-semibold text-ink">{t.date}</div><div className="text-xs text-ink-faint">{t.time} {t.zone}</div></td>
-                          <td className="max-w-0 truncate px-4 py-3.5 text-ink max-lg:min-w-[200px]" title={l.subject}>{l.subject}</td>
+                          <td className="max-w-0 truncate px-4 py-3.5 text-ink max-lg:min-w-[12.5rem]" title={l.subject}>{l.subject}</td>
                           <td className="px-4 py-3.5"><Recipients list={[{ name: l.toName, email: l.toEmail }]} /></td>
                           <td className="px-4 py-3.5"><Recipients list={l.bcc ?? []} /></td>
                           <td className="px-4 py-3.5"><StatusBadge status={l.status} /></td>
@@ -143,14 +143,14 @@ export function EmailLogsPage({ slug }: { slug: string }) {
               <div className="flex items-center justify-between border-t border-line px-5 py-3">
                 <span className="text-xs text-ink-faint">Showing {(safe - 1) * PAGE + 1}–{Math.min(safe * PAGE, filtered.length)} of {filtered.length}</span>
                 <div className="flex items-center gap-1.5">
-                  <button type="button" onClick={() => setPage(Math.max(1, safe - 1))} disabled={safe === 1} aria-label="Previous page" className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-line transition-colors hover:bg-canvas disabled:cursor-not-allowed ${safe === 1 ? "text-ink-faint" : "text-ink-muted"}`}><ChevronLeft size={14} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => setPage(Math.max(1, safe - 1))} disabled={safe === 1} aria-label="Previous page" className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-line transition-colors hover:bg-canvas disabled:cursor-not-allowed ${safe === 1 ? "text-ink-faint" : "text-ink-muted"}`}><ChevronLeft size="0.875rem" aria-hidden="true" /></button>
                   <span className="px-1 text-xs font-semibold text-ink-muted">Page {safe} of {pages}</span>
-                  <button type="button" onClick={() => setPage(Math.min(pages, safe + 1))} disabled={safe === pages} aria-label="Next page" className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-line transition-colors hover:bg-canvas disabled:cursor-not-allowed ${safe === pages ? "text-ink-faint" : "text-ink-muted"}`}><ChevronRight size={14} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => setPage(Math.min(pages, safe + 1))} disabled={safe === pages} aria-label="Next page" className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-line transition-colors hover:bg-canvas disabled:cursor-not-allowed ${safe === pages ? "text-ink-faint" : "text-ink-muted"}`}><ChevronRight size="0.875rem" aria-hidden="true" /></button>
                 </div>
               </div>
             </>
           ) : (
-            <div className="py-14 text-center"><Mail size={28} aria-hidden="true" className="mx-auto mb-2 text-line-strong" /><p className="mb-1 text-sm font-semibold text-ink">{logs.length ? "No emails match these filters" : "No emails sent yet"}</p><p className="text-xs text-ink-faint">{logs.length ? "Change or clear the filters." : "Emails sent by this conference will appear here."}</p></div>
+            <div className="py-14 text-center"><Mail size="1.75rem" aria-hidden="true" className="mx-auto mb-2 text-line-strong" /><p className="mb-1 text-sm font-semibold text-ink">{logs.length ? "No emails match these filters" : "No emails sent yet"}</p><p className="text-xs text-ink-faint">{logs.length ? "Change or clear the filters." : "Emails sent by this conference will appear here."}</p></div>
           )}
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-faint" aria-live="polite">

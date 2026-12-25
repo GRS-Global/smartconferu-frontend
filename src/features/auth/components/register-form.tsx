@@ -107,11 +107,11 @@ export function RegisterForm() {
       </Link>
 
       {confirmEmail ? (
-        <div className="relative z-10 w-full max-w-[800px]">
+        <div className="relative z-10 w-full max-w-[50rem]">
           <CheckYourEmail email={confirmEmail} onChangeEmail={() => { form.resetConsent(); setConfirmEmail(""); }} />
         </div>
       ) : (
-        <div className="reg-card relative z-10 w-full max-w-[800px] overflow-clip rounded-2xl bg-white shadow-2xl">
+        <div className="reg-card relative z-10 w-full max-w-[50rem] overflow-clip rounded-2xl bg-white shadow-2xl">
           <div className="shrink-0 border-b border-line px-8 pb-4 pt-7">
             <h1 className="mb-1 text-xl font-bold text-navy">Create Account</h1>
             <p className="text-sm text-ink-muted">
@@ -162,7 +162,7 @@ export function RegisterForm() {
                 <input id="register-tos" type="checkbox" autoComplete="off" checked={form.agreeTos} onChange={(e) => form.setAgreeTos(e.target.checked)} disabled={disabled || busy} aria-invalid={(form.tosAttempted && !form.agreeTos) || undefined} aria-describedby={form.tosAttempted && !form.agreeTos ? "register-tos-error" : undefined} className="h-4 w-4 cursor-pointer rounded accent-[var(--primary)] outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2" />
                 I agree to the Smartconferu <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">Terms of Service</a>
               </label>
-              {form.tosAttempted && !form.agreeTos && <p id="register-tos-error" role="alert" className="-mt-2 mb-3 text-[11.5px] text-danger-ink">Tick the Terms of Service to create your account.</p>}
+              {form.tosAttempted && !form.agreeTos && <p id="register-tos-error" role="alert" className="-mt-2 mb-3 text-[0.7188rem] text-danger-ink">Tick the Terms of Service to create your account.</p>}
 
               {error && <div className="mb-3"><AuthMessage tone="error">{error}</AuthMessage></div>}
               {done && <div className="mb-3"><AuthMessage>Account created — taking you to Smartconferu…</AuthMessage></div>}
@@ -182,7 +182,7 @@ export function RegisterForm() {
                       : `Tick ${form.checksPending.join(" and ")}`}
               </button>
               {!canContinue && !busy && !done && !disabled && (
-                <p className="mt-2 text-center text-[11.5px] text-ink-faint">
+                <p className="mt-2 text-center text-[0.7188rem] text-ink-faint">
                   {form.pending.length ? `Still needed: ${form.pending.map((k) => REQUIRED_LABELS[k]).join(", ")}` : ""}
                   {form.pending.length > 0 && form.checksPending.length > 0 ? " · " : ""}
                   {form.checksPending.length ? `Tick ${form.checksPending.join(" and ")}` : ""}
@@ -198,7 +198,7 @@ export function RegisterForm() {
       )}
 
       <Link href="/" className="tap relative z-10 mt-4 flex shrink-0 items-center justify-center gap-1 text-xs font-semibold text-white/60 transition-colors hover:text-white">
-        <ChevronLeft size={13} aria-hidden="true" /> Back to home
+        <ChevronLeft size="0.8125rem" aria-hidden="true" /> Back to home
       </Link>
     </>
   );
@@ -209,7 +209,7 @@ function Fields({ form }: { form: Form }) {
   const stateOptions = useStateOptions(values.country);
   const cityOptions = useCityOptions(values.country, values.state);
   const invalid = (key: Parameters<typeof errorOf>[0]) => Boolean(errorOf(key)) || undefined;
-  const err = (key: Parameters<typeof errorOf>[0]) => (errorOf(key) ? <p role="alert" className="mt-1 text-[11.5px] text-danger-ink">{errorOf(key)}</p> : null);
+  const err = (key: Parameters<typeof errorOf>[0]) => (errorOf(key) ? <p role="alert" className="mt-1 text-[0.7188rem] text-danger-ink">{errorOf(key)}</p> : null);
   return (
     <>
       <div className="grid grid-cols-2 gap-3">

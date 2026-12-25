@@ -60,7 +60,7 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
             type="button"
             onClick={() => { void (scope ? markScoped() : n.markAll()); }}
             disabled={n.markingAll || markingScoped || n.pending.size > 0}
-            className="shrink-0 text-[13px] font-bold text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline"
+            className="shrink-0 text-[0.8125rem] font-bold text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline"
           >
             {n.markingAll || markingScoped ? "Marking all as read…" : "Mark all as read"}
           </button>
@@ -161,7 +161,7 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
                   tabIndex={on ? 0 : -1}
                   onClick={() => pickTab(t.key)}
                   onKeyDown={(e) => onTabKey(e, i)}
-                  className={cn("rounded-full border px-3.5 py-2 text-[13px] font-bold transition-colors", on ? "border-navy bg-navy text-white" : "border-line bg-white text-ink-soft hover:bg-canvas hover:text-navy")}
+                  className={cn("rounded-full border px-3.5 py-2 text-[0.8125rem] font-bold transition-colors", on ? "border-navy bg-navy text-white" : "border-line bg-white text-ink-soft hover:bg-canvas hover:text-navy")}
                 >
                   {scope && t.key === "update" ? (scope.role === "reviewer" ? "Review updates" : "Paper updates") : t.label}
                 </button>
@@ -169,15 +169,15 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
             })}
           </div>
           <div className="flex items-center gap-1.5">
-            <input type="date" aria-label="From date" value={days.from} max={days.to || undefined} onChange={(e) => { setDays((d) => ({ ...d, from: e.target.value })); setPage(1); }} style={{ border: "1px solid var(--border)", color: days.from ? "var(--ink)" : "var(--ink-faint)" }} className="rounded-lg bg-white px-2.5 py-2 text-[13px] outline-none" />
+            <input type="date" aria-label="From date" value={days.from} max={days.to || undefined} onChange={(e) => { setDays((d) => ({ ...d, from: e.target.value })); setPage(1); }} style={{ border: "1px solid var(--border)", color: days.from ? "var(--ink)" : "var(--ink-faint)" }} className="rounded-lg bg-white px-2.5 py-2 text-[0.8125rem] outline-none" />
             <span className="text-xs text-ink-faint">to</span>
-            <input type="date" aria-label="To date" value={days.to} min={days.from || undefined} onChange={(e) => { setDays((d) => ({ ...d, to: e.target.value })); setPage(1); }} style={{ border: "1px solid var(--border)", color: days.to ? "var(--ink)" : "var(--ink-faint)" }} className="rounded-lg bg-white px-2.5 py-2 text-[13px] outline-none" />
+            <input type="date" aria-label="To date" value={days.to} min={days.from || undefined} onChange={(e) => { setDays((d) => ({ ...d, to: e.target.value })); setPage(1); }} style={{ border: "1px solid var(--border)", color: days.to ? "var(--ink)" : "var(--ink-faint)" }} className="rounded-lg bg-white px-2.5 py-2 text-[0.8125rem] outline-none" />
             {(days.from || days.to) && <button type="button" onClick={() => { setDays({ from: "", to: "" }); setPage(1); }} className="text-xs font-bold text-primary hover:underline">Clear dates</button>}
           </div>
           {!scope && conferences.length > 1 && (
-            <label className="flex items-center gap-2 text-[13px] font-semibold text-ink-soft">
+            <label className="flex items-center gap-2 text-[0.8125rem] font-semibold text-ink-soft">
               Conference
-              <select value={activeConference} onChange={(e) => { setConference(e.target.value); setPage(1); }} className="rounded-lg border border-line bg-white px-2.5 py-2 text-[13px] text-ink outline-none focus:border-primary">
+              <select value={activeConference} onChange={(e) => { setConference(e.target.value); setPage(1); }} className="rounded-lg border border-line bg-white px-2.5 py-2 text-[0.8125rem] text-ink outline-none focus:border-primary">
                 <option value="all">All conferences</option>
                 {conferences.map(([slug, acronym]) => <option key={slug} value={slug}>{acronym}</option>)}
               </select>
@@ -200,7 +200,7 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
 
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-3">
           <section id="notifications-list" role="tabpanel" aria-labelledby={`notifications-tab-${tab}`} className="overflow-hidden rounded-2xl border border-line bg-white shadow-card xl:col-span-2">
-            {groups.length === 0 && <div className="py-14 text-center"><Bell size={28} aria-hidden="true" className="mx-auto mb-2 text-line-strong" /><p className="text-sm text-ink-faint">Nothing here right now.</p></div>}
+            {groups.length === 0 && <div className="py-14 text-center"><Bell size="1.75rem" aria-hidden="true" className="mx-auto mb-2 text-line-strong" /><p className="text-sm text-ink-faint">Nothing here right now.</p></div>}
             {groups.map(({ g, items: rows }) => (
               <div key={g}>
                 <h2 className="border-b border-muted bg-canvas px-4 py-2.5 text-xs font-extrabold uppercase tracking-wide text-ink-muted sm:px-5">{g}</h2>
@@ -227,7 +227,7 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
             ))}
             {n.hasOlder && (
               <div style={{ borderTop: "1px solid var(--border)" }} className="flex justify-center px-5 py-3">
-                <button type="button" onClick={() => { void n.loadOlder(); }} disabled={n.loadingOlder} className="text-[13px] font-bold text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline">
+                <button type="button" onClick={() => { void n.loadOlder(); }} disabled={n.loadingOlder} className="text-[0.8125rem] font-bold text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline">
                   {n.loadingOlder ? "Loading older…" : "Load older notifications"}
                 </button>
               </div>
@@ -236,9 +236,9 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
               <div style={{ borderTop: "1px solid var(--border)" }} className="flex items-center justify-between px-5 py-3">
                 <span className="text-xs text-ink-faint">Showing {(safe - 1) * PER_PAGE + 1}–{Math.min(safe * PER_PAGE, shown.length)} of {shown.length}</span>
                 <div className="flex items-center gap-1.5">
-                  <button type="button" onClick={() => goPage(Math.max(1, safe - 1))} disabled={safe === 1} style={arrow(safe === 1)} aria-label="Previous page" className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-canvas disabled:cursor-not-allowed"><ChevronLeft size={14} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => goPage(Math.max(1, safe - 1))} disabled={safe === 1} style={arrow(safe === 1)} aria-label="Previous page" className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-canvas disabled:cursor-not-allowed"><ChevronLeft size="0.875rem" aria-hidden="true" /></button>
                   <span className="px-1 text-xs font-semibold text-ink-muted">Page {safe} of {pages}</span>
-                  <button type="button" onClick={() => goPage(Math.min(pages, safe + 1))} disabled={safe === pages} style={arrow(safe === pages)} aria-label="Next page" className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-canvas disabled:cursor-not-allowed"><ChevronRight size={14} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => goPage(Math.min(pages, safe + 1))} disabled={safe === pages} style={arrow(safe === pages)} aria-label="Next page" className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-canvas disabled:cursor-not-allowed"><ChevronRight size="0.875rem" aria-hidden="true" /></button>
                 </div>
               </div>
             )}
@@ -246,14 +246,14 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
 
           <aside className={`flex flex-col gap-4 ${STICKY_SIDE_XL}`}>
             <section aria-labelledby="notification-prefs" className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5 shadow-card">
-              <h2 id="notification-prefs" className="text-[15px] font-extrabold text-navy">How should we tell you?</h2>
+              <h2 id="notification-prefs" className="text-[0.9375rem] font-extrabold text-navy">How should we tell you?</h2>
               {([
                 ["email", "Email me as well", false],
                 ["whatsapp", "WhatsApp / SMS for urgent ones", true],
               ] as const).filter(([key]) => SMS_ALERTS_ENABLED || key !== "whatsapp").map(([key, label, soon]) => (
-                <label key={key} className={`flex items-center justify-between gap-2 text-[13.5px] font-semibold ${soon ? "cursor-not-allowed text-ink-faint" : "cursor-pointer text-ink"}`}>
-                  <span className="flex items-center gap-2">{label}{soon && <span className="rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-bold text-ink-muted">Coming soon</span>}</span>
-                  <input type="checkbox" checked={prefs[key]} disabled={soon} onChange={(e) => setPrefs((p) => ({ ...p, [key]: e.target.checked }))} className="h-[18px] w-[18px] cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50" />
+                <label key={key} className={`flex items-center justify-between gap-2 text-[0.8438rem] font-semibold ${soon ? "cursor-not-allowed text-ink-faint" : "cursor-pointer text-ink"}`}>
+                  <span className="flex items-center gap-2">{label}{soon && <span className="rounded-full bg-muted px-2 py-0.5 text-[0.6563rem] font-bold text-ink-muted">Coming soon</span>}</span>
+                  <input type="checkbox" checked={prefs[key]} disabled={soon} onChange={(e) => setPrefs((p) => ({ ...p, [key]: e.target.checked }))} className="h-[1.125rem] w-[1.125rem] cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50" />
                 </label>
               ))}
               {/* Back with WhatsApp / SMS: <p className="text-xs text-ink-faint">WhatsApp / SMS uses the mobile number in your profile.</p> */}

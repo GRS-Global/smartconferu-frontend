@@ -22,13 +22,13 @@ const DESIGNS: [DesignId, string][] = [["1", "Showcase"], ["2", "Explorer"], ["3
 
 function DesignTabs({ value, onChange }: { value: DesignId; onChange: (d: DesignId) => void }) {
   return (
-    <div role="group" aria-label="Design preview: listing page" className="fixed bottom-4 left-1/2 z-40 flex max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-[18px] sm:gap-1 border border-white/15 bg-[#0b1020] p-1.5 text-white shadow-[0_20px_50px_-12px_rgba(11,16,32,.65)]">
+    <div role="group" aria-label="Design preview: listing page" className="fixed bottom-4 left-1/2 z-40 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-[18px] sm:gap-1 border border-white/15 bg-[#0b1020] p-1.5 text-white shadow-[0_20px_50px_-12px_rgba(11,16,32,.65)]">
       {DESIGNS.map(([id, name]) => {
         const on = id === value;
         return (
           <button key={id} type="button" aria-pressed={on} onClick={() => onChange(id)} className={`flex min-h-11 shrink-0 cursor-pointer flex-col items-center justify-center rounded-[13px] px-2 leading-tight transition-colors sm:px-4 ${on ? "bg-white text-[#0b1020]" : "text-white hover:bg-white/10"}`}>
             <span className="whitespace-nowrap text-xs font-bold sm:text-sm">Design {id}</span>
-            <span className={`hidden whitespace-nowrap text-[11px] font-medium sm:block ${on ? "text-[#475569]" : "text-slate-300"}`}>{name}</span>
+            <span className={`hidden whitespace-nowrap text-[0.6875rem] font-medium sm:block ${on ? "text-[#475569]" : "text-slate-300"}`}>{name}</span>
           </button>
         );
       })}

@@ -38,13 +38,13 @@ export function PublicReceiptPage({ token }: { token: string }) {
         const mm = receiptSheetMm(receiptDoc(receipt));
         return <style>{`@media print { body * { visibility: hidden } .receipt-print, .receipt-print * { visibility: visible } .receipt-print { position: absolute; left: 0; top: 0; width: ${mm.w}mm; height: ${mm.h}mm; overflow: hidden } .receipt-print > div { transform-origin: top left; zoom: ${(mm.w / 25.4 * 96) / 1000} } @page { size: ${mm.w}mm ${mm.h}mm; margin: 0 } }`}</style>;
       })()}
-      <div className="mx-auto flex max-w-[900px] flex-col gap-5">
+      <div className="mx-auto flex max-w-[56.25rem] flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="flex items-center gap-2 text-lg font-extrabold text-navy"><Receipt size={20} aria-hidden="true" className="text-primary" />Payment receipt</h1>
+          <h1 className="flex items-center gap-2 text-lg font-extrabold text-navy"><Receipt size="1.25rem" aria-hidden="true" className="text-primary" />Payment receipt</h1>
           {receipt && (
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => window.print()}><Printer size={14} aria-hidden="true" />Print</Button>
-              <Button size="sm" disabled={busy} onClick={() => { void download(); }}><Download size={14} aria-hidden="true" />{busy ? "Making the PDF…" : "Download PDF"}</Button>
+              <Button variant="outline" size="sm" onClick={() => window.print()}><Printer size="0.875rem" aria-hidden="true" />Print</Button>
+              <Button size="sm" disabled={busy} onClick={() => { void download(); }}><Download size="0.875rem" aria-hidden="true" />{busy ? "Making the PDF…" : "Download PDF"}</Button>
             </div>
           )}
         </div>

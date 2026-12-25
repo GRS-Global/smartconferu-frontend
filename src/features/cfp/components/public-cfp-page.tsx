@@ -45,12 +45,12 @@ export function PublicCfpPage({ page }: { page: string }) {
   }, [page]);
 
   if (state.status === "loading") return <main className="min-h-screen bg-canvas p-8"><div role="status" aria-label="Loading the Call for Papers" className="mx-auto h-64 max-w-5xl animate-pulse rounded-2xl border border-line bg-white" /></main>;
-  if (state.status === "error") return <Message icon={<XCircle size={26} aria-hidden="true" className="text-danger-ink" />}>{state.message}</Message>;
-  if (state.status === "missing") return <Message icon={<Send size={26} aria-hidden="true" className="text-ink-faint" />}>No published call for papers found at <span className="font-semibold">/cfp/{page || "…"}</span> — it may not be published yet, or the address is wrong.</Message>;
+  if (state.status === "error") return <Message icon={<XCircle size="1.625rem" aria-hidden="true" className="text-danger-ink" />}>{state.message}</Message>;
+  if (state.status === "missing") return <Message icon={<Send size="1.625rem" aria-hidden="true" className="text-ink-faint" />}>No published call for papers found at <span className="font-semibold">/cfp/{page || "…"}</span> — it may not be published yet, or the address is wrong.</Message>;
 
   const { cfp } = state;
   // A closed Call for Papers has no public page: the address no longer opens the CFP or its submission form.
-  if (cfp.status === "closed") return <Message icon={<XCircle size={26} aria-hidden="true" className="text-danger-ink" />} title={`${cfp.acronym} has closed its Call for Papers`}>This link no longer takes submissions.</Message>;
+  if (cfp.status === "closed") return <Message icon={<XCircle size="1.625rem" aria-hidden="true" className="text-danger-ink" />} title={`${cfp.acronym} has closed its Call for Papers`}>This link no longer takes submissions.</Message>;
 
   const accent = themeOf(cfp.themeId).accent;
   const html = docOf(cfp.doc, { about: cfp.about, topics: cfp.topics, venue: cfp.venue, city: cfp.city, country: cfp.country, contactEmail: cfp.contactEmail }, cfp.acronym);
@@ -67,24 +67,24 @@ export function PublicCfpPage({ page }: { page: string }) {
             <ConferenceMonogram acronym={cfp.acronym} size={52} onTint />
             <div className="min-w-0">
               <div className="mb-2 flex flex-wrap items-center gap-1.5">
-                <span style={{ background: "rgba(255,255,255,0.16)" }} className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white">Call for Papers</span>
-                <span style={{ background: "rgba(255,255,255,0.16)" }} className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white">Published</span>
+                <span style={{ background: "rgba(255,255,255,0.16)" }} className="rounded-full px-2 py-0.5 text-[0.6875rem] font-bold text-white">Call for Papers</span>
+                <span style={{ background: "rgba(255,255,255,0.16)" }} className="rounded-full px-2 py-0.5 text-[0.6875rem] font-bold text-white">Published</span>
               </div>
               <h1 className="text-2xl font-bold leading-tight text-white">{cfp.acronym}: {cfp.name}</h1>
               <p style={{ color: "rgba(255,255,255,0.82)" }} className="mt-1.5 text-sm"><PlaceName parts={[cfp.venue || cfp.city]} country={cfp.country} />{cfp.submissionDeadline ? `${where ? " · " : ""}${showDate(cfp.submissionDeadline)}` : ""}</p>
             </div>
           </div>
-          <button type="button" onClick={copy} style={{ background: "rgba(255,255,255,0.16)" }} className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-white/25"><Link2 size={13} aria-hidden="true" /> {copied ? "Link copied" : "Share"}</button>
+          <button type="button" onClick={copy} style={{ background: "rgba(255,255,255,0.16)" }} className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-white/25"><Link2 size="0.8125rem" aria-hidden="true" /> {copied ? "Link copied" : "Share"}</button>
         </div>
       </div>
       <div className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-1 px-6">
-          <span aria-current="page" style={{ color: accent, boxShadow: `inset 0 -2.5px 0 ${accent}` }} className="flex items-center gap-1.5 whitespace-nowrap px-4 py-3.5 text-sm font-semibold"><FileText size={14} aria-hidden="true" /> Home</span>
-          <Link href={submit} className="flex items-center gap-1.5 whitespace-nowrap px-4 py-3.5 text-sm font-semibold text-ink-muted transition-colors hover:text-navy"><Send size={14} aria-hidden="true" /> Submission</Link>
+          <span aria-current="page" style={{ color: accent, boxShadow: `inset 0 -2.5px 0 ${accent}` }} className="flex items-center gap-1.5 whitespace-nowrap px-4 py-3.5 text-sm font-semibold"><FileText size="0.875rem" aria-hidden="true" /> Home</span>
+          <Link href={submit} className="flex items-center gap-1.5 whitespace-nowrap px-4 py-3.5 text-sm font-semibold text-ink-muted transition-colors hover:text-navy"><Send size="0.875rem" aria-hidden="true" /> Submission</Link>
         </div>
       </div>
       <div className="mx-auto max-w-5xl px-6 py-8">
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18.75rem]">
           <div style={CARD} className="min-w-0 rounded-2xl bg-white p-6">
             <div style={{ border: "1px solid var(--border)", borderRadius: "0.7rem" }} className="mb-5 overflow-hidden">
               <div className="flex items-center gap-3 px-4 py-2.5">
@@ -106,7 +106,7 @@ export function PublicCfpPage({ page }: { page: string }) {
                 {conferenceDays && <div className="flex justify-between gap-2"><span className="text-ink-faint">Conference</span><span className="text-right font-semibold text-ink">{conferenceDays}</span></div>}
               </div>
             </div>
-            <Link href={submit} style={{ background: accent }} className="flex w-full items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90"><Send size={14} aria-hidden="true" /> Submission form</Link>
+            <Link href={submit} style={{ background: accent }} className="flex w-full items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90"><Send size="0.875rem" aria-hidden="true" /> Submission form</Link>
           </div>
         </div>
       </div>

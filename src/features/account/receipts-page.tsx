@@ -83,7 +83,7 @@ export function ReceiptsPage() {
             Payment History <span style={{ color: "var(--ink-faint)" }} className="font-medium">({receipts.length})</span>
           </h2>
           <div style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="flex items-center gap-2 px-3 py-2 rounded-lg">
-            <Search size={15} style={{ color: "var(--ink-faint)" }} />
+            <Search size="0.9375rem" style={{ color: "var(--ink-faint)" }} />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -121,10 +121,10 @@ export function ReceiptsPage() {
                   <td className="px-5 py-3.5 text-right">
                     <div className="flex items-center justify-end gap-1">
                       <button style={{ color: "var(--ink-faint)" }} className="p-1.5 rounded-lg hover:bg-[var(--primary-soft)] hover:text-[var(--primary)] transition-colors cursor-pointer" onClick={() => openReceipt(r, false)} aria-label={`View invoice for receipt ${r.id}`} title="View invoice">
-                        <Eye size={15} />
+                        <Eye size="0.9375rem" />
                       </button>
                       <button style={{ color: "var(--ink-faint)" }} className="p-1.5 rounded-lg hover:bg-[var(--primary-soft)] hover:text-[var(--primary)] transition-colors cursor-pointer" onClick={() => openReceipt(r, true)} aria-label={`Download receipt ${r.id}`} title="Download receipt">
-                        <Download size={15} />
+                        <Download size="0.9375rem" />
                       </button>
                       <button
                         onClick={() => setConfirmDeleteId(r.id)}
@@ -133,7 +133,7 @@ export function ReceiptsPage() {
                         aria-label={`Delete receipt ${r.id}`}
                         title="Delete receipt"
                       >
-                        <Trash2 size={15} />
+                        <Trash2 size="0.9375rem" />
                       </button>
                     </div>
                   </td>
@@ -143,7 +143,7 @@ export function ReceiptsPage() {
           </table>
           {filtered.length === 0 && (
             <div className="py-14 text-center">
-              <FileText size={28} style={{ color: "var(--border-strong)" }} className="mx-auto mb-2" />
+              <FileText size="1.75rem" style={{ color: "var(--border-strong)" }} className="mx-auto mb-2" />
               <p style={{ color: "var(--ink-faint)" }} className="text-sm">
                 {receipts.length === 0 ? "You have no receipts yet." : "No receipts match your search."}
               </p>
@@ -156,7 +156,7 @@ export function ReceiptsPage() {
         <Modal title="Delete Receipt" onClose={() => setConfirmDeleteId(null)} maxWidth="max-w-sm">
           <div className="flex items-start gap-3 mb-5">
             <div style={{ background: "var(--danger-soft)" }} className="w-10 h-10 rounded-full flex items-center justify-center shrink-0">
-              <AlertTriangle size={18} style={{ color: "var(--danger-ink)" }} />
+              <AlertTriangle size="1.125rem" style={{ color: "var(--danger-ink)" }} />
             </div>
             <p style={{ color: "var(--ink-soft)" }} className="text-sm leading-relaxed">
               Once deleted, you won't be able to access this receipt again. Are you sure you want to continue?

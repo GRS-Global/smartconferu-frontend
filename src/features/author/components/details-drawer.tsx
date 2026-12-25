@@ -18,7 +18,7 @@ const safeUrl = (u: string) => (/^https?:\/\//i.test(u) ? u : "");
 function Section({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-ink-faint"><Icon size={13} aria-hidden="true" /> {title.toUpperCase()}</h3>
+      <h3 className="flex items-center gap-1.5 text-[0.6875rem] font-extrabold tracking-wider text-ink-faint"><Icon size="0.8125rem" aria-hidden="true" /> {title.toUpperCase()}</h3>
       {children}
     </section>
   );
@@ -50,7 +50,7 @@ export function DetailsDrawer({ open, conference, details, tracks, onClose }: { 
       onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}
       aria-label={`${conference.acronym} details`}
-      className="m-0 ml-auto h-full max-h-none w-full max-w-[680px] border-0 bg-transparent p-0 backdrop:bg-slate-900/45"
+      className="m-0 ml-auto h-full max-h-none w-full max-w-[42.5rem] border-0 bg-transparent p-0 backdrop:bg-slate-900/45"
     >
       {open && (
         <aside className="hd-drawer flex h-full w-full flex-col bg-white shadow-2xl">
@@ -58,9 +58,9 @@ export function DetailsDrawer({ open, conference, details, tracks, onClose }: { 
             <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-base font-extrabold text-primary shadow-[0_2px_10px_rgba(124,58,237,0.15)]">{monogram(conference.acronym)}</span>
             <div className="min-w-0 flex-1">
               <div className="text-lg font-extrabold leading-tight text-navy" style={{ letterSpacing: "-0.02em" }}>{conference.acronym}</div>
-              <div className="text-[13px] leading-snug text-ink-soft">{conference.name}</div>
+              <div className="text-[0.8125rem] leading-snug text-ink-soft">{conference.name}</div>
             </div>
-            <button type="button" aria-label="Close" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-white/70"><X size={18} aria-hidden="true" /></button>
+            <button type="button" aria-label="Close" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-white/70"><X size="1.125rem" aria-hidden="true" /></button>
           </div>
           <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-6 py-5">
             <div className="grid grid-cols-2 gap-2.5">
@@ -68,9 +68,9 @@ export function DetailsDrawer({ open, conference, details, tracks, onClose }: { 
                 const Icon = f.icon;
                 const body = (
                   <>
-                    <span className="flex items-center gap-1.5 text-[11px] font-bold text-ink-faint"><Icon size={12} aria-hidden="true" /> {f.label}</span>
-                    <span className={`flex items-center gap-1.5 break-words text-[13px] font-bold leading-snug ${f.href ? "text-primary" : "text-navy"}`}>
-                      {f.flag && <CountryFlag code={countryCodeOf(country)} />}{f.value}{f.href && <ExternalLink size={11} aria-hidden="true" className="shrink-0" />}
+                    <span className="flex items-center gap-1.5 text-[0.6875rem] font-bold text-ink-faint"><Icon size="0.75rem" aria-hidden="true" /> {f.label}</span>
+                    <span className={`flex items-center gap-1.5 break-words text-[0.8125rem] font-bold leading-snug ${f.href ? "text-primary" : "text-navy"}`}>
+                      {f.flag && <CountryFlag code={countryCodeOf(country)} />}{f.value}{f.href && <ExternalLink size="0.6875rem" aria-hidden="true" className="shrink-0" />}
                     </span>
                   </>
                 );
@@ -80,13 +80,13 @@ export function DetailsDrawer({ open, conference, details, tracks, onClose }: { 
                   : <div key={f.label} className={cls}>{body}</div>;
               })}
             </div>
-            <Section icon={BookOpen} title="About"><p className="text-[13.5px] leading-relaxed text-ink">{conference.name}</p></Section>
+            <Section icon={BookOpen} title="About"><p className="text-[0.8438rem] leading-relaxed text-ink">{conference.name}</p></Section>
             {tracks.length > 0 && (
               <Section icon={FileText} title="Tracks">
-                <div className="flex flex-wrap gap-1.5">{tracks.map((t) => <span key={t} className="rounded-full bg-muted px-2.5 py-1 text-[12.5px] font-semibold text-ink-soft">{t}</span>)}</div>
+                <div className="flex flex-wrap gap-1.5">{tracks.map((t) => <span key={t} className="rounded-full bg-muted px-2.5 py-1 text-[0.7813rem] font-semibold text-ink-soft">{t}</span>)}</div>
               </Section>
             )}
-            <p className="text-[13px] text-ink-faint">The organisers haven&apos;t published a full call for papers for this conference.</p>
+            <p className="text-[0.8125rem] text-ink-faint">The organisers haven&apos;t published a full call for papers for this conference.</p>
           </div>
         </aside>
       )}

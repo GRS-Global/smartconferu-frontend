@@ -34,8 +34,8 @@ export function EmailViewer({ item, onClose }: { item: AppNotification | null; o
     <Dialog open={!!item} onClose={onClose} title={e?.subject || item?.title || "Email"} size="lg" icon={Mail}>
       {item && e && (
         <div className="-mx-5 -mb-5 overflow-hidden rounded-b-2xl border-t border-line">
-          {e.template && <p className="px-5 pt-3"><span className="inline-block rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-ink-muted">{e.template}</span></p>}
-          <dl className="mt-3 grid grid-cols-[56px_1fr] gap-x-3 gap-y-1 border-b border-line bg-canvas px-5 py-3 text-[13px] text-ink-soft">
+          {e.template && <p className="px-5 pt-3"><span className="inline-block rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] font-bold text-ink-muted">{e.template}</span></p>}
+          <dl className="mt-3 grid grid-cols-[56px_1fr] gap-x-3 gap-y-1 border-b border-line bg-canvas px-5 py-3 text-[0.8125rem] text-ink-soft">
             <dt className="font-semibold text-ink-muted">From</dt><dd className="min-w-0 break-words">{e.from}</dd>
             <dt className="font-semibold text-ink-muted">To</dt><dd className="min-w-0 break-words">{e.to}</dd>
             <dt className="font-semibold text-ink-muted">Sent</dt><dd>{sentAt(item.createdAt)}</dd>
@@ -47,7 +47,7 @@ export function EmailViewer({ item, onClose }: { item: AppNotification | null; o
               sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
               srcDoc={doc}
               onLoad={fit}
-              className="block min-h-[240px] w-full border-0"
+              className="block min-h-[15rem] w-full border-0"
             />
           </div>
         </div>

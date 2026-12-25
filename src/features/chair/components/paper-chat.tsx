@@ -71,44 +71,44 @@ export function PaperChatPanel({ paper, onClose, onCount }: { paper: ChatPaper; 
   };
   const sectionsOf = (m: Msg) => (Array.isArray(m.sources) ? [...new Set(m.sources.map((x) => (x as { section?: string }).section).filter((x): x is string => Boolean(x)))] : []);
   return (
-    <aside role="dialog" aria-modal="false" aria-label="Ask about this paper" style={{ boxShadow: "-24px 0 48px -16px rgba(15,23,42,0.28)", animation: "chat-in .22s ease-out" }} className="fixed inset-y-0 right-0 z-[60] flex w-full flex-col bg-white sm:w-[460px]">
+    <aside role="dialog" aria-modal="false" aria-label="Ask about this paper" style={{ boxShadow: "-24px 0 48px -16px rgba(15,23,42,0.28)", animation: "chat-in .22s ease-out" }} className="fixed inset-y-0 right-0 z-[60] flex w-full flex-col bg-white sm:w-[28.75rem]">
       <style>{"@keyframes chat-in{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}"}</style>
       <header style={{ background: "linear-gradient(135deg, var(--primary-soft), #FFFFFF 70%)" }} className="flex items-start gap-3 border-b border-line px-5 py-4">
-        <span aria-hidden="true" style={{ background: "linear-gradient(135deg, var(--primary), var(--secondary))" }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"><Sparkles size={18} /></span>
+        <span aria-hidden="true" style={{ background: "linear-gradient(135deg, var(--primary), var(--secondary))" }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"><Sparkles size="1.125rem" /></span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-extrabold text-navy">Ask about this paper</h2>
-          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] text-ink-muted"><span className="shrink-0 rounded-md bg-white px-1.5 py-0.5 font-bold text-primary" style={{ border: "1px solid var(--primary-soft-border)" }}>{showPaperId(paper.id)}</span><span className="truncate">{paper.title}</span></p>
+          <h2 className="text-[0.9375rem] font-extrabold text-navy">Ask about this paper</h2>
+          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[0.7188rem] text-ink-muted"><span className="shrink-0 rounded-md bg-white px-1.5 py-0.5 font-bold text-primary" style={{ border: "1px solid var(--primary-soft-border)" }}>{showPaperId(paper.id)}</span><span className="truncate">{paper.title}</span></p>
         </div>
-        {messages.length > 0 && <button type="button" onClick={() => { setMessages([]); CHATS.delete(key); }} disabled={busy} title="Start a new conversation" aria-label="Clear the conversation" className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted hover:bg-white disabled:opacity-40"><RotateCcw size={15} aria-hidden="true" /></button>}
-        <button type="button" onClick={onClose} aria-label="Close" title="Close (Esc)" className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted hover:bg-white"><X size={17} aria-hidden="true" /></button>
+        {messages.length > 0 && <button type="button" onClick={() => { setMessages([]); CHATS.delete(key); }} disabled={busy} title="Start a new conversation" aria-label="Clear the conversation" className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted hover:bg-white disabled:opacity-40"><RotateCcw size="0.9375rem" aria-hidden="true" /></button>}
+        <button type="button" onClick={onClose} aria-label="Close" title="Close (Esc)" className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted hover:bg-white"><X size="1.0625rem" aria-hidden="true" /></button>
       </header>
 
       <div ref={list} className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-canvas px-5 py-5">
         {messages.length === 0 && (
           <div className="flex flex-col items-center pt-6 text-center">
-            <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-primary"><MessageCircleQuestion size={22} aria-hidden="true" /></span>
+            <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-primary"><MessageCircleQuestion size="1.375rem" aria-hidden="true" /></span>
             <p className="text-sm font-bold text-navy">What would you like to know?</p>
-            <p className="mx-auto mt-1 max-w-[340px] text-xs leading-relaxed text-ink-muted">Answers come only from this paper and name the section they&apos;re from. The assistant helps you understand the paper — it doesn&apos;t write your review or judge the work.</p>
+            <p className="mx-auto mt-1 max-w-[21.25rem] text-xs leading-relaxed text-ink-muted">Answers come only from this paper and name the section they&apos;re from. The assistant helps you understand the paper — it doesn&apos;t write your review or judge the work.</p>
             <div className="mt-5 grid w-full gap-2">
               {STARTERS.map((q) => (
-                <button key={q} type="button" onClick={() => ask(q)} style={{ border: "1px solid var(--border)" }} className="group flex w-full cursor-pointer items-center gap-2.5 rounded-xl bg-white px-3.5 py-2.5 text-left text-[13px] font-semibold text-ink transition-colors hover:border-primary hover:text-primary">
-                  <Sparkles size={13} aria-hidden="true" className="shrink-0 text-primary opacity-70 group-hover:opacity-100" /> {q}
+                <button key={q} type="button" onClick={() => ask(q)} style={{ border: "1px solid var(--border)" }} className="group flex w-full cursor-pointer items-center gap-2.5 rounded-xl bg-white px-3.5 py-2.5 text-left text-[0.8125rem] font-semibold text-ink transition-colors hover:border-primary hover:text-primary">
+                  <Sparkles size="0.8125rem" aria-hidden="true" className="shrink-0 text-primary opacity-70 group-hover:opacity-100" /> {q}
                 </button>
               ))}
             </div>
           </div>
         )}
         {messages.map((m, i) => m.role === "user" ? (
-          <div key={i} className="flex justify-end"><div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-[13.5px] leading-relaxed text-white shadow-sm">{m.content}</div></div>
+          <div key={i} className="flex justify-end"><div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-[0.8438rem] leading-relaxed text-white shadow-sm">{m.content}</div></div>
         ) : (
           <div key={i} className="flex gap-2.5">
-            <span aria-hidden="true" className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${m.error ? "bg-danger-soft text-danger-ink" : "bg-primary-soft text-primary"}`}><Sparkles size={13} /></span>
+            <span aria-hidden="true" className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${m.error ? "bg-danger-soft text-danger-ink" : "bg-primary-soft text-primary"}`}><Sparkles size="0.8125rem" /></span>
             <div className="min-w-0 max-w-[88%]">
-              <div style={m.error ? undefined : { border: "1px solid var(--border)" }} className={`whitespace-pre-wrap rounded-2xl rounded-tl-md px-4 py-3 text-[13.5px] leading-relaxed shadow-sm ${m.error ? "bg-danger-soft text-danger-ink" : "bg-white text-ink"}`}>{m.content}</div>
+              <div style={m.error ? undefined : { border: "1px solid var(--border)" }} className={`whitespace-pre-wrap rounded-2xl rounded-tl-md px-4 py-3 text-[0.8438rem] leading-relaxed shadow-sm ${m.error ? "bg-danger-soft text-danger-ink" : "bg-white text-ink"}`}>{m.content}</div>
               {sectionsOf(m).length > 0 && (
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-faint">From</span>
-                  {sectionsOf(m).map((sec) => <span key={sec} title={sec} style={{ border: "1px solid var(--primary-soft-border)" }} className="inline-flex max-w-[240px] items-center gap-1 truncate rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-primary"><BookOpen size={10} aria-hidden="true" className="shrink-0" /><span className="truncate">{sec}</span></span>)}
+                  <span className="text-[0.6563rem] font-semibold uppercase tracking-wide text-ink-faint">From</span>
+                  {sectionsOf(m).map((sec) => <span key={sec} title={sec} style={{ border: "1px solid var(--primary-soft-border)" }} className="inline-flex max-w-[15rem] items-center gap-1 truncate rounded-full bg-white px-2 py-0.5 text-[0.6875rem] font-semibold text-primary"><BookOpen size="0.625rem" aria-hidden="true" className="shrink-0" /><span className="truncate">{sec}</span></span>)}
                 </div>
               )}
             </div>
@@ -116,7 +116,7 @@ export function PaperChatPanel({ paper, onClose, onCount }: { paper: ChatPaper; 
         ))}
         {busy && (
           <div role="status" className="flex items-center gap-2.5">
-            <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-soft text-primary"><Sparkles size={13} /></span>
+            <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-soft text-primary"><Sparkles size="0.8125rem" /></span>
             <span style={{ border: "1px solid var(--border)" }} className="inline-flex items-center gap-1 rounded-2xl rounded-tl-md bg-white px-4 py-3">
               {[0, 1, 2].map((d) => <span key={d} className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary" style={{ animationDelay: `${d * 120}ms` }} />)}
               <span className="sr-only">Reading the relevant parts of the paper…</span>
@@ -127,10 +127,10 @@ export function PaperChatPanel({ paper, onClose, onCount }: { paper: ChatPaper; 
 
       <form onSubmit={(e) => { e.preventDefault(); ask(); }} className="border-t border-line bg-white px-4 pb-4 pt-3">
         <div style={{ border: "1.5px solid var(--border)" }} className="flex items-end gap-2 rounded-2xl bg-white p-1.5 pl-3.5 transition-colors focus-within:border-primary focus-within:shadow-[0_0_0_3px_var(--primary-soft)]">
-          <textarea ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} rows={1} maxLength={1000} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } }} placeholder="Ask about the method, data, results…" aria-label="Your question" className="max-h-32 min-h-[36px] flex-1 resize-none bg-transparent py-2 text-sm text-ink outline-none placeholder:text-ink-faint [field-sizing:content]" />
-          <button type="submit" disabled={busy || !draft.trim()} aria-label="Send" title="Send (Enter)" className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-primary text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-40"><ArrowUp size={17} aria-hidden="true" /></button>
+          <textarea ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} rows={1} maxLength={1000} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } }} placeholder="Ask about the method, data, results…" aria-label="Your question" className="max-h-32 min-h-[2.25rem] flex-1 resize-none bg-transparent py-2 text-sm text-ink outline-none placeholder:text-ink-faint [field-sizing:content]" />
+          <button type="submit" disabled={busy || !draft.trim()} aria-label="Send" title="Send (Enter)" className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-primary text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-40"><ArrowUp size="1.0625rem" aria-hidden="true" /></button>
         </div>
-        <p className="mt-1.5 px-1 text-[10.5px] text-ink-faint">Enter to send · Shift + Enter for a new line</p>
+        <p className="mt-1.5 px-1 text-[0.6563rem] text-ink-faint">Enter to send · Shift + Enter for a new line</p>
       </form>
     </aside>
   );

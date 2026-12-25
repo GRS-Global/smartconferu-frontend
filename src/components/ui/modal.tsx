@@ -52,10 +52,10 @@ export function Modal({ title, subtitle, icon: Icon, onClose, children, actions,
             )}
             <div className="min-w-0">
               <h3 id={`${uid}-title`} className={cn("font-bold leading-snug text-navy", roomy ? "text-lg" : "text-base")}>{title}</h3>
-              {subtitle && <p className={cn("mt-0.5 text-ink-faint", roomy ? "text-[13px]" : "text-xs")}>{subtitle}</p>}
+              {subtitle && <p className={cn("mt-0.5 text-ink-faint", roomy ? "text-[0.8125rem]" : "text-xs")}>{subtitle}</p>}
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-white hover:text-slate-600"><X size={18} aria-hidden="true" /></button>
+          <button type="button" onClick={onClose} aria-label="Close" className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-white hover:text-slate-600"><X size="1.125rem" aria-hidden="true" /></button>
         </div>
         <FootContext.Provider value={foot}><div className={cn("min-h-0 overflow-y-auto overscroll-contain", roomy ? "p-7" : "p-6", (Boolean(actions) || footerSlot) && "flex-1")}>{children}</div></FootContext.Provider>
         {(actions || footerSlot) && <div className={cn("ui-modal-foot shrink-0 py-4", roomy ? "px-7" : "px-6")}><div ref={footerSlot ? setFoot : undefined} className="flex flex-wrap items-center justify-end gap-2">{actions}</div></div>}

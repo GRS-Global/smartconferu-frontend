@@ -14,7 +14,7 @@ import { showPaperId } from "@/lib/paper-id";
    whose committee invitation is still pending or who goes over the limit), "Looks good" folded below, one line per reviewer, one choice per empty slot.
    Not ported: the keyword match (★ / "No expertise match") and the track record: the database keeps no reviewer expertise or history. */
 
-const tag = (children: React.ReactNode, title?: string) => <span title={title} style={{ color: "#B45309", background: "var(--warning-soft)" }} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold">{children}</span>;
+const tag = (children: React.ReactNode, title?: string) => <span title={title} style={{ color: "#B45309", background: "var(--warning-soft)" }} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[0.6875rem] font-semibold">{children}</span>;
 const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
 
 export function AutoAssignModal({ rows, all, scope, pool, maxLoad, defaultDeadline, busy, onConfirm, onClose }: { rows: PrRow[]; all: LoadSource; scope: "selected" | "all"; pool: PoolReviewer[]; maxLoad: number | null; defaultDeadline: string; busy: boolean; onConfirm: (plan: PlanItem[], deadline: string) => void; onClose: () => void }) {
@@ -45,7 +45,7 @@ export function AutoAssignModal({ rows, all, scope, pool, maxLoad, defaultDeadli
   const people = Object.keys(inPlan).length;
   const whoGetsWhat = Object.entries(inPlan).map(([id, n]) => { const r = pool.find((p) => p.memberId === id)!; return { r, n, warn: plan.some((x) => x.reviewers.some((y) => y.memberId === id) && concerns(r).length > 0) }; }).sort((a, b) => b.n - a.n || a.r.name.localeCompare(b.r.name));
   const sectionHead = (label: string, n: number, extra?: React.ReactNode) => (
-    <div className="mb-2 mt-1 flex items-center justify-between gap-2"><span className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-ink-muted">{label} <span className="text-ink-faint">· {n}</span></span>{extra}</div>
+    <div className="mb-2 mt-1 flex items-center justify-between gap-2"><span className="text-[0.7188rem] font-bold uppercase tracking-[0.06em] text-ink-muted">{label} <span className="text-ink-faint">· {n}</span></span>{extra}</div>
   );
 
   const card = ({ x, empty }: (typeof cards)[number]) => {
@@ -55,23 +55,23 @@ export function AutoAssignModal({ rows, all, scope, pool, maxLoad, defaultDeadli
     return (
       <div key={p.dbId} style={{ border: `1px solid ${filled ? "var(--border)" : "#FCD9A8"}` }} className="rounded-xl bg-white">
         <div style={{ borderBottom: "1px solid var(--muted)" }} className="flex items-center gap-2.5 px-3.5 py-2.5">
-          <span className="shrink-0 text-[11.5px] font-bold text-ink-muted">{showPaperId(p.id)}</span>
-          <span title={p.title} className="min-w-0 flex-1 truncate text-[13px] font-semibold text-navy">{p.title}</span>
-          {x.row.reviewers.length > 0 && <span title={`Already reviewing: ${x.row.reviewers.map((r) => r.r.name).join(", ")}`} className="hidden shrink-0 text-[11px] text-ink-faint sm:inline">+{x.row.reviewers.length} already</span>}
+          <span className="shrink-0 text-[0.7188rem] font-bold text-ink-muted">{showPaperId(p.id)}</span>
+          <span title={p.title} className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-navy">{p.title}</span>
+          {x.row.reviewers.length > 0 && <span title={`Already reviewing: ${x.row.reviewers.map((r) => r.r.name).join(", ")}`} className="hidden shrink-0 text-[0.6875rem] text-ink-faint sm:inline">+{x.row.reviewers.length} already</span>}
           {filled
-            ? <span style={{ background: "var(--success-soft)", color: "#15803D" }} className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold"><Check size={11} strokeWidth={3} aria-hidden="true" /> {x.row.target} of {x.row.target}</span>
-            : <span style={{ background: "var(--warning-soft)", color: "#B45309" }} className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold"><AlertTriangle size={11} aria-hidden="true" /> {empty} slot{empty === 1 ? "" : "s"} empty</span>}
+            ? <span style={{ background: "var(--success-soft)", color: "#15803D" }} className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6875rem] font-bold"><Check size="0.6875rem" strokeWidth={3} aria-hidden="true" /> {x.row.target} of {x.row.target}</span>
+            : <span style={{ background: "var(--warning-soft)", color: "#B45309" }} className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6875rem] font-bold"><AlertTriangle size="0.6875rem" aria-hidden="true" /> {empty} slot{empty === 1 ? "" : "s"} empty</span>}
         </div>
         <ul className="px-3.5 py-1">
           {x.reviewers.map((r) => {
             const after = loadAfter(r);
             return (
               <li key={r.memberId} className="flex flex-wrap items-center gap-2.5 py-1.5">
-                <span aria-hidden="true" className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[10.5px] font-bold text-primary">{initials(r.name)}</span>
-                <span className="text-[13px] font-semibold text-ink">{r.name}</span>
+                <span aria-hidden="true" className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[0.6563rem] font-bold text-primary">{initials(r.name)}</span>
+                <span className="text-[0.8125rem] font-semibold text-ink">{r.name}</span>
                 {concerns(r).map((c) => <span key={c}>{tag(c)}</span>)}
-                <span style={{ color: maxLoad && after > maxLoad ? "var(--danger-ink)" : "var(--ink-faint)" }} title="Papers they'll have after this" className="ml-auto whitespace-nowrap text-[11.5px]">{after} papers</span>
-                <button type="button" onClick={() => removePick(p.dbId, r.memberId)} aria-label={`Remove ${r.name}`} title="Remove — then pick someone else" className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger-ink"><X size={14} aria-hidden="true" /></button>
+                <span style={{ color: maxLoad && after > maxLoad ? "var(--danger-ink)" : "var(--ink-faint)" }} title="Papers they'll have after this" className="ml-auto whitespace-nowrap text-[0.7188rem]">{after} papers</span>
+                <button type="button" onClick={() => removePick(p.dbId, r.memberId)} aria-label={`Remove ${r.name}`} title="Remove — then pick someone else" className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger-ink"><X size="0.875rem" aria-hidden="true" /></button>
               </li>
             );
           })}
@@ -79,14 +79,14 @@ export function AutoAssignModal({ rows, all, scope, pool, maxLoad, defaultDeadli
             <li key={`slot-${i}`} className="py-1.5">
               {options.length ? (
                 <label style={{ border: "1.5px dashed var(--border-strong)" }} className="flex h-9 items-center gap-2.5 rounded-lg px-3 transition-colors hover:border-primary">
-                  <UserPlus size={14} aria-hidden="true" className="shrink-0 text-primary" />
-                  <select value="" onChange={(e) => e.target.value && addPick(p.dbId, e.target.value)} aria-label={`Pick a reviewer for ${showPaperId(p.id)}`} className="min-w-0 flex-1 cursor-pointer bg-transparent text-[13px] font-semibold text-primary outline-none">
+                  <UserPlus size="0.875rem" aria-hidden="true" className="shrink-0 text-primary" />
+                  <select value="" onChange={(e) => e.target.value && addPick(p.dbId, e.target.value)} aria-label={`Pick a reviewer for ${showPaperId(p.id)}`} className="min-w-0 flex-1 cursor-pointer bg-transparent text-[0.8125rem] font-semibold text-primary outline-none">
                     <option value="">Pick a reviewer — lightest load first</option>
                     {options.map((c) => <option key={c.rev.memberId} value={c.rev.memberId}>{c.rev.name} · {c.load} papers</option>)}
                   </select>
                 </label>
               ) : (
-                <p style={{ color: "#B45309", background: "var(--warning-soft)" }} className="rounded-lg px-3 py-2 text-[12px]">No one left in the pool for this paper — invite more reviewers, or raise the paper limit in Settings › Review.</p>
+                <p style={{ color: "#B45309", background: "var(--warning-soft)" }} className="rounded-lg px-3 py-2 text-[0.75rem]">No one left in the pool for this paper — invite more reviewers, or raise the paper limit in Settings › Review.</p>
               )}
             </li>
           ))}
@@ -102,22 +102,22 @@ export function AutoAssignModal({ rows, all, scope, pool, maxLoad, defaultDeadli
       ) : (
         <>
           <div style={{ background: "var(--primary-soft)", border: "1px solid var(--primary-soft-border)" }} className="mb-4 rounded-xl px-4 py-3">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-navy">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[0.8125rem] text-navy">
               <span><b className="tabular-nums">{plan.length}</b> paper{plan.length === 1 ? "" : "s"}</span>
               <span><b className="tabular-nums">{total}</b> reviewer{total === 1 ? "" : "s"} to assign</span>
-              <span className="inline-flex items-center gap-1"><Mail size={13} aria-hidden="true" /><b className="tabular-nums">{people}</b> {people === 1 ? "person gets" : "people get"} an email</span>
+              <span className="inline-flex items-center gap-1"><Mail size="0.8125rem" aria-hidden="true" /><b className="tabular-nums">{people}</b> {people === 1 ? "person gets" : "people get"} an email</span>
             </div>
             {whoGetsWhat.length > 0 && (
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <span className="mr-0.5 text-[12px] font-semibold text-ink-muted">Who gets what:</span>
+                <span className="mr-0.5 text-[0.75rem] font-semibold text-ink-muted">Who gets what:</span>
                 {whoGetsWhat.map(({ r, n, warn }) => (
-                  <span key={r.memberId} title={warn ? "One of their picks needs a look" : undefined} style={{ background: "#FFFFFF", border: `1px solid ${warn ? "#FCD9A8" : "var(--primary-soft-border)"}`, color: warn ? "#B45309" : "var(--navy)" }} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold">
-                    {warn && <AlertTriangle size={11} aria-hidden="true" />}{r.name} <span style={{ color: warn ? "#B45309" : "var(--primary)" }} className="tabular-nums">+{n}</span>
+                  <span key={r.memberId} title={warn ? "One of their picks needs a look" : undefined} style={{ background: "#FFFFFF", border: `1px solid ${warn ? "#FCD9A8" : "var(--primary-soft-border)"}`, color: warn ? "#B45309" : "var(--navy)" }} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.75rem] font-semibold">
+                    {warn && <AlertTriangle size="0.6875rem" aria-hidden="true" />}{r.name} <span style={{ color: warn ? "#B45309" : "var(--primary)" }} className="tabular-nums">+{n}</span>
                   </span>
                 ))}
               </div>
             )}
-            <p className="mt-2 flex items-start gap-1.5 text-[11.5px] text-ink-soft"><Sparkles size={12} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" /> Picked by the lightest workload. Conflicts of interest{maxLoad ? ` and reviewers at their ${maxLoad}-paper limit` : ""} are never picked.</p>
+            <p className="mt-2 flex items-start gap-1.5 text-[0.7188rem] text-ink-soft"><Sparkles size="0.75rem" aria-hidden="true" className="mt-0.5 shrink-0 text-primary" /> Picked by the lightest workload. Conflicts of interest{maxLoad ? ` and reviewers at their ${maxLoad}-paper limit` : ""} are never picked.</p>
           </div>
 
           <div className="flex max-h-[58vh] flex-col gap-2.5 overflow-y-auto pr-1">
@@ -125,21 +125,21 @@ export function AutoAssignModal({ rows, all, scope, pool, maxLoad, defaultDeadli
             {good.length > 0 && (
               <>
                 {sectionHead("Looks good", good.length, needsLook.length > 0 && (
-                  <button type="button" onClick={() => setShowGood((o) => !o)} aria-expanded={goodOpen} className="inline-flex cursor-pointer items-center gap-1 text-[12px] font-bold text-primary hover:underline">{goodOpen ? "Hide" : "Show"} <ChevronDown size={13} aria-hidden="true" style={{ transform: goodOpen ? "rotate(180deg)" : "none" }} /></button>
+                  <button type="button" onClick={() => setShowGood((o) => !o)} aria-expanded={goodOpen} className="inline-flex cursor-pointer items-center gap-1 text-[0.75rem] font-bold text-primary hover:underline">{goodOpen ? "Hide" : "Show"} <ChevronDown size="0.8125rem" aria-hidden="true" style={{ transform: goodOpen ? "rotate(180deg)" : "none" }} /></button>
                 ))}
-                {goodOpen ? <PagedRows rows={good} resetKey="good" noun="papers">{(shown) => shown.map(card)}</PagedRows> : <p className="rounded-lg bg-canvas px-3 py-2 text-[12.5px] text-ink-muted">{good.length} paper{good.length === 1 ? " has" : "s have"} every slot filled — nothing to check.</p>}
+                {goodOpen ? <PagedRows rows={good} resetKey="good" noun="papers">{(shown) => shown.map(card)}</PagedRows> : <p className="rounded-lg bg-canvas px-3 py-2 text-[0.7813rem] text-ink-muted">{good.length} paper{good.length === 1 ? " has" : "s have"} every slot filled — nothing to check.</p>}
               </>
             )}
           </div>
 
           <div style={{ borderTop: "1px solid var(--muted)" }} className="mt-4 flex flex-wrap items-center gap-3 pt-4">
-            <label className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-ink-soft">
+            <label className="inline-flex items-center gap-2 text-[0.7813rem] font-semibold text-ink-soft">
               Review deadline
-              <input type="date" value={deadline} min={plusDaysISO(1)} onChange={(e) => setDeadline(e.target.value || defaultDeadline)} aria-label="Review deadline" style={{ border: "1px solid var(--border)" }} className="h-8 rounded-lg bg-white px-2 text-[12.5px] font-semibold text-ink outline-none focus:border-primary" />
+              <input type="date" value={deadline} min={plusDaysISO(1)} onChange={(e) => setDeadline(e.target.value || defaultDeadline)} aria-label="Review deadline" style={{ border: "1px solid var(--border)" }} className="h-8 rounded-lg bg-white px-2 text-[0.7813rem] font-semibold text-ink outline-none focus:border-primary" />
             </label>
             <div className="ml-auto flex items-center gap-2">
               <button type="button" onClick={onClose} className="h-10 cursor-pointer rounded-xl px-4 text-sm font-semibold text-ink-muted hover:bg-canvas">Cancel</button>
-              <button type="button" disabled={!total || busy} onClick={() => onConfirm(plan, deadline)} className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-5 text-sm font-bold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"><Check size={15} aria-hidden="true" /> {busy ? "Assigning…" : `Assign ${total} reviewer${total === 1 ? "" : "s"}`}</button>
+              <button type="button" disabled={!total || busy} onClick={() => onConfirm(plan, deadline)} className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-5 text-sm font-bold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"><Check size="0.9375rem" aria-hidden="true" /> {busy ? "Assigning…" : `Assign ${total} reviewer${total === 1 ? "" : "s"}`}</button>
             </div>
           </div>
         </>

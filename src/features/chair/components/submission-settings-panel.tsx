@@ -46,18 +46,18 @@ function OrderedNameTable({ items, onChange, noun, placeholder, muted = false }:
     onChange([...rest.slice(0, at), nameTrim, ...rest.slice(at)]);
     setEditor(null);
   };
-  const COLS = "grid grid-cols-[28px_52px_minmax(0,1fr)_72px] items-center gap-3";
+  const COLS = "grid grid-cols-[28px_52px_minmax(0,1fr)_4.5rem] items-center gap-3";
   const openAdd = () => { setEditor({ serial: items.length + 1, name: "" }); setTouched(false); };
   return (
     <div className={muted ? "opacity-60" : ""}>
       {items.length === 0 ? (
         <div style={{ border: "1.5px dashed var(--border)" }} className="rounded-xl py-7 text-center">
           <p className="text-sm font-semibold text-ink-muted">No {lower}s yet</p>
-          <button type="button" onClick={openAdd} style={{ border: "1.5px solid var(--primary)" }} className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft"><Plus size={15} aria-hidden="true" /> Add {lower}</button>
+          <button type="button" onClick={openAdd} style={{ border: "1.5px solid var(--primary)" }} className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft"><Plus size="0.9375rem" aria-hidden="true" /> Add {lower}</button>
         </div>
       ) : (
         <div style={{ border: "1px solid var(--border)" }} className="overflow-hidden rounded-xl">
-          <div style={{ borderBottom: "1px solid var(--border)" }} className={`${COLS} bg-canvas px-3 py-2.5 text-[11px] font-bold uppercase tracking-wide text-ink-faint`}><span /><span>S.No.</span><span>{noun} name</span><span className="pr-1 text-right">Actions</span></div>
+          <div style={{ borderBottom: "1px solid var(--border)" }} className={`${COLS} bg-canvas px-3 py-2.5 text-[0.6875rem] font-bold uppercase tracking-wide text-ink-faint`}><span /><span>S.No.</span><span>{noun} name</span><span className="pr-1 text-right">Actions</span></div>
           {items.map((t, i) => {
             const dropHere = overIndex === i && dragIndex !== null && dragIndex !== i;
             return (
@@ -68,17 +68,17 @@ function OrderedNameTable({ items, onChange, noun, placeholder, muted = false }:
                 onDragEnd={() => { grabRef.current = false; setDragIndex(null); setOverIndex(null); }}
                 style={{ borderTop: i === 0 ? "none" : "1px solid var(--muted)", boxShadow: dropHere ? `inset 0 ${dragIndex! < i ? "-2px" : "2px"} 0 var(--primary)` : "none", opacity: dragIndex === i ? 0.45 : 1, background: dragIndex === i ? "var(--primary-soft)" : "#FFFFFF" }}
                 className={`${COLS} px-3 py-2.5 transition-colors hover:bg-canvas`}>
-                <button type="button" onMouseDown={() => { grabRef.current = true; }} onMouseUp={() => { grabRef.current = false; }} onKeyDown={(e) => { if (e.key === "ArrowUp") { e.preventDefault(); move(i, i - 1); } if (e.key === "ArrowDown") { e.preventDefault(); move(i, i + 1); } }} aria-label={`Reorder ${t} — drag, or use arrow keys`} title="Drag to reorder (or focus and use ↑ ↓)" className="flex h-7 w-7 cursor-grab items-center justify-center rounded-lg text-ink-faint outline-none hover:bg-white focus-visible:ring-2 focus-visible:ring-primary active:cursor-grabbing"><GripVertical size={15} aria-hidden="true" /></button>
+                <button type="button" onMouseDown={() => { grabRef.current = true; }} onMouseUp={() => { grabRef.current = false; }} onKeyDown={(e) => { if (e.key === "ArrowUp") { e.preventDefault(); move(i, i - 1); } if (e.key === "ArrowDown") { e.preventDefault(); move(i, i + 1); } }} aria-label={`Reorder ${t} — drag, or use arrow keys`} title="Drag to reorder (or focus and use ↑ ↓)" className="flex h-7 w-7 cursor-grab items-center justify-center rounded-lg text-ink-faint outline-none hover:bg-white focus-visible:ring-2 focus-visible:ring-primary active:cursor-grabbing"><GripVertical size="0.9375rem" aria-hidden="true" /></button>
                 <span className="text-sm font-bold tabular-nums text-ink-muted">{i + 1}</span>
                 <span className="truncate text-sm font-semibold text-ink">{t}</span>
                 <span className="flex items-center justify-end gap-1">
-                  <button type="button" onClick={() => { setEditor({ index: i, serial: i + 1, name: t }); setTouched(false); }} aria-label={`Edit ${t}`} title="Edit" className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-primary-soft hover:text-primary"><Pencil size={13} aria-hidden="true" /></button>
-                  <button type="button" onClick={() => setConfirmDelete(i)} aria-label={`Delete ${t}`} title="Delete" className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger-ink"><Trash2 size={13} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => { setEditor({ index: i, serial: i + 1, name: t }); setTouched(false); }} aria-label={`Edit ${t}`} title="Edit" className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-primary-soft hover:text-primary"><Pencil size="0.8125rem" aria-hidden="true" /></button>
+                  <button type="button" onClick={() => setConfirmDelete(i)} aria-label={`Delete ${t}`} title="Delete" className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger-ink"><Trash2 size="0.8125rem" aria-hidden="true" /></button>
                 </span>
               </div>
             );
           })}
-          <button type="button" onClick={openAdd} style={{ borderTop: "1px solid var(--muted)" }} className="flex w-full items-center justify-center gap-1.5 py-2.5 text-xs font-bold text-primary transition-colors hover:bg-primary-soft"><Plus size={13} aria-hidden="true" /> Add {lower}</button>
+          <button type="button" onClick={openAdd} style={{ borderTop: "1px solid var(--muted)" }} className="flex w-full items-center justify-center gap-1.5 py-2.5 text-xs font-bold text-primary transition-colors hover:bg-primary-soft"><Plus size="0.8125rem" aria-hidden="true" /> Add {lower}</button>
         </div>
       )}
 
@@ -87,16 +87,16 @@ function OrderedNameTable({ items, onChange, noun, placeholder, muted = false }:
           <>
             <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-4">
               <div>
-                <span className="mb-1.5 block text-[13px] font-semibold text-ink-soft">S.No. <span className="text-danger-ink">*</span></span>
+                <span className="mb-1.5 block text-[0.8125rem] font-semibold text-ink-soft">S.No. <span className="text-danger-ink">*</span></span>
                 <input type="number" min={1} max={maxSerial} value={editor.serial} onChange={(e) => setEditor({ ...editor, serial: e.target.value })} onBlur={() => setEditor((d) => (d ? { ...d, serial: clampSerial(d.serial) } : d))} aria-label="S.No." className={`${inputCls(false)} tabular-nums`} />
               </div>
               <div>
-                <span className="mb-1.5 block text-[13px] font-semibold text-ink-soft">{noun} name <span className="text-danger-ink">*</span></span>
+                <span className="mb-1.5 block text-[0.8125rem] font-semibold text-ink-soft">{noun} name <span className="text-danger-ink">*</span></span>
                 <input autoFocus value={editor.name} onChange={(e) => { setEditor({ ...editor, name: e.target.value }); setTouched(true); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); save(); } }} placeholder={placeholder} aria-label={`${noun} name`} className={inputCls(touched && Boolean(nameError))} />
               </div>
             </div>
             <p className="mt-1.5 text-xs text-ink-faint">Position 1–{maxSerial}{!isEdit && " · defaults to the end"}. Others shift to make room.</p>
-            {touched && nameError && <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size={12} aria-hidden="true" /> {nameError}</p>}
+            {touched && nameError && <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size="0.75rem" aria-hidden="true" /> {nameError}</p>}
             <div className="mt-7 flex items-center justify-end gap-3">
               <button type="button" onClick={() => setEditor(null)} className="h-10 rounded-xl px-3 text-sm font-semibold text-ink-muted transition-colors hover:bg-canvas">Cancel</button>
               <button type="button" onClick={save} disabled={Boolean(nameError)} className={`${PRIMARY_BTN} disabled:cursor-not-allowed disabled:opacity-50`}>{isEdit ? "Save changes" : `Add ${lower}`}</button>
@@ -195,7 +195,7 @@ export function SubmissionSettingsPanel({ slug, acronym, received, lastNumber, s
     <section id={`ss-${id}`} data-tour={`ss-${id}`} style={CARD} className="scroll-mt-24 rounded-2xl bg-white p-6">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary"><Icon size={16} aria-hidden="true" /></div>
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary"><Icon size="1rem" aria-hidden="true" /></div>
           <div className="min-w-0"><h3 className="text-base font-bold leading-snug text-navy">{helpKey ? <HelpLabel help={helpKey}>{title}</HelpLabel> : title}</h3>{subtitle && <p className="mt-0.5 text-xs text-ink-faint">{subtitle}</p>}</div>
         </div>
         {action}
@@ -209,7 +209,7 @@ export function SubmissionSettingsPanel({ slug, acronym, received, lastNumber, s
       <Switch label={label} checked={policy[key]} onChange={(v) => update({ [key]: v })} />
     </div>
   );
-  const fieldLabel = (text: string, help: string) => <span className="mb-1.5 block text-[13px] font-semibold text-ink-soft"><HelpLabel help={help}>{text}</HelpLabel></span>;
+  const fieldLabel = (text: string, help: string) => <span className="mb-1.5 block text-[0.8125rem] font-semibold text-ink-soft"><HelpLabel help={help}>{text}</HelpLabel></span>;
   const seg = (active: boolean) => ({ background: active ? "var(--navy)" : "#FFFFFF", color: active ? "#FFFFFF" : "var(--ink-muted)", border: "1px solid var(--border)" });
   const onOff = (on: boolean) => ({ label: on ? "On" : "Off", bg: on ? "var(--success-soft)" : "var(--muted)", color: on ? "var(--success-ink)" : "var(--ink-muted)" });
   const enabledSwitch = (key: "tracksOn" | "typesOn", label: string) => (
@@ -221,7 +221,7 @@ export function SubmissionSettingsPanel({ slug, acronym, received, lastNumber, s
 
   return (
     <>
-    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18.75rem]">
       <div className="min-w-0 space-y-5">
         {error && <p role="alert" className="rounded-xl border border-danger bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">{error}</p>}
         {before}
@@ -237,12 +237,12 @@ export function SubmissionSettingsPanel({ slug, acronym, received, lastNumber, s
           <div className="space-y-3">
             {toggleRow("accepting", "Accept New Submissions", "Master switch for the submission portal. When off, submissions close immediately, regardless of the schedule below.")}
             <div style={{ border: "1px solid var(--border)", background: policy.accepting ? "var(--canvas)" : "#FFFFFF", opacity: policy.accepting ? 1 : 0.55 }} className="rounded-xl p-4">
-              <div className="mb-3 flex items-center gap-2"><Clock size={14} aria-hidden="true" className="text-primary" /><span className="text-sm font-semibold text-ink"><HelpLabel help="schedule">Scheduled Opening</HelpLabel></span><span className="text-xs text-ink-faint">(Optional)</span></div>
+              <div className="mb-3 flex items-center gap-2"><Clock size="0.875rem" aria-hidden="true" className="text-primary" /><span className="text-sm font-semibold text-ink"><HelpLabel help="schedule">Scheduled Opening</HelpLabel></span><span className="text-xs text-ink-faint">(Optional)</span></div>
               <div className={policy.accepting ? "" : "pointer-events-none"}>
                 {fieldLabel("Submission Opens On", "opensAt")}
                 <input type="date" value={policy.opensAt.slice(0, 10)} onChange={(e) => update({ opensAt: e.target.value })} aria-label="Submission opens on" className={inputCls(false)} />
               </div>
-              {periodError && <p className="mt-2 flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size={12} aria-hidden="true" /> {periodError}</p>}
+              {periodError && <p className="mt-2 flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size="0.75rem" aria-hidden="true" /> {periodError}</p>}
               <p className="mt-2.5 text-xs text-ink-faint">{policy.accepting ? "Leave blank to open straight away. " : "Enable “Accept New Submissions” to use a schedule. "}Submissions close at the end of the deadline set in <a href={detailsHref} className="font-semibold text-primary hover:underline">Conference Details</a>.</p>
             </div>
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
@@ -295,7 +295,7 @@ export function SubmissionSettingsPanel({ slug, acronym, received, lastNumber, s
           <>
             <RichTextEditor value={settings.submission.guidelines} onChange={setGuideDraft} placeholder="e.g. formatting requirements, page limits, anonymisation policy and templates…" label="Submission guidelines" maxHeight={360} />
             <div className="mt-3 flex items-center justify-end gap-3">
-              {guideSaved && <span className="flex items-center gap-1 text-xs font-semibold text-success-ink"><Check size={13} aria-hidden="true" /> Saved</span>}
+              {guideSaved && <span className="flex items-center gap-1 text-xs font-semibold text-success-ink"><Check size="0.8125rem" aria-hidden="true" /> Saved</span>}
               <button type="button" onClick={saveGuidelines} className={PRIMARY_BTN}>Save Guidelines</button>
             </div>
           </>
@@ -305,7 +305,7 @@ export function SubmissionSettingsPanel({ slug, acronym, received, lastNumber, s
           <>
             {/* Read by the setup tour (gateOpen): a track other than the default placeholder has been added. */}
             <span hidden data-track-ready={!policy.tracksOn || (tracks.length > 0 && !(tracks.length === 1 && tracks[0].name === "General Track")) ? "1" : "0"} />
-            {policy.tracksOn && tracks.length === 0 && <p className="mb-3 flex items-center gap-1.5 rounded-lg bg-warning-soft px-3 py-2 text-xs font-medium text-warning-ink"><AlertTriangle size={13} aria-hidden="true" /> Tracks are enabled but none are defined. Add at least one track.</p>}
+            {policy.tracksOn && tracks.length === 0 && <p className="mb-3 flex items-center gap-1.5 rounded-lg bg-warning-soft px-3 py-2 text-xs font-medium text-warning-ink"><AlertTriangle size="0.8125rem" aria-hidden="true" /> Tracks are enabled but none are defined. Add at least one track.</p>}
             <OrderedNameTable items={trackNames} onChange={commitTracks} noun="Track" placeholder="e.g. Business Analytics" muted={!policy.tracksOn} />
           </>
         ), enabledSwitch("tracksOn", "Tracks"))}
@@ -322,13 +322,13 @@ export function SubmissionSettingsPanel({ slug, acronym, received, lastNumber, s
               {customTypes.map((t) => (
                 <div key={t} style={{ border: "1px solid var(--border)" }} className="flex items-center justify-between gap-4 rounded-xl px-4 py-3">
                   <div className="min-w-0"><div className="truncate text-sm font-semibold text-ink">{t}</div><div className="mt-0.5 text-xs text-ink-faint">Added by you — enabled</div></div>
-                  <button type="button" onClick={() => saveTypes(types.filter((x) => x !== t))} aria-label={`Remove ${t}`} className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-faint hover:bg-danger-soft hover:text-danger-ink"><Trash2 size={14} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => saveTypes(types.filter((x) => x !== t))} aria-label={`Remove ${t}`} className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-faint hover:bg-danger-soft hover:text-danger-ink"><Trash2 size="0.875rem" aria-hidden="true" /></button>
                 </div>
               ))}
             </div>
             <div className="mt-3 flex gap-2">
               <input aria-label="New presentation type" value={newType} maxLength={80} placeholder="e.g. Keynote Talk" onChange={(e) => setNewType(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addType(); } }} className="h-10 min-w-0 flex-1 rounded-xl border-[1.5px] border-line bg-white px-3 text-sm outline-none focus:border-primary" />
-              <button type="button" onClick={addType} disabled={!newType.trim()} className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border-[1.5px] border-primary px-4 text-sm font-semibold text-primary hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-45"><Plus size={14} aria-hidden="true" /> Add presentation type</button>
+              <button type="button" onClick={addType} disabled={!newType.trim()} className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border-[1.5px] border-primary px-4 text-sm font-semibold text-primary hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-45"><Plus size="0.875rem" aria-hidden="true" /> Add presentation type</button>
             </div>
             {error && <p role="alert" className="mt-2 text-xs font-medium text-danger-ink">{error}</p>}
             {!settings.stored && <p className="mt-3 text-xs font-semibold text-warning-ink">Run migration 0028_conference_settings.sql to save the presentation types.</p>}

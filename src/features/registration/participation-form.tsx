@@ -36,7 +36,7 @@ function Section({ n, title, description, children }: { n: number; title: string
   return (
     <section className="space-y-4">
       <div>
-        <h3 className="flex items-center gap-2 text-[15px] font-extrabold text-navy"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0F766E] text-xs font-bold text-white">{n}</span>{title}</h3>
+        <h3 className="flex items-center gap-2 text-[0.9375rem] font-extrabold text-navy"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0F766E] text-xs font-bold text-white">{n}</span>{title}</h3>
         <p className="mt-0.5 text-xs text-ink-muted">{description}</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">{children}</div>
@@ -115,7 +115,7 @@ export function ParticipationFormDialog({ submissionId, acronym, state, onSaved,
       actions={(
         <>
           <Button variant="outline" size="sm" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button size="sm" onClick={() => { void submit(); }} disabled={busy}>{busy ? "Sending…" : f ? "Save changes" : "Confirm Participation"}<ArrowUpRight size={14} aria-hidden="true" /></Button>
+          <Button size="sm" onClick={() => { void submit(); }} disabled={busy}>{busy ? "Sending…" : f ? "Save changes" : "Confirm Participation"}<ArrowUpRight size="0.875rem" aria-hidden="true" /></Button>
         </>
       )}
     >

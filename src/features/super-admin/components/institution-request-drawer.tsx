@@ -30,7 +30,7 @@ const CONFIDENCE = { high: ["success", "Sure"], medium: ["warning", "Fairly sure
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
     <section className="mb-6">
-      <h3 className="mb-2.5 text-[13.5px] font-bold" style={{ color: "var(--text)" }}>
+      <h3 className="mb-2.5 text-[0.8438rem] font-bold" style={{ color: "var(--text)" }}>
         {n} · {title}
       </h3>
       {children}
@@ -42,7 +42,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 function LookupCard({ found, onUse, used }: { found: InstitutionLookup; onUse: () => void; used: boolean }) {
   if (!found.found) {
     return (
-      <div className="rounded-xl p-3.5 text-[13px]" style={{ background: "var(--muted)", color: "var(--text)" }}>
+      <div className="rounded-xl p-3.5 text-[0.8125rem]" style={{ background: "var(--muted)", color: "var(--text)" }}>
         <p className="font-semibold">No real institution found for these names.</p>
         {found.note && <p className="mt-1" style={{ color: "var(--text-muted)" }}>{found.note}</p>}
       </div>
@@ -51,10 +51,10 @@ function LookupCard({ found, onUse, used }: { found: InstitutionLookup; onUse: (
   const [tone, label] = CONFIDENCE[found.confidence];
   const place = [found.city, found.state, found.country].filter(Boolean).join(", ");
   return (
-    <div className="rounded-xl p-3.5 text-[13px]" style={{ border: "1px solid var(--border)", background: "#FAFAFF" }}>
+    <div className="rounded-xl p-3.5 text-[0.8125rem]" style={{ border: "1px solid var(--border)", background: "#FAFAFF" }}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[14.5px] font-bold" style={{ color: "var(--text)" }}>{found.name}</p>
+          <p className="text-[0.9063rem] font-bold" style={{ color: "var(--text)" }}>{found.name}</p>
           {place && <p style={{ color: "var(--text-muted)" }}>{place}</p>}
           {found.website && <p className="mt-0.5"><ExtLink href={found.website} /></p>}
         </div>
@@ -69,8 +69,8 @@ function LookupCard({ found, onUse, used }: { found: InstitutionLookup; onUse: (
       {found.note && <p className="mt-2" style={{ color: "var(--text-muted)" }}>{found.note}</p>}
       {found.sources.length > 0 && (
         <details className="mt-2">
-          <summary className="cursor-pointer text-[12.5px]" style={{ color: "var(--text-muted)" }}>Where this came from ({found.sources.length})</summary>
-          <ul className="mt-1.5 grid gap-1 text-[12.5px]">
+          <summary className="cursor-pointer text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>Where this came from ({found.sources.length})</summary>
+          <ul className="mt-1.5 grid gap-1 text-[0.7813rem]">
             {found.sources.map((s) => (
               <li key={s.url} className="truncate">
                 <a href={s.url} target="_blank" rel="noreferrer" className="hover:underline" style={{ color: "var(--primary)" }}>{s.title || s.url}</a>
@@ -80,9 +80,9 @@ function LookupCard({ found, onUse, used }: { found: InstitutionLookup; onUse: (
         </details>
       )}
       <div className="mt-3 flex items-center justify-between gap-2">
-        <span className="text-[12px]" style={{ color: "var(--text-faint)" }}>Looked up {new Date(found.lookedUpAt).toLocaleDateString()}</span>
+        <span className="text-[0.75rem]" style={{ color: "var(--text-faint)" }}>Looked up {new Date(found.lookedUpAt).toLocaleDateString()}</span>
         <Button variant="soft" onClick={onUse} disabled={used}>
-          {used ? <><Check size={14} aria-hidden="true" /> Used</> : "Use this"}
+          {used ? <><Check size="0.875rem" aria-hidden="true" /> Used</> : "Use this"}
         </Button>
       </div>
     </div>
@@ -218,7 +218,7 @@ export function InstitutionRequestDrawer({ group, onClose, onDone }: { group: Pr
       subtitle={group.length > 1 ? `New institution · ${group.length} similar spellings` : "New institution"}
       footer={
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+          <span className="text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>
             {people === 1 ? "1 member" : `${people} members`} will be updated
           </span>
           <div className="flex gap-2">
@@ -235,11 +235,11 @@ export function InstitutionRequestDrawer({ group, onClose, onDone }: { group: Pr
       <Step n={1} title="What members typed">
         <div className="grid gap-1.5">
           {group.map((g) => (
-            <label key={g.id} className="flex cursor-pointer items-start gap-2.5 rounded-lg px-3 py-2 text-[13.5px]" style={{ border: "1px solid var(--border)", background: ticked.has(g.id) ? "#FAFAFF" : "white" }}>
+            <label key={g.id} className="flex cursor-pointer items-start gap-2.5 rounded-lg px-3 py-2 text-[0.8438rem]" style={{ border: "1px solid var(--border)", background: ticked.has(g.id) ? "#FAFAFF" : "white" }}>
               <input type="checkbox" className="mt-0.5" checked={ticked.has(g.id)} onChange={() => toggle(g.id)} />
               <span className="min-w-0 flex-1">
                 <span className="font-semibold" style={{ color: "var(--text)" }}>{g.name}</span>
-                <span className="block text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+                <span className="block text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>
                   {g.requesters.map((p) => p.name).join(", ")}
                 </span>
               </span>
@@ -248,7 +248,7 @@ export function InstitutionRequestDrawer({ group, onClose, onDone }: { group: Pr
           ))}
         </div>
         {group.length > 1 && (
-          <p className="mt-1.5 text-[12px]" style={{ color: "var(--text-muted)" }}>
+          <p className="mt-1.5 text-[0.75rem]" style={{ color: "var(--text-muted)" }}>
             These look like the same place. Untick any that is a different one — it stays waiting.
           </p>
         )}
@@ -257,18 +257,18 @@ export function InstitutionRequestDrawer({ group, onClose, onDone }: { group: Pr
       <Step n={2} title="Find the official name">
         <div className="mb-3 flex flex-wrap gap-2">
           <Button variant="soft" onClick={() => void look(Boolean(lookup))} busy={looking} disabled={!main}>
-            {lookup ? <RefreshCw size={14} aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
+            {lookup ? <RefreshCw size="0.875rem" aria-hidden="true" /> : <Sparkles size="0.875rem" aria-hidden="true" />}
             {looking ? "Searching the web…" : lookup ? "Look up again" : "Look it up with AI"}
           </Button>
-          <a href={googleUrl(searchFor)} target="_blank" rel="noreferrer" className="sa-btn inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-[13.5px] font-semibold" style={{ border: "1px solid var(--border)", color: "var(--text)" }}>
-            <Search size={14} aria-hidden="true" /> Search on Google <ExternalLink size={12} aria-hidden="true" />
+          <a href={googleUrl(searchFor)} target="_blank" rel="noreferrer" className="sa-btn inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-[0.8438rem] font-semibold" style={{ border: "1px solid var(--border)", color: "var(--text)" }}>
+            <Search size="0.875rem" aria-hidden="true" /> Search on Google <ExternalLink size="0.75rem" aria-hidden="true" />
           </a>
         </div>
-        {looking && !lookup && <p className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>This takes about half a minute.</p>}
+        {looking && !lookup && <p className="text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>This takes about half a minute.</p>}
         {lookup && <LookupCard found={lookup} onUse={use} used={used} />}
         {already && (
-          <div className="mt-3 flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-[13px]" style={{ background: "var(--warning-soft)", color: "var(--text)" }}>
-            <AlertTriangle size={16} className="mt-0.5 shrink-0" style={{ color: "var(--warning)" }} aria-hidden="true" />
+          <div className="mt-3 flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-[0.8125rem]" style={{ background: "var(--warning-soft)", color: "var(--text)" }}>
+            <AlertTriangle size="1rem" className="mt-0.5 shrink-0" style={{ color: "var(--warning)" }} aria-hidden="true" />
             <div className="flex-1">
               <p>
                 <b>Already on the list:</b> {already.name}
@@ -290,7 +290,7 @@ export function InstitutionRequestDrawer({ group, onClose, onDone }: { group: Pr
             ["link", "Same as one already on the list"],
             ["reject", "Reject"],
           ] as [Mode, string][]).map(([k, label]) => (
-            <label key={k} className="flex cursor-pointer items-center gap-2 text-[13.5px]" style={{ color: "var(--text)" }}>
+            <label key={k} className="flex cursor-pointer items-center gap-2 text-[0.8438rem]" style={{ color: "var(--text)" }}>
               <input type="radio" name="decision" checked={mode === k} onChange={() => setMode(k)} />
               {label}
             </label>
@@ -311,9 +311,9 @@ export function InstitutionRequestDrawer({ group, onClose, onDone }: { group: Pr
         {mode === "link" && (
           <>
             <div className="mb-4 block">
-              <span className="mb-1.5 block text-[13px] font-semibold" style={{ color: "var(--text)" }}>Which institution is it?</span>
+              <span className="mb-1.5 block text-[0.8125rem] font-semibold" style={{ color: "var(--text)" }}>Which institution is it?</span>
               <InstitutionSearchSelect value={intoId ? { id: intoId, name: intoName || "The chosen institution" } : null} onChange={(v) => { setIntoId(v?.id ?? ""); setIntoName(v?.name ?? ""); }} />
-              <span className="mt-1 block text-[12px]" style={{ color: "var(--text-muted)" }}>
+              <span className="mt-1 block text-[0.75rem]" style={{ color: "var(--text-muted)" }}>
                 The members&apos; profiles will show the listed name, and the spellings become its other names.
               </span>
             </div>
@@ -322,19 +322,19 @@ export function InstitutionRequestDrawer({ group, onClose, onDone }: { group: Pr
         )}
         {mode === "reject" && (
           <label className="mb-4 block">
-            <span className="mb-1.5 block text-[13px] font-semibold" style={{ color: "var(--text)" }}>
+            <span className="mb-1.5 block text-[0.8125rem] font-semibold" style={{ color: "var(--text)" }}>
               Reason (the members see this) <span style={{ color: "var(--danger-ink)" }}>*</span>
             </span>
             <textarea className="sa-input" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. We couldn't find this institution. Please pick one from the list." />
           </label>
         )}
         {chosen.length === 0 && (
-          <p className="text-[12.5px]" style={{ color: "var(--danger-ink)" }}>
+          <p className="text-[0.7813rem]" style={{ color: "var(--danger-ink)" }}>
             Tick at least one spelling above.
           </p>
         )}
         {error && (
-          <p role="alert" className="text-[12.5px]" style={{ color: "var(--danger-ink)" }}>
+          <p role="alert" className="text-[0.7813rem]" style={{ color: "var(--danger-ink)" }}>
             {error}
           </p>
         )}

@@ -75,23 +75,23 @@ function RoundsEditor({ initial, slug, onClose, onSaved }: { initial: RoundDef[]
         <b>Add next round</b> sets the start date to the day after the previous round&apos;s end date.
       </p>
       <div className="overflow-x-auto">
-        <div className="min-w-[560px]">
-          <div style={{ background: "linear-gradient(90deg, var(--primary), var(--secondary))" }} className="grid grid-cols-[1.3fr_1fr_1fr_44px] gap-3 rounded-t-xl px-3 py-3 text-xs font-bold text-white text-center">
+        <div className="min-w-[35rem]">
+          <div style={{ background: "linear-gradient(90deg, var(--primary), var(--secondary))" }} className="grid grid-cols-[1.3fr_1fr_1fr_2.75rem] gap-3 rounded-t-xl px-3 py-3 text-xs font-bold text-white text-center">
             <div>Round Name</div><div>Start Date</div><div>End Date</div><div />
           </div>
           {rows.map((r, i) => (
-            <div key={i} style={{ borderBottom: "1px solid var(--muted)" }} className="grid grid-cols-[1.3fr_1fr_1fr_44px] gap-3 items-center px-3 py-3">
+            <div key={i} style={{ borderBottom: "1px solid var(--muted)" }} className="grid grid-cols-[1.3fr_1fr_1fr_2.75rem] gap-3 items-center px-3 py-3">
               <input aria-label="Round name" value={r.name} maxLength={80} onChange={(e) => set(i, { name: e.target.value })} style={{ borderColor: "var(--border)", color: "var(--navy)" }} className={input} />
               <input aria-label="Start date" type="date" value={r.start} onChange={(e) => set(i, { start: e.target.value })} style={{ borderColor: "var(--border)", color: "var(--navy)" }} className={input} />
               <input aria-label="End date" type="date" value={r.end} onChange={(e) => set(i, { end: e.target.value })} style={{ borderColor: "var(--border)", color: "var(--navy)" }} className={input} />
-              <button aria-label="Remove round" onClick={() => { setError(null); setRows((rs) => rs.filter((_, j) => j !== i)); }} style={{ background: "var(--danger-soft)", color: "var(--danger)" }} className="w-9 h-9 rounded-lg flex items-center justify-center cursor-pointer"><X size={15} /></button>
+              <button aria-label="Remove round" onClick={() => { setError(null); setRows((rs) => rs.filter((_, j) => j !== i)); }} style={{ background: "var(--danger-soft)", color: "var(--danger)" }} className="w-9 h-9 rounded-lg flex items-center justify-center cursor-pointer"><X size="0.9375rem" /></button>
             </div>
           ))}
         </div>
       </div>
       <div className="flex items-center gap-2 flex-wrap">
-        <button onClick={addNext} style={{ background: "var(--canvas)", border: "1px solid var(--border)", color: "var(--ink-soft)" }} className="inline-flex items-center gap-1.5 rounded-xl px-4 h-10 text-xs font-bold cursor-pointer"><Plus size={13} /> Add Next Round</button>
-        <button onClick={() => setRows((rs) => [...rs, { name: "", start: "", end: "" }])} style={{ background: "var(--canvas)", border: "1px solid var(--border)", color: "var(--ink-soft)" }} className="inline-flex items-center gap-1.5 rounded-xl px-4 h-10 text-xs font-bold cursor-pointer"><Plus size={13} /> Add Row</button>
+        <button onClick={addNext} style={{ background: "var(--canvas)", border: "1px solid var(--border)", color: "var(--ink-soft)" }} className="inline-flex items-center gap-1.5 rounded-xl px-4 h-10 text-xs font-bold cursor-pointer"><Plus size="0.8125rem" /> Add Next Round</button>
+        <button onClick={() => setRows((rs) => [...rs, { name: "", start: "", end: "" }])} style={{ background: "var(--canvas)", border: "1px solid var(--border)", color: "var(--ink-soft)" }} className="inline-flex items-center gap-1.5 rounded-xl px-4 h-10 text-xs font-bold cursor-pointer"><Plus size="0.8125rem" /> Add Row</button>
       </div>
       {error && <p role="alert" style={{ color: "var(--danger)" }} className="text-xs font-semibold">{error}</p>}
       <div className="flex items-center gap-2">
@@ -110,7 +110,7 @@ export default function RoundsView({ data, slug, onSaved }: { data: AnalyticsDat
   const host = data.summary.domesticCountry;
 
   const settings = (
-    <button onClick={() => setEditing((v) => !v)} style={{ background: "var(--muted)", color: "var(--ink-soft)", border: "1px solid var(--border)" }} className="inline-flex items-center gap-1.5 rounded-xl px-4 h-9 text-xs font-bold cursor-pointer"><Settings size={13} /> Settings</button>
+    <button onClick={() => setEditing((v) => !v)} style={{ background: "var(--muted)", color: "var(--ink-soft)", border: "1px solid var(--border)" }} className="inline-flex items-center gap-1.5 rounded-xl px-4 h-9 text-xs font-bold cursor-pointer"><Settings size="0.8125rem" /> Settings</button>
   );
 
   const editor = editing && (
@@ -159,7 +159,7 @@ export default function RoundsView({ data, slug, onSaved }: { data: AnalyticsDat
       ) : (
         <AnalyticsCard>
           <TableFrame>
-            <table className="ui-table w-full text-xs min-w-[760px] border-separate" style={{ borderSpacing: 0 }}>
+            <table className="ui-table w-full text-xs min-w-[47.5rem] border-separate" style={{ borderSpacing: 0 }}>
               <thead>
                 <tr style={{ background: "var(--canvas)" }}>
                   <th colSpan={HEAD.length} style={{ color: "var(--navy)", borderBottom: "1px solid var(--border)" }} className="px-3 py-3 text-center text-sm font-bold">Rounds Analysis</th>

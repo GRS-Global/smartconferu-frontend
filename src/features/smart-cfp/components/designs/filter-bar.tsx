@@ -11,7 +11,7 @@ import { MODES, WINDOWS, countBy, toggle, type Listing } from "../use-listing";
 /* The filters of designs 2–5: five menus in a row. Each design sets the colours of the closed buttons with CSS variables:
    --fb-ink, --fb-line, --fb-on (background of a button in use), --fb-on-ink and --fb-radius. The open menu is always white. */
 
-const LEGEND = "px-2 pb-1 pt-2 text-[13px] font-semibold text-[#475569]";
+const LEGEND = "px-2 pb-1 pt-2 text-[0.8125rem] font-semibold text-[#475569]";
 
 /** Closes an open menu on Escape (back to its button) or a press outside it. */
 export function useDismiss(open: boolean, onOpen: (o: boolean) => void, root: RefObject<HTMLElement | null>, button: RefObject<HTMLElement | null>) {
@@ -40,13 +40,13 @@ function Menu({ label, active, open, onOpen, children, wide }: { label: string; 
     <div ref={root} className="sm:relative">
       <button
         ref={button} type="button" aria-expanded={open} onClick={press}
-        className="inline-flex h-11 cursor-pointer items-center gap-1.5 border px-4 text-[15px] font-semibold transition-colors"
+        className="inline-flex h-11 cursor-pointer items-center gap-1.5 border px-4 text-[0.9375rem] font-semibold transition-colors"
         style={{ borderRadius: "var(--fb-radius, 10px)", borderColor: active || open ? "var(--fb-on)" : "var(--fb-line)", background: active || open ? "var(--fb-on)" : "transparent", color: active || open ? "var(--fb-on-ink)" : "var(--fb-ink)" }}
       >
-        {label}{active > 0 && <span className="tabular-nums">({active})</span>}<ChevronDown size={16} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
+        {label}{active > 0 && <span className="tabular-nums">({active})</span>}<ChevronDown size="1rem" aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div role="group" aria-label={label} className={`absolute z-30 mt-2 max-h-[min(440px,60vh)] overflow-y-auto rounded-[14px] border border-[#dbe1ea] bg-white p-2 text-left font-sans text-[15px] text-[#1e293b] shadow-[0_24px_60px_-20px_rgba(11,16,32,.45)] max-sm:left-4 max-sm:right-4 ${wide ? "sm:w-[320px]" : "sm:w-[280px]"} ${right ? "sm:right-0" : "sm:left-0"}`}>{children}</div>
+        <div role="group" aria-label={label} className={`absolute z-30 mt-2 max-h-[min(440px,60vh)] overflow-y-auto rounded-[14px] border border-[#dbe1ea] bg-white p-2 text-left font-sans text-[0.9375rem] text-[#1e293b] shadow-[0_24px_60px_-20px_rgba(11,16,32,.45)] max-sm:left-4 max-sm:right-4 ${wide ? "sm:w-[20rem]" : "sm:w-[17.5rem]"} ${right ? "sm:right-0" : "sm:left-0"}`}>{children}</div>
       )}
     </div>
   );
@@ -55,9 +55,9 @@ function Menu({ label, active, open, onOpen, children, wide }: { label: string; 
 export function Option({ on, onPick, radio, name, count, children }: { on: boolean; onPick: () => void; radio?: boolean; name?: string; count?: number; children: ReactNode }) {
   return (
     <label className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2 hover:bg-[#f1f5f9]">
-      <input type={radio ? "radio" : "checkbox"} name={name} checked={on} onChange={onPick} className="h-[18px] w-[18px] shrink-0 accent-[#0b1020]" />
+      <input type={radio ? "radio" : "checkbox"} name={name} checked={on} onChange={onPick} className="h-[1.125rem] w-[1.125rem] shrink-0 accent-[#0b1020]" />
       <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>
-      {count !== undefined && <span className="text-[13px] tabular-nums text-[#526077]">{count}</span>}
+      {count !== undefined && <span className="text-[0.8125rem] tabular-nums text-[#526077]">{count}</span>}
     </label>
   );
 }
@@ -66,9 +66,9 @@ export function Option({ on, onPick, radio, name, count, children }: { on: boole
 export function SearchField({ listing: l, className = "" }: { listing: Listing; className?: string }) {
   return (
     <label className={`flex h-12 shrink-0 items-center gap-3 border bg-white px-4 focus-within:outline-2 focus-within:outline-[var(--fb-ink)] ${className}`} style={{ borderRadius: "var(--fb-radius, 10px)", borderColor: "var(--fb-line)", color: "var(--fb-ink)" }}>
-      <Search size={20} aria-hidden="true" className="shrink-0" /><span className="sr-only">Search the calls</span>
-      <input value={l.query} onChange={(e) => l.setQuery(e.target.value)} placeholder="Topic, conference, city or country" className="h-full w-full min-w-0 border-0 bg-transparent text-[17px] !outline-none placeholder:text-[#5f5870]" />
-      {l.query && <button type="button" aria-label="Clear the search" onClick={() => l.setQuery("")} className="-mr-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full"><X size={18} aria-hidden="true" /></button>}
+      <Search size="1.25rem" aria-hidden="true" className="shrink-0" /><span className="sr-only">Search the calls</span>
+      <input value={l.query} onChange={(e) => l.setQuery(e.target.value)} placeholder="Topic, conference, city or country" className="h-full w-full min-w-0 border-0 bg-transparent text-[1.0625rem] !outline-none placeholder:text-[#5f5870]" />
+      {l.query && <button type="button" aria-label="Clear the search" onClick={() => l.setQuery("")} className="-mr-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full"><X size="1.125rem" aria-hidden="true" /></button>}
     </label>
   );
 }
@@ -80,7 +80,7 @@ export function ActiveFilters({ listing: l }: { listing: Listing }) {
     <div className="flex basis-full flex-wrap items-center gap-2 pt-1 text-sm">
       {l.chips.map((c) => (
         <button key={c.label} type="button" onClick={c.clear} aria-label={`Remove filter ${c.label}`} className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 border px-3 font-semibold" style={{ borderRadius: "var(--fb-radius, 10px)", borderColor: "var(--fb-line)", color: "var(--fb-ink)" }}>
-          <span>{"country" in c ? <CountryName country={c.label} /> : c.label}</span><X size={14} aria-hidden="true" />
+          <span>{"country" in c ? <CountryName country={c.label} /> : c.label}</span><X size="0.875rem" aria-hidden="true" />
         </button>
       ))}
       <button type="button" onClick={l.clearAll} className="min-h-9 cursor-pointer px-2 font-semibold underline underline-offset-4" style={{ color: "var(--fb-ink)" }}>Clear all</button>
@@ -135,7 +135,7 @@ export function SaveButton({ call, listing: l, className = "" }: { call: SmartCa
   const on = l.saved.includes(call.slug);
   return (
     <button type="button" aria-pressed={on} aria-label={on ? `Remove ${call.acronym} from saved` : `Save ${call.acronym}`} onClick={() => l.setSaved(toggle(l.saved, call.slug))} className={`relative z-[1] flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors ${className}`}>
-      <Bookmark size={19} fill={on ? "currentColor" : "none"} aria-hidden="true" />
+      <Bookmark size="1.1875rem" fill={on ? "currentColor" : "none"} aria-hidden="true" />
     </button>
   );
 }

@@ -50,12 +50,12 @@ export default function RegionTab({ data }: { data: AnalyticsData }) {
           </div>
           <div style={{ background: "var(--warning-soft)", border: "1px solid var(--warning-border)" }} className="rounded-xl p-3 flex items-center justify-between gap-3 mb-3">
             <div>
-              <div style={{ color: "var(--ink-faint)" }} className="text-[10px] font-bold uppercase tracking-wide">Leading Region</div>
+              <div style={{ color: "var(--ink-faint)" }} className="text-[0.625rem] font-bold uppercase tracking-wide">Leading Region</div>
               <div style={{ color: "var(--navy)" }} className="text-sm font-bold mt-0.5">{r.leadingRegion.region}</div>
             </div>
             <div className="text-right">
               <div style={{ color: "var(--warning-ink)" }} className="text-lg font-extrabold leading-none">{fmt(r.leadingRegion.papers)}</div>
-              <div style={{ color: "var(--ink-faint)" }} className="text-[11px] mt-0.5">papers · {r.leadingRegion.sharePct}% of regional total</div>
+              <div style={{ color: "var(--ink-faint)" }} className="text-[0.6875rem] mt-0.5">papers · {r.leadingRegion.sharePct}% of regional total</div>
             </div>
           </div>
           <div style={{ height: Math.max(220, others.length * 24) }}>
@@ -69,7 +69,7 @@ export default function RegionTab({ data }: { data: AnalyticsData }) {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <p style={{ color: "var(--ink-faint)" }} className="text-[11px] mt-2">{r.leadingRegion.region} is shown above so the remaining regions stay comparable.</p>
+          <p style={{ color: "var(--ink-faint)" }} className="text-[0.6875rem] mt-2">{r.leadingRegion.region} is shown above so the remaining regions stay comparable.</p>
         </AnalyticsCard>
 
         <AnalyticsCard title="Share of Papers by Region">

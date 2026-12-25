@@ -70,34 +70,34 @@ export function MyReviewsPage({ slug }: { slug: string }) {
       <PageHeader
         title="My Reviews"
         breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]}
-        actions={!finished && next ? <button type="button" onClick={() => open(next.paper)} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-primary px-5 text-[14px] font-bold text-white transition-shadow hover:shadow-[0_0_24px_rgba(124,58,237,0.35)]"><Eye size={15} aria-hidden="true" /> {sent ? "Next review" : "Start reviewing"}</button> : undefined}
+        actions={!finished && next ? <button type="button" onClick={() => open(next.paper)} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-primary px-5 text-[0.875rem] font-bold text-white transition-shadow hover:shadow-[0_0_24px_rgba(124,58,237,0.35)]"><Eye size="0.9375rem" aria-hidden="true" /> {sent ? "Next review" : "Start reviewing"}</button> : undefined}
       />
       <div className="hd-page flex flex-col gap-4 p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-[17px] font-extrabold text-navy">Papers assigned to you <span className="font-semibold text-ink-faint">({assignedTotal})</span></h2>
+            <h2 className="text-[1.0625rem] font-extrabold text-navy">Papers assigned to you <span className="font-semibold text-ink-faint">({assignedTotal})</span></h2>
             {acceptedCount > 0 && (
               <span title="Reviewed, out of the papers you've accepted" className="inline-flex items-center gap-2 rounded-full border border-line bg-white py-1 pl-2.5 pr-3">
                 <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"><span style={{ width: `${(sent / acceptedCount) * 100}%`, background: sent === acceptedCount ? "var(--success)" : "var(--gradient-accent)" }} className="hd-fill block h-full rounded-full" /></span>
-                <span className="text-[12px] font-bold text-ink-soft">{sent} of {acceptedCount} reviewed</span>
+                <span className="text-[0.75rem] font-bold text-ink-soft">{sent} of {acceptedCount} reviewed</span>
               </span>
             )}
-            <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-ink-muted"><Lock size={12} aria-hidden="true" /> Double-blind</span>
+            <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-ink-muted"><Lock size="0.75rem" aria-hidden="true" /> Double-blind</span>
           </div>
           {assignedTotal > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               {/* The table searches under its own column titles. */}
               {view === "cards" && (
                 <label className="flex h-9 w-60 items-center gap-2 rounded-lg border border-line bg-white px-3">
-                  <Search size={14} aria-hidden="true" className="text-ink-faint" />
-                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search ID, title or keyword…" aria-label="Search your reviews" className="flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-slate-400" />
+                  <Search size="0.875rem" aria-hidden="true" className="text-ink-faint" />
+                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search ID, title or keyword…" aria-label="Search your reviews" className="flex-1 bg-transparent text-[0.8125rem] text-ink outline-none placeholder:text-slate-400" />
                 </label>
               )}
               <div role="group" aria-label="View" className="flex items-center gap-0.5 rounded-lg border border-line bg-white p-0.5">
                 {([{ key: "cards", label: "Cards", icon: LayoutGrid }, { key: "table", label: "Table", icon: Rows3 }] as const).map((v) => {
                   const on = view === v.key;
                   const Icon = v.icon;
-                  return <button key={v.key} type="button" aria-pressed={on} onClick={() => { setView(v.key); setQuery(""); }} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[12.5px] font-bold transition-colors ${on ? "bg-navy text-white" : "text-ink-soft"}`}><Icon size={14} aria-hidden="true" /> {v.label}</button>;
+                  return <button key={v.key} type="button" aria-pressed={on} onClick={() => { setView(v.key); setQuery(""); }} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[0.7813rem] font-bold transition-colors ${on ? "bg-navy text-white" : "text-ink-soft"}`}><Icon size="0.875rem" aria-hidden="true" /> {v.label}</button>;
                 })}
               </div>
             </div>
@@ -108,7 +108,7 @@ export function MyReviewsPage({ slug }: { slug: string }) {
 
         {assignedTotal === 0 ? (
           <div className="rounded-xl border-[1.5px] border-dashed border-primary bg-primary-soft p-8 text-center">
-            <Eye size={24} aria-hidden="true" className="mx-auto mb-2 text-primary" />
+            <Eye size="1.5rem" aria-hidden="true" className="mx-auto mb-2 text-primary" />
             <p className="mb-1 text-sm font-semibold text-navy">No papers assigned to you yet</p>
             <p className="text-xs text-ink-muted">The chair will assign papers to you. They&apos;ll appear here.</p>
           </div>

@@ -24,22 +24,22 @@ function Photo({ call, className, big }: { call: SmartCall; className: string; b
   const p = callPhoto(call);
   return p
     ? <span role="img" aria-label={p.landmark} title={p.credit ? `${p.landmark}, photo: ${p.credit}, ${p.license}` : p.landmark} className={`block bg-cover bg-center ${className}`} style={{ backgroundImage: `url("${p.src}")` }} />
-    : <span className={`flex flex-col items-center justify-center gap-3 bg-[#3d0a20] text-[#ffc2d4] ${className}`}><Laptop className="h-2/5 w-2/5 max-w-[150px]" strokeWidth={1.5} aria-hidden="true" />{big && <span className="text-xl font-bold sm:text-2xl">Join from home</span>}</span>;
+    : <span className={`flex flex-col items-center justify-center gap-3 bg-[#3d0a20] text-[#ffc2d4] ${className}`}><Laptop className="h-2/5 w-2/5 max-w-[9.375rem]" strokeWidth={1.5} aria-hidden="true" />{big && <span className="text-xl font-bold sm:text-2xl">Join from home</span>}</span>;
 }
 
 function CardFace({ call }: { call: SmartCall }) {
   return (
     <div className="grid h-full overflow-hidden rounded-[28px] bg-white shadow-[0_40px_80px_-40px_rgba(61,10,32,.6)] lg:grid-cols-[1.15fr_1fr]">
-      <Photo call={call} big className="h-[160px] sm:h-[280px] lg:h-full" />
+      <Photo call={call} big className="h-[10rem] sm:h-[17.5rem] lg:h-full" />
       <div className="flex flex-col justify-center gap-4 p-6 sm:p-9">
-        <h2 className="m-0 text-[28px] font-extrabold leading-[1.1] tracking-[-0.02em] sm:text-[34px]">{call.title}</h2>
-        <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 text-[17px] leading-snug sm:text-lg">
+        <h2 className="m-0 text-[1.75rem] font-extrabold leading-[1.1] tracking-[-0.02em] sm:text-[2.125rem]">{call.title}</h2>
+        <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 text-[1.0625rem] leading-snug sm:text-lg">
           <dt className="text-[#7a4a5b]">Where</dt><dd className="m-0 font-semibold"><PlaceName parts={[call.city]} country={call.country} empty="Online" /></dd>
           <dt className="text-[#7a4a5b]">When</dt><dd className="m-0 font-semibold">{dateSpan(call)}</dd>
           <dt className="text-[#7a4a5b]">About</dt><dd className="m-0 font-semibold">{call.topics.join(", ")}</dd>
           <dt className="text-[#7a4a5b]">Send by</dt><dd className="m-0 font-semibold">{shortDate(call.deadline)}, <span className="text-[#b80f45]">{leftText(daysLeft(call.deadline))}</span></dd>
         </dl>
-        <Link href={`/smart-cfp/${call.slug}`} draggable={false} className="inline-flex min-h-11 w-fit items-center gap-2 text-[17px] font-bold underline underline-offset-4">Read the full call <ArrowRight size={18} aria-hidden="true" /></Link>
+        <Link href={`/smart-cfp/${call.slug}`} draggable={false} className="inline-flex min-h-11 w-fit items-center gap-2 text-[1.0625rem] font-bold underline underline-offset-4">Read the full call <ArrowRight size="1.125rem" aria-hidden="true" /></Link>
       </div>
     </div>
   );
@@ -85,12 +85,12 @@ export function OneByOneDesign({ listing: l }: { listing: Listing }) {
 
   return (
     <main className={`${figtree.className} min-h-screen overflow-x-clip bg-[#ffd3df] pb-20 text-[#3d0a20]`} style={VARS}>
-      <div className="mx-auto max-w-[1180px] px-4 sm:px-8">
+      <div className="mx-auto max-w-[73.75rem] px-4 sm:px-8">
         <div className="pb-6 pt-7 sm:pt-9">
-          <h1 className="m-0 text-[32px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[46px]">Would you present here?</h1>
+          <h1 className="m-0 text-[2rem] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[2.875rem]">Would you present here?</h1>
           <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-start">
             <SearchField listing={l} className="lg:h-11 lg:flex-1" />
-            <FilterBar listing={l} className="lg:max-w-[620px]" />
+            <FilterBar listing={l} className="lg:max-w-[38.75rem]" />
           </div>
         </div>
 
@@ -98,7 +98,7 @@ export function OneByOneDesign({ listing: l }: { listing: Listing }) {
           <section aria-label="Open calls, one at a time" onKeyDown={(e) => { if (e.key === "ArrowRight") decide(true); if (e.key === "ArrowLeft") decide(false); }}>
             {call ? (
               <>
-                <div className="relative lg:h-[420px]">
+                <div className="relative lg:h-[26.25rem]">
                   {next && <div key={next.slug} aria-hidden="true" inert className={`absolute inset-0 origin-bottom transition-transform duration-300 ${leaving ? "" : "translate-y-4 scale-[.955]"}`}><CardFace call={next} /></div>}
                   <div
                     key={call.slug} onPointerDown={down} onPointerMove={(e) => { if (drag !== null && !leaving) setDrag(e.clientX - from.current); }} onPointerUp={up} onPointerCancel={() => { if (!leaving) setDrag(null); }}
@@ -106,19 +106,19 @@ export function OneByOneDesign({ listing: l }: { listing: Listing }) {
                     style={{ transform: `translateX(${x}px) rotate(${Math.max(-14, Math.min(14, x / 45))}deg)` }}
                   >
                     <CardFace call={call} />
-                    {lean !== 0 && <span aria-hidden="true" className={`absolute top-6 rounded-[12px] px-5 py-2 text-[28px] font-extrabold text-white ${lean > 0 ? "left-6 bg-[#c2134d]" : "right-6 bg-[#3d0a20]"}`}>{lean > 0 ? "Save" : "Skip"}</span>}
+                    {lean !== 0 && <span aria-hidden="true" className={`absolute top-6 rounded-[12px] px-5 py-2 text-[1.75rem] font-extrabold text-white ${lean > 0 ? "left-6 bg-[#c2134d]" : "right-6 bg-[#3d0a20]"}`}>{lean > 0 ? "Save" : "Skip"}</span>}
                   </div>
                 </div>
-                <div className="sticky bottom-[88px] z-10 mt-8 flex items-center justify-center gap-2 rounded-full bg-[#ffd3df] p-2 max-sm:shadow-[0_12px_30px_-10px_rgba(61,10,32,.5)] sm:gap-4 lg:static">
-                  <button type="button" disabled={i === 0} onClick={() => setAt(list[i - 1].slug)} aria-label="Go back one" className="flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-[#3d0a20] disabled:invisible max-sm:disabled:hidden"><Undo2 size={22} aria-hidden="true" /></button>
-                  <button type="button" onClick={() => decide(false)} className="inline-flex h-14 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-white sm:h-16 text-xl font-bold transition-transform active:scale-95 sm:w-[190px] sm:flex-none"><X size={24} aria-hidden="true" />Skip</button>
-                  <button type="button" onClick={() => decide(true)} className="inline-flex h-14 flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#c2134d] sm:h-16 text-xl font-bold text-white transition-transform active:scale-95 sm:w-[190px] sm:flex-none"><Bookmark size={22} aria-hidden="true" />Save it</button>
-                  <span className="w-14 shrink-0 text-center text-[17px] font-semibold tabular-nums" aria-live="polite"><span className="sr-only">{call.title}, </span>{i + 1} of {list.length}</span>
+                <div className="sticky bottom-[5.5rem] z-10 mt-8 flex items-center justify-center gap-2 rounded-full bg-[#ffd3df] p-2 max-sm:shadow-[0_12px_30px_-10px_rgba(61,10,32,.5)] sm:gap-4 lg:static">
+                  <button type="button" disabled={i === 0} onClick={() => setAt(list[i - 1].slug)} aria-label="Go back one" className="flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-[#3d0a20] disabled:invisible max-sm:disabled:hidden"><Undo2 size="1.375rem" aria-hidden="true" /></button>
+                  <button type="button" onClick={() => decide(false)} className="inline-flex h-14 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-white sm:h-16 text-xl font-bold transition-transform active:scale-95 sm:w-[11.875rem] sm:flex-none"><X size="1.5rem" aria-hidden="true" />Skip</button>
+                  <button type="button" onClick={() => decide(true)} className="inline-flex h-14 flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#c2134d] sm:h-16 text-xl font-bold text-white transition-transform active:scale-95 sm:w-[11.875rem] sm:flex-none"><Bookmark size="1.375rem" aria-hidden="true" />Save it</button>
+                  <span className="w-14 shrink-0 text-center text-[1.0625rem] font-semibold tabular-nums" aria-live="polite"><span className="sr-only">{call.title}, </span>{i + 1} of {list.length}</span>
                 </div>
               </>
             ) : (
               <div className="rounded-[28px] bg-white p-7 sm:p-12">
-                <h2 className="m-0 text-[32px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[44px]">{picked.length === 0 ? "You've seen them all" : picked.length === 1 ? "You saved 1 conference" : `You saved ${picked.length} conferences`}</h2>
+                <h2 className="m-0 text-[2rem] font-extrabold leading-tight tracking-[-0.02em] sm:text-[2.75rem]">{picked.length === 0 ? "You've seen them all" : picked.length === 1 ? "You saved 1 conference" : `You saved ${picked.length} conferences`}</h2>
                 {picked.length === 0 ? <p className="m-0 mt-3 text-lg">Nothing saved this time. Have another look, or change the filters.</p> : (
                   <ul className="m-0 mt-6 list-none p-0">
                     {picked.map((c) => (
@@ -133,7 +133,7 @@ export function OneByOneDesign({ listing: l }: { listing: Listing }) {
                     ))}
                   </ul>
                 )}
-                <button type="button" onClick={() => setAt("")} className="mt-6 inline-flex h-14 cursor-pointer items-center gap-2.5 rounded-full bg-[#c2134d] px-7 text-lg font-bold text-white"><Undo2 size={20} aria-hidden="true" />Look again</button>
+                <button type="button" onClick={() => setAt("")} className="mt-6 inline-flex h-14 cursor-pointer items-center gap-2.5 rounded-full bg-[#c2134d] px-7 text-lg font-bold text-white"><Undo2 size="1.25rem" aria-hidden="true" />Look again</button>
               </div>
             )}
 
@@ -147,10 +147,10 @@ export function OneByOneDesign({ listing: l }: { listing: Listing }) {
                     <button type="button" aria-pressed={on} onClick={() => { setAt(c.slug); window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); }} className="flex w-full cursor-pointer flex-col gap-2 text-left">
                       <span className={`relative block w-full rounded-[18px] ${on ? "outline-4 outline-offset-2 outline-[#c2134d]" : ""}`}>
                         <Photo call={c} className="aspect-[4/3] w-full rounded-[18px]" />
-                        {kept && <span className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-[#c2134d] text-white"><Bookmark size={16} fill="currentColor" aria-hidden="true" /><span className="sr-only">Saved</span></span>}
+                        {kept && <span className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-[#c2134d] text-white"><Bookmark size="1rem" fill="currentColor" aria-hidden="true" /><span className="sr-only">Saved</span></span>}
                       </span>
                       <span className="text-base font-bold leading-snug">{c.title}</span>
-                      <span className="text-[15px]"><PlaceName parts={[c.city]} country={c.country} empty="Online" /></span>
+                      <span className="text-[0.9375rem]"><PlaceName parts={[c.city]} country={c.country} empty="Online" /></span>
                     </button>
                   </li>
                 );
@@ -161,7 +161,7 @@ export function OneByOneDesign({ listing: l }: { listing: Listing }) {
 
         <p className="m-0 flex flex-wrap items-center gap-x-5 gap-y-1 pt-12 text-lg">
           Running a conference?
-          <Link href="/smart-cfp/post" className="inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4">Post your call for papers <ArrowRight size={18} aria-hidden="true" /></Link>
+          <Link href="/smart-cfp/post" className="inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4">Post your call for papers <ArrowRight size="1.125rem" aria-hidden="true" /></Link>
         </p>
       </div>
     </main>

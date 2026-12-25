@@ -55,12 +55,12 @@ export function ReceiptDesignsSection({ slug, designs, sample, onDesigns }: {
     <section style={CARD} className="rounded-2xl bg-white p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-[15px] font-extrabold text-navy">Receipt designs</h2>
+          <h2 className="text-[0.9375rem] font-extrabold text-navy">Receipt designs</h2>
           <p className="text-xs text-ink-muted">
             Every receipt of the conference uses the design in use{inUse ? <>: <b className="text-ink">{inUse.name}</b></> : ""}. Customise a design in the design studio, like certificates. The previews use sample data.
           </p>
         </div>
-        <Button size="sm" onClick={() => setGallery(true)}><Plus size={14} aria-hidden="true" />New design</Button>
+        <Button size="sm" onClick={() => setGallery(true)}><Plus size="0.875rem" aria-hidden="true" />New design</Button>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -75,14 +75,14 @@ export function ReceiptDesignsSection({ slug, designs, sample, onDesigns }: {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="truncate text-sm font-bold text-navy" title={d.name}>{d.name}</div>
-                  <div className="text-[11px] text-ink-muted">From {RECEIPT_TEMPLATES.find((t) => t.key === d.templateKey)?.name ?? "a template"} · edited {new Date(d.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}{d.updatedByName ? ` by ${d.updatedByName}` : ""}</div>
+                  <div className="text-[0.6875rem] text-ink-muted">From {RECEIPT_TEMPLATES.find((t) => t.key === d.templateKey)?.name ?? "a template"} · edited {new Date(d.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}{d.updatedByName ? ` by ${d.updatedByName}` : ""}</div>
                 </div>
-                {d.inUse && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-bold text-primary"><Check size={12} aria-hidden="true" />In use</span>}
+                {d.inUse && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-[0.6875rem] font-bold text-primary"><Check size="0.75rem" aria-hidden="true" />In use</span>}
               </div>
               <div className="mt-auto flex flex-wrap items-center gap-1.5">
                 {!d.inUse && <Button size="sm" disabled={busy !== null} onClick={() => { void use(d); }}>{busy === `use:${d.id}` ? "Switching…" : "Use this"}</Button>}
-                <Button size="sm" variant="outline" onClick={() => setPreviewing(d)}><Eye size={13} aria-hidden="true" />Preview</Button>
-                <Button size="sm" variant="outline" onClick={() => router.push(receiptDesignHref(slug, d.id))}><Pencil size={13} aria-hidden="true" />Customize</Button>
+                <Button size="sm" variant="outline" onClick={() => setPreviewing(d)}><Eye size="0.8125rem" aria-hidden="true" />Preview</Button>
+                <Button size="sm" variant="outline" onClick={() => router.push(receiptDesignHref(slug, d.id))}><Pencil size="0.8125rem" aria-hidden="true" />Customize</Button>
                 <IconAction label="Duplicate" icon={Copy} disabled={busy !== null} onClick={() => { void duplicate(d); }} />
                 <IconAction label="Rename" icon={Type} disabled={busy !== null} onClick={() => setRenaming(d)} />
                 {!d.inUse && <IconAction label="Delete" icon={Trash2} danger disabled={busy !== null} onClick={() => setDeleting(d)} />}
@@ -136,7 +136,7 @@ function IconAction({ label, icon: Icon, onClick, disabled, danger }: { label: s
   return (
     <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}
       className={`flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-white transition-colors disabled:opacity-50 ${danger ? "text-danger-ink hover:bg-danger-soft" : "text-ink-soft hover:bg-canvas hover:text-navy"}`}>
-      <Icon size={14} aria-hidden="true" />
+      <Icon size="0.875rem" aria-hidden="true" />
     </button>
   );
 }
@@ -173,8 +173,8 @@ function TemplateGallery({ sample, onClose, onPick }: { sample: ReceiptData; onC
               <button key={t.key} type="button" role="radio" aria-checked={on} onClick={() => pick(t.key)}
                 className={`rounded-2xl border-2 p-2.5 text-left transition-colors ${on ? "border-primary bg-primary-soft" : "border-line hover:border-line-strong"}`}>
                 <div className="pointer-events-none overflow-hidden rounded-lg border border-line bg-white"><ScaledReceipt receipt={sample} doc={t.build(A5_SPEC, "landscape")} width={290} fit /></div>
-                <div className="mt-2 flex items-center justify-between text-sm font-bold text-navy">{t.name}{on && <Check size={15} aria-hidden="true" className="text-primary" />}</div>
-                <div className="text-[11px] leading-snug text-ink-muted">{t.blurb}</div>
+                <div className="mt-2 flex items-center justify-between text-sm font-bold text-navy">{t.name}{on && <Check size="0.9375rem" aria-hidden="true" className="text-primary" />}</div>
+                <div className="text-[0.6875rem] leading-snug text-ink-muted">{t.blurb}</div>
               </button>
             );
           })}
@@ -201,8 +201,8 @@ function PreviewDialog({ design, sample, onClose, onCustomize, onUse }: { design
     <Modal title={design.name} subtitle={design.inUse ? "In use for every receipt · sample data" : "Sample data"} icon={Eye} onClose={onClose} maxWidth="max-w-4xl"
       actions={(
         <>
-          <Button variant="outline" size="sm" disabled={busy !== ""} onClick={() => { void run("pdf", () => downloadReceiptPdf({ ...sample, design: { id: design.id, name: design.name, templateKey: design.templateKey, design: design.design } })); }}><Download size={14} aria-hidden="true" />{busy === "pdf" ? "Making the PDF…" : "Download PDF"}</Button>
-          <Button variant="outline" size="sm" onClick={onCustomize}><Pencil size={14} aria-hidden="true" />Customize</Button>
+          <Button variant="outline" size="sm" disabled={busy !== ""} onClick={() => { void run("pdf", () => downloadReceiptPdf({ ...sample, design: { id: design.id, name: design.name, templateKey: design.templateKey, design: design.design } })); }}><Download size="0.875rem" aria-hidden="true" />{busy === "pdf" ? "Making the PDF…" : "Download PDF"}</Button>
+          <Button variant="outline" size="sm" onClick={onCustomize}><Pencil size="0.875rem" aria-hidden="true" />Customize</Button>
           {onUse && <Button size="sm" disabled={busy !== ""} onClick={() => { void run("use", onUse); }}>{busy === "use" ? "Switching…" : "Use this design"}</Button>}
         </>
       )}>

@@ -6,13 +6,13 @@ export function DateRange({ label, from, to, onChange }: { label: string; from: 
   const on = Boolean(from || to);
   return (
     <div className="flex min-w-0 items-center gap-1.5 max-lg:flex-wrap" role="group" aria-label={label}>
-      <span className="text-[12.5px] font-semibold" style={{ color: "var(--text-muted)" }}>{label}</span>
+      <span className="text-[0.7813rem] font-semibold" style={{ color: "var(--text-muted)" }}>{label}</span>
       <input type="date" className="sa-input !w-auto" value={from} max={to || undefined} onChange={(e) => onChange(e.target.value, to)} aria-label={`${label} from`} />
       <span aria-hidden="true" style={{ color: "var(--text-faint)" }}>–</span>
       <input type="date" className="sa-input !w-auto" value={to} min={from || undefined} onChange={(e) => onChange(from, e.target.value)} aria-label={`${label} to`} />
       {on && (
         <button type="button" className="sa-icon-btn cursor-pointer" aria-label={`Clear ${label.toLowerCase()} dates`} title="Clear dates" onClick={() => onChange("", "")}>
-          <X size={14} />
+          <X size="0.875rem" />
         </button>
       )}
     </div>

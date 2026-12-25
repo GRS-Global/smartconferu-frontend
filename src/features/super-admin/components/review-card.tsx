@@ -14,15 +14,15 @@ import { Badge, Card, CardTitle, fmtDate, Loading, ScrollMore, SortTh, TONES, ty
 export function Metric({ icon: IconC, label, value, sub, tone }: { icon: Icon; label: string; value: string | number; sub?: string; tone?: Tone }) {
   return (
     <div className="rounded-xl p-4" style={{ background: "var(--canvas)", border: "1px solid var(--border)" }}>
-      <p className="flex items-center gap-1.5 text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+      <p className="flex items-center gap-1.5 text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>
         <IconC size={14} style={{ color: tone ? TONES[tone].fg : "var(--primary)" }} />
         {label}
       </p>
-      <p className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: tone === "danger" ? "var(--danger-ink)" : "var(--text)" }}>
+      <p className="text-[1.375rem] font-bold mt-1 tabular-nums" style={{ color: tone === "danger" ? "var(--danger-ink)" : "var(--text)" }}>
         {value}
       </p>
       {sub && (
-        <p className="text-[12px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+        <p className="text-[0.75rem] mt-0.5" style={{ color: "var(--text-muted)" }}>
           {sub}
         </p>
       )}
@@ -65,8 +65,8 @@ export function ConferenceReviewCard({ conferenceId }: { conferenceId: string })
     return (
       <Card className="mb-6">
         <CardTitle title="Submissions & review" />
-        <p className="text-[13.5px] flex items-start gap-2" style={{ color: "var(--text-muted)" }}>
-          <Info size={16} className="shrink-0 mt-px" />
+        <p className="text-[0.8438rem] flex items-start gap-2" style={{ color: "var(--text-muted)" }}>
+          <Info size="1rem" className="shrink-0 mt-px" />
           No papers submitted yet{h.drafts ? ` · ${plural(h.drafts, "draft")}` : ""}.
         </p>
       </Card>
@@ -81,7 +81,7 @@ export function ConferenceReviewCard({ conferenceId }: { conferenceId: string })
           subtitle="Counts only, no reviewer names"
           right={
             <Badge tone={riskTone}>
-              {h.risk === "ok" ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
+              {h.risk === "ok" ? <CheckCircle2 size="0.75rem" /> : <AlertTriangle size="0.75rem" />}
               {riskLabel}
             </Badge>
           }
@@ -118,7 +118,7 @@ export function ConferenceReviewCard({ conferenceId }: { conferenceId: string })
                   disabled={!n}
                   onClick={() => setStage(on ? null : s.key)}
                   aria-pressed={on}
-                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold transition-colors disabled:opacity-40 disabled:cursor-default cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.75rem] font-semibold transition-colors disabled:opacity-40 disabled:cursor-default cursor-pointer"
                   style={on ? { background: "var(--navy)", color: "#FFFFFF" } : { background: "#FFFFFF", border: "1px solid var(--border)", color: "var(--text-soft)" }}
                 >
                   <span className="w-2 h-2 rounded-full" style={{ background: STAGE_COLORS[s.tone] }} />
@@ -132,8 +132,8 @@ export function ConferenceReviewCard({ conferenceId }: { conferenceId: string })
         {h.flags.length > 0 && (
           <ul className="mt-4 space-y-1.5">
             {h.flags.map((f) => (
-              <li key={f.text} className="flex items-center gap-2 text-[13px] rounded-lg px-3 py-2" style={{ background: TONES[f.tone].bg, color: TONES[f.tone].fg }}>
-                {f.tone === "primary" ? <Info size={14} className="shrink-0" /> : <AlertTriangle size={14} className="shrink-0" />}
+              <li key={f.text} className="flex items-center gap-2 text-[0.8125rem] rounded-lg px-3 py-2" style={{ background: TONES[f.tone].bg, color: TONES[f.tone].fg }}>
+                {f.tone === "primary" ? <Info size="0.875rem" className="shrink-0" /> : <AlertTriangle size="0.875rem" className="shrink-0" />}
                 {f.text}
               </li>
             ))}
@@ -163,7 +163,7 @@ export function ConferenceReviewCard({ conferenceId }: { conferenceId: string })
                     <p className="font-semibold" style={{ color: "var(--text)" }}>
                       {p.paperId}
                     </p>
-                    <p className="text-[12.5px] truncate max-w-[320px]" style={{ color: "var(--text-muted)" }}>
+                    <p className="text-[0.7813rem] truncate max-w-[20rem]" style={{ color: "var(--text-muted)" }}>
                       {p.title}
                     </p>
                   </td>
@@ -186,7 +186,7 @@ export function ConferenceReviewCard({ conferenceId }: { conferenceId: string })
                   </td>
                   <td>{p.decision ? <Badge tone="neutral">{p.decision}</Badge> : <span style={{ color: "var(--text-faint)" }}>—</span>}</td>
                   <td className="pr-6 text-right">
-                    <ChevronRight size={17} style={{ color: "var(--text-faint)" }} />
+                    <ChevronRight size="1.0625rem" style={{ color: "var(--text-faint)" }} />
                   </td>
                 </tr>
               );
@@ -194,7 +194,7 @@ export function ConferenceReviewCard({ conferenceId }: { conferenceId: string })
           </tbody>
         </table>
         {rows.length === 0 && !list.loading && (
-          <p className="px-6 py-6 text-[13px]" style={{ color: "var(--text-muted)" }}>
+          <p className="px-6 py-6 text-[0.8125rem]" style={{ color: "var(--text-muted)" }}>
             No papers here.
           </p>
         )}

@@ -30,7 +30,7 @@ const reminderWhen = (n: number) => (n === 0 ? "on the last day" : `${n} day${n 
 const dayLabel = (iso: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—");
 
 function Chip({ icon: Icon, text, off = false }: { icon: typeof Clock; text: string; off?: boolean }) {
-  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold ${off ? "bg-muted text-ink-muted" : "bg-primary-soft text-primary-hover"}`}><Icon size={13} aria-hidden="true" /> {text}</span>;
+  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.7813rem] font-semibold ${off ? "bg-muted text-ink-muted" : "bg-primary-soft text-primary-hover"}`}><Icon size="0.8125rem" aria-hidden="true" /> {text}</span>;
 }
 
 export function ReviewTimelineEditor({ timeline, emailsHref, onSave }: { timeline: ReviewTimeline; emailsHref: string; onSave: (patch: Partial<ReviewTimeline>) => Promise<void> }) {
@@ -55,7 +55,7 @@ export function ReviewTimelineEditor({ timeline, emailsHref, onSave }: { timelin
   const box = (key: keyof Draft, label: string, min: number, max: number) => (
     <input type="number" min={min} max={max} value={String(draft[key])} onChange={(e) => set({ [key]: e.target.value } as Partial<Draft>)} aria-label={label} aria-invalid={Boolean(problems[key as keyof typeof problems])} style={{ border: `1.5px solid ${problems[key as keyof typeof problems] ? "var(--danger)" : "var(--border)"}` }} className="w-20 rounded-lg px-3 py-2 text-right text-sm tabular-nums text-ink outline-none" />
   );
-  const err = (m?: string) => m && <p role="alert" className="flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size={12} aria-hidden="true" /> {m}</p>;
+  const err = (m?: string) => m && <p role="alert" className="flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size="0.75rem" aria-hidden="true" /> {m}</p>;
   const card = (children: React.ReactNode) => <div className="space-y-2.5 rounded-xl border border-line p-4">{children}</div>;
   const emailLink = <Link href={emailsHref} className="font-semibold text-primary hover:underline">Edit this email</Link>;
   return (

@@ -19,7 +19,7 @@ export function FormStepper({ steps, current, onStepClick }: { steps: Array<{ ke
               onClick={() => onStepClick(i)}
               aria-label={`Step ${i + 1}: ${s.label}`}
               aria-current={i === current ? "step" : undefined}
-              className="flex flex-col items-center shrink-0 cursor-pointer sm:min-w-[88px]"
+              className="flex flex-col items-center shrink-0 cursor-pointer sm:min-w-[5.5rem]"
             >
               <div
                 style={{
@@ -30,11 +30,11 @@ export function FormStepper({ steps, current, onStepClick }: { steps: Array<{ ke
                 }}
                 className="flex items-center justify-center text-xs font-bold shrink-0"
               >
-                {i < current ? <Check size={13} strokeWidth={3} /> : i + 1}
+                {i < current ? <Check size="0.8125rem" strokeWidth={3} /> : i + 1}
               </div>
               <span
                 style={{ color: reached ? "var(--navy)" : "var(--ink-faint)" }}
-                className="mt-1.5 hidden text-[11px] font-semibold text-center leading-tight sm:block"
+                className="mt-1.5 hidden text-[0.6875rem] font-semibold text-center leading-tight sm:block"
               >
                 {s.label}
               </span>
@@ -61,7 +61,7 @@ export function CardHeader({ icon: Icon, title, step, action }: { icon?: LucideI
           </div>
         ) : (
           <div style={{ background: "var(--primary-soft)", color: "var(--primary)" }} className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0">
-            {Icon && <Icon size={15} />}
+            {Icon && <Icon size="0.9375rem" />}
           </div>
         )}
         <h3 style={{ color: "var(--navy)" }} className="text-sm font-bold">{title}</h3>

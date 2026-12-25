@@ -208,7 +208,7 @@ export function ConferencesPage() {
         title="Conferences"
         description="Every conference on the platform: where it stands, how busy it is and when its license ends."
         icon={Library}
-        actions={<Button variant="outline" tone="neutral" onClick={() => void exportCsv()} busy={exporting} disabled={sorted.length === 0}><Download size={15} aria-hidden="true" />Export CSV</Button>}
+        actions={<Button variant="outline" tone="neutral" onClick={() => void exportCsv()} busy={exporting} disabled={sorted.length === 0}><Download size="0.9375rem" aria-hidden="true" />Export CSV</Button>}
       />
       <div className="mb-6 empty:hidden">
         <DeletionRequestsBanner requests={deletions} />
@@ -226,8 +226,8 @@ export function ConferencesPage() {
           <SelectFilter<string> label="Country" value={country} onChange={setCountry} options={[["any", "All countries"], ...countries.map((x) => [x, x] as [string, string])]} />
           <DateRange label="Created" from={created.from} to={created.to} onChange={(from, to) => setCreated({ from, to })} />
           <DateRange label="Starts" from={starts.from} to={starts.to} onChange={(from, to) => setStarts({ from, to })} />
-          {filtered && <button type="button" className="text-[13px] font-semibold cursor-pointer px-2" style={{ color: "var(--primary)" }} onClick={() => { setStage("any"); setLicense("any"); setCountry("any"); setQuery(""); setCreated({ from: "", to: "" }); setStarts({ from: "", to: "" }); }}>Clear filters</button>}
-          <span className="ml-auto text-[13px]" style={{ color: "var(--text-muted)" }}>Showing {fmtNum(list.total)} of {fmtNum(count("all"))}</span>
+          {filtered && <button type="button" className="text-[0.8125rem] font-semibold cursor-pointer px-2" style={{ color: "var(--primary)" }} onClick={() => { setStage("any"); setLicense("any"); setCountry("any"); setQuery(""); setCreated({ from: "", to: "" }); setStarts({ from: "", to: "" }); }}>Clear filters</button>}
+          <span className="ml-auto text-[0.8125rem]" style={{ color: "var(--text-muted)" }}>Showing {fmtNum(list.total)} of {fmtNum(count("all"))}</span>
         </div>
         <table className="sa-table sa-fit">
           <thead>
@@ -257,62 +257,62 @@ export function ConferencesPage() {
                       <span className="sa-mark hidden lg:flex" style={{ background: "#EDE9FE", color: "#5B21B6" }} aria-hidden="true">{c.acronym.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase()}</span>
                       <div className="min-w-0">
                         <Link href={`/super-admin/conferences/${c.id}`} onClick={(e) => e.stopPropagation()} className="font-bold hover:underline" style={{ color: "var(--text)" }}>{c.acronym}</Link>
-                        <p className="text-[12.5px] truncate" style={{ color: "var(--text-muted)" }} title={c.title}>{c.title}</p>
-                        {chair && <p className="text-[12px] truncate" style={{ color: "var(--text-faint)" }} title={chair}>Chair: {chair}</p>}
+                        <p className="text-[0.7813rem] truncate" style={{ color: "var(--text-muted)" }} title={c.title}>{c.title}</p>
+                        {chair && <p className="text-[0.75rem] truncate" style={{ color: "var(--text-faint)" }} title={chair}>Chair: {chair}</p>}
                         {/* Below xl the date and place sit here (their column is hidden). */}
-                        <p className="xl:hidden text-[12px] truncate" style={{ color: "var(--text-faint)" }}>{[dateRange(c), where].filter(Boolean).join(" · ")}</p>
+                        <p className="xl:hidden text-[0.75rem] truncate" style={{ color: "var(--text-faint)" }}>{[dateRange(c), where].filter(Boolean).join(" · ")}</p>
                       </div>
                     </div>
                   </td>
                   <td className="hidden xl:table-cell">
-                    <p className="text-[13px]" style={{ color: "var(--text)" }}>{dateRange(c)}</p>
-                    <p className="text-[12px] truncate" style={{ color: "var(--text-muted)" }} title={where}>{where || "Place not set"}</p>
+                    <p className="text-[0.8125rem]" style={{ color: "var(--text)" }}>{dateRange(c)}</p>
+                    <p className="text-[0.75rem] truncate" style={{ color: "var(--text-muted)" }} title={where}>{where || "Place not set"}</p>
                   </td>
                   <td>
                     <Badge tone={st.tone}>{st.label}</Badge>
-                    {st.note && <p className="text-[12px] mt-1 line-clamp-2" style={{ color: "var(--text-muted)" }} title={st.note}>{st.note}</p>}
+                    {st.note && <p className="text-[0.75rem] mt-1 line-clamp-2" style={{ color: "var(--text-muted)" }} title={st.note}>{st.note}</p>}
                     {deleted && (
-                      <button type="button" onClick={() => setBringBack(c)} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-semibold cursor-pointer hover:underline" style={{ color: "var(--success-ink)" }}>
-                        <RotateCcw size={13} aria-hidden="true" />
+                      <button type="button" onClick={() => setBringBack(c)} className="mt-1.5 inline-flex items-center gap-1 text-[0.7813rem] font-semibold cursor-pointer hover:underline" style={{ color: "var(--success-ink)" }}>
+                        <RotateCcw size="0.8125rem" aria-hidden="true" />
                         Bring back
                       </button>
                     )}
                   </td>
                   <td>
                     <p className="font-bold" style={{ color: "var(--text)" }}>{fmtNum(c.papers)}</p>
-                    {f && c.papers > 0 && <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>{f.accepted ? `${fmtNum(f.accepted)} accepted` : "None accepted"}</p>}
+                    {f && c.papers > 0 && <p className="text-[0.75rem]" style={{ color: "var(--text-muted)" }}>{f.accepted ? `${fmtNum(f.accepted)} accepted` : "None accepted"}</p>}
                   </td>
                   <td>
                     {f && f.reviews.total ? (
                       <>
-                        <p className="text-[13px]" style={{ color: "var(--text)" }}><b>{fmtNum(f.reviews.done)}</b> of {fmtNum(f.reviews.total)}</p>
+                        <p className="text-[0.8125rem]" style={{ color: "var(--text)" }}><b>{fmtNum(f.reviews.done)}</b> of {fmtNum(f.reviews.total)}</p>
                         <MiniMeter pct={pct} />
-                        <p className="text-[11.5px] mt-0.5" style={{ color: f.reviews.overdue ? "var(--danger-ink)" : "var(--text-muted)" }}>{f.reviews.overdue ? `${fmtNum(f.reviews.overdue)} overdue` : `${Math.round(pct)}% done`}</p>
+                        <p className="text-[0.7188rem] mt-0.5" style={{ color: f.reviews.overdue ? "var(--danger-ink)" : "var(--text-muted)" }}>{f.reviews.overdue ? `${fmtNum(f.reviews.overdue)} overdue` : `${Math.round(pct)}% done`}</p>
                       </>
                     ) : (
-                      <span className="text-[13px]" style={{ color: "var(--text-faint)" }}>Not started</span>
+                      <span className="text-[0.8125rem]" style={{ color: "var(--text-faint)" }}>Not started</span>
                     )}
                   </td>
                   <td>
                     {f && (f.registrations.total || f.registrations.paid) ? (
                       <>
                         <p className="font-bold" style={{ color: "var(--text)" }}>{fmtNum(f.registrations.total)}</p>
-                        <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>{f.fees[0] ? `${fmtNum(f.registrations.paid)} paid · ${fmtMoney(f.fees[0].total, f.fees[0].currency)}${f.fees.length > 1 ? " +" : ""}` : "None paid yet"}</p>
+                        <p className="text-[0.75rem]" style={{ color: "var(--text-muted)" }}>{f.fees[0] ? `${fmtNum(f.registrations.paid)} paid · ${fmtMoney(f.fees[0].total, f.fees[0].currency)}${f.fees.length > 1 ? " +" : ""}` : "None paid yet"}</p>
                       </>
                     ) : (
-                      <span className="text-[13px]" style={{ color: "var(--text-faint)" }}>None yet</span>
+                      <span className="text-[0.8125rem]" style={{ color: "var(--text-faint)" }}>None yet</span>
                     )}
                   </td>
                   <td className="!pr-5">
                     {lic.label === "—" ? <span style={{ color: "var(--text-faint)" }}>—</span> : <Badge tone={lic.tone}>{lic.label}</Badge>}
-                    {lic.note && <p className="text-[12px] mt-1" style={{ color: "var(--text-muted)" }}>{lic.note}</p>}
+                    {lic.note && <p className="text-[0.75rem] mt-1" style={{ color: "var(--text-muted)" }}>{lic.note}</p>}
                   </td>
                 </tr>
               );
             })}
             {sorted.length === 0 && (
               <tr>
-                <td colSpan={7} className="!pl-5 py-8 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
+                <td colSpan={7} className="!pl-5 py-8 text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>
                   {filtered ? "No conference matches these filters." : "No conferences here."}
                 </td>
               </tr>
@@ -324,18 +324,18 @@ export function ConferencesPage() {
       {bringBack && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center px-4" onKeyDown={(e) => e.key === "Escape" && setBringBack(null)}>
           <div className="absolute inset-0" style={{ background: "rgba(11,16,32,0.45)" }} onClick={() => setBringBack(null)} />
-          <div className="relative w-full max-w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white rounded-2xl p-6 sa-pop" style={{ boxShadow: "var(--shadow-pop)" }} role="dialog" aria-modal="true" aria-labelledby="sa-bringback-title">
+          <div className="relative w-full max-w-[27.5rem] max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white rounded-2xl p-6 sa-pop" style={{ boxShadow: "var(--shadow-pop)" }} role="dialog" aria-modal="true" aria-labelledby="sa-bringback-title">
             <span className="inline-flex w-11 h-11 rounded-xl items-center justify-center mb-4" style={{ background: "var(--success-soft)", color: "var(--success-ink)" }}>
-              <RotateCcw size={22} />
+              <RotateCcw size="1.375rem" />
             </span>
-            <h2 id="sa-bringback-title" className="text-[19px] font-bold" style={{ color: "var(--text)" }}>
+            <h2 id="sa-bringback-title" className="text-[1.1875rem] font-bold" style={{ color: "var(--text)" }}>
               Bring back {bringBack.acronym}?
             </h2>
-            <p className="text-[13.5px] mt-1.5 mb-5" style={{ color: "var(--text-muted)" }}>
+            <p className="text-[0.8438rem] mt-1.5 mb-5" style={{ color: "var(--text-muted)" }}>
               It returns as <b style={{ color: "var(--text)" }}>archived</b>, with all its papers, reviews and authors. {bringBack.requester?.name ?? "Its chair"} is told. They can restore it to active from Conference Settings.
             </p>
             {actionError && (
-              <p role="alert" className="text-[13px] -mt-2 mb-4" style={{ color: "var(--danger-ink)" }}>
+              <p role="alert" className="text-[0.8125rem] -mt-2 mb-4" style={{ color: "var(--danger-ink)" }}>
                 {actionError}
               </p>
             )}
@@ -344,7 +344,7 @@ export function ConferencesPage() {
                 Cancel
               </Button>
               <Button tone="success" autoFocus busy={busy} onClick={() => void confirmBringBack()}>
-                <RotateCcw size={15} />
+                <RotateCcw size="0.9375rem" />
                 Bring back
               </Button>
             </div>

@@ -27,9 +27,9 @@ export function NotificationBell() {
       aria-current={pathname === href ? "page" : undefined}
       className="relative flex h-10 w-10 items-center justify-center rounded-[0.7rem] text-ink-soft transition-colors hover:bg-muted hover:text-navy aria-[current=page]:bg-primary-soft aria-[current=page]:text-primary"
     >
-      <Bell size={19} strokeWidth={2} aria-hidden="true" />
+      <Bell size="1.1875rem" strokeWidth={2} aria-hidden="true" />
       {unread ? (
-        <span aria-hidden="true" className="absolute right-1 top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border-2 border-white bg-danger px-1 text-[10px] font-bold leading-none text-white">
+        <span aria-hidden="true" className="absolute right-1 top-1 flex h-[1.0625rem] min-w-[1.0625rem] items-center justify-center rounded-full border-2 border-white bg-danger px-1 text-[0.625rem] font-bold leading-none text-white">
           {unread > 99 ? "99+" : unread}
         </span>
       ) : null}

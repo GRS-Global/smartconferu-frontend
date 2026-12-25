@@ -124,7 +124,7 @@ export function Globe({ places, focus, onFocus, onPick }: { places: Place[]; foc
             className={`absolute left-0 top-0 flex h-8 w-8 cursor-pointer items-center justify-center ${on ? "z-[2]" : "z-[1]"}`} style={{ visibility: "hidden" }}
           >
             <span className={`rounded-full border-2 border-white bg-[#e5391f] shadow-[0_3px_8px_rgba(6,48,54,.45)] transition-[width,height] ${on ? "h-6 w-6" : "h-4 w-4"}`} />
-            <span className={`pointer-events-none absolute left-7 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[13px] font-bold ${on ? "bg-[#062f35] text-white" : "text-[#062f35] max-sm:hidden"}`}>{p.label}</span>
+            <span className={`pointer-events-none absolute left-7 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[0.8125rem] font-bold ${on ? "bg-[#062f35] text-white" : "text-[#062f35] max-sm:hidden"}`}>{p.label}</span>
           </button>
         );
       })}

@@ -90,11 +90,11 @@ export function Combobox<T>({ id, ariaLabel, text, onTextChange, options, onSele
               aria-selected={i === activeIndex}
               onMouseDown={(e) => { e.preventDefault(); pick(o); }}
               onMouseEnter={() => setActive(i)}
-              className={cn("flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[13px]", i === activeIndex ? "bg-primary-soft text-primary" : "text-ink-soft")}
+              className={cn("flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[0.8125rem]", i === activeIndex ? "bg-primary-soft text-primary" : "text-ink-soft")}
             >
               {o.icon}
               <span className="min-w-0 flex-1 truncate font-semibold">{o.label}</span>
-              {o.detail && <span className="shrink-0 text-[11px] text-ink-faint">{o.detail}</span>}
+              {o.detail && <span className="shrink-0 text-[0.6875rem] text-ink-faint">{o.detail}</span>}
             </li>
           ))}
           {options.length === 0 && emptyHint && <li role="presentation" className="px-3 py-2 text-xs text-ink-muted">{emptyHint}</li>}

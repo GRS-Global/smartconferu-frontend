@@ -81,7 +81,7 @@ export function AdminSessionProvider({ children }: { children: ReactNode }) {
           <p className="font-semibold" style={{ color: "var(--text)" }}>
             Couldn&apos;t open the admin console
           </p>
-          <p className="text-[13.5px] mt-1" style={{ color: "var(--text-muted)" }}>
+          <p className="text-[0.8438rem] mt-1" style={{ color: "var(--text-muted)" }}>
             {failed}
           </p>
         </div>

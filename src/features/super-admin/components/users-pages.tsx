@@ -56,7 +56,7 @@ function WorkCell({ u }: { u: AdminUser }) {
       </span>,
     );
   if (parts.length === 0) return <span style={{ color: "var(--text-faint)" }}>Nothing yet</span>;
-  return <span className="text-[13px] leading-snug" style={{ color: "var(--text-soft)" }}>{parts.flatMap((p, i) => (i ? [<span key={`s${i}`}> · </span>, p] : [p]))}</span>;
+  return <span className="text-[0.8125rem] leading-snug" style={{ color: "var(--text-soft)" }}>{parts.flatMap((p, i) => (i ? [<span key={`s${i}`}> · </span>, p] : [p]))}</span>;
 }
 /** The account column: can they sign in, and how well is it protected. */
 function accountOf(u: AdminUser): { label: string; tone: Tone; note: string } {
@@ -194,7 +194,7 @@ export function UsersPage() {
         title="Users"
         icon={UsersIcon}
         description="Everyone with an account: what they do on the platform, how their account stands and when they were last here."
-        actions={<Button variant="outline" tone="neutral" busy={exporting} onClick={() => void exportCsv()}><Download size={15} aria-hidden="true" />Export CSV</Button>}
+        actions={<Button variant="outline" tone="neutral" busy={exporting} onClick={() => void exportCsv()}><Download size="0.9375rem" aria-hidden="true" />Export CSV</Button>}
       />
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-5">
         {tiles.map((x) => (
@@ -209,8 +209,8 @@ export function UsersPage() {
           <SelectFilter<JoinedFilter> label="Joined" value={joined} onChange={setJoined} options={[["any", "Joined any time"], ["7", "This week"], ["30", "Last 30 days"], ["365", "This year"]]} />
           <DateRange label="Joined" from={joinedRange.from} to={joinedRange.to} onChange={(from, to) => setJoinedRange({ from, to })} />
           <SelectFilter<UserSeenFilter | "any"> label="Last seen" value={seen} onChange={setSeen} options={[["any", "Last seen any time"], ["week", "Signed in this week"], ["quiet30", "Not for 30 days"], ["quiet90", "Not for 90 days"], ["never", "Never signed in"]]} />
-          {filtered && <button type="button" className="text-[13px] font-semibold cursor-pointer px-2" style={{ color: "var(--primary)" }} onClick={() => { setQuery(""); setRole("any"); setState("any"); setJoined("any"); setJoinedRange({ from: "", to: "" }); setSeen("any"); }}>Clear filters</button>}
-          <span className="ml-auto text-[13px]" style={{ color: "var(--text-muted)" }}>{filtered ? `${fmtNum(rows.length)}${cursor ? "+" : ""} found` : sum ? `${fmtNum(sum.total)} users` : ""}</span>
+          {filtered && <button type="button" className="text-[0.8125rem] font-semibold cursor-pointer px-2" style={{ color: "var(--primary)" }} onClick={() => { setQuery(""); setRole("any"); setState("any"); setJoined("any"); setJoinedRange({ from: "", to: "" }); setSeen("any"); }}>Clear filters</button>}
+          <span className="ml-auto text-[0.8125rem]" style={{ color: "var(--text-muted)" }}>{filtered ? `${fmtNum(rows.length)}${cursor ? "+" : ""} found` : sum ? `${fmtNum(sum.total)} users` : ""}</span>
         </div>
         {error ? (
           <div className="p-6">
@@ -228,7 +228,7 @@ export function UsersPage() {
                 {th("Work on the platform", "work", "w-[20%] xl:w-[18%]")}
                 <th className="w-[15%] xl:w-[12%]">Account</th>
                 {th("Last seen", "seen", "w-[12%] xl:w-[13%]")}
-                <th className="!pr-5 w-[56px]" aria-label="Actions" />
+                <th className="!pr-5 w-[3.5rem]" aria-label="Actions" />
               </tr>
             </thead>
             <tbody>
@@ -245,17 +245,17 @@ export function UsersPage() {
                             <span className="truncate">{u.name}</span>
                             {isMe(u) && <Badge tone="primary">You</Badge>}
                           </p>
-                          <p className="text-[12.5px] truncate" style={{ color: "var(--text-muted)" }} title={u.email ?? undefined}>
+                          <p className="text-[0.7813rem] truncate" style={{ color: "var(--text-muted)" }} title={u.email ?? undefined}>
                             {u.email ?? "No email"}
                           </p>
                           {/* Below xl the institution sits here (its column is hidden). */}
-                          {place && <p className="xl:hidden text-[12px] truncate" style={{ color: "var(--text-faint)" }} title={place}>{place}</p>}
+                          {place && <p className="xl:hidden text-[0.75rem] truncate" style={{ color: "var(--text-faint)" }} title={place}>{place}</p>}
                         </div>
                       </div>
                     </td>
                     <td className="hidden xl:table-cell">
-                      <p className="text-[13px] line-clamp-2" style={{ color: u.affiliation ? "var(--text)" : "var(--text-faint)" }} title={u.affiliation ?? undefined}>{u.affiliation ?? "Not given"}</p>
-                      {u.country && <p className="text-[12px] truncate" style={{ color: "var(--text-muted)" }}>{u.country}</p>}
+                      <p className="text-[0.8125rem] line-clamp-2" style={{ color: u.affiliation ? "var(--text)" : "var(--text-faint)" }} title={u.affiliation ?? undefined}>{u.affiliation ?? "Not given"}</p>
+                      {u.country && <p className="text-[0.75rem] truncate" style={{ color: "var(--text-muted)" }}>{u.country}</p>}
                     </td>
                     <td>
                       <RoleBadges roles={u.roles} />
@@ -265,21 +265,21 @@ export function UsersPage() {
                     </td>
                     <td>
                       <Badge tone={acc.tone}>{acc.label}</Badge>
-                      <p className="text-[12px] mt-1" style={{ color: "var(--text-muted)" }}>{acc.note}</p>
+                      <p className="text-[0.75rem] mt-1" style={{ color: "var(--text-muted)" }}>{acc.note}</p>
                     </td>
-                    <td className="text-[13px]">
+                    <td className="text-[0.8125rem]">
                       <span style={{ color: u.lastSignInAt ? "var(--text-soft)" : "var(--text-faint)" }}>{seenLabel(u.lastSignInAt)}</span>
-                      <span className="block text-[12px]" style={{ color: "var(--text-muted)" }}>Joined {fmtDate(u.createdAt)}</span>
+                      <span className="block text-[0.75rem]" style={{ color: "var(--text-muted)" }}>Joined {fmtDate(u.createdAt)}</span>
                     </td>
                     <td className="!pr-5 text-right" onClick={(e) => e.stopPropagation()}>
                       {/* Suspend is a quiet icon (red only on hover), so it isn't mistaken for the user's status. */}
                       {isMe(u) ? null : u.status === "active" ? (
                         <button type="button" disabled={busy === u.id} onClick={() => void toggleStatus(u)} title={`Suspend ${u.name}`} aria-label={`Suspend ${u.name}`} className="sa-icon-btn hover:!text-[var(--danger)]">
-                          <Ban size={16} />
+                          <Ban size="1rem" />
                         </button>
                       ) : (
                         <button type="button" disabled={busy === u.id} onClick={() => void toggleStatus(u)} title={u.status === "deleted" ? `Restore ${u.name}'s deleted account` : `Let ${u.name} sign in again`} aria-label={u.status === "deleted" ? `Restore ${u.name}` : `Reactivate ${u.name}`} className="sa-icon-btn" style={{ color: "var(--success-ink)" }}>
-                          <RotateCcw size={16} />
+                          <RotateCcw size="1rem" />
                         </button>
                       )}
                     </td>
@@ -288,7 +288,7 @@ export function UsersPage() {
               })}
               {sorted.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="!pl-5 py-8 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
+                  <td colSpan={7} className="!pl-5 py-8 text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>
                     {filtered ? "No one matches these filters." : "No users yet."}
                   </td>
                 </tr>
@@ -305,7 +305,7 @@ export function UsersPage() {
 
 function Empty({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[13px] py-3" style={{ color: "var(--text-muted)" }}>
+    <p className="text-[0.8125rem] py-3" style={{ color: "var(--text-muted)" }}>
       {children}
     </p>
   );
@@ -370,9 +370,9 @@ export function UserDetailPage({ id }: { id: string }) {
   if (error instanceof ApiError && (error.status === 400 || error.status === 404)) {
     return (
       <Card className="text-center">
-        <p className="text-[14px] font-semibold" style={{ color: "var(--text)" }}>User not found</p>
-        <p className="text-[13px] mt-1 mb-4" style={{ color: "var(--text-muted)" }}>There is no user with this address. It may have been removed, or the link is wrong.</p>
-        <Link href="/super-admin/users" className="text-[13px] font-semibold hover:underline" style={{ color: "var(--primary)" }}>Back to users</Link>
+        <p className="text-[0.875rem] font-semibold" style={{ color: "var(--text)" }}>User not found</p>
+        <p className="text-[0.8125rem] mt-1 mb-4" style={{ color: "var(--text-muted)" }}>There is no user with this address. It may have been removed, or the link is wrong.</p>
+        <Link href="/super-admin/users" className="text-[0.8125rem] font-semibold hover:underline" style={{ color: "var(--primary)" }}>Back to users</Link>
       </Card>
     );
   }
@@ -406,12 +406,12 @@ export function UserDetailPage({ id }: { id: string }) {
             <Avatar name={u.name} size={56} photoUrl={publicFileUrl(u.photoPath)} />
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-[19px] font-bold" style={{ color: "var(--text)" }}>
+                <h2 className="text-[1.1875rem] font-bold" style={{ color: "var(--text)" }}>
                   {u.name}
                 </h2>
                 <StatusBadge status={u.status} />
               </div>
-              <p className="text-[13.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+              <p className="text-[0.8438rem] mt-0.5" style={{ color: "var(--text-muted)" }}>
                 {[u.email ?? "No email", u.affiliation, u.country].filter(Boolean).join(" · ")}
               </p>
               <div className="flex gap-1 mt-2 items-center flex-wrap">
@@ -421,25 +421,25 @@ export function UserDetailPage({ id }: { id: string }) {
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">
             <Button tone="primary" variant="soft" disabled={u.status !== "active" || u.roles.includes("super_admin")} onClick={() => setPanel((p) => (p === "view" ? null : "view"))} title="Open the user app as this person, read-only — recorded in the audit log">
-              <Eye size={15} />
+              <Eye size="0.9375rem" />
               View as user
             </Button>
             <Button tone="primary" variant="soft" busy={working === "mfa"} disabled={u.id === me.id} onClick={() => void act("mfa", () => resetUserMfa(u.id), `${u.name} sets up two-step verification again at the next sign-in`)} title="They set up two-step verification again at their next sign-in">
-              <KeyRound size={15} />
+              <KeyRound size="0.9375rem" />
               Reset 2-step
             </Button>
             <Button tone="primary" variant="soft" onClick={() => setPanel((p) => (p === "merge" ? null : "merge"))}>
-              <GitMerge size={15} />
+              <GitMerge size="0.9375rem" />
               Merge accounts
             </Button>
             {u.id === me.id || u.roles.includes("super_admin") ? null : u.status === "active" ? (
               <Button tone="neutral" variant="outline" busy={busy === u.id} className="hover:!text-[var(--danger)] hover:!border-[var(--danger)]" onClick={() => void toggle(u)}>
-                <Ban size={15} />
+                <Ban size="0.9375rem" />
                 Suspend
               </Button>
             ) : (
               <Button tone="success" variant="soft" busy={busy === u.id} onClick={() => void toggle(u)}>
-                <RotateCcw size={15} />
+                <RotateCcw size="0.9375rem" />
                 {u.status === "deleted" ? "Restore account" : "Reactivate"}
               </Button>
             )}
@@ -448,9 +448,9 @@ export function UserDetailPage({ id }: { id: string }) {
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mt-5">
           {figures.map(([label, value, note, tone]) => (
             <div key={label} className="rounded-xl p-4" style={{ background: "var(--canvas)", border: "1px solid var(--border)" }}>
-              <p className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>{label}</p>
-              <p className="text-[19px] font-bold mt-1" style={{ color: "var(--text)" }}>{value}</p>
-              {note && <p className="text-[12px] mt-0.5 font-medium" style={{ color: tone === "danger" ? "var(--danger-ink)" : tone === "warning" ? "var(--warning-ink)" : "var(--text-muted)" }}>{note}</p>}
+              <p className="text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>{label}</p>
+              <p className="text-[1.1875rem] font-bold mt-1" style={{ color: "var(--text)" }}>{value}</p>
+              {note && <p className="text-[0.75rem] mt-0.5 font-medium" style={{ color: tone === "danger" ? "var(--danger-ink)" : tone === "warning" ? "var(--warning-ink)" : "var(--text-muted)" }}>{note}</p>}
             </div>
           ))}
         </div>
@@ -458,7 +458,7 @@ export function UserDetailPage({ id }: { id: string }) {
         {panel === "merge" && (
           <div className="mt-5 rounded-xl p-4 sa-pop" style={{ background: "var(--primary-soft)" }}>
             <label className="block">
-              <span className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
+              <span className="block text-[0.8125rem] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
                 Merge this account with
               </span>
               <input className="sa-input mb-2" value={mergeQuery} onChange={(e) => setMergeQuery(e.target.value)} placeholder="Search name or email" autoFocus />
@@ -471,7 +471,7 @@ export function UserDetailPage({ id }: { id: string }) {
                 ))}
               </select>
             </label>
-            <p className="text-[12.5px] mt-2" style={{ color: "var(--text-soft)" }}>
+            <p className="text-[0.7813rem] mt-2" style={{ color: "var(--text-soft)" }}>
               Papers, reviews, roles and profile links move to <b>{u.name}</b>; the other account is closed and its email becomes a secondary email here. Both people are emailed.
             </p>
             <div className="flex justify-end gap-2 mt-3">
@@ -499,7 +499,7 @@ export function UserDetailPage({ id }: { id: string }) {
       </Card>
 
       {actionError && (
-        <p role="alert" className="text-[13px] -mt-3 mb-4" style={{ color: "var(--danger-ink)" }}>
+        <p role="alert" className="text-[0.8125rem] -mt-3 mb-4" style={{ color: "var(--danger-ink)" }}>
           {actionError}
         </p>
       )}
@@ -512,14 +512,14 @@ export function UserDetailPage({ id }: { id: string }) {
               const [label, tone] = CONF_STATUS[c.status as keyof typeof CONF_STATUS] ?? [c.status, "neutral"];
               return (
                 <button key={c.id} onClick={() => router.push(`/super-admin/conferences/${c.id}`)} className="w-full flex items-center justify-between gap-3 py-2.5 border-t first:border-t-0 text-left hover:bg-[var(--row-hover)] cursor-pointer" style={{ borderColor: "var(--border)" }}>
-                  <span className="text-[13.5px] min-w-0">
+                  <span className="text-[0.8438rem] min-w-0">
                     <b style={{ color: "var(--text)" }}>{c.acronym}</b>
-                    <span className="block text-[12.5px] truncate" style={{ color: "var(--text-muted)" }}>
+                    <span className="block text-[0.7813rem] truncate" style={{ color: "var(--text-muted)" }}>
                       {c.title}
                     </span>
                     <span className="flex items-center gap-1.5 mt-1 flex-wrap">
                       <RoleBadges roles={c.roles} />
-                      {c.papers > 0 && <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>{plural(c.papers, "paper")}</span>}
+                      {c.papers > 0 && <span className="text-[0.75rem]" style={{ color: "var(--text-muted)" }}>{plural(c.papers, "paper")}</span>}
                     </span>
                   </span>
                   <Badge tone={tone}>{label}</Badge>
@@ -537,11 +537,11 @@ export function UserDetailPage({ id }: { id: string }) {
               const [label, tone] = outcome[r.status] ?? [r.status, "neutral"];
               return (
                 <button key={r.key} onClick={() => router.push(r.href)} className="w-full flex items-center justify-between gap-3 py-2.5 border-t first:border-t-0 text-left hover:bg-[var(--row-hover)] cursor-pointer" style={{ borderColor: "var(--border)" }}>
-                  <span className="text-[13.5px] min-w-0">
+                  <span className="text-[0.8438rem] min-w-0">
                     <span className="block truncate" style={{ color: "var(--text)" }}>
                       {r.title}
                     </span>
-                    <span className="block text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+                    <span className="block text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>
                       {r.queue}
                     </span>
                   </span>
@@ -560,7 +560,7 @@ export function UserDetailPage({ id }: { id: string }) {
             const DeviceIcon = d.phone ? Smartphone : Monitor;
             return (
               <div key={s.id} className="flex items-center justify-between gap-3 py-2.5 border-t first:border-t-0" style={{ borderColor: "var(--border)" }}>
-                <span className="flex items-center gap-3 text-[13.5px]">
+                <span className="flex items-center gap-3 text-[0.8438rem]">
                   <span className="w-9 h-9 rounded-lg inline-flex items-center justify-center" style={{ background: "var(--muted)", color: "var(--text-soft)" }}>
                     <DeviceIcon size={17} />
                   </span>
@@ -568,13 +568,13 @@ export function UserDetailPage({ id }: { id: string }) {
                     <span className="block" style={{ color: "var(--text)" }}>
                       {d.label}
                     </span>
-                    <span className="block text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+                    <span className="block text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>
                       {s.ipAddress ?? "Unknown place"} · last active {fmtDateTime(s.lastActiveAt)}
                     </span>
                   </span>
                 </span>
-                <Button tone="danger" variant="soft" busy={working === s.id} className="!px-3 !py-1.5 !text-[12.5px]" onClick={() => void act(s.id, () => revokeUserSession(u.id, s.id), `Signed ${u.name} out of ${d.label}`)}>
-                  <LogOut size={14} />
+                <Button tone="danger" variant="soft" busy={working === s.id} className="!px-3 !py-1.5 !text-[0.7813rem]" onClick={() => void act(s.id, () => revokeUserSession(u.id, s.id), `Signed ${u.name} out of ${d.label}`)}>
+                  <LogOut size="0.875rem" />
                   Sign out
                 </Button>
               </div>

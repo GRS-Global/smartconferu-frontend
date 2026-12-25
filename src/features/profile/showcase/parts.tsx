@@ -70,9 +70,9 @@ export function ProfileIconAction({ icon: Icon, label, hint, onClick, href, prim
       ) : (
         <button type="button" onClick={onClick} aria-label={label} style={{ width: size, height: size }} className={className}>{icon}</button>
       )}
-      <span role="tooltip" className="pointer-events-none absolute right-0 top-full z-30 mt-2 w-max max-w-[240px] translate-y-1 rounded-lg bg-navy px-3 py-2 text-left opacity-0 shadow-lg transition-all duration-150 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100">
+      <span role="tooltip" className="pointer-events-none absolute right-0 top-full z-30 mt-2 w-max max-w-[15rem] translate-y-1 rounded-lg bg-navy px-3 py-2 text-left opacity-0 shadow-lg transition-all duration-150 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100">
         <span className="block text-xs font-bold text-white">{label}</span>
-        {hint && <span className="mt-0.5 block text-[11px] leading-snug text-[#CBD5E1]">{hint}</span>}
+        {hint && <span className="mt-0.5 block text-[0.6875rem] leading-snug text-[#CBD5E1]">{hint}</span>}
       </span>
     </span>
   );
@@ -86,7 +86,7 @@ export function BrandIcon({ field, size = 32, connected = true, title }: { field
     <span
       title={title || (connected ? field.label : `${field.label} — not connected`)}
       style={{ width: size, height: size, color: connected ? BRAND_COLORS[field.key] : "var(--ink-faint)", opacity: connected ? 1 : 0.65 }}
-      className={cn("flex shrink-0 items-center justify-center rounded-lg border text-[11px] font-bold", connected ? "border-line bg-white" : "border-muted bg-canvas")}
+      className={cn("flex shrink-0 items-center justify-center rounded-lg border text-[0.6875rem] font-bold", connected ? "border-line bg-white" : "border-muted bg-canvas")}
     >
       {path && (
         <svg viewBox={BRAND_ICON_VIEWBOX[field.key] || "0 0 24 24"} width={Math.round(size * 0.58)} height={Math.round(size * 0.58)} fill="currentColor" aria-hidden="true"><path d={path} /></svg>
@@ -102,7 +102,7 @@ export function ProfileSectionCard({ id, title, actions, children }: { id: strin
   return (
     <section id={id} aria-labelledby={`${id}-heading`} style={{ scrollMarginTop: 128 }} className="overflow-hidden rounded-xl border border-line bg-white">
       <div className="flex min-h-16 items-center justify-between gap-3 border-b border-muted px-5 py-3.5 sm:px-7">
-        <h2 id={`${id}-heading`} className="text-[17px] font-bold text-navy">{title}</h2>
+        <h2 id={`${id}-heading`} className="text-[1.0625rem] font-bold text-navy">{title}</h2>
         {actions && <div className="flex items-center gap-2">{actions}</div>}
       </div>
       <div className="px-5 pb-2 pt-1 sm:px-7">{children}</div>
@@ -117,7 +117,7 @@ export function EmptyText({ children }: { children: ReactNode }) {
 export function ProfileEntryRow({ icon: Icon, first, children }: { icon: LucideIcon; first: boolean; children: ReactNode }) {
   return (
     <div className={cn("flex gap-4 py-5", !first && "border-t border-muted")}>
-      <div aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-ink-muted"><Icon size={22} strokeWidth={1.7} /></div>
+      <div aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-ink-muted"><Icon size="1.375rem" strokeWidth={1.7} /></div>
       <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
@@ -128,7 +128,7 @@ export function ShowMore({ open, count, noun, controls, onToggle }: { open: bool
     <div className="-mx-5 flex justify-center border-t border-muted px-5 pb-1.5 pt-3 sm:-mx-7 sm:px-7">
       <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={controls} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-white px-4 text-sm font-semibold text-ink hover:bg-canvas">
         {open ? "Show less" : `Show all ${count} ${noun}`}
-        <ChevronDown size={14} aria-hidden="true" className={cn("transition-transform", open && "rotate-180")} />
+        <ChevronDown size="0.875rem" aria-hidden="true" className={cn("transition-transform", open && "rotate-180")} />
       </button>
     </div>
   );
@@ -147,7 +147,7 @@ export function OrgMonogram({ org, acronym, logo }: { org: string; acronym?: str
   const text = acronym || orgMonogram(org);
   const twoLine = text.includes(" ");
   return (
-    <div aria-hidden="true" className={cn("flex h-10 w-14 shrink-0 flex-col items-center justify-center rounded-lg border border-line bg-canvas font-bold leading-none tracking-tight text-navy", twoLine ? "gap-px text-[10px]" : text.length > 3 ? "text-[11px]" : "text-[13px]")}>
+    <div aria-hidden="true" className={cn("flex h-10 w-14 shrink-0 flex-col items-center justify-center rounded-lg border border-line bg-canvas font-bold leading-none tracking-tight text-navy", twoLine ? "gap-px text-[0.625rem]" : text.length > 3 ? "text-[0.6875rem]" : "text-[0.8125rem]")}>
       {twoLine ? text.split(" ").map((w) => <span key={w}>{w}</span>) : text}
     </div>
   );
@@ -158,38 +158,38 @@ export function AffiliationTimelineRow({ a, current, last, showPrimary, owner }:
   const period = current ? affiliationPeriod(a) : pastAffiliationPeriod(a as PastAffiliation);
   const duration = entryDuration(current ? { ...a, endMonth: "", endYear: "", current: true } : { ...a, endMonth: (a as PastAffiliation).endMonth ?? "", endYear: (a as PastAffiliation).endYear ?? "" });
   const meta = [period, duration].filter(Boolean).join(" · ");
-  const pill = "align-middle text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap";
+  const pill = "align-middle text-[0.6875rem] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap";
   const relationship = affiliationRelationshipLabel(a);
   return (
     <li className="relative grid grid-cols-[40px_minmax(0,1fr)] gap-x-4">
-      {!last && <span aria-hidden="true" className="absolute bottom-[-6px] left-[19.5px] top-[48px] w-px bg-line" />}
-      <div aria-hidden="true" className={cn("mt-0.5 flex h-10 w-10 items-center justify-center rounded-lg border text-[12px] font-extrabold tracking-tight", current ? "border-primary-soft-border bg-primary-soft text-primary" : "border-line bg-canvas text-ink-muted")}>
+      {!last && <span aria-hidden="true" className="absolute bottom-[-0.375rem] left-[1.2188rem] top-[3rem] w-px bg-line" />}
+      <div aria-hidden="true" className={cn("mt-0.5 flex h-10 w-10 items-center justify-center rounded-lg border text-[0.75rem] font-extrabold tracking-tight", current ? "border-primary-soft-border bg-primary-soft text-primary" : "border-line bg-canvas text-ink-muted")}>
         {orgMonogram(a.institution)}
       </div>
       <div className={cn("min-w-0", last ? "pb-1" : "pb-5")}>
         <div className="flex items-start justify-between gap-3">
-          <div className={cn("min-w-0 text-[15px] font-semibold leading-snug", current ? "text-navy" : "text-ink-soft")}>
+          <div className={cn("min-w-0 text-[0.9375rem] font-semibold leading-snug", current ? "text-navy" : "text-ink-soft")}>
             <span className="mr-2">{a.institution}</span>
             {showPrimary && <span className={`${pill} mr-1.5 bg-primary-soft font-bold text-primary`}>Primary</span>}
             {relationship && <span className={`${pill} mr-1.5 bg-muted text-ink-soft`}>{relationship}</span>}
-            {owner && current && a.pending && <span title="Our team is checking this institute's official name" style={{ color: PENDING_AMBER }} className="inline-flex items-center gap-1 align-middle text-xs font-semibold"><Clock size={12} strokeWidth={2.2} aria-hidden="true" /> Pending review</span>}
+            {owner && current && a.pending && <span title="Our team is checking this institute's official name" style={{ color: PENDING_AMBER }} className="inline-flex items-center gap-1 align-middle text-xs font-semibold"><Clock size="0.75rem" strokeWidth={2.2} aria-hidden="true" /> Pending review</span>}
             {owner && current && a.rejectReason && !a.pending && <span className="ml-1 text-xs font-semibold text-danger-ink">Not accepted: {a.rejectReason}</span>}
           </div>
           {current ? (
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-success-soft px-2 py-0.5 text-[11.5px] font-bold text-[#15803D]"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" /> Current</span>
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-success-soft px-2 py-0.5 text-[0.7188rem] font-bold text-[#15803D]"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" /> Current</span>
           ) : (
-            <span className="shrink-0 pt-0.5 text-[11.5px] font-semibold text-ink-muted">Past</span>
+            <span className="shrink-0 pt-0.5 text-[0.7188rem] font-semibold text-ink-muted">Past</span>
           )}
         </div>
         {departmentsOf(a).length > 0 && (
           <div className={cn("mt-0.5 text-sm", current ? "text-[#334155]" : "text-ink-muted")}>
             {departmentsOf(a).join(", ")}
-            {owner && current && a.departmentPending && <span title="Our team is verifying this department" style={{ color: PENDING_AMBER }} className="ml-2 inline-flex items-center gap-1 text-xs font-semibold"><Clock size={12} strokeWidth={2.2} aria-hidden="true" /> Pending review</span>}
+            {owner && current && a.departmentPending && <span title="Our team is verifying this department" style={{ color: PENDING_AMBER }} className="ml-2 inline-flex items-center gap-1 text-xs font-semibold"><Clock size="0.75rem" strokeWidth={2.2} aria-hidden="true" /> Pending review</span>}
           </div>
         )}
         {(a.location || meta) && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-ink-muted">
-            {a.location && <span className="inline-flex items-center gap-1"><MapPin size={12} className="shrink-0" aria-hidden="true" /> {a.location}</span>}
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.8125rem] text-ink-muted">
+            {a.location && <span className="inline-flex items-center gap-1"><MapPin size="0.75rem" className="shrink-0" aria-hidden="true" /> {a.location}</span>}
             {a.location && meta && <span aria-hidden="true">·</span>}
             {meta && <span>{meta}</span>}
           </div>
@@ -200,8 +200,8 @@ export function AffiliationTimelineRow({ a, current, last, showPrimary, owner }:
 }
 
 export function VerifyStatus({ status }: { status: string }) {
-  if (status === "verified") return <span style={{ color: VERIFIED_GREEN }} className="inline-flex items-center gap-1 text-xs font-semibold"><BadgeCheck size={13} strokeWidth={2.4} aria-hidden="true" /> Verified</span>;
-  if (status === "pending" || status === "new") return <span style={{ color: PENDING_AMBER }} className="inline-flex items-center gap-1 text-xs font-semibold"><Clock size={13} strokeWidth={2.2} aria-hidden="true" /> Not verified</span>;
+  if (status === "verified") return <span style={{ color: VERIFIED_GREEN }} className="inline-flex items-center gap-1 text-xs font-semibold"><BadgeCheck size="0.8125rem" strokeWidth={2.4} aria-hidden="true" /> Verified</span>;
+  if (status === "pending" || status === "new") return <span style={{ color: PENDING_AMBER }} className="inline-flex items-center gap-1 text-xs font-semibold"><Clock size="0.8125rem" strokeWidth={2.2} aria-hidden="true" /> Not verified</span>;
   return null;
 }
 

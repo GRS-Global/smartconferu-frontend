@@ -29,10 +29,10 @@ export function SetupGuide({ stages, profilePct, profileHref }: { stages: SetupS
   return (
     <section aria-label="Set up your conference" style={CARD} className="rounded-2xl bg-white p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0"><h2 className="text-xl font-extrabold tracking-tight text-navy">Next: {current.name}</h2><p className="text-[13px] text-ink-faint">{doneOf(current)} of {current.tasks.length} done · {current.sub}</p></div>
+        <div className="min-w-0"><h2 className="text-xl font-extrabold tracking-tight text-navy">Next: {current.name}</h2><p className="text-[0.8125rem] text-ink-faint">{doneOf(current)} of {current.tasks.length} done · {current.sub}</p></div>
         <Link href={profileHref} className="flex items-center gap-3 rounded-2xl border border-[var(--primary-soft-border)] bg-primary-soft px-4 py-2.5 transition-colors hover:bg-white">
           <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r={R} fill="none" stroke="#fff" strokeWidth="4" /><circle cx="20" cy="20" r={R} fill="none" stroke="var(--primary)" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${(profilePct / 100) * C} ${C}`} transform="rotate(-90 20 20)" /><text x="20" y="23.5" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--navy)">{profilePct}%</text></svg>
-          <span><span className="block text-[13px] font-bold text-navy">Conference profile</span><span className="block text-xs font-semibold text-primary">{profilePct >= 100 ? "Complete" : "Complete it →"}</span></span>
+          <span><span className="block text-[0.8125rem] font-bold text-navy">Conference profile</span><span className="block text-xs font-semibold text-primary">{profilePct >= 100 ? "Complete" : "Complete it →"}</span></span>
         </Link>
       </div>
       <div className="mb-4 mt-4 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div style={{ width: `${(done / total) * 100}%` }} className="h-full rounded-full bg-primary" /></div>
@@ -41,8 +41,8 @@ export function SetupGuide({ stages, profilePct, profileHref }: { stages: SetupS
           const isDone = stageDone(s); const isCur = i === currentIndex;
           return (
             <li key={s.key} aria-current={isCur ? "step" : undefined} className={`rounded-xl border px-3.5 py-2.5 ${isDone ? "border-[#BBF7D0] bg-success-soft" : isCur ? "border-primary bg-white shadow-[0_0_0_3px_var(--primary-soft)]" : "border-line bg-white"}`}>
-              <div className={`flex items-center gap-1 text-xs font-bold ${isDone ? "text-success-ink" : isCur ? "text-primary" : "text-ink-muted"}`}>{isDone && <Check size={12} strokeWidth={3} aria-hidden="true" />}{i + 1} · {s.name}</div>
-              <div className="text-[11.5px] text-ink-faint">{isDone ? "Done" : isCur ? `${doneOf(s)}/${s.tasks.length} done` : "Later"}</div>
+              <div className={`flex items-center gap-1 text-xs font-bold ${isDone ? "text-success-ink" : isCur ? "text-primary" : "text-ink-muted"}`}>{isDone && <Check size="0.75rem" strokeWidth={3} aria-hidden="true" />}{i + 1} · {s.name}</div>
+              <div className="text-[0.7188rem] text-ink-faint">{isDone ? "Done" : isCur ? `${doneOf(s)}/${s.tasks.length} done` : "Later"}</div>
             </li>
           );
         })}
@@ -50,17 +50,17 @@ export function SetupGuide({ stages, profilePct, profileHref }: { stages: SetupS
       <ul className="divide-y divide-muted border-t border-muted">
         {current.tasks.map((t, i) => (
           <li key={t.label} className="flex items-center gap-3.5 py-3.5">
-            <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${t.done ? "bg-success text-white" : "border-2 border-line-strong"}`}>{t.done && <Check size={14} strokeWidth={3} />}</span>
-            <div className="min-w-0 flex-1"><div className={`text-[14.5px] font-bold ${t.done ? "text-ink-faint line-through" : "text-navy"}`}>{t.label}</div><div className="text-[12.5px] text-ink-faint">{t.desc}</div></div>
+            <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${t.done ? "bg-success text-white" : "border-2 border-line-strong"}`}>{t.done && <Check size="0.875rem" strokeWidth={3} />}</span>
+            <div className="min-w-0 flex-1"><div className={`text-[0.9063rem] font-bold ${t.done ? "text-ink-faint line-through" : "text-navy"}`}>{t.label}</div><div className="text-[0.7813rem] text-ink-faint">{t.desc}</div></div>
             {t.copy !== undefined ? (
-              <button type="button" onClick={() => void copy(t)} title={t.copy} className={`h-9 shrink-0 rounded-xl px-4 text-[13px] font-bold ${t.done ? "border border-line bg-white text-navy hover:bg-canvas" : "bg-primary text-white"}`}>{copied === t.label ? "Copied" : t.done ? "Copy again" : "Copy link"}</button>
+              <button type="button" onClick={() => void copy(t)} title={t.copy} className={`h-9 shrink-0 rounded-xl px-4 text-[0.8125rem] font-bold ${t.done ? "border border-line bg-white text-navy hover:bg-canvas" : "bg-primary text-white"}`}>{copied === t.label ? "Copied" : t.done ? "Copy again" : "Copy link"}</button>
             ) : t.href ? (
-              <Link href={t.href} className={`inline-flex h-9 shrink-0 items-center rounded-xl px-4 text-[13px] font-bold ${!t.done && i === firstTodo ? "bg-primary text-white hover:bg-primary-hover" : "border border-line bg-white text-navy hover:bg-canvas"}`}>{t.done ? "Open" : i === firstTodo ? "Do this" : (t.cta ?? "Open")}</Link>
+              <Link href={t.href} className={`inline-flex h-9 shrink-0 items-center rounded-xl px-4 text-[0.8125rem] font-bold ${!t.done && i === firstTodo ? "bg-primary text-white hover:bg-primary-hover" : "border border-line bg-white text-navy hover:bg-canvas"}`}>{t.done ? "Open" : i === firstTodo ? "Do this" : (t.cta ?? "Open")}</Link>
             ) : null}
           </li>
         ))}
       </ul>
-      {later.length > 0 && <details className="mt-3 border-t border-dashed border-line pt-3"><summary className="cursor-pointer text-[13px] font-bold text-navy">Later · {later.map((s) => s.name).join(", ")}, Profile</summary><ul className="mt-3 space-y-2">{later.map((s) => <li key={s.key} className="text-[13px] text-ink-soft"><b className="text-navy">{s.name}</b> — {s.tasks.map((t) => t.label).join("; ")}</li>)}</ul></details>}
+      {later.length > 0 && <details className="mt-3 border-t border-dashed border-line pt-3"><summary className="cursor-pointer text-[0.8125rem] font-bold text-navy">Later · {later.map((s) => s.name).join(", ")}, Profile</summary><ul className="mt-3 space-y-2">{later.map((s) => <li key={s.key} className="text-[0.8125rem] text-ink-soft"><b className="text-navy">{s.name}</b> — {s.tasks.map((t) => t.label).join("; ")}</li>)}</ul></details>}
     </section>
   );
 }

@@ -86,24 +86,24 @@ export function VerifyProfile({ profile, edit }: { profile: Profile; edit?: Pick
     <div className="mt-3 flex flex-wrap items-center gap-2.5">
       {status.status === "pending" ? (
         <>
-          <span style={{ color: PENDING_AMBER }} className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF7ED] px-3 py-1.5 text-[13px] font-semibold">
-            <Clock size={14} strokeWidth={2.2} aria-hidden="true" /> Verification pending
+          <span style={{ color: PENDING_AMBER }} className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF7ED] px-3 py-1.5 text-[0.8125rem] font-semibold">
+            <Clock size="0.875rem" strokeWidth={2.2} aria-hidden="true" /> Verification pending
           </span>
-          <button type="button" disabled={busy} onClick={() => void run((s) => s.withdrawVerification?.())} className="text-[13px] font-semibold text-ink-muted underline-offset-2 hover:text-primary hover:underline disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={() => void run((s) => s.withdrawVerification?.())} className="text-[0.8125rem] font-semibold text-ink-muted underline-offset-2 hover:text-primary hover:underline disabled:opacity-50">
             Withdraw request
           </button>
         </>
       ) : (
         <>
-          <button type="button" onClick={ask} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-primary-soft-border bg-primary-soft px-3.5 text-[13px] font-semibold text-primary hover:bg-white">
-            <BadgeCheck size={15} strokeWidth={2.2} aria-hidden="true" /> {status.status === "rejected" ? "Ask for verification again" : "Verify my profile"}
+          <button type="button" onClick={ask} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-primary-soft-border bg-primary-soft px-3.5 text-[0.8125rem] font-semibold text-primary hover:bg-white">
+            <BadgeCheck size="0.9375rem" strokeWidth={2.2} aria-hidden="true" /> {status.status === "rejected" ? "Ask for verification again" : "Verify my profile"}
           </button>
           {status.status === "rejected" && (
-            <span className="text-[13px] font-semibold text-danger-ink">Not verified{status.reason ? `: ${status.reason}` : ""}</span>
+            <span className="text-[0.8125rem] font-semibold text-danger-ink">Not verified{status.reason ? `: ${status.reason}` : ""}</span>
           )}
         </>
       )}
-      {error && !asking && <span role="alert" className="text-[13px] text-danger-ink">{error}</span>}
+      {error && !asking && <span role="alert" className="text-[0.8125rem] text-danger-ink">{error}</span>}
 
       <Dialog open={asking} onClose={() => setAsking(false)} size="md" icon={BadgeCheck} title="Verify my profile" description="Our team checks that this profile is genuine. Once it is, a green tick shows next to your name.">
         {missing.length > 0 ? (
@@ -114,14 +114,14 @@ export function VerifyProfile({ profile, edit }: { profile: Profile; edit?: Pick
                 <li key={item.label}>
                   <button type="button" disabled={!edit} onClick={() => fix(item.key)} className={`group flex w-full items-start gap-3 rounded-lg border px-3.5 py-2.5 text-left transition-colors enabled:cursor-pointer ${item.done ? "border-line bg-canvas enabled:hover:bg-white" : "border-primary-soft-border bg-primary-soft enabled:hover:bg-white"} enabled:hover:border-primary`}>
                     <span aria-hidden="true" className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${item.done ? "bg-success text-white" : "border-2 border-primary text-primary"}`}>
-                      {item.done ? <Check size={12} strokeWidth={3} /> : null}
+                      {item.done ? <Check size="0.75rem" strokeWidth={3} /> : null}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className={`block text-sm font-semibold ${item.done ? "text-ink-muted" : "text-navy"}`}>{item.label}<span className="sr-only">{item.done ? " — done" : " — still needed"}{edit ? ". Opens the editor." : ""}</span></span>
                       {!item.done && item.hint && <span className="block text-xs text-ink-muted">{item.hint}</span>}
                     </span>
                     {item.progress && <span className={`shrink-0 text-xs font-semibold ${item.done ? "text-success-ink" : "text-primary"}`}>{item.progress}</span>}
-                    {edit && <ChevronRight size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />}
+                    {edit && <ChevronRight size="1rem" aria-hidden="true" className="mt-0.5 shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />}
                   </button>
                 </li>
               ))}
@@ -131,14 +131,14 @@ export function VerifyProfile({ profile, edit }: { profile: Profile; edit?: Pick
           </>
         ) : (
           <form onSubmit={(e) => { e.preventDefault(); void run((s) => s.requestVerification?.(note), () => setAsking(false)); }}>
-            <ul className="mb-4 space-y-1 text-[13px] text-ink-soft">
+            <ul className="mb-4 space-y-1 text-[0.8125rem] text-ink-soft">
               <li><span className="font-semibold text-navy">{[profile.firstName, profile.lastName].filter(Boolean).join(" ")}</span> · {profile.designation}</li>
               <li>{profile.affiliation}{profile.country ? `, ${profile.country}` : ""}</li>
             </ul>
-            <label htmlFor="verify-note" className="mb-1.5 block text-[13px] font-semibold text-navy">Anything that helps us check? <span className="font-normal text-ink-muted">(optional)</span></label>
+            <label htmlFor="verify-note" className="mb-1.5 block text-[0.8125rem] font-semibold text-navy">Anything that helps us check? <span className="font-normal text-ink-muted">(optional)</span></label>
             <textarea id="verify-note" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. my faculty page, or the conferences I chair" className={`${INPUT_CLASS} h-auto py-2`} />
             <p className="mt-2 text-xs text-ink-muted">Adding your ORCID iD, a verified institutional email or your faculty page makes it quicker.</p>
-            {error && <p role="alert" className="mt-3 text-[13px] text-danger-ink">{error}</p>}
+            {error && <p role="alert" className="mt-3 text-[0.8125rem] text-danger-ink">{error}</p>}
             <div className="mt-5 flex justify-end gap-2.5">
               <button type="button" onClick={() => setAsking(false)} className={GHOST_BTN}>Cancel</button>
               <button type="submit" disabled={busy} className={PRIMARY_BTN}>{busy ? "Sending…" : "Send request"}</button>

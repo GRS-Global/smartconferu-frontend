@@ -23,8 +23,8 @@ export function AccountPage() {
       <Card className="mb-5 flex flex-wrap items-center gap-4">
         <Avatar name={name} photoUrl={photoUrl} size={56} />
         <div className="min-w-0 flex-1">
-          <p className="text-[18px] font-bold" style={{ color: "var(--text)" }}>{name}</p>
-          <p className="text-[13.5px]" style={{ color: "var(--text-muted)" }}>{me.email}</p>
+          <p className="text-[1.125rem] font-bold" style={{ color: "var(--text)" }}>{name}</p>
+          <p className="text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>{me.email}</p>
         </div>
         <Badge tone="primary" solid>Super admin</Badge>
       </Card>
@@ -87,14 +87,14 @@ function NameCard({ me, photoUrl, onSaved }: { me: Me; photoUrl: string; onSaved
       <CardTitle title="Your name and picture" subtitle="Shown in the console and in the activity log." />
       <div className="mb-4" aria-busy={photoBusy} style={{ opacity: photoBusy ? 0.6 : 1, pointerEvents: photoBusy ? "none" : undefined }}>
         <PhotoField value={photo} onChange={(v) => void changePhoto(v)} initials={initialsOf(me.firstName ?? "", me.lastName ?? "", me.email ?? "")} />
-        {photoBusy && <p className="mt-1 text-[12px]" style={{ color: "var(--text-muted)" }}>Saving your picture…</p>}
+        {photoBusy && <p className="mt-1 text-[0.75rem]" style={{ color: "var(--text-muted)" }}>Saving your picture…</p>}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField label="First name" value={first} onChange={setFirst} required />
         <TextField label="Last name" value={last} onChange={setLast} />
       </div>
-      <p className="mt-3 text-[12.5px]" style={{ color: "var(--text-muted)" }}>Email: <b style={{ color: "var(--text-soft)" }}>{me.email}</b> (the address you sign in with).</p>
-      {error && <p role="alert" className="mt-2 text-[13px] font-semibold" style={{ color: "var(--danger-ink)" }}>{error}</p>}
+      <p className="mt-3 text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>Email: <b style={{ color: "var(--text-soft)" }}>{me.email}</b> (the address you sign in with).</p>
+      {error && <p role="alert" className="mt-2 text-[0.8125rem] font-semibold" style={{ color: "var(--danger-ink)" }}>{error}</p>}
       <div className="mt-4 flex justify-end"><Button busy={busy} disabled={!changed} onClick={() => void save()}>Save name</Button></div>
     </Card>
   );
@@ -131,8 +131,8 @@ function PasswordCard({ onSaved }: { onSaved: () => void }) {
           <TextField label="New password again" type="password" value={again} onChange={setAgain} />
         </div>
       </div>
-      {error && <p role="alert" className="mt-2 text-[13px] font-semibold" style={{ color: "var(--danger-ink)" }}>{error}</p>}
-      <div className="mt-4 flex justify-end"><Button busy={busy} disabled={!next || !again} onClick={() => void save()}><KeyRound size={15} aria-hidden="true" />Change password</Button></div>
+      {error && <p role="alert" className="mt-2 text-[0.8125rem] font-semibold" style={{ color: "var(--danger-ink)" }}>{error}</p>}
+      <div className="mt-4 flex justify-end"><Button busy={busy} disabled={!next || !again} onClick={() => void save()}><KeyRound size="0.9375rem" aria-hidden="true" />Change password</Button></div>
     </Card>
   );
 }
@@ -162,33 +162,33 @@ function TwoStepCard() {
     <Card>
       <CardTitle title="Two-step verification" subtitle="Every admin sign-in asks for a code as well as the password." />
       {!mfa ? (
-        <p className="text-[13.5px]" style={{ color: "var(--text-muted)" }}>{error || "Checking…"}</p>
+        <p className="text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>{error || "Checking…"}</p>
       ) : (
         <>
           <div className="flex items-center gap-3 rounded-xl p-3" style={{ background: mfa.enabled ? "var(--success-soft)" : "var(--warning-soft)" }}>
-            <ShieldCheck size={20} aria-hidden="true" style={{ color: mfa.enabled ? "var(--success)" : "var(--warning)" }} />
-            <div className="text-[13.5px]">
+            <ShieldCheck size="1.25rem" aria-hidden="true" style={{ color: mfa.enabled ? "var(--success)" : "var(--warning)" }} />
+            <div className="text-[0.8438rem]">
               <p className="font-semibold" style={{ color: "var(--text)" }}>{mfa.enabled ? "On, with an authenticator app" : "Codes by email"}</p>
               <p style={{ color: "var(--text-muted)" }}>{mfa.enabled ? `${mfa.recoveryCodesLeft} recovery code${mfa.recoveryCodesLeft === 1 ? "" : "s"} left for when you don't have your phone.` : "A code is emailed to you at each sign-in."}</p>
             </div>
           </div>
           {mfa.enabled && !codes && (
             <div className="mt-4">
-              <p className="mb-2 text-[13px] font-semibold" style={{ color: "var(--text-soft)" }}>New recovery codes</p>
+              <p className="mb-2 text-[0.8125rem] font-semibold" style={{ color: "var(--text-soft)" }}>New recovery codes</p>
               <div className="flex flex-wrap items-end gap-2">
-                <div className="flex-1 min-w-[180px]"><TextField label="A code from your authenticator app" value={code} onChange={setCode} placeholder="123456" /></div>
+                <div className="flex-1 min-w-[11.25rem]"><TextField label="A code from your authenticator app" value={code} onChange={setCode} placeholder="123456" /></div>
                 <Button variant="soft" busy={busy} disabled={code.trim().length < 6} onClick={() => void renew()}>Make new codes</Button>
               </div>
-              <p className="mt-1.5 text-[12px]" style={{ color: "var(--text-muted)" }}>The old codes stop working.</p>
+              <p className="mt-1.5 text-[0.75rem]" style={{ color: "var(--text-muted)" }}>The old codes stop working.</p>
             </div>
           )}
           {codes && (
             <div className="mt-4 rounded-xl p-3" style={{ border: "1px dashed var(--border-strong)" }}>
-              <p className="text-[13px] font-semibold mb-2" style={{ color: "var(--text)" }}>Keep these somewhere safe. Each works once, and they are shown only now.</p>
-              <ul className="grid grid-cols-2 gap-1.5 font-mono text-[13.5px]" style={{ color: "var(--text)" }}>{codes.map((c) => <li key={c}>{c}</li>)}</ul>
+              <p className="text-[0.8125rem] font-semibold mb-2" style={{ color: "var(--text)" }}>Keep these somewhere safe. Each works once, and they are shown only now.</p>
+              <ul className="grid grid-cols-2 gap-1.5 font-mono text-[0.8438rem]" style={{ color: "var(--text)" }}>{codes.map((c) => <li key={c}>{c}</li>)}</ul>
             </div>
           )}
-          {error && <p role="alert" className="mt-2 text-[13px] font-semibold" style={{ color: "var(--danger-ink)" }}>{error}</p>}
+          {error && <p role="alert" className="mt-2 text-[0.8125rem] font-semibold" style={{ color: "var(--danger-ink)" }}>{error}</p>}
         </>
       )}
     </Card>
@@ -217,7 +217,7 @@ function DevicesCard({ onSignOutAll, onToast }: { onSignOutAll: () => void; onTo
     <Card>
       <CardTitle title="Signed-in devices" subtitle="Where this admin account is signed in now." right={list && list.length > 1 ? <Button variant="outline" tone="danger" onClick={onSignOutAll}>Sign out everywhere</Button> : undefined} />
       {!list ? (
-        <p className="text-[13.5px]" style={{ color: "var(--text-muted)" }}>{error || "Loading…"}</p>
+        <p className="text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>{error || "Loading…"}</p>
       ) : (
         <ul className="flex flex-col">
           {list.map((s) => {
@@ -226,7 +226,7 @@ function DevicesCard({ onSignOutAll, onToast }: { onSignOutAll: () => void; onTo
             return (
               <li key={s.id} className="flex items-center gap-3 py-3" style={{ borderTop: "1px solid var(--border)" }}>
                 <span className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: "var(--muted)", color: "var(--text-soft)" }}><DeviceIcon size={17} aria-hidden="true" /></span>
-                <span className="min-w-0 flex-1 text-[13px]">
+                <span className="min-w-0 flex-1 text-[0.8125rem]">
                   <span className="flex items-center gap-2 font-semibold" style={{ color: "var(--text)" }}>{d.label}{s.current && <Badge tone="success">This device</Badge>}</span>
                   <span className="block" style={{ color: "var(--text-muted)" }}>{[s.ipAddress, `active ${fmtDateTime(s.lastActiveAt)}`].filter(Boolean).join(" · ")}</span>
                 </span>

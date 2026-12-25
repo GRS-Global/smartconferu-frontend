@@ -393,7 +393,7 @@ export function OptionD({ rows, onEnter, onRegister, onOpenCertificates, banner,
   // The reviewer's counts are number columns; of its other columns only "Next due" stays.
   const shownRoleColumns = reviewerNumbers ? roleColumns.filter((c) => c.key === "rv-due") : roleColumns;
   const groupCols = hasOutcomes ? D_ACCEPTED : chairNumbers ? D_CHAIR_DECISIONS : [];
-  const groupHeadCls = "border-x border-b border-x-line border-b-primary-soft-border bg-primary-soft px-4 py-2.5 text-center text-[13px] font-extrabold text-primary-hover";
+  const groupHeadCls = "border-x border-b border-x-line border-b-primary-soft-border bg-primary-soft px-4 py-2.5 text-center text-[0.8125rem] font-extrabold text-primary-hover";
   const sortHead = (label: string, key: string, labels?: [string, string]) => <SortHeader label={label} sortKey={key} sort={sort} onSort={setSort} labels={labels} />;
 
   // "2 Pending" over the reviewed-of-assigned progress bar; nothing pending shows the usual dash.
@@ -402,10 +402,10 @@ export function OptionD({ rows, onEnter, onRegister, onOpenCertificates, banner,
     return (
       <td key="pending" className="px-4 py-3.5 align-top">
         {!pending ? (
-          <span className="text-[15px] font-bold text-ink-faint" aria-label="0">–</span>
+          <span className="text-[0.9375rem] font-bold text-ink-faint" aria-label="0">–</span>
         ) : (
-          <div className="min-w-[110px]">
-            <div className="mb-1.5 whitespace-nowrap text-[13px] font-bold text-warning-ink">{pending} Pending</div>
+          <div className="min-w-[6.875rem]">
+            <div className="mb-1.5 whitespace-nowrap text-[0.8125rem] font-bold text-warning-ink">{pending} Pending</div>
             <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div style={{ width: `${(done / assigned) * 100}%` }} className="h-full rounded-full bg-warning" /></div>
           </div>
         )}
@@ -427,14 +427,14 @@ export function OptionD({ rows, onEnter, onRegister, onOpenCertificates, banner,
         className="px-2 py-3.5 text-center align-top"
       >
         {v === 0 ? (
-          <span className="text-[15px] font-bold text-ink-faint" aria-label="0">–</span>
+          <span className="text-[0.9375rem] font-bold text-ink-faint" aria-label="0">–</span>
         ) : register ? (
           <button type="button" onClick={(e) => { e.stopPropagation(); onRegister(row.conf); }} className="inline-flex flex-col items-center">
-            <span className="text-[17px] font-extrabold leading-tight text-warning-ink">{v}</span>
-            <span className="whitespace-nowrap text-[11px] font-bold text-[#92400E] underline-offset-2 hover:underline">Register now</span>
+            <span className="text-[1.0625rem] font-extrabold leading-tight text-warning-ink">{v}</span>
+            <span className="whitespace-nowrap text-[0.6875rem] font-bold text-[#92400E] underline-offset-2 hover:underline">Register now</span>
           </button>
         ) : (
-          <span style={{ color: col.color }} className="text-[17px] font-extrabold">{v}</span>
+          <span style={{ color: col.color }} className="text-[1.0625rem] font-extrabold">{v}</span>
         )}
       </td>
     );
@@ -473,13 +473,13 @@ export function OptionD({ rows, onEnter, onRegister, onOpenCertificates, banner,
                 aria-selected={on}
                 onClick={() => setListView(t.key)}
                 style={{ borderBottom: `2px solid ${on ? "var(--primary)" : "transparent"}` }}
-                className={cn("-mb-px inline-flex items-center gap-2 pb-2.5 text-[13.5px] transition-colors hover:text-navy", on ? "font-extrabold text-navy" : "font-bold text-ink-muted")}
+                className={cn("-mb-px inline-flex items-center gap-2 pb-2.5 text-[0.8438rem] transition-colors hover:text-navy", on ? "font-extrabold text-navy" : "font-bold text-ink-muted")}
               >
                 {t.label}
                 {t.count > 0 && (
                   <span className="relative inline-flex" aria-label={`${t.count} waiting`}>
                     <span aria-hidden="true" className="hd-ping absolute inset-0 rounded-full bg-danger" />
-                    <span className="hd-blink relative inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1.5 text-[11px] font-extrabold text-white shadow-[0_2px_8px_rgba(220,38,38,0.35)]">{t.count}</span>
+                    <span className="hd-blink relative inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1.5 text-[0.6875rem] font-extrabold text-white shadow-[0_2px_8px_rgba(220,38,38,0.35)]">{t.count}</span>
                   </span>
                 )}
               </button>
@@ -505,7 +505,7 @@ export function OptionD({ rows, onEnter, onRegister, onOpenCertificates, banner,
                     className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors hover:bg-canvas hover:text-navy", on ? "bg-navy text-white" : "text-ink-soft")}
                   >
                     {s.label}
-                    <span className={cn("rounded-full px-1.5 py-px text-[10.5px]", on ? "bg-white/20 text-white" : "bg-muted text-ink-muted")}>{n}</span>
+                    <span className={cn("rounded-full px-1.5 py-px text-[0.6563rem]", on ? "bg-white/20 text-white" : "bg-muted text-ink-muted")}>{n}</span>
                   </button>
                 );
               })}
@@ -513,39 +513,39 @@ export function OptionD({ rows, onEnter, onRegister, onOpenCertificates, banner,
             <div className="flex flex-wrap items-center gap-3">
               <SearchField label="Search conferences" value={search} onChange={setSearch} placeholder="Search by ID, name or short name…" />
               {roleFilter === "chair" && (
-                <Link href="/create-conference" className="flex shrink-0 items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-hover"><Plus size={16} aria-hidden="true" /> Create New Conference</Link>
+                <Link href="/create-conference" className="flex shrink-0 items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-hover"><Plus size="1rem" aria-hidden="true" /> Create New Conference</Link>
               )}
             </div>
           </div>
 
-          <div className="-mt-1 flex min-h-[32px] flex-wrap items-center gap-2">
+          <div className="-mt-1 flex min-h-[2rem] flex-wrap items-center gap-2">
             {chips.length > 0 ? (
               <>
-                <span className="text-[12.5px] font-semibold text-ink-muted">Filters on:</span>
+                <span className="text-[0.7813rem] font-semibold text-ink-muted">Filters on:</span>
                 {chips.map((c) => (
-                  <span key={c.key} className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft py-1 pl-2.5 pr-1.5 text-[12.5px] font-bold text-primary-hover">
+                  <span key={c.key} className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft py-1 pl-2.5 pr-1.5 text-[0.7813rem] font-bold text-primary-hover">
                     {c.label}
-                    <button type="button" aria-label={`Remove ${c.label}`} onClick={c.clear} className="inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-white"><X size={12} strokeWidth={3} aria-hidden="true" /></button>
+                    <button type="button" aria-label={`Remove ${c.label}`} onClick={c.clear} className="inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-white"><X size="0.75rem" strokeWidth={3} aria-hidden="true" /></button>
                   </span>
                 ))}
-                <button type="button" onClick={() => setFilters(D_EMPTY)} className="text-[12.5px] font-bold text-primary hover:underline">Clear all</button>
+                <button type="button" onClick={() => setFilters(D_EMPTY)} className="text-[0.7813rem] font-bold text-primary hover:underline">Clear all</button>
               </>
             ) : (
-              <span className="text-[12.5px] font-medium text-ink-faint">Use the <Funnel size={11} className="-mt-0.5 inline" aria-hidden="true" /> on any column to filter.</span>
+              <span className="text-[0.7813rem] font-medium text-ink-faint">Use the <Funnel size="0.6875rem" className="-mt-0.5 inline" aria-hidden="true" /> on any column to filter.</span>
             )}
           </div>
 
           <div className="relative rounded-2xl border border-line bg-white shadow-card">
             {/* Wide tables scroll sideways inside this box at every width; FilterPopover opens `fixed`, so it isn't clipped. */}
             <div className="relative overflow-x-auto rounded-2xl">
-              <table className="ui-table w-full text-[13.5px]">
+              <table className="ui-table w-full text-[0.8438rem]">
                 <caption className="sr-only">Your conferences</caption>
                 <thead>
                   <tr className="bg-canvas text-ink-soft">
                     <th scope="col" rowSpan={rowSpan} className={cn(TH, HEAD_BORDER, "w-16 rounded-tl-2xl")}><HeaderCell label={sortHead("ID", "id")} filter={idFilter} /></th>
-                    <th scope="col" rowSpan={rowSpan} className={cn(TH, HEAD_BORDER, "min-w-[220px] sm:min-w-[280px]")}><HeaderCell label="Conference" filter={conferenceFilter} /></th>
+                    <th scope="col" rowSpan={rowSpan} className={cn(TH, HEAD_BORDER, "min-w-[13.75rem] sm:min-w-[17.5rem]")}><HeaderCell label="Conference" filter={conferenceFilter} /></th>
                     <th scope="col" rowSpan={rowSpan} className={cn(TH, HEAD_BORDER)}><HeaderCell label={sortHead("Conference date", "date", ["Latest first", "Earliest first"])} filter={datesFilter} /></th>
-                    <th scope="col" rowSpan={rowSpan} className={cn(TH, HEAD_BORDER, "w-[170px]")}><HeaderCell label="Location" filter={locationFilter} /></th>
+                    <th scope="col" rowSpan={rowSpan} className={cn(TH, HEAD_BORDER, "w-[10.625rem]")}><HeaderCell label="Location" filter={locationFilter} /></th>
                     {hasOutcomes ? (
                       <>
                         {["submitted", "accepted", "rejected", "revise", "waitlist", "noDecision"].map((k) => (
@@ -619,7 +619,7 @@ export function OptionD({ rows, onEnter, onRegister, onOpenCertificates, banner,
                               ...shownRoleColumns.map((col) => <td key={col.key} className={cn("px-4 py-3.5 align-top", col.center && "text-center")}>{col.render(row)}</td>),
                             ]}
                         {showCert && <td className="px-4 py-3.5 text-center align-top"><CertificateBadge certificate={certOf(row)} onOpen={onOpenCertificates} /></td>}
-                        <td className="px-3 py-3.5 align-top"><ChevronRight size={16} className={active ? "text-line-strong" : "text-line-strong"} aria-hidden="true" /></td>
+                        <td className="px-3 py-3.5 align-top"><ChevronRight size="1rem" className={active ? "text-line-strong" : "text-line-strong"} aria-hidden="true" /></td>
                       </tr>
                     );
                   })}</PagedRows>

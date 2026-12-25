@@ -31,7 +31,7 @@ import { isValidEmail } from "@/lib/email";
    history), the matching of a reviewer's expertise to a paper's keywords. */
 
 const CARD = { border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" } as const;
-const FCTL = "h-7 w-full rounded-md border-[1.5px] border-line bg-white text-[11px] normal-case tracking-normal outline-none focus:border-primary";
+const FCTL = "h-7 w-full rounded-md border-[1.5px] border-line bg-white text-[0.6875rem] normal-case tracking-normal outline-none focus:border-primary";
 const STATUS_CFG = {
   not_started: { label: "Not started", color: "var(--warning-ink)", bg: "var(--warning-soft)" },
   in_progress: { label: "In progress", color: "var(--secondary)", bg: "var(--primary-soft)" },
@@ -59,7 +59,7 @@ function TrackPicker({ tracks, picked, onChange }: { tracks: string[]; picked: s
     <div className="relative">
       <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex w-full cursor-pointer items-center gap-2 rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 text-left text-sm outline-none focus:border-primary">
         <span className={`min-w-0 flex-1 truncate ${picked.length ? "text-ink" : "text-slate-400"}`}>{picked.length ? picked.join(", ") : "Select one or more tracks"}</span>
-        <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-ink-faint" />
+        <ChevronDown size="1rem" aria-hidden="true" className="shrink-0 text-ink-faint" />
       </button>
       {open && (
         <>
@@ -152,9 +152,9 @@ function AssignDialog({ slug, rev, screening, deadline, load, maxLoad, onClose, 
       {rev.status === "invited" && <p className="mb-3 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-ink">{rev.name} hasn&apos;t accepted the committee invitation yet. These papers reach them once they do, and they can still accept or decline each one.</p>}
       <p className="mb-3 text-xs font-semibold text-ink-soft">{load}{maxLoad ? ` of ${maxLoad}` : ""} paper{load === 1 ? "" : "s"} now · {picked.length} selected</p>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <label className="flex h-9 w-72 max-w-full items-center gap-2 rounded-lg border border-line bg-white px-3"><Search size={14} aria-hidden="true" className="text-ink-faint" /><input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setSeek(null); }} placeholder="Search ID, title or track" aria-label="Search papers" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" /></label>
+        <label className="flex h-9 w-72 max-w-full items-center gap-2 rounded-lg border border-line bg-white px-3"><Search size="0.875rem" aria-hidden="true" className="text-ink-faint" /><input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setSeek(null); }} placeholder="Search ID, title or track" aria-label="Search papers" className="min-w-0 flex-1 bg-transparent text-[0.8125rem] outline-none" /></label>
         <form onSubmit={(e) => { e.preventDefault(); jump(); }} className="flex h-9 items-center gap-1.5">
-          <label className="flex h-9 w-36 items-center gap-1.5 rounded-lg border border-line bg-white px-3 focus-within:border-primary"><span className="text-[13px] font-semibold text-ink-faint" aria-hidden="true">#</span><input value={jumpText} onChange={(e) => { setJumpText(e.target.value.replace(/\D/g, "").slice(0, 8)); setSeek(null); }} inputMode="numeric" placeholder="Jump to paper" aria-label="Jump to paper number" style={{ outline: "none" }} className="min-w-0 flex-1 bg-transparent text-[13px]" /></label>
+          <label className="flex h-9 w-36 items-center gap-1.5 rounded-lg border border-line bg-white px-3 focus-within:border-primary"><span className="text-[0.8125rem] font-semibold text-ink-faint" aria-hidden="true">#</span><input value={jumpText} onChange={(e) => { setJumpText(e.target.value.replace(/\D/g, "").slice(0, 8)); setSeek(null); }} inputMode="numeric" placeholder="Jump to paper" aria-label="Jump to paper number" style={{ outline: "none" }} className="min-w-0 flex-1 bg-transparent text-[0.8125rem]" /></label>
           <Button type="submit" variant="outline" size="sm" disabled={!jumpText || searching}>{searching ? "Finding…" : "Go"}</Button>
         </form>
       </div>
@@ -169,9 +169,9 @@ function AssignDialog({ slug, rev, screening, deadline, load, maxLoad, onClose, 
             <li key={r.paper.dbId} data-paper-no={no} {...(block ? {} : pick.row(r.paper.dbId))} className={`${block && !mine ? "opacity-55" : ""} ${on ? "bg-primary-soft" : mine ? "bg-success-soft/60" : ""} ${flash === r.paper.dbId ? "outline outline-2 -outline-offset-2 outline-primary" : ""}`}>
               <label className={`flex items-start gap-3 px-4 py-2.5 ${off ? "cursor-not-allowed" : "cursor-pointer hover:bg-canvas"}`} title={block ?? (off ? "Reached the maximum papers per reviewer" : undefined)}>
                 <input type="checkbox" checked={on} disabled={off} aria-label={`Select ${showPaperId(r.paper.id)}`} {...pick.box(r.paper.dbId)} className="mt-1" />
-                <span className="w-[72px] shrink-0 pt-0.5 text-xs font-semibold text-ink-muted">{paperNo(r.paper.id)}</span>
-                <span className="min-w-0 flex-1"><span className="line-clamp-2 block text-[13px] font-semibold leading-snug text-navy">{r.paper.title}</span><span className="mt-1 flex flex-wrap items-center gap-2">{r.paper.track && <span className="rounded bg-muted px-1.5 py-0.5 text-[10.5px] font-bold text-ink-soft">{r.paper.track}</span>}{mine ? <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-bold text-success-ink"><Check size={11} strokeWidth={3} aria-hidden="true" /> Already assigned to {rev.name.split(" ")[0]}</span> : block && <span className={`text-[11px] font-semibold ${block.startsWith("Conflict") ? "text-danger-ink" : "text-ink-faint"}`}>{block}</span>}</span></span>
-                <span className={`shrink-0 whitespace-nowrap pt-0.5 text-[11px] font-bold tabular-nums ${block ? "text-ink-faint" : needs ? "text-warning-ink" : "text-success-ink"}`}>{r.reviewers.length} of {r.target} reviewers</span>
+                <span className="w-[4.5rem] shrink-0 pt-0.5 text-xs font-semibold text-ink-muted">{paperNo(r.paper.id)}</span>
+                <span className="min-w-0 flex-1"><span className="line-clamp-2 block text-[0.8125rem] font-semibold leading-snug text-navy">{r.paper.title}</span><span className="mt-1 flex flex-wrap items-center gap-2">{r.paper.track && <span className="rounded bg-muted px-1.5 py-0.5 text-[0.6563rem] font-bold text-ink-soft">{r.paper.track}</span>}{mine ? <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[0.6875rem] font-bold text-success-ink"><Check size="0.6875rem" strokeWidth={3} aria-hidden="true" /> Already assigned to {rev.name.split(" ")[0]}</span> : block && <span className={`text-[0.6875rem] font-semibold ${block.startsWith("Conflict") ? "text-danger-ink" : "text-ink-faint"}`}>{block}</span>}</span></span>
+                <span className={`shrink-0 whitespace-nowrap pt-0.5 text-[0.6875rem] font-bold tabular-nums ${block ? "text-ink-faint" : needs ? "text-warning-ink" : "text-success-ink"}`}>{r.reviewers.length} of {r.target} reviewers</span>
               </label>
             </li>
           );
@@ -180,8 +180,8 @@ function AssignDialog({ slug, rev, screening, deadline, load, maxLoad, onClose, 
       </ul>
       {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{error}</p>}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-xs font-semibold text-ink-soft">Review due <input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="h-9 rounded-lg border-[1.5px] border-line px-2 text-[13px] outline-none focus:border-primary" /></label>
-        <span className="ml-auto inline-flex gap-2"><Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button><Button disabled={!picked.length || !due || busy} onClick={() => onAssign(picked, due)}><Check size={15} aria-hidden="true" /> {busy ? "Assigning…" : `Assign ${picked.length || ""} paper${picked.length === 1 ? "" : "s"}`}</Button></span>
+        <label className="flex items-center gap-2 text-xs font-semibold text-ink-soft">Review due <input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="h-9 rounded-lg border-[1.5px] border-line px-2 text-[0.8125rem] outline-none focus:border-primary" /></label>
+        <span className="ml-auto inline-flex gap-2"><Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button><Button disabled={!picked.length || !due || busy} onClick={() => onAssign(picked, due)}><Check size="0.9375rem" aria-hidden="true" /> {busy ? "Assigning…" : `Assign ${picked.length || ""} paper${picked.length === 1 ? "" : "s"}`}</Button></span>
       </div>
     </>
   );
@@ -228,7 +228,7 @@ export function ReviewersPage({ slug }: { slug: string }) {
     const Icon = on ? (sort.dir === "asc" ? ChevronUp : ChevronDown) : ChevronsUpDown;
     return (
       <th title={o.title} aria-sort={o.sortKey ? (on ? (sort.dir === "asc" ? "ascending" : "descending") : "none") : undefined} className={`sticky top-0 z-10 bg-[#F8FAFC] px-3 pb-2 pt-2.5 text-left align-top sm:pt-2 text-ink-muted shadow-[inset_0_-1px_0_var(--border)] ${o.className ?? ""}`}>
-        <div className="mb-1.5 flex items-center gap-1 whitespace-nowrap text-[10.5px] sm:mb-1 font-bold uppercase tracking-wider">{o.sortKey ? <button type="button" onClick={() => toggleSort(o.sortKey!)} className={`inline-flex items-center gap-1 font-bold uppercase tracking-wider hover:text-navy ${on ? "text-navy" : ""}`}>{label} <Icon size={12} className={on ? "" : "opacity-40"} aria-hidden="true" /></button> : label}</div>
+        <div className="mb-1.5 flex items-center gap-1 whitespace-nowrap text-[0.6563rem] sm:mb-1 font-bold uppercase tracking-wider">{o.sortKey ? <button type="button" onClick={() => toggleSort(o.sortKey!)} className={`inline-flex items-center gap-1 font-bold uppercase tracking-wider hover:text-navy ${on ? "text-navy" : ""}`}>{label} <Icon size="0.75rem" className={on ? "" : "opacity-40"} aria-hidden="true" /></button> : label}</div>
         {o.filter ?? <div className="h-7" />}
       </th>
     );
@@ -307,23 +307,23 @@ export function ReviewersPage({ slug }: { slug: string }) {
       <PageHeader title="Peer Review / Reviewers" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: conference.acronym }]} />
       <div className="hd-page p-8">
         <div className="mb-4 flex flex-wrap items-center justify-end gap-3 sm:mb-3">
-          {filtersOn && (<><span className="text-xs text-ink-muted"><b className="text-navy">{paged.total}</b> reviewer{paged.total === 1 ? "" : "s"} match</span><button type="button" onClick={() => setF({ search: "", track: "all", load: "all", status: "all", ontime: "all" })} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:text-primary"><X size={13} aria-hidden="true" /> Clear filters</button></>)}
-          <Button size="sm" variant="outline" disabled={paged.loading} onClick={refresh} title="Read the reviewers again"><RefreshCw size={14} aria-hidden="true" className={paged.loading ? "animate-spin" : ""} /> {paged.loading ? "Refreshing…" : "Refresh"}</Button>
-          <Button size="sm" onClick={() => { setError(""); setModal({ kind: "add" }); }}><Plus size={14} aria-hidden="true" /> Add reviewer</Button>
+          {filtersOn && (<><span className="text-xs text-ink-muted"><b className="text-navy">{paged.total}</b> reviewer{paged.total === 1 ? "" : "s"} match</span><button type="button" onClick={() => setF({ search: "", track: "all", load: "all", status: "all", ontime: "all" })} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:text-primary"><X size="0.8125rem" aria-hidden="true" /> Clear filters</button></>)}
+          <Button size="sm" variant="outline" disabled={paged.loading} onClick={refresh} title="Read the reviewers again"><RefreshCw size="0.875rem" aria-hidden="true" className={paged.loading ? "animate-spin" : ""} /> {paged.loading ? "Refreshing…" : "Refresh"}</Button>
+          <Button size="sm" onClick={() => { setError(""); setModal({ kind: "add" }); }}><Plus size="0.875rem" aria-hidden="true" /> Add reviewer</Button>
         </div>
         {/* From 640px the table ends with the window, so it scrolls and the page does not (below lg the conference bar takes 53px more). The
             minimum shrinks with the window, so a phone on its side still sees the table's head and rows together. */}
-        <div style={CARD} className="isolate mb-6 max-h-[calc(100vh-230px-var(--tour-bar-h,0px))] min-h-[320px] overflow-auto rounded-2xl bg-white sm:mb-0 sm:max-h-[calc(100svh-273px-var(--tour-bar-h,0px))] sm:min-h-[min(320px,calc(100svh-134px-var(--tour-bar-h,0px)))] lg:max-h-[calc(100svh-220px-var(--tour-bar-h,0px))]">
+        <div style={CARD} className="isolate mb-6 max-h-[calc(100vh-14.375rem-var(--tour-bar-h,0px))] min-h-[20rem] overflow-auto rounded-2xl bg-white sm:mb-0 sm:max-h-[calc(100svh-17.0625rem-var(--tour-bar-h,0px))] sm:min-h-[min(320px,calc(100svh-8.375rem-var(--tour-bar-h,0px)))] lg:max-h-[calc(100svh-13.75rem-var(--tour-bar-h,0px))]">
           <table className="ui-table w-full border-separate border-spacing-0 text-sm [&_tbody_td]:border-b [&_tbody_td]:border-muted">
             <thead>
               <tr>
-                {th("Name", { sortKey: "name", className: "min-w-[220px]", filter: <input value={f.search} onChange={(e) => set("search")(e.target.value)} placeholder="Search name or email" aria-label="Search reviewers" className={`${FCTL} px-2 font-medium`} /> })}
-                {th("Tracks", { className: "min-w-[130px]", filter: sel("Track", f.track, set("track"), [["all", "All"], ...trackNames.map((t): [string, string] => [t, t])]) })}
-                {th("Papers", { className: "min-w-[210px]" })}
-                {th("Assigned reviews", { sortKey: "assigned", className: "min-w-[150px]", filter: sel("Assigned reviews", f.load, set("load"), [["all", "All"], ["none", "None"], ["some", "Has papers"], ["alldone", "All reviewed"]]) })}
-                {th("On-time rate", { sortKey: "ontime", className: "min-w-[130px]", title: "Reviews sent by their deadline (shown from 3 reviews). Counts this conference only for now.", filter: sel("On-time rate", f.ontime, set("ontime"), ONTIME_OPTS) })}
-                {th("Review status", { className: "min-w-[150px]", filter: sel("Review status", f.status, set("status"), [["all", "All"], ...Object.entries(STATUS_CFG).map(([k, c]): [string, string] => [k, c.label]), ["invited", "Invited · not accepted"], ["declined", "Declined invitation"]]) })}
-                {th("Actions", { className: "min-w-[260px] text-right" })}
+                {th("Name", { sortKey: "name", className: "min-w-[13.75rem]", filter: <input value={f.search} onChange={(e) => set("search")(e.target.value)} placeholder="Search name or email" aria-label="Search reviewers" className={`${FCTL} px-2 font-medium`} /> })}
+                {th("Tracks", { className: "min-w-[8.125rem]", filter: sel("Track", f.track, set("track"), [["all", "All"], ...trackNames.map((t): [string, string] => [t, t])]) })}
+                {th("Papers", { className: "min-w-[13.125rem]" })}
+                {th("Assigned reviews", { sortKey: "assigned", className: "min-w-[9.375rem]", filter: sel("Assigned reviews", f.load, set("load"), [["all", "All"], ["none", "None"], ["some", "Has papers"], ["alldone", "All reviewed"]]) })}
+                {th("On-time rate", { sortKey: "ontime", className: "min-w-[8.125rem]", title: "Reviews sent by their deadline (shown from 3 reviews). Counts this conference only for now.", filter: sel("On-time rate", f.ontime, set("ontime"), ONTIME_OPTS) })}
+                {th("Review status", { className: "min-w-[9.375rem]", filter: sel("Review status", f.status, set("status"), [["all", "All"], ...Object.entries(STATUS_CFG).map(([k, c]): [string, string] => [k, c.label]), ["invited", "Invited · not accepted"], ["declined", "Declined invitation"]]) })}
+                {th("Actions", { className: "min-w-[16.25rem] text-right" })}
               </tr>
             </thead>
             <tbody>
@@ -337,30 +337,30 @@ export function ReviewersPage({ slug }: { slug: string }) {
                     <tr className={isOpen ? "bg-canvas" : ""}>
                       <td className="px-5 py-3 sm:py-2.5">
                         <div className="flex items-center gap-3">
-                          <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11px] font-bold text-primary">{initials(r.rev.name)}</span>
+                          <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[0.6875rem] font-bold text-primary">{initials(r.rev.name)}</span>
                           <div>
                             <div className="flex flex-wrap items-center gap-1.5 font-medium text-ink">{r.rev.name}
-                              {r.rev.status === "invited" && <span title={`Invited ${r.rev.invitedAt} — hasn't accepted yet`} className="rounded-full bg-warning-soft px-1.5 py-0.5 text-[10px] font-bold text-warning-ink">Invited · not accepted</span>}
-                              {declined && <span className="rounded-full bg-danger-soft px-1.5 py-0.5 text-[10px] font-bold text-danger-ink">Declined invitation</span>}
+                              {r.rev.status === "invited" && <span title={`Invited ${r.rev.invitedAt} — hasn't accepted yet`} className="rounded-full bg-warning-soft px-1.5 py-0.5 text-[0.625rem] font-bold text-warning-ink">Invited · not accepted</span>}
+                              {declined && <span className="rounded-full bg-danger-soft px-1.5 py-0.5 text-[0.625rem] font-bold text-danger-ink">Declined invitation</span>}
                             </div>
                             <div className="text-xs text-ink-faint">{r.rev.email}</div>
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-3 sm:py-2.5">{r.rev.tracks.length ? <div className="flex flex-wrap gap-1">{r.rev.tracks.map((t) => <span key={t} className="rounded-md bg-canvas px-2 py-0.5 text-[10.5px] font-medium text-ink-soft">{t}</span>)}</div> : <span className="text-xs text-ink-faint">All tracks</span>}</td>
+                      <td className="px-5 py-3 sm:py-2.5">{r.rev.tracks.length ? <div className="flex flex-wrap gap-1">{r.rev.tracks.map((t) => <span key={t} className="rounded-md bg-canvas px-2 py-0.5 text-[0.6563rem] font-medium text-ink-soft">{t}</span>)}</div> : <span className="text-xs text-ink-faint">All tracks</span>}</td>
                       <td className="px-5 py-3 sm:py-2.5">
                         {r.papers.length === 0 ? <span className="text-xs text-ink-faint">No papers yet</span> : (
                           <button type="button" aria-expanded={isOpen} onClick={() => setOpen((l) => (l.includes(r.rev.memberId) ? l.filter((x) => x !== r.rev.memberId) : [...l, r.rev.memberId]))} title={isOpen ? "Hide their papers" : "Show their papers"} className={`-ml-1.5 flex items-center gap-1.5 rounded-xl border py-1 pl-1.5 pr-2 text-left transition-colors hover:border-primary hover:bg-primary-soft ${isOpen ? "border-primary bg-primary-soft" : "border-transparent"}`}>
-                            <span className="flex max-w-[290px] flex-wrap items-center gap-1">
-                              {r.papers.slice(0, 3).map(({ paperDbId, paperId, title, state: st, decided }) => { const moot = decided && st !== "done"; return <span key={paperDbId} title={`${title} — ${moot ? "Paper decided" : REVIEWER_STATE[st].word}`} className={`inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-bold tabular-nums ${st === "overdue" && !moot ? "border-danger bg-danger-soft text-danger-ink" : "border-line bg-white text-ink"}`}><span aria-hidden="true" style={{ background: moot ? "var(--text-muted)" : REVIEWER_STATE[st].color }} className="h-1.5 w-1.5 shrink-0 rounded-full" />{showPaperId(paperId)}</span>; })}
-                              {r.papers.length > 3 && <span className="text-[11px] font-bold text-ink-muted">+{r.papers.length - 3} more</span>}
+                            <span className="flex max-w-[18.125rem] flex-wrap items-center gap-1">
+                              {r.papers.slice(0, 3).map(({ paperDbId, paperId, title, state: st, decided }) => { const moot = decided && st !== "done"; return <span key={paperDbId} title={`${title} — ${moot ? "Paper decided" : REVIEWER_STATE[st].word}`} className={`inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[0.6875rem] font-bold tabular-nums ${st === "overdue" && !moot ? "border-danger bg-danger-soft text-danger-ink" : "border-line bg-white text-ink"}`}><span aria-hidden="true" style={{ background: moot ? "var(--text-muted)" : REVIEWER_STATE[st].color }} className="h-1.5 w-1.5 shrink-0 rounded-full" />{showPaperId(paperId)}</span>; })}
+                              {r.papers.length > 3 && <span className="text-[0.6875rem] font-bold text-ink-muted">+{r.papers.length - 3} more</span>}
                             </span>
-                            <ChevronDown size={13} aria-hidden="true" className={`shrink-0 text-primary transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                            <ChevronDown size="0.8125rem" aria-hidden="true" className={`shrink-0 text-primary transition-transform ${isOpen ? "rotate-180" : ""}`} />
                           </button>
                         )}
                       </td>
                       <td className="px-5 py-3 sm:py-2.5">
-                        <div title={r.assigned ? `${r.done} of ${r.assigned} review${r.assigned === 1 ? "" : "s"} submitted` : "No papers assigned yet"} className="whitespace-nowrap text-[13px] tabular-nums">
+                        <div title={r.assigned ? `${r.done} of ${r.assigned} review${r.assigned === 1 ? "" : "s"} submitted` : "No papers assigned yet"} className="whitespace-nowrap text-[0.8125rem] tabular-nums">
                           <span className={`font-bold ${r.assigned > 0 && r.done >= r.assigned ? "text-success-ink" : r.done > 0 ? "text-primary" : "text-ink-muted"}`}>{r.done}</span><span className="text-ink-muted"> reviewed / </span><span className="font-semibold text-navy">{r.assigned}</span><span className="text-ink-muted"> paper{r.assigned === 1 ? "" : "s"}</span>
                         </div>
                         {r.assigned > 0 && <div role="progressbar" aria-label="Reviews submitted" aria-valuemin={0} aria-valuemax={r.assigned} aria-valuenow={r.done} className="mt-1.5 h-1.5 w-28 overflow-hidden rounded-full bg-muted"><div style={{ width: `${Math.min(100, Math.round((r.done / r.assigned) * 100))}%`, background: r.done >= r.assigned ? "var(--success-ink)" : "var(--primary)" }} className="h-full rounded-full" /></div>}
@@ -369,43 +369,43 @@ export function ReviewersPage({ slug }: { slug: string }) {
                         {r.rate == null
                           ? <span title={`${r.sent} sent so far`} className="text-xs font-semibold text-ink-faint">New reviewer</span>
                           : <span title={`${r.onTime} of ${r.sent} on time`} style={{ color: r.rate >= 0.9 ? "var(--success-ink)" : r.rate >= 0.7 ? "#B45309" : "var(--danger-ink)" }} className="font-bold tabular-nums">{Math.round(r.rate * 100)}%</span>}
-                        {r.overdueNow > 0 && <div className="text-[11px] font-semibold text-danger-ink">{r.overdueNow} overdue now</div>}
+                        {r.overdueNow > 0 && <div className="text-[0.6875rem] font-semibold text-danger-ink">{r.overdueNow} overdue now</div>}
                         {(() => {
                           const all = overdueOf(r.papers); const todo = all.filter((t) => !reminded.includes(t.assignmentId));
                           if (!all.length) return null;
                           return todo.length
-                            ? <button type="button" onClick={() => askRemind(r.rev.name, all)} title={`Remind ${r.rev.name} about the overdue review${todo.length === 1 ? "" : "s"}`} className="mt-1 inline-flex h-6 items-center gap-1 rounded-full border border-danger bg-danger-soft px-2 text-[11px] font-bold text-danger-ink hover:bg-white"><Bell size={11} aria-hidden="true" /> Remind{todo.length > 1 ? ` (${todo.length})` : ""}</button>
-                            : <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-success-ink"><Check size={11} strokeWidth={3} aria-hidden="true" /> Reminded</span>;
+                            ? <button type="button" onClick={() => askRemind(r.rev.name, all)} title={`Remind ${r.rev.name} about the overdue review${todo.length === 1 ? "" : "s"}`} className="mt-1 inline-flex h-6 items-center gap-1 rounded-full border border-danger bg-danger-soft px-2 text-[0.6875rem] font-bold text-danger-ink hover:bg-white"><Bell size="0.6875rem" aria-hidden="true" /> Remind{todo.length > 1 ? ` (${todo.length})` : ""}</button>
+                            : <span className="mt-1 inline-flex items-center gap-1 text-[0.6875rem] font-bold text-success-ink"><Check size="0.6875rem" strokeWidth={3} aria-hidden="true" /> Reminded</span>;
                         })()}
                       </td>
                       <td className="px-5 py-3 sm:py-2.5"><span style={{ color: cfg.color, background: cfg.bg }} className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold">{cfg.label}</span></td>
                       <td className="px-5 py-3 sm:py-2.5">
                         <div className="flex items-center justify-end gap-3">
-                          <button type="button" disabled={declined} onClick={() => { setError(""); setModal({ kind: "assign", rev: r.rev }); }} title={declined ? "Declined the committee invitation" : `Choose papers for ${r.rev.name}`} className="group inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-white pl-1.5 pr-3 text-xs font-bold text-navy transition-all enabled:hover:border-primary enabled:hover:bg-primary-soft enabled:hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"><span aria-hidden="true" className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary-soft text-primary"><Plus size={12} strokeWidth={2.5} /></span> Assign papers</button>
-                          <button type="button" onClick={() => { setError(""); setModal({ kind: "edit", rev: r.rev }); }} aria-label={`Edit ${r.rev.name}`} className="text-ink-faint transition-colors hover:text-primary"><Pencil size={14} /></button>
-                          <button type="button" onClick={() => { setError(""); setModal({ kind: "remove", rev: r.rev }); }} aria-label={`Remove ${r.rev.name}`} className="text-ink-faint transition-colors hover:text-danger-ink"><Trash2 size={14} /></button>
+                          <button type="button" disabled={declined} onClick={() => { setError(""); setModal({ kind: "assign", rev: r.rev }); }} title={declined ? "Declined the committee invitation" : `Choose papers for ${r.rev.name}`} className="group inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-white pl-1.5 pr-3 text-xs font-bold text-navy transition-all enabled:hover:border-primary enabled:hover:bg-primary-soft enabled:hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"><span aria-hidden="true" className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary-soft text-primary"><Plus size="0.75rem" strokeWidth={2.5} /></span> Assign papers</button>
+                          <button type="button" onClick={() => { setError(""); setModal({ kind: "edit", rev: r.rev }); }} aria-label={`Edit ${r.rev.name}`} className="text-ink-faint transition-colors hover:text-primary"><Pencil size="0.875rem" /></button>
+                          <button type="button" onClick={() => { setError(""); setModal({ kind: "remove", rev: r.rev }); }} aria-label={`Remove ${r.rev.name}`} className="text-ink-faint transition-colors hover:text-danger-ink"><Trash2 size="0.875rem" /></button>
                         </div>
                       </td>
                     </tr>
                     {isOpen && (
-                      <tr className="bg-canvas"><td colSpan={8} className="pb-4 pl-[68px] pr-5">
+                      <tr className="bg-canvas"><td colSpan={8} className="pb-4 pl-[4.25rem] pr-5">
                         <ul className="divide-y divide-muted rounded-xl border border-line bg-white">
                           {r.papers.map(({ paperDbId, paperId, assignmentId, title, state: st, due, decided }) => (
-                            <li key={paperDbId} className="flex flex-wrap items-center gap-3 px-4 py-2 text-[13px]">
-                              <span className="w-[72px] shrink-0 text-xs font-semibold text-ink-muted">{paperNo(paperId)}</span>
+                            <li key={paperDbId} className="flex flex-wrap items-center gap-3 px-4 py-2 text-[0.8125rem]">
+                              <span className="w-[4.5rem] shrink-0 text-xs font-semibold text-ink-muted">{paperNo(paperId)}</span>
                               <Link href={chairPaperHref(slug, paperId)} className="min-w-0 flex-1 truncate font-semibold text-navy hover:text-primary">{title}</Link>
                               {decided && st !== "done"
                                 ? <>
-                                  {st === "overdue" && <><span title="This review was past its due date when the paper was decided" style={{ color: REVIEWER_STATE.overdue.color }} className="text-[11px] font-bold">Overdue</span><span className="text-xs text-ink-muted">Due {day(due)}</span></>}
-                                  <span title="A decision has been made on this paper, so its review is no longer needed and no reminder is sent." className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-bold text-ink-soft">Paper decided</span>
+                                  {st === "overdue" && <><span title="This review was past its due date when the paper was decided" style={{ color: REVIEWER_STATE.overdue.color }} className="text-[0.6875rem] font-bold">Overdue</span><span className="text-xs text-ink-muted">Due {day(due)}</span></>}
+                                  <span title="A decision has been made on this paper, so its review is no longer needed and no reminder is sent." className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-[0.6875rem] font-bold text-ink-soft">Paper decided</span>
                                 </>
                                 : <>
-                                  <span style={{ color: REVIEWER_STATE[st].color }} className="text-[11px] font-bold">{REVIEWER_STATE[st].word}</span>
+                                  <span style={{ color: REVIEWER_STATE[st].color }} className="text-[0.6875rem] font-bold">{REVIEWER_STATE[st].word}</span>
                                   <span className="text-xs text-ink-muted">{st === "done" ? "" : `Due ${day(due)}`}</span>
                                 </>}
                               {st === "overdue" && !decided && !assignmentId.startsWith("pending-") && (reminded.includes(assignmentId)
-                                ? <span className="inline-flex h-7 items-center gap-1 px-2 text-[11px] font-bold text-success-ink"><Check size={11} strokeWidth={3} aria-hidden="true" /> Reminded</span>
-                                : <button type="button" onClick={() => askRemind(r.rev.name, [{ paperDbId, paperId, title, assignmentId, due }])} title={`Remind ${r.rev.name} about ${showPaperId(paperId)}`} className="inline-flex h-7 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-[11px] font-bold text-navy hover:border-primary hover:bg-primary-soft hover:text-primary"><Bell size={11} aria-hidden="true" /> Remind</button>)}
+                                ? <span className="inline-flex h-7 items-center gap-1 px-2 text-[0.6875rem] font-bold text-success-ink"><Check size="0.6875rem" strokeWidth={3} aria-hidden="true" /> Reminded</span>
+                                : <button type="button" onClick={() => askRemind(r.rev.name, [{ paperDbId, paperId, title, assignmentId, due }])} title={`Remind ${r.rev.name} about ${showPaperId(paperId)}`} className="inline-flex h-7 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-[0.6875rem] font-bold text-navy hover:border-primary hover:bg-primary-soft hover:text-primary"><Bell size="0.6875rem" aria-hidden="true" /> Remind</button>)}
                             </li>
                           ))}
                         </ul>
@@ -433,10 +433,10 @@ export function ReviewersPage({ slug }: { slug: string }) {
             <p className="mb-3 text-sm text-ink-soft">{remindFor.name} gets a bell notification and an email that {remindFor.targets.length === 1 ? "this review is" : "these reviews are"} waiting.</p>
             <ul className="mb-3 max-h-48 divide-y divide-muted overflow-y-auto rounded-xl border border-line">
               {remindFor.targets.map((t) => (
-                <li key={t.assignmentId} className="flex items-center gap-3 px-3.5 py-2 text-[13px]">
-                  <span className="w-[56px] shrink-0 text-xs font-semibold text-ink-muted">{paperNo(t.paperId)}</span>
+                <li key={t.assignmentId} className="flex items-center gap-3 px-3.5 py-2 text-[0.8125rem]">
+                  <span className="w-[3.5rem] shrink-0 text-xs font-semibold text-ink-muted">{paperNo(t.paperId)}</span>
                   <span className="min-w-0 flex-1 truncate font-semibold text-navy" title={t.title}>{t.title}</span>
-                  <span className="shrink-0 whitespace-nowrap text-[11px] font-bold text-danger-ink">Due {day(t.due)}</span>
+                  <span className="shrink-0 whitespace-nowrap text-[0.6875rem] font-bold text-danger-ink">Due {day(t.due)}</span>
                 </li>
               ))}
             </ul>
@@ -445,7 +445,7 @@ export function ReviewersPage({ slug }: { slug: string }) {
             {remindError && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{remindError}</p>}
             <div className="mt-4 flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setRemindFor(null)} disabled={remindBusy}>Cancel</Button>
-              <Button disabled={remindBusy} onClick={() => void sendRemind()}><Bell size={14} aria-hidden="true" /> {remindBusy ? "Sending…" : `Send reminder${remindFor.targets.length > 1 ? `s (${remindFor.targets.length})` : ""}`}</Button>
+              <Button disabled={remindBusy} onClick={() => void sendRemind()}><Bell size="0.875rem" aria-hidden="true" /> {remindBusy ? "Sending…" : `Send reminder${remindFor.targets.length > 1 ? `s (${remindFor.targets.length})` : ""}`}</Button>
             </div>
           </>
         )}
@@ -455,7 +455,7 @@ export function ReviewersPage({ slug }: { slug: string }) {
           <>
             <p className="text-sm text-ink-soft"><b className="text-navy">{modal.rev.name}</b> comes off the committee, and so do their assignments and reviews in this conference.</p>
             {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{error}</p>}
-            <div className="mt-5 flex justify-end gap-2"><Button variant="outline" onClick={close} disabled={busy}>Cancel</Button><Button onClick={() => void doRemove()} disabled={busy} className="bg-danger hover:bg-danger"><Trash2 size={14} aria-hidden="true" /> {busy ? "Removing…" : "Remove reviewer"}</Button></div>
+            <div className="mt-5 flex justify-end gap-2"><Button variant="outline" onClick={close} disabled={busy}>Cancel</Button><Button onClick={() => void doRemove()} disabled={busy} className="bg-danger hover:bg-danger"><Trash2 size="0.875rem" aria-hidden="true" /> {busy ? "Removing…" : "Remove reviewer"}</Button></div>
           </>
         )}
       </Dialog>

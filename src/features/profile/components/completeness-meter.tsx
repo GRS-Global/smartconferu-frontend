@@ -12,7 +12,7 @@ export function CompletenessMeter({ completeness }: { completeness: Completeness
       <div role="progressbar" aria-labelledby="completeness-label" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="h-2 overflow-hidden rounded-full bg-muted">
         <div style={{ width: `${percent}%` }} className={`h-full rounded-full transition-all ${percent === 100 ? "bg-success" : "bg-primary"}`} />
       </div>
-      <p className="mt-2 text-[11px] text-ink-muted">
+      <p className="mt-2 text-[0.6875rem] text-ink-muted">
         {missingRequired.length ? `Still required: ${missingRequired.map((f) => f.label).join(", ")}` : "All required details are in — the optional ones raise your score further."}
       </p>
     </div>

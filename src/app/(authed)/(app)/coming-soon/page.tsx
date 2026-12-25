@@ -10,5 +10,5 @@ export default async function ComingSoon({ searchParams }: { searchParams: Promi
   const { feature } = await searchParams;
   const key = typeof feature === "string" && Object.prototype.hasOwnProperty.call(COMING_SOON, feature) ? (feature as ComingSoonKey) : null;
   const title = key ? COMING_SOON[key] : "This page";
-  return <ComingSoonPage title={title} icon={<Hammer size={22} aria-hidden="true" />} description="We're still building it — it will be here soon." />;
+  return <ComingSoonPage title={title} icon={<Hammer size="1.375rem" aria-hidden="true" />} description="We're still building it — it will be here soon." />;
 }

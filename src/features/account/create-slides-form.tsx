@@ -97,7 +97,7 @@ export function CreateSlidesForm({ prefill }: { prefill: PaperCandidate | null }
 
           {prefill && (
             <div style={{ background: "var(--primary-soft)", border: "1px solid var(--primary-soft-border)" }} className="rounded-xl p-4 mb-5 flex items-start gap-2.5">
-              <Info size={16} style={{ color: "var(--primary)" }} className="shrink-0 mt-0.5" />
+              <Info size="1rem" style={{ color: "var(--primary)" }} className="shrink-0 mt-0.5" />
               <p style={{ color: "var(--navy)" }} className="text-xs leading-relaxed">
                 Pre-filled from your submission <span className="font-bold">{prefill.label}</span> to <span className="font-bold">{prefill.conferenceAcronym}</span> ({prefill.conferenceName}) — review and adjust anything below before creating it.
               </p>
@@ -117,7 +117,7 @@ export function CreateSlidesForm({ prefill }: { prefill: PaperCandidate | null }
                       <span style={{ color: "var(--navy)" }} className="text-xs font-bold">Author {i + 1}</span>
                       {authors.length > 1 && (
                         <button onClick={() => removeAuthor(i)} style={{ color: "var(--danger-ink)" }} className="text-xs flex items-center gap-1 font-medium hover:underline cursor-pointer">
-                          <Trash2 size={12} /> Remove
+                          <Trash2 size="0.75rem" /> Remove
                         </button>
                       )}
                     </div>
@@ -134,7 +134,7 @@ export function CreateSlidesForm({ prefill }: { prefill: PaperCandidate | null }
                 ))}
               </div>
               <button onClick={addAuthor} style={{ color: "var(--primary)" }} className="mt-3 text-xs font-semibold flex items-center gap-1 hover:underline cursor-pointer">
-                <Plus size={13} /> Add another author
+                <Plus size="0.8125rem" /> Add another author
               </button>
             </div>
           )}
@@ -217,7 +217,7 @@ export function CreateSlidesForm({ prefill }: { prefill: PaperCandidate | null }
                     <span key={k} style={{ background: "var(--primary-soft)", color: "var(--primary)" }} className="inline-flex items-center gap-1.5 text-xs font-semibold pl-2.5 pr-1.5 py-1 rounded-full">
                       {k}
                       <button onClick={() => removeKeyword(k)} aria-label={`Remove ${k}`} className="hover:opacity-60 transition-opacity cursor-pointer">
-                        <X size={12} />
+                        <X size="0.75rem" />
                       </button>
                     </span>
                   ))}
@@ -284,7 +284,7 @@ export function CreateSlidesForm({ prefill }: { prefill: PaperCandidate | null }
                   <div style={{ color: "var(--ink-faint)" }} className="text-xs font-semibold mb-1">Keywords</div>
                   {keywords.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
-                      {keywords.map((k) => <span key={k} style={{ background: "var(--canvas)", color: "var(--ink-soft)" }} className="text-[11px] px-2 py-1 rounded-md font-medium">{k}</span>)}
+                      {keywords.map((k) => <span key={k} style={{ background: "var(--canvas)", color: "var(--ink-soft)" }} className="text-[0.6875rem] px-2 py-1 rounded-md font-medium">{k}</span>)}
                     </div>
                   ) : (
                     <div style={{ color: "var(--border-strong)" }} className="font-medium">Not set</div>

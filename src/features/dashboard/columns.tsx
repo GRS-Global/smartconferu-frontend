@@ -23,8 +23,8 @@ export interface RoleColumn {
 
 export function BigNumber({ value, color = "var(--navy)" }: { value: number; color?: string }) {
   return value === 0
-    ? <span className="text-[15px] font-bold text-ink-faint" aria-label="0">–</span>
-    : <span style={{ color }} className="text-[17px] font-extrabold">{value}</span>;
+    ? <span className="text-[0.9375rem] font-bold text-ink-faint" aria-label="0">–</span>
+    : <span style={{ color }} className="text-[1.0625rem] font-extrabold">{value}</span>;
 }
 
 function RoleNext({ next, role, conf, onEnter }: { next: NextStep; role: ConferenceRole; conf: Conference; onEnter: (c: Conference, r: ConferenceRole) => void }) {
@@ -32,19 +32,19 @@ function RoleNext({ next, role, conf, onEnter }: { next: NextStep; role: Confere
     const danger = next.tone === "danger";
     return (
       <div className="flex flex-col items-start gap-1">
-        <span style={{ color: danger ? "var(--danger-ink)" : "var(--ink-soft)" }} className="text-[12.5px] font-bold">{next.text}</span>
+        <span style={{ color: danger ? "var(--danger-ink)" : "var(--ink-soft)" }} className="text-[0.7813rem] font-bold">{next.text}</span>
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); onEnter(conf, role); }}
           style={{ background: danger ? "var(--danger)" : "var(--primary)" }}
-          className="whitespace-nowrap rounded-lg px-2.5 py-1 text-[12px] font-bold text-white hover:brightness-95"
+          className="whitespace-nowrap rounded-lg px-2.5 py-1 text-[0.75rem] font-bold text-white hover:brightness-95"
         >
           {typeof next.action === "string" ? next.action : "Open"}
         </button>
       </div>
     );
   }
-  return <span title={next.note} className={`text-[12.5px] font-bold ${next.key === "none" ? "text-ink-faint" : "text-ink-soft"}`}>{next.text}</span>;
+  return <span title={next.note} className={`text-[0.7813rem] font-bold ${next.key === "none" ? "text-ink-faint" : "text-ink-soft"}`}>{next.text}</span>;
 }
 
 const NEXT_LABELS: Record<string, string> = {
@@ -75,10 +75,10 @@ export function buildRoleColumns(view: RoleFilter, onEnter: (c: Conference, r: C
         key: "rv-progress", label: "Reviews done",
         render: (r) => {
           const { assigned = 0, done = 0 } = r.reviewer ?? {};
-          if (!assigned) return <span className="text-[12.5px] text-ink-faint">—</span>;
+          if (!assigned) return <span className="text-[0.7813rem] text-ink-faint">—</span>;
           return (
-            <div className="min-w-[120px]">
-              <div className="text-[13px] font-bold text-navy">{done} of {assigned}</div>
+            <div className="min-w-[7.5rem]">
+              <div className="text-[0.8125rem] font-bold text-navy">{done} of {assigned}</div>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
                 <div style={{ width: `${(done / assigned) * 100}%`, background: done === assigned ? "var(--success)" : "var(--primary)" }} className="h-full rounded-full" />
               </div>
@@ -100,7 +100,7 @@ export function buildRoleColumns(view: RoleFilter, onEnter: (c: Conference, r: C
           const tone = rv.overdue ? "var(--danger)" : rv.pending && days <= 14 ? "var(--warning)" : "var(--ink-muted)";
           return (
             <div className="whitespace-nowrap">
-              <div className="text-[13px] font-semibold text-ink">{dueLabel(rv.due)}</div>
+              <div className="text-[0.8125rem] font-semibold text-ink">{dueLabel(rv.due)}</div>
               <div style={{ color: tone }} className="text-xs font-semibold">
                 {r.conf.status === "archived" ? "Closed"
                   : !rv.assigned ? "No papers yet"
@@ -140,7 +140,7 @@ export function buildRoleColumns(view: RoleFilter, onEnter: (c: Conference, r: C
         render: (r) => {
           const { accepted = 0, rejected = 0, undecided = 0, withdrawn = 0 } = r.chair ?? {};
           return (
-            <div className="flex max-w-[260px] flex-wrap gap-1.5">
+            <div className="flex max-w-[16.25rem] flex-wrap gap-1.5">
               <Pill color="#15803D" bg="var(--success-soft)">{accepted} accepted</Pill>
               <Pill color="var(--ink-soft)" bg="var(--muted)">{rejected} rejected</Pill>
               {undecided > 0 && <Pill color="#92400E" bg="var(--warning-soft)">{undecided} no decision</Pill>}
@@ -190,9 +190,9 @@ export function buildRoleColumns(view: RoleFilter, onEnter: (c: Conference, r: C
       {
         key: "all-roles", label: "My roles",
         render: (r) => (
-          <div className="flex max-w-[240px] flex-wrap gap-1">
+          <div className="flex max-w-[15rem] flex-wrap gap-1">
             {r.roles.map((x) => (
-              <span key={x} style={{ color: ROLE_META[x].accent, background: ROLE_META[x].soft }} className="rounded-full px-2 py-0.5 text-[11px] font-bold">{ROLE_META[x].chip}</span>
+              <span key={x} style={{ color: ROLE_META[x].accent, background: ROLE_META[x].soft }} className="rounded-full px-2 py-0.5 text-[0.6875rem] font-bold">{ROLE_META[x].chip}</span>
             ))}
           </div>
         ),

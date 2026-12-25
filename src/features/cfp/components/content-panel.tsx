@@ -31,7 +31,7 @@ export function ContentPanel({ slug, acronym, initialHtml, preview, onDone, onSa
     return (
       <div className="flex items-center justify-center p-8" style={{ minHeight: "60vh" }}>
         <div className="max-w-sm text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success-soft"><Check size={28} strokeWidth={2.5} aria-hidden="true" className="text-success-ink" /></div>
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success-soft"><Check size="1.75rem" strokeWidth={2.5} aria-hidden="true" className="text-success-ink" /></div>
           <h2 className="mb-2 text-lg font-bold text-navy">Content saved</h2>
           <p className="mb-6 text-sm text-ink-muted">Your changes to the {acronym} CFP content have been saved.</p>
           <Button onClick={onDone}>Back to Overview</Button>
@@ -45,11 +45,11 @@ export function ContentPanel({ slug, acronym, initialHtml, preview, onDone, onSa
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div style={CARD} className="flex w-fit items-center gap-1 rounded-2xl bg-white p-1.5">
-        {tab("edit", <Pencil size={14} aria-hidden="true" />, "Edit")}
-        {tab("preview", <Eye size={14} aria-hidden="true" />, "Preview")}
+        {tab("edit", <Pencil size="0.875rem" aria-hidden="true" />, "Edit")}
+        {tab("preview", <Eye size="0.875rem" aria-hidden="true" />, "Preview")}
       </div>
       <div style={{ border: "1px solid var(--primary-soft-border)" }} className="flex items-start gap-2.5 rounded-xl bg-primary-soft px-4 py-3">
-        <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+        <Info size="1rem" aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
         <p className="text-xs leading-relaxed text-[#1E4E8C]">
           {mode === "preview"
             ? "This is what authors will see, including any changes you haven't saved yet. Click \"Edit\" to keep making changes."
@@ -58,7 +58,7 @@ export function ContentPanel({ slug, acronym, initialHtml, preview, onDone, onSa
       </div>
       {/* The editor stays mounted under "Preview": it only reads its text when it first appears, so unmounting it would lose the unsaved edits. */}
       <div style={{ ...CARD, display: mode === "edit" ? undefined : "none" }} className="rounded-xl bg-white p-6">
-        <h2 className="mb-4 flex items-center gap-2.5 text-[15px] font-extrabold text-navy"><FileText size={16} aria-hidden="true" className="text-primary" /> CFP Content</h2>
+        <h2 className="mb-4 flex items-center gap-2.5 text-[0.9375rem] font-extrabold text-navy"><FileText size="1rem" aria-hidden="true" className="text-primary" /> CFP Content</h2>
         <RichTextEditor value={initialHtml} onChange={setHtml} label="CFP content" placeholder="Write the CFP content here…" headings maxHeight={480} />
       </div>
       {mode === "preview" && <CfpPublicPreview {...preview} html={richTextToHtml(html)} heading="Preview — how authors will see this CFP" />}

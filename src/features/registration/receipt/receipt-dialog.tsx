@@ -67,8 +67,8 @@ export function ReceiptDialog({ title, load, onClose, onSend, signatureNote }: {
       maxWidth="max-w-3xl"
       actions={receipt ? (
         <>
-          {onSend && <Button variant="outline" size="sm" disabled={sending} onClick={() => { void send(); }}><Send size={14} aria-hidden="true" />{sending ? "Sending…" : "Send by email"}</Button>}
-          <Button size="sm" disabled={busy} onClick={() => { void download(); }}><Download size={14} aria-hidden="true" />{busy ? "Making the PDF…" : "Download PDF"}</Button>
+          {onSend && <Button variant="outline" size="sm" disabled={sending} onClick={() => { void send(); }}><Send size="0.875rem" aria-hidden="true" />{sending ? "Sending…" : "Send by email"}</Button>}
+          <Button size="sm" disabled={busy} onClick={() => { void download(); }}><Download size="0.875rem" aria-hidden="true" />{busy ? "Making the PDF…" : "Download PDF"}</Button>
         </>
       ) : undefined}
     >

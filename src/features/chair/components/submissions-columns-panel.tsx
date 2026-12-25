@@ -38,10 +38,10 @@ export function ColumnsPanel({ visible, onApply, onClose, onSaveView }: { visibl
         <div className="border-b border-muted px-4 pb-3 pt-4">
           <div className="mb-2.5 flex items-center justify-between">
             <span className="text-sm font-extrabold text-navy">Columns</span>
-            <span className="whitespace-nowrap rounded-full bg-primary-soft px-2.5 py-1 text-[11px] font-bold text-primary">{draft.length} shown</span>
+            <span className="whitespace-nowrap rounded-full bg-primary-soft px-2.5 py-1 text-[0.6875rem] font-bold text-primary">{draft.length} shown</span>
           </div>
           <div className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2">
-            <Search size={13} aria-hidden="true" className="text-ink-faint" />
+            <Search size="0.8125rem" aria-hidden="true" className="text-ink-faint" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a column…" aria-label="Find a column" className="w-full bg-transparent text-xs text-ink outline-none placeholder:text-slate-400" />
           </div>
         </div>
@@ -49,13 +49,13 @@ export function ColumnsPanel({ visible, onApply, onClose, onSaveView }: { visibl
         <div className="fit-sheet-scroll max-h-[24rem] overflow-y-auto">
           {!q && (
             <div className="border-b border-muted px-2.5 py-2.5">
-              <div className="px-1.5 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-ink-faint">Shown, in order — drag to rearrange</div>
+              <div className="px-1.5 pb-1.5 text-[0.625rem] font-extrabold uppercase tracking-wider text-ink-faint">Shown, in order — drag to rearrange</div>
               {chosen.map((c) => (
                 <div key={c.key} draggable={!c.pinned} onDragStart={() => { dragRef.current = c.key; }} onDragOver={(e) => e.preventDefault()} onDrop={() => onDrop(c.key)} className={`flex items-center gap-2 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-canvas ${c.pinned ? "" : "cursor-grab"}`}>
-                  <ChevronsUpDown size={12} aria-hidden="true" className={`shrink-0 ${c.pinned ? "text-line-strong" : "text-ink-faint"}`} />
+                  <ChevronsUpDown size="0.75rem" aria-hidden="true" className={`shrink-0 ${c.pinned ? "text-line-strong" : "text-ink-faint"}`} />
                   <span className="flex-1 truncate text-xs font-semibold text-ink-soft">{c.label}</span>
-                  {c.pinned ? <span className="rounded bg-muted px-1.5 py-0.5 text-[9.5px] font-bold text-ink-faint">PINNED</span> : (
-                    <button type="button" onClick={() => toggle(c.key)} aria-label={`Hide ${c.label}`} className="tap text-ink-faint transition-colors hover:text-danger-ink"><X size={13} aria-hidden="true" /></button>
+                  {c.pinned ? <span className="rounded bg-muted px-1.5 py-0.5 text-[0.5938rem] font-bold text-ink-faint">PINNED</span> : (
+                    <button type="button" onClick={() => toggle(c.key)} aria-label={`Hide ${c.label}`} className="tap text-ink-faint transition-colors hover:text-danger-ink"><X size="0.8125rem" aria-hidden="true" /></button>
                   )}
                 </div>
               ))}
@@ -69,8 +69,8 @@ export function ColumnsPanel({ visible, onApply, onClose, onSaveView }: { visibl
             return (
               <div key={g.key} className="border-b border-muted px-2.5 py-2.5 last:border-b-0">
                 <div className="flex items-start justify-between gap-2 px-1.5 pb-1.5">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-ink-faint">{g.label}</div>
-                  <span className="shrink-0 text-[10.5px] text-ink-faint">{on} of {inGroup.length}</span>
+                  <div className="text-[0.625rem] font-extrabold uppercase tracking-wider text-ink-faint">{g.label}</div>
+                  <span className="shrink-0 text-[0.6563rem] text-ink-faint">{on} of {inGroup.length}</span>
                 </div>
                 {inGroup.map((c) => {
                   const checked = draft.includes(c.key);
@@ -88,7 +88,7 @@ export function ColumnsPanel({ visible, onApply, onClose, onSaveView }: { visibl
 
         {naming ? (
           <div className="border-t border-line bg-canvas px-4 py-3">
-            <label htmlFor="view-name" className="mb-1.5 block text-[11px] font-bold text-ink-soft">Name this view</label>
+            <label htmlFor="view-name" className="mb-1.5 block text-[0.6875rem] font-bold text-ink-soft">Name this view</label>
             <div className="flex items-center gap-2">
               <input id="view-name" autoFocus value={viewName} onChange={(e) => setViewName(e.target.value)} placeholder="e.g. Decision day" className="flex-1 rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink outline-none placeholder:text-slate-400 focus:border-primary" />
               <button type="button" disabled={!viewName.trim()} onClick={() => { onSaveView(viewName.trim(), draft); setNaming(false); setViewName(""); }} className="rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-muted disabled:text-ink-faint">Save</button>
@@ -96,10 +96,10 @@ export function ColumnsPanel({ visible, onApply, onClose, onSaveView }: { visibl
           </div>
         ) : (
           <div className="flex items-center justify-between gap-2 border-t border-line bg-canvas px-4 py-3">
-            <button type="button" onClick={() => setDraft(DEFAULT_COLUMNS)} className="text-[11.5px] font-semibold text-ink-muted hover:underline">Reset to default</button>
+            <button type="button" onClick={() => setDraft(DEFAULT_COLUMNS)} className="text-[0.7188rem] font-semibold text-ink-muted hover:underline">Reset to default</button>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => setNaming(true)} className="rounded-lg border border-line bg-white px-3 py-2 text-[11.5px] font-bold text-ink-soft transition-colors hover:bg-canvas">Save as view</button>
-              <button type="button" onClick={() => onApply(draft)} className="rounded-lg bg-primary px-4 py-2 text-[11.5px] font-bold text-white hover:brightness-95">Apply</button>
+              <button type="button" onClick={() => setNaming(true)} className="rounded-lg border border-line bg-white px-3 py-2 text-[0.7188rem] font-bold text-ink-soft transition-colors hover:bg-canvas">Save as view</button>
+              <button type="button" onClick={() => onApply(draft)} className="rounded-lg bg-primary px-4 py-2 text-[0.7188rem] font-bold text-white hover:brightness-95">Apply</button>
             </div>
           </div>
         )}

@@ -62,7 +62,7 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
     </ConferenceShell>
   );
   if (!data.screening.plagiarism) {
-    return shell("Plagiarism Check", <div className="p-8 sm:pt-4"><div style={CARD} className="mx-auto max-w-xl rounded-2xl bg-white px-6 py-14 text-center"><h2 className="text-base font-bold text-navy">Plagiarism Check is turned off for this conference</h2><p className="mb-4 mt-1 text-sm text-ink-muted">Turn it on in Conference Settings › Submissions › Paper Screening.</p><a href={`/chair/${e}/settings/submissions`} className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white"><Settings2 size={14} aria-hidden="true" /> Open Screening Settings</a></div></div>);
+    return shell("Plagiarism Check", <div className="p-8 sm:pt-4"><div style={CARD} className="mx-auto max-w-xl rounded-2xl bg-white px-6 py-14 text-center"><h2 className="text-base font-bold text-navy">Plagiarism Check is turned off for this conference</h2><p className="mb-4 mt-1 text-sm text-ink-muted">Turn it on in Conference Settings › Submissions › Paper Screening.</p><a href={`/chair/${e}/settings/submissions`} className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white"><Settings2 size="0.875rem" aria-hidden="true" /> Open Screening Settings</a></div></div>);
   }
   const paper = data.papers.find((p) => p.id === paperLabel && !p.withdrawn && p.outcome !== "upload_pending");
   if (!paper) {
@@ -165,7 +165,7 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
       <div className="mb-5">
         <PageHero
           label="Plagiarism check"
-          tile={String(conference.acronym || "PC").replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || <ShieldCheck size={34} aria-hidden="true" />}
+          tile={String(conference.acronym || "PC").replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || <ShieldCheck size="2.125rem" aria-hidden="true" />}
           title={paper.title}
           badge={v.waiting
             ? <span className="rounded-full bg-muted px-3 py-1 text-xs font-bold text-ink-muted">Waiting for initial check</span>
@@ -189,10 +189,10 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
         />
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_23.75rem]">
         <div className="min-w-0 space-y-5">
           {data.screening.initialCheck && (
-            <SectionCard title="Initial check" hint="A paper reaches the plagiarism check once it clears the initial check." action={<button type="button" onClick={() => router.push(`/chair/${e}/initial-check/${encodeURIComponent(paper.id)}`)} className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline"><ClipboardCheck size={12} aria-hidden="true" /> Initial check details <ChevronRight size={12} aria-hidden="true" /></button>}>
+            <SectionCard title="Initial check" hint="A paper reaches the plagiarism check once it clears the initial check." action={<button type="button" onClick={() => router.push(`/chair/${e}/initial-check/${encodeURIComponent(paper.id)}`)} className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline"><ClipboardCheck size="0.75rem" aria-hidden="true" /> Initial check details <ChevronRight size="0.75rem" aria-hidden="true" /></button>}>
               <div className="flex flex-wrap items-center gap-2.5">
                 <span style={{ color: initialMeta.color, background: initialMeta.bg }} className="rounded-full px-2.5 py-1 text-xs font-bold">{initialMeta.label}</span>
                 <span className="text-xs text-ink-muted">{rec?.check?.at ? `${rec.check.by || "Conference Chair"} · ${rec.check.at}` : "No initial check decision yet."}</span>
@@ -202,7 +202,7 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
 
           {v.waiting ? (
             <SectionCard title="iThenticate report">
-              <div style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="inline-flex w-full items-start gap-2 rounded-xl px-3.5 py-3 text-sm text-ink-soft"><Clock size={15} aria-hidden="true" className="mt-0.5 shrink-0" /> <span>{waitingWhy} The plagiarism check starts once it passes.</span></div>
+              <div style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="inline-flex w-full items-start gap-2 rounded-xl px-3.5 py-3 text-sm text-ink-soft"><Clock size="0.9375rem" aria-hidden="true" className="mt-0.5 shrink-0" /> <span>{waitingWhy} The plagiarism check starts once it passes.</span></div>
             </SectionCard>
           ) : (
             <>
@@ -210,8 +210,8 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
                 <SectionCard
                   title="Scores" hint="From the iThenticate report. The limits are set in Paper Screening settings." pad={false}
                   action={overLimit
-                    ? <span style={{ color: "var(--danger-ink)", background: "var(--danger-soft)" }} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold"><AlertTriangle size={12} aria-hidden="true" /> {overLimit} over the limit</span>
-                    : hasScores ? <span style={{ color: "var(--success-ink)", background: "var(--success-soft)" }} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold"><Check size={12} strokeWidth={3} aria-hidden="true" /> Within the limits</span> : null}
+                    ? <span style={{ color: "var(--danger-ink)", background: "var(--danger-soft)" }} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.7188rem] font-bold"><AlertTriangle size="0.75rem" aria-hidden="true" /> {overLimit} over the limit</span>
+                    : hasScores ? <span style={{ color: "var(--success-ink)", background: "var(--success-soft)" }} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.7188rem] font-bold"><Check size="0.75rem" strokeWidth={3} aria-hidden="true" /> Within the limits</span> : null}
                 >
                   <ul style={{ borderTop: "1px solid var(--border)" }} className="divide-y divide-line">
                     {([["Similarity", "similarity", sim, "How much of the paper matches existing sources.", criteria.similarityLimit], ["AI-generated text", "ai", ai, "How much of the paper is likely AI-written.", criteria.aiLimit]] as const).filter(([, field]) => editable || typeof report[field] === "number").map(([label, field, s, need, limit]) => (
@@ -229,16 +229,16 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
                 <div className="space-y-2">
                   {v.files.map((name) => (
                     <span key={name} style={{ border: "1px solid var(--border)" }} className="flex w-full items-center gap-3 rounded-lg bg-white py-2 pl-3 pr-2">
-                      <FileText size={15} aria-hidden="true" className="shrink-0 text-primary" />
+                      <FileText size="0.9375rem" aria-hidden="true" className="shrink-0 text-primary" />
                       <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink" title={name}>{name}</span>
                       <VersionActions onView={() => void openReport(name, false)} onDownload={() => void openReport(name, true)} />
-                      {editable && v.decision === "pending" && <button type="button" onClick={() => removeReport(name)} aria-label={`Remove ${name}`} title="Remove this file" className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-faint hover:bg-danger-soft hover:text-danger-ink"><X size={15} aria-hidden="true" /></button>}
+                      {editable && v.decision === "pending" && <button type="button" onClick={() => removeReport(name)} aria-label={`Remove ${name}`} title="Remove this file" className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-faint hover:bg-danger-soft hover:text-danger-ink"><X size="0.9375rem" aria-hidden="true" /></button>}
                     </span>
                   ))}
                   {editable && v.files.length < MAX_REPORT_FILES && (
                     <label style={{ border: "1.5px dashed var(--border-strong)" }} className="relative flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-ink-soft hover:border-primary hover:text-primary">
                       <input type="file" accept=".pdf,application/pdf" multiple={MAX_REPORT_FILES - v.files.length > 1} aria-label="Upload report" className="sr-only" onChange={chooseFiles} />
-                      <Upload size={15} aria-hidden="true" /> {v.files.length ? "Add another file" : "Upload report"} <span className="font-normal text-ink-faint">({v.files.length}/{MAX_REPORT_FILES})</span>
+                      <Upload size="0.9375rem" aria-hidden="true" /> {v.files.length ? "Add another file" : "Upload report"} <span className="font-normal text-ink-faint">({v.files.length}/{MAX_REPORT_FILES})</span>
                     </label>
                   )}
                   {!editable && !v.files.length && <p className="text-sm text-ink-muted">No report was uploaded.</p>}
@@ -255,17 +255,17 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
                 const vf = fileOf(paper, vn);
                 return (
                   <li key={vn} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                    <span style={{ background: vn === n ? "var(--primary-soft)" : "var(--muted)", color: vn === n ? "var(--primary)" : "var(--ink-muted)" }} className="shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-extrabold">V{vn}</span>
+                    <span style={{ background: vn === n ? "var(--primary-soft)" : "var(--muted)", color: vn === n ? "var(--primary)" : "var(--ink-muted)" }} className="shrink-0 rounded px-1.5 py-0.5 text-[0.6563rem] font-extrabold">V{vn}</span>
                     <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-3.5rem)]">
-                      <div className="truncate text-[13px] font-semibold text-ink">{vf?.name ?? `${paper.id}_v${vn}.pdf`}</div>
-                      <div className="text-[11px] text-ink-faint">
+                      <div className="truncate text-[0.8125rem] font-semibold text-ink">{vf?.name ?? `${paper.id}_v${vn}.pdf`}</div>
+                      <div className="text-[0.6875rem] text-ink-faint">
                         Uploaded {vf?.uploadedAt || (vn === n ? paper.submittedAt : null) || "—"}
                         {typeof pv.rec?.report?.similarity === "number" ? ` · similarity ${pv.rec.report.similarity}%` : ""}
                         {pv.files.length ? ` · ${pv.files.length} report file${pv.files.length === 1 ? "" : "s"}` : ""}
                         {pv.sentAt ? ` · email sent ${pv.sentAt}` : ""}{vn === n ? " · latest" : ""}
                       </div>
                     </div>
-                    {pv.waiting ? <span className="rounded-full bg-muted px-2.5 py-1 text-[11.5px] font-bold text-ink-muted">Not in this step</span> : <span style={{ color: dm.color, background: dm.bg }} className="rounded-full px-2.5 py-1 text-[11.5px] font-bold">{dm.label}</span>}
+                    {pv.waiting ? <span className="rounded-full bg-muted px-2.5 py-1 text-[0.7188rem] font-bold text-ink-muted">Not in this step</span> : <span style={{ color: dm.color, background: dm.bg }} className="rounded-full px-2.5 py-1 text-[0.7188rem] font-bold">{dm.label}</span>}
                     <VersionActions onView={() => void openPaper(vn, false)} onDownload={() => void openPaper(vn, true)} />
                   </li>
                 );
@@ -280,9 +280,9 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
               <>
                 {editable ? <DecisionSelect label="Decision" value={v.decision} options={PLAG_DECISIONS} onChange={decide} /> : <><DecisionChip value={v.decision} options={PLAG_DECISIONS} />{locked && <div className="mt-2"><LockNote /></div>}</>}
                 <p className="mt-2.5 text-xs text-ink-muted">{decisionMeta.hint}</p>
-                {!v.has && v.decision === "pending" && <div className="mt-1 text-[11px] text-ink-faint">Upload the report first</div>}
+                {!v.has && v.decision === "pending" && <div className="mt-1 text-[0.6875rem] text-ink-faint">Upload the report first</div>}
                 <DecisionWarning decision={v.decision} noReport={!v.has} />
-                {rec?.outcome?.at && <p className="mt-2.5 text-[11px] text-ink-faint">Decided by {rec.outcome.by || "Conference Chair"} · {rec.outcome.at}</p>}
+                {rec?.outcome?.at && <p className="mt-2.5 text-[0.6875rem] text-ink-faint">Decided by {rec.outcome.by || "Conference Chair"} · {rec.outcome.at}</p>}
               </>
             )}
           </SectionCard>
@@ -292,14 +292,14 @@ export function PlagiarismDetailPage({ slug, paperLabel }: { slug: string; paper
               <>
                 <div className="flex justify-center"><EmailCell enabled={editable} sentAt={v.sentAt} deadline={v.deadline} disabledHint="Set the decision to Clear, Revision or Reject first" onSend={(k) => { setError(""); setDraftKind(k ?? "main"); setDraft(true); }} /></div>
                 {rec?.outcome && ((rec.outcome.reasons?.length ?? 0) > 0 || rec.outcome.note || rec.outcome.emailedAt) && <SentNote title={rec.outcome.emailedAt ? `Emailed ${rec.outcome.emailedAt}${rec.outcome.deadline ? ` · due ${rec.outcome.deadline}` : ""}` : "Not emailed yet"} reasons={rec.outcome.reasons} note={rec.outcome.note} />}
-                {v.has && !clear && <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-ink-muted"><Paperclip size={12} aria-hidden="true" /> The {v.files.length} report file{v.files.length === 1 ? "" : "s"} can be attached to the email.</p>}
+                {v.has && !clear && <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-ink-muted"><Paperclip size="0.75rem" aria-hidden="true" /> The {v.files.length} report file{v.files.length === 1 ? "" : "s"} can be attached to the email.</p>}
               </>
             ) : (
               <p className="text-sm text-ink-muted">{v.waiting ? "Nothing to send yet." : v.decision === "pending" ? "Nothing to send yet — the author is emailed once you choose Revision or Reject (or Clear, if you want to tell them)." : `No email is needed for ${decisionMeta.label}.`}</p>
             )}
           </SectionCard>
 
-          <SectionCard title="Limits" hint="From Paper Screening settings." action={<a href={settingsHref} className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline"><Settings2 size={12} aria-hidden="true" /> Change</a>}>
+          <SectionCard title="Limits" hint="From Paper Screening settings." action={<a href={settingsHref} className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline"><Settings2 size="0.75rem" aria-hidden="true" /> Change</a>}>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-xs">
               <dt className="text-ink-muted">Similarity</dt><dd className="text-right font-semibold text-ink">up to {criteria.similarityLimit}%</dd>
               <dt className="text-ink-muted">AI-generated text</dt><dd className="text-right font-semibold text-ink">up to {criteria.aiLimit}%</dd>

@@ -57,8 +57,8 @@ export function SubmissionFormPreview({ acronym, guidelines, types, tracks, extr
       {list.map((o) => {
         const active = v[key] === o;
         return (
-          <button key={o} type="button" aria-pressed={active} onClick={() => setV({ ...v, [key]: active ? "" : o })} style={{ borderColor: active ? "var(--primary)" : "var(--border)", background: active ? "var(--primary-soft)" : "#FFFFFF", color: active ? "var(--primary)" : "var(--ink-soft)" }} className="flex items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2.5 text-[13px] font-semibold transition-colors">
-            {active && <Check size={14} aria-hidden="true" className="shrink-0" />} {o}
+          <button key={o} type="button" aria-pressed={active} onClick={() => setV({ ...v, [key]: active ? "" : o })} style={{ borderColor: active ? "var(--primary)" : "var(--border)", background: active ? "var(--primary-soft)" : "#FFFFFF", color: active ? "var(--primary)" : "var(--ink-soft)" }} className="flex items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2.5 text-[0.8125rem] font-semibold transition-colors">
+            {active && <Check size="0.875rem" aria-hidden="true" className="shrink-0" />} {o}
           </button>
         );
       })}
@@ -70,7 +70,7 @@ export function SubmissionFormPreview({ acronym, guidelines, types, tracks, extr
   return (
     <div className="mx-auto w-full xl:max-w-[66.5rem]">
       <div className="ui-banner ui-banner-lg mb-5 rounded-2xl px-6 py-5">
-        <span style={{ background: "#FFFFFF", color: "var(--primary)", border: "1px solid var(--banner-border)" }} className="mb-2 inline-flex items-center gap-1 self-start rounded-full px-2 py-0.5 text-[11px] font-bold"><Eye size={11} aria-hidden="true" /> Author&apos;s view</span>
+        <span style={{ background: "#FFFFFF", color: "var(--primary)", border: "1px solid var(--banner-border)" }} className="mb-2 inline-flex items-center gap-1 self-start rounded-full px-2 py-0.5 text-[0.6875rem] font-bold"><Eye size="0.6875rem" aria-hidden="true" /> Author&apos;s view</span>
         <h2 className="text-xl font-extrabold leading-snug tracking-tight text-navy">Submit your paper to {acronym}</h2>
         <p className="mt-1.5 text-xs text-ink-soft">This is exactly how authors see the form.</p>
       </div>
@@ -78,25 +78,25 @@ export function SubmissionFormPreview({ acronym, guidelines, types, tracks, extr
         <aside className={`space-y-3 xl:order-2 ${STICKY_SIDE_XL}`} aria-label="Form summary">
           <div style={CARD} className="rounded-2xl bg-white p-3.5">
             <div className="flex items-center gap-2.5 px-1">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Eye size={15} aria-hidden="true" /></span>
-              <span className="min-w-0"><span className="block text-sm font-bold text-navy">Author&apos;s view</span><span className="block text-[11px] text-ink-faint">What authors see</span></span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Eye size="0.9375rem" aria-hidden="true" /></span>
+              <span className="min-w-0"><span className="block text-sm font-bold text-navy">Author&apos;s view</span><span className="block text-[0.6875rem] text-ink-faint">What authors see</span></span>
             </div>
             <div className="mt-3.5 px-1">
               <div className="mb-1.5 flex items-center justify-between"><span className="text-xs font-semibold text-ink-muted">Required answered</span><span style={{ color: all ? "var(--success-ink)" : "var(--navy)" }} className="text-xs font-bold">{done} of {required.length}</span></div>
               <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div style={{ width: `${required.length ? (done / required.length) * 100 : 100}%`, background: all ? "var(--success)" : "var(--primary)" }} className="h-full rounded-full transition-all duration-300" /></div>
-              <p className="mt-2.5 text-[11px] leading-relaxed text-ink-faint">Exactly what authors see. Try filling it in — nothing is saved.</p>
+              <p className="mt-2.5 text-[0.6875rem] leading-relaxed text-ink-faint">Exactly what authors see. Try filling it in — nothing is saved.</p>
               <div className="mt-3 flex items-center gap-2">
-                <button type="button" onClick={onEdit} className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary text-xs font-bold text-white transition-shadow hover:shadow-[0_0_24px_rgba(124,58,237,0.35)]"><Pencil size={13} aria-hidden="true" /> Edit form</button>
+                <button type="button" onClick={onEdit} className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary text-xs font-bold text-white transition-shadow hover:shadow-[0_0_24px_rgba(124,58,237,0.35)]"><Pencil size="0.8125rem" aria-hidden="true" /> Edit form</button>
                 {touched && <button type="button" onClick={reset} title="Clear the answers you typed" className="h-9 rounded-xl border-[1.5px] border-line px-3 text-xs font-semibold text-ink-muted transition-colors hover:bg-canvas">Reset</button>}
               </div>
             </div>
           </div>
           <nav style={CARD} className="rounded-2xl bg-white p-3.5" aria-label="Sections">
-            <div className="mb-2 flex items-center justify-between px-1.5"><span className="text-[10.5px] font-extrabold uppercase tracking-wider text-ink-faint">Sections</span><span className="text-[11px] text-ink-faint">{required.length + 1} fields · {required.length} required</span></div>
+            <div className="mb-2 flex items-center justify-between px-1.5"><span className="text-[0.6563rem] font-extrabold uppercase tracking-wider text-ink-faint">Sections</span><span className="text-[0.6875rem] text-ink-faint">{required.length + 1} fields · {required.length} required</span></div>
             <div className="space-y-0.5">
               {sections.map(([id, l], i) => (
                 <button key={id} type="button" onClick={() => jump(id)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-canvas">
-                  <span style={sectionDone[id] ? { background: "var(--success)", color: "#FFFFFF" } : { background: "var(--muted)", color: "var(--ink-muted)" }} className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold">{sectionDone[id] ? <Check size={11} strokeWidth={3} aria-hidden="true" /> : i + 1}</span>
+                  <span style={sectionDone[id] ? { background: "var(--success)", color: "#FFFFFF" } : { background: "var(--muted)", color: "var(--ink-muted)" }} className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[0.625rem] font-bold">{sectionDone[id] ? <Check size="0.6875rem" strokeWidth={3} aria-hidden="true" /> : i + 1}</span>
                   <span className="flex-1 truncate text-xs font-semibold text-ink-soft">{l}</span>
                 </button>
               ))}
@@ -107,33 +107,33 @@ export function SubmissionFormPreview({ acronym, guidelines, types, tracks, extr
         <div className="min-w-0 space-y-5 xl:order-1">
           <section style={CARD} className="overflow-hidden rounded-2xl bg-white">
             <div className="flex items-center gap-3 bg-primary-soft/60 px-5 py-3.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-primary"><BookOpen size={15} aria-hidden="true" /></span>
-              <div className="flex-1"><div className="text-sm font-bold text-navy">Submission guidelines</div><div className="text-[11px] text-ink-faint">Please read before you submit</div></div>
-              <button type="button" onClick={() => setShowGuide(!showGuide)} aria-expanded={showGuide} className="tap inline-flex items-center gap-1 text-xs font-bold text-primary">{showGuide ? "Hide" : "Show"} <ChevronUp size={13} className={showGuide ? "" : "rotate-180"} aria-hidden="true" /></button>
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-primary"><BookOpen size="0.9375rem" aria-hidden="true" /></span>
+              <div className="flex-1"><div className="text-sm font-bold text-navy">Submission guidelines</div><div className="text-[0.6875rem] text-ink-faint">Please read before you submit</div></div>
+              <button type="button" onClick={() => setShowGuide(!showGuide)} aria-expanded={showGuide} className="tap inline-flex items-center gap-1 text-xs font-bold text-primary">{showGuide ? "Hide" : "Show"} <ChevronUp size="0.8125rem" className={showGuide ? "" : "rotate-180"} aria-hidden="true" /></button>
             </div>
-            {showGuide && (hasRichText(guidelines) ? <RichTextContent value={guidelines} className="max-h-[360px] overflow-y-auto px-5 py-4" /> : <div className="px-5 py-4 text-[13px] leading-relaxed"><p className="text-ink-faint">No guidelines written yet — add them under Conference Settings › Submissions.</p></div>)}
+            {showGuide && (hasRichText(guidelines) ? <RichTextContent value={guidelines} className="max-h-[22.5rem] overflow-y-auto px-5 py-4" /> : <div className="px-5 py-4 text-[0.8125rem] leading-relaxed"><p className="text-ink-faint">No guidelines written yet — add them under Conference Settings › Submissions.</p></div>)}
           </section>
 
           <div style={{ background: "var(--gradient-primary)" }} className="rounded-2xl p-[1.5px]">
             <div className="rounded-[0.7rem] bg-white p-6">
               <div className="mb-4 flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary"><Sparkles size={18} aria-hidden="true" /></div>
-                <div><h3 className="text-[15px] font-bold text-navy">Auto-fill from your paper</h3><p className="mt-0.5 text-xs text-ink-faint">Upload your paper and we&apos;ll fill in the title, abstract, keywords and authors below for you.</p></div>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary"><Sparkles size="1.125rem" aria-hidden="true" /></div>
+                <div><h3 className="text-[0.9375rem] font-bold text-navy">Auto-fill from your paper</h3><p className="mt-0.5 text-xs text-ink-faint">Upload your paper and we&apos;ll fill in the title, abstract, keywords and authors below for you.</p></div>
               </div>
               <button type="button" onClick={() => setV({ ...v, file: !v.file })} style={{ border: "1.5px dashed var(--border-strong)" }} className="group flex w-full flex-col items-center rounded-2xl bg-canvas px-6 py-12 text-center transition-colors hover:border-primary">
-                <span className="mb-5 flex h-[68px] w-[68px] items-center justify-center rounded-full bg-muted text-ink-soft transition-colors group-hover:bg-primary-soft group-hover:text-primary"><Upload size={28} aria-hidden="true" /></span>
-                <span className="text-[19px] font-bold text-navy">{v.file ? "Paper attached (preview)" : "Drag & Drop Your Paper Here"}</span>
-                <span className="mt-2.5 max-w-sm text-[14px] leading-relaxed text-ink-muted">Drag and drop your paper as a PDF (max 20 MB) here or browse — we&apos;ll fill in the form for you.</span>
-                <span className="mt-4 text-[14px] font-semibold text-primary underline underline-offset-2">Browse File</span>
+                <span className="mb-5 flex h-[4.25rem] w-[4.25rem] items-center justify-center rounded-full bg-muted text-ink-soft transition-colors group-hover:bg-primary-soft group-hover:text-primary"><Upload size="1.75rem" aria-hidden="true" /></span>
+                <span className="text-[1.1875rem] font-bold text-navy">{v.file ? "Paper attached (preview)" : "Drag & Drop Your Paper Here"}</span>
+                <span className="mt-2.5 max-w-sm text-[0.875rem] leading-relaxed text-ink-muted">Drag and drop your paper as a PDF (max 20 MB) here or browse — we&apos;ll fill in the form for you.</span>
+                <span className="mt-4 text-[0.875rem] font-semibold text-primary underline underline-offset-2">Browse File</span>
               </button>
             </div>
           </div>
 
           <section id="sfp-basic" style={CARD} className="scroll-mt-24 rounded-2xl bg-white p-6">
-            <h3 className="mb-4 flex items-center gap-2.5 text-sm font-bold text-navy"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-navy text-[11px] text-white">1</span> Basic Information</h3>
+            <h3 className="mb-4 flex items-center gap-2.5 text-sm font-bold text-navy"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-navy text-[0.6875rem] text-white">1</span> Basic Information</h3>
             <div className="space-y-4">
               <div><label htmlFor="sfp-title" className={LABEL}>Title<Star /></label><input id="sfp-title" value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} placeholder="Title" className={INPUT_CLASS} /></div>
-              <div><label htmlFor="sfp-abs" className={LABEL}>Abstract<Star /></label><textarea id="sfp-abs" rows={8} value={v.abstract} onChange={(e) => setV({ ...v, abstract: e.target.value })} placeholder="Add abstract…" className={cn(INPUT_CLASS, "min-h-[180px] resize-y leading-relaxed")} /></div>
+              <div><label htmlFor="sfp-abs" className={LABEL}>Abstract<Star /></label><textarea id="sfp-abs" rows={8} value={v.abstract} onChange={(e) => setV({ ...v, abstract: e.target.value })} placeholder="Add abstract…" className={cn(INPUT_CLASS, "min-h-[11.25rem] resize-y leading-relaxed")} /></div>
               <div>
                 <label htmlFor="sfp-kw" className={LABEL}>Keywords</label>
                 <div className="mb-3 flex items-stretch gap-2">
@@ -142,7 +142,7 @@ export function SubmissionFormPreview({ acronym, guidelines, types, tracks, extr
                 </div>
                 {keywords.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
-                    {keywords.map((k) => <span key={k} className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft py-1 pl-2.5 pr-1.5 text-xs font-semibold text-primary">{k}<button type="button" onClick={() => setKeywords(keywords.filter((x) => x !== k))} aria-label={`Remove ${k}`} className="transition-opacity hover:opacity-60"><X size={12} aria-hidden="true" /></button></span>)}
+                    {keywords.map((k) => <span key={k} className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft py-1 pl-2.5 pr-1.5 text-xs font-semibold text-primary">{k}<button type="button" onClick={() => setKeywords(keywords.filter((x) => x !== k))} aria-label={`Remove ${k}`} className="transition-opacity hover:opacity-60"><X size="0.75rem" aria-hidden="true" /></button></span>)}
                   </div>
                 )}
               </div>
@@ -152,7 +152,7 @@ export function SubmissionFormPreview({ acronym, guidelines, types, tracks, extr
                     <div key={i} style={{ background: "var(--row-hover)", border: "1px solid var(--border)" }} className="rounded-xl p-4">
                       <div className="mb-3 flex items-center justify-between">
                         <span className="text-xs font-bold text-navy">Author {i + 1}</span>
-                        {authors.length > 1 && <button type="button" onClick={() => setAuthors(authors.filter((_, idx) => idx !== i))} className="flex items-center gap-1 text-xs font-medium text-danger-ink hover:underline"><Trash2 size={12} aria-hidden="true" /> Remove</button>}
+                        {authors.length > 1 && <button type="button" onClick={() => setAuthors(authors.filter((_, idx) => idx !== i))} className="flex items-center gap-1 text-xs font-medium text-danger-ink hover:underline"><Trash2 size="0.75rem" aria-hidden="true" /> Remove</button>}
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <input value={a.firstName} onChange={(e) => setAuthor(i, { firstName: e.target.value })} placeholder="First name *" aria-label={`Author ${i + 1} first name`} className={AUTHOR_INPUT} />
@@ -171,8 +171,8 @@ export function SubmissionFormPreview({ acronym, guidelines, types, tracks, extr
                   ))}
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-4">
-                  <button type="button" onClick={() => setAuthors([...authors, blankAuthor(false)])} className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><Plus size={13} aria-hidden="true" /> Add another author</button>
-                  <button type="button" onClick={() => { void addMyself(); }} className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><UserPlus size={13} aria-hidden="true" /> Add myself as an author</button>
+                  <button type="button" onClick={() => setAuthors([...authors, blankAuthor(false)])} className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><Plus size="0.8125rem" aria-hidden="true" /> Add another author</button>
+                  <button type="button" onClick={() => { void addMyself(); }} className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><UserPlus size="0.8125rem" aria-hidden="true" /> Add myself as an author</button>
                 </div>
               </div>
               <div><div className={LABEL}>Please choose your submission type<Star /></div>{choice(types, "type")}</div>
@@ -182,16 +182,16 @@ export function SubmissionFormPreview({ acronym, guidelines, types, tracks, extr
 
           {extras.length > 0 && (
             <section id="sfp-extra" style={CARD} className="scroll-mt-24 rounded-2xl bg-white p-6">
-              <h3 className="mb-4 flex items-center gap-2.5 text-sm font-bold text-navy"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-navy text-[11px] text-white">2</span> Additional questions</h3>
+              <h3 className="mb-4 flex items-center gap-2.5 text-sm font-bold text-navy"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-navy text-[0.6875rem] text-white">2</span> Additional questions</h3>
               <div className="space-y-4">{extras.map((x) => <div key={x.id}><label htmlFor={`sfp-${x.id}`} className={LABEL}>{x.label}{x.required && <Star />}</label><input id={`sfp-${x.id}`} value={answers[x.id] ?? ""} onChange={(e) => setAnswers({ ...answers, [x.id]: e.target.value })} className={INPUT_CLASS} /></div>)}</div>
             </section>
           )}
 
           <section id="sfp-decl" style={CARD} className="scroll-mt-24 rounded-2xl bg-white p-6">
-            <h3 className="mb-4 flex items-center gap-2.5 text-sm font-bold text-navy"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-navy text-[11px] text-white">{extras.length ? 3 : 2}</span> Declarations</h3>
+            <h3 className="mb-4 flex items-center gap-2.5 text-sm font-bold text-navy"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-navy text-[0.6875rem] text-white">{extras.length ? 3 : 2}</span> Declarations</h3>
             <div className="space-y-3">
               {([["d1", "I confirm this submission is original work and has not been previously published or plagiarized."], ["d2", "I agree to the conference's submission terms and conditions."]] as const).map(([k, t]) => (
-                <label key={k} className="flex cursor-pointer items-center gap-3 rounded-lg border border-line px-4 py-3 text-[13px] font-medium leading-relaxed text-ink-soft"><input type="checkbox" checked={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.checked })} className="accent-[var(--primary)]" />{t}<Star /></label>
+                <label key={k} className="flex cursor-pointer items-center gap-3 rounded-lg border border-line px-4 py-3 text-[0.8125rem] font-medium leading-relaxed text-ink-soft"><input type="checkbox" checked={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.checked })} className="accent-[var(--primary)]" />{t}<Star /></label>
               ))}
             </div>
           </section>

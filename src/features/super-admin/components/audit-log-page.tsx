@@ -111,7 +111,7 @@ export function AuditLogPage() {
     }
   };
 
-  const label = "block text-[12px] font-semibold mb-1";
+  const label = "block text-[0.75rem] font-semibold mb-1";
   return (
     <>
       <PageTitle title="Audit Log" icon={ScrollText} />
@@ -144,20 +144,20 @@ export function AuditLogPage() {
             </span>
             <input type="date" className="sa-input !w-auto" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
           </label>
-          <label className="relative flex-1 min-w-[200px]">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-faint)" }} />
+          <label className="relative flex-1 min-w-[12.5rem]">
+            <Search size="1rem" className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-faint)" }} />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search what happened" aria-label="Search what happened" className="sa-input !pl-9" />
           </label>
           <Button tone="primary" variant="soft" busy={exporting} onClick={() => void exportCsv()} disabled={!rows.length}>
-            <Download size={15} />
+            <Download size="0.9375rem" />
             Export CSV
           </Button>
         </div>
-        <p className="px-6 pb-3 text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+        <p className="px-6 pb-3 text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>
           {loading ? "Loading…" : `${rows.length}${next ? "+" : ""} ${rows.length === 1 ? "entry" : "entries"}`}
         </p>
         {error && (
-          <p role="alert" className="px-6 pb-3 text-[13px]" style={{ color: "var(--danger-ink)" }}>
+          <p role="alert" className="px-6 pb-3 text-[0.8125rem]" style={{ color: "var(--danger-ink)" }}>
             {error}
           </p>
         )}
@@ -190,7 +190,7 @@ export function AuditLogPage() {
                 ))}
                 {sorted.length === 0 && (
                   <tr>
-                    <td colSpan={3} className="!pl-6 py-8 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
+                    <td colSpan={3} className="!pl-6 py-8 text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>
                       Nothing matches these filters.
                     </td>
                   </tr>

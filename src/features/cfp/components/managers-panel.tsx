@@ -34,7 +34,7 @@ function Success({ title, text, button, onClick }: { title: string; text: string
   return (
     <div className="flex items-center justify-center p-8" style={{ minHeight: "60vh" }}>
       <div className="max-w-sm text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success-soft"><Check size={28} strokeWidth={2.5} aria-hidden="true" className="text-success-ink" /></div>
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success-soft"><Check size="1.75rem" strokeWidth={2.5} aria-hidden="true" className="text-success-ink" /></div>
         <h2 className="mb-2 text-lg font-bold text-navy">{title}</h2>
         <p className="mb-6 text-sm text-ink-muted">{text}</p>
         <Button onClick={onClick}>{button}</Button>
@@ -71,16 +71,16 @@ export function ManagersPanel({ slug, acronym, managers, onAdd, onDone, onChange
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div style={{ border: "1px solid var(--primary-soft-border)" }} className="flex items-start gap-2.5 rounded-xl bg-primary-soft px-4 py-3">
-        <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+        <Info size="1rem" aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
         <p className="text-xs leading-relaxed text-[#1E4E8C]">Grant or revoke permissions by ticking the boxes below, or edit a name directly in the table. Click &quot;Save Changes&quot; when you&apos;re done.</p>
       </div>
       <div style={CARD} className="overflow-hidden rounded-2xl bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 pb-3 pt-5">
-          <h2 className="flex items-center gap-2.5 text-[15px] font-extrabold text-navy"><User size={16} aria-hidden="true" className="text-primary" /> List of Managers</h2>
-          <button type="button" onClick={onAdd} className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-primary-hover"><Plus size={14} aria-hidden="true" /> Add Manager</button>
+          <h2 className="flex items-center gap-2.5 text-[0.9375rem] font-extrabold text-navy"><User size="1rem" aria-hidden="true" className="text-primary" /> List of Managers</h2>
+          <button type="button" onClick={onAdd} className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-primary-hover"><Plus size="0.875rem" aria-hidden="true" /> Add Manager</button>
         </div>
         <div className="overflow-x-auto">
-          <table className="ui-table w-full text-sm" style={{ tableLayout: "fixed", minWidth: 820 }}>
+          <table className="ui-table w-full text-sm" style={{ tableLayout: "fixed", minWidth: "51.25rem" }}>
             <colgroup><col style={{ width: "15%" }} /><col style={{ width: "15%" }} /><col style={{ width: "21%" }} /><col style={{ width: "11%" }} /><col style={{ width: "11%" }} /><col style={{ width: "11%" }} /><col style={{ width: "11%" }} /><col style={{ width: "5%" }} /></colgroup>
             <thead>
               <tr className="border-y border-line bg-canvas">
@@ -98,27 +98,27 @@ export function ManagersPanel({ slug, acronym, managers, onAdd, onDone, onChange
                   <td className="px-4 py-2.5"><input aria-label={`Last name of ${m.first} ${m.last}`} value={m.last} onChange={(e) => update(m.id, { last: e.target.value })} className={cell} /></td>
                   <td className="overflow-hidden px-4 py-2.5"><span className="block truncate text-sm text-ink-muted">{m.email}</span></td>
                   {PERMISSIONS.map((p) => <td key={p.key} className="px-3 py-2.5 text-center"><Box checked={m.permissions[p.key]} onChange={() => toggle(m.id, p.key)} label={`${p.label} for ${m.first} ${m.last}`} /></td>)}
-                  <td className="px-3 py-2.5 text-center"><button type="button" onClick={() => remove(m.id)} aria-label={`Remove ${m.first} ${m.last}`} className="cursor-pointer text-ink-faint transition-colors hover:text-danger-ink"><Trash2 size={14} aria-hidden="true" /></button></td>
+                  <td className="px-3 py-2.5 text-center"><button type="button" onClick={() => remove(m.id)} aria-label={`Remove ${m.first} ${m.last}`} className="cursor-pointer text-ink-faint transition-colors hover:text-danger-ink"><Trash2 size="0.875rem" aria-hidden="true" /></button></td>
                 </tr>
               ))}
             </tbody>
           </table>
           {rows.length === 0 && (
             <div className="py-10 text-center">
-              <User size={26} aria-hidden="true" className="mx-auto mb-2 text-line-strong" />
+              <User size="1.625rem" aria-hidden="true" className="mx-auto mb-2 text-line-strong" />
               <p className="text-sm text-ink-faint">No managers yet — add one to help run this CFP.</p>
             </div>
           )}
         </div>
       </div>
       <div style={CARD} className="rounded-2xl bg-white p-6">
-        <h2 className="mb-4 flex items-center gap-2.5 text-[15px] font-extrabold text-navy"><ShieldCheck size={16} aria-hidden="true" className="text-primary" /> Permissions</h2>
+        <h2 className="mb-4 flex items-center gap-2.5 text-[0.9375rem] font-extrabold text-navy"><ShieldCheck size="1rem" aria-hidden="true" className="text-primary" /> Permissions</h2>
         <div className="space-y-2.5">
           {PERMISSIONS.map((p, i) => <div key={p.key} className="flex items-baseline gap-2 text-sm"><span className="shrink-0 font-bold text-primary">{i + 1}.</span><span className="text-ink"><strong>{p.label}:</strong> <span className="text-ink-muted">{p.desc}</span></span></div>)}
         </div>
       </div>
       <div style={CARD} className="rounded-2xl bg-white p-6">
-        <h2 className="mb-4 flex items-center gap-2.5 text-[15px] font-extrabold text-navy"><Building2 size={16} aria-hidden="true" className="text-primary" /> Organization admins</h2>
+        <h2 className="mb-4 flex items-center gap-2.5 text-[0.9375rem] font-extrabold text-navy"><Building2 size="1rem" aria-hidden="true" className="text-primary" /> Organization admins</h2>
         <p className="-mt-2 mb-3 text-xs text-ink-faint">Org admins can create conferences and manage the team for every conference an organization runs. Not available yet — Smartconferu does not keep organizations.</p>
         <div className="flex items-center gap-2">
           <input disabled aria-label="Organization admin's email" type="email" placeholder="colleague@university.edu" className={`${FIELD} flex-1 opacity-60`} />
@@ -199,12 +199,12 @@ export function AddManagerPanel({ slug, acronym, confName, managers, onDone, onA
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div style={CARD} className="flex w-fit items-center gap-1 rounded-2xl bg-white p-1.5">
-        {tab("manual", <User size={14} aria-hidden="true" />, "Add one manager")}
-        {tab("pc", <GitMerge size={14} aria-hidden="true" />, "Add from PC")}
+        {tab("manual", <User size="0.875rem" aria-hidden="true" />, "Add one manager")}
+        {tab("pc", <GitMerge size="0.875rem" aria-hidden="true" />, "Add from PC")}
       </div>
       {mode === "manual" ? (
         <div style={CARD} className="space-y-3.5 rounded-2xl bg-white p-6">
-          <h2 className="mb-1 flex items-center gap-2.5 text-[15px] font-extrabold text-navy"><User size={16} aria-hidden="true" className="text-primary" /> Manager details</h2>
+          <h2 className="mb-1 flex items-center gap-2.5 text-[0.9375rem] font-extrabold text-navy"><User size="1rem" aria-hidden="true" className="text-primary" /> Manager details</h2>
           <div className="grid grid-cols-2 gap-3.5">
             <div><label htmlFor="mg-first" className={LABEL}>First name *</label><input id="mg-first" value={form.firstName} onChange={(e) => set("firstName", e.target.value)} maxLength={100} className={FIELD} /></div>
             <div><label htmlFor="mg-last" className={LABEL}>Last name *</label><input id="mg-last" value={form.lastName} onChange={(e) => set("lastName", e.target.value)} maxLength={100} className={FIELD} /></div>
@@ -216,7 +216,7 @@ export function AddManagerPanel({ slug, acronym, confName, managers, onDone, onA
         </div>
       ) : (
         <div style={CARD} className="space-y-3.5 rounded-2xl bg-white p-6">
-          <h2 className="mb-1 flex items-center gap-2.5 text-[15px] font-extrabold text-navy"><GitMerge size={16} aria-hidden="true" className="text-primary" /> Program Committee</h2>
+          <h2 className="mb-1 flex items-center gap-2.5 text-[0.9375rem] font-extrabold text-navy"><GitMerge size="1rem" aria-hidden="true" className="text-primary" /> Program Committee</h2>
           <p className="text-xs text-ink-faint">Members of this conference&apos;s program committee who are not CFP managers yet. Each gets their own permissions.</p>
           {pool === null ? <div role="status" aria-label="Loading the program committee" className="h-24 animate-pulse rounded-xl border border-line bg-canvas" /> : candidates.length === 0 ? (
             <p className="rounded-lg bg-canvas px-3 py-4 text-center text-sm text-ink-faint">Everyone on the program committee is already a manager, or the committee is empty.</p>
@@ -244,8 +244,8 @@ export function AddManagerPanel({ slug, acronym, confName, managers, onDone, onA
       <div className="flex items-center justify-between pb-4 pt-1">
         <Button variant="outline" onClick={onDone} disabled={busy}>Cancel</Button>
         {mode === "manual"
-          ? <Button onClick={addOne} disabled={busy}><Plus size={14} aria-hidden="true" /> {busy ? "Adding…" : "Add Manager"}</Button>
-          : <Button onClick={addFromPc} disabled={busy || chosen.length === 0}><Plus size={14} aria-hidden="true" /> {busy ? "Adding…" : chosen.length > 1 ? `Add ${chosen.length} managers` : "Add Manager"}</Button>}
+          ? <Button onClick={addOne} disabled={busy}><Plus size="0.875rem" aria-hidden="true" /> {busy ? "Adding…" : "Add Manager"}</Button>
+          : <Button onClick={addFromPc} disabled={busy || chosen.length === 0}><Plus size="0.875rem" aria-hidden="true" /> {busy ? "Adding…" : chosen.length > 1 ? `Add ${chosen.length} managers` : "Add Manager"}</Button>}
       </div>
     </div>
   );

@@ -31,15 +31,15 @@ function SaveStatus({ save, canSave, onCancel, label = "Save", formId }: { save:
   if (formId) {
     return (
       <>
-        {save.saved && <span role="status" className="mr-auto inline-flex items-center gap-1 text-xs font-semibold text-success-ink"><Check size={13} strokeWidth={3} aria-hidden="true" /> Saved</span>}
+        {save.saved && <span role="status" className="mr-auto inline-flex items-center gap-1 text-xs font-semibold text-success-ink"><Check size="0.8125rem" strokeWidth={3} aria-hidden="true" /> Saved</span>}
         {onCancel && <button type="button" onClick={onCancel} className="h-10 cursor-pointer rounded-lg px-4 text-sm font-semibold text-ink-soft transition-colors hover:bg-muted hover:text-navy">Cancel</button>}
-        <button type="submit" form={formId} disabled={!canSave || save.busy} className="h-10 cursor-pointer rounded-lg bg-primary px-[22px] text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-ink-faint disabled:hover:bg-ink-faint">{save.busy ? "Saving…" : label}</button>
+        <button type="submit" form={formId} disabled={!canSave || save.busy} className="h-10 cursor-pointer rounded-lg bg-primary px-[1.375rem] text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-ink-faint disabled:hover:bg-ink-faint">{save.busy ? "Saving…" : label}</button>
       </>
     );
   }
   return (
     <div className="flex items-center gap-2.5">
-      {save.saved && <span role="status" className="inline-flex items-center gap-1 text-xs font-semibold text-success-ink"><Check size={13} strokeWidth={3} aria-hidden="true" /> Saved</span>}
+      {save.saved && <span role="status" className="inline-flex items-center gap-1 text-xs font-semibold text-success-ink"><Check size="0.8125rem" strokeWidth={3} aria-hidden="true" /> Saved</span>}
       {onCancel && <button type="button" onClick={onCancel} className="h-8 rounded-lg px-3.5 text-xs font-semibold text-ink-soft hover:bg-muted hover:text-navy">Cancel</button>}
       <button type="submit" disabled={!canSave || save.busy} className="h-8 rounded-lg bg-primary px-4 text-xs font-bold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50">
         {save.busy ? "Saving…" : label}
@@ -71,7 +71,7 @@ export function SectionCard({ id, title, description, save, canSave, onSave, noS
       <form noValidate onSubmit={submit}>
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 id={`${id}-title`} className="text-[15px] font-extrabold text-navy">{title}</h2>
+            <h2 id={`${id}-title`} className="text-[0.9375rem] font-extrabold text-navy">{title}</h2>
             {description && <p className="mt-0.5 text-xs text-ink-muted">{description}</p>}
           </div>
           {!noSave && <SaveStatus save={save} canSave={canSave} />}

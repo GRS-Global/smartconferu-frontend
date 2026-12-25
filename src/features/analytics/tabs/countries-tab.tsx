@@ -79,14 +79,14 @@ export default function CountriesTab({ data }: { data: AnalyticsData }) {
           </div>
           <div style={{ background: "var(--warning-soft)", border: "1px solid var(--warning-border)" }} className="rounded-xl p-3 flex items-center justify-between gap-3 mb-3">
             <div>
-              <div style={{ color: "var(--ink-faint)" }} className="text-[10px] font-bold uppercase tracking-wide">Leading Country</div>
+              <div style={{ color: "var(--ink-faint)" }} className="text-[0.625rem] font-bold uppercase tracking-wide">Leading Country</div>
               <div style={{ color: "var(--navy)" }} className="text-sm font-bold flex items-center gap-1.5 mt-0.5">
                 <CountryFlag country={c.leadingCountry.country} size={15} /> {c.leadingCountry.country}
               </div>
             </div>
             <div className="text-right">
               <div style={{ color: "var(--warning-ink)" }} className="text-lg font-extrabold leading-none">{fmt(c.leadingCountry.papers)}</div>
-              <div style={{ color: "var(--ink-faint)" }} className="text-[11px] mt-0.5">papers · {c.leadingCountry.sharePct}% of total</div>
+              <div style={{ color: "var(--ink-faint)" }} className="text-[0.6875rem] mt-0.5">papers · {c.leadingCountry.sharePct}% of total</div>
             </div>
           </div>
           <div style={{ height: Math.max(200, others.length * 24) }}>
@@ -100,7 +100,7 @@ export default function CountriesTab({ data }: { data: AnalyticsData }) {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <p style={{ color: "var(--ink-faint)" }} className="text-[11px] mt-2">{c.leadingCountry.country} is shown above so the remaining countries stay comparable.</p>
+          <p style={{ color: "var(--ink-faint)" }} className="text-[0.6875rem] mt-2">{c.leadingCountry.country} is shown above so the remaining countries stay comparable.</p>
         </AnalyticsCard>
       </div>
 

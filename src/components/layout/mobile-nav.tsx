@@ -37,13 +37,13 @@ export function MobileNav() {
         aria-controls="mobile-main-menu"
         className={cn("-ml-1.5 inline-flex h-10 w-10 items-center justify-center rounded-lg text-navy hover:bg-muted", open && "bg-muted")}
       >
-        {open ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+        {open ? <X size="1.25rem" aria-hidden="true" /> : <Menu size="1.25rem" aria-hidden="true" />}
       </button>
       {open && (
         <nav id="mobile-main-menu" aria-label="Main" className="absolute inset-x-0 top-full max-h-[calc(100vh-4rem)] overflow-y-auto border-b border-line bg-white px-4 pb-4 pt-2 shadow-pop">
           {NAV_GROUPS.map((group) => (
             <div key={group.label} className="py-2">
-              <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wide text-ink-faint">{group.label}</p>
+              <p className="px-3 pb-1 text-[0.6875rem] font-bold uppercase tracking-wide text-ink-faint">{group.label}</p>
               {group.items.map((item) => {
                 if (item.soon) {
                   return (

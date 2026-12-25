@@ -39,8 +39,8 @@ export function ConferenceStatusField({ slug, acronym, status, endDate, onChange
         {archived
           ? <span style={{ border: "1px solid var(--danger-border, #FECACA)" }} className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-danger-ink"><span className="h-1.5 w-1.5 rounded-full bg-danger" /> Archived</span>
           : <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success-ink"><span className="h-1.5 w-1.5 rounded-full bg-success" /> Active</span>}
-        {manually && <button type="button" onClick={() => void run((c) => c.restoreConference(slug))} disabled={busy} style={{ ...OUTLINE }} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-ink-muted transition-colors hover:bg-canvas disabled:opacity-60"><RotateCcw size={13} aria-hidden="true" />Restore conference</button>}
-        {!manually && <button type="button" onClick={() => { setError(""); setArchiveAsk(true); }} style={{ ...OUTLINE }} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-danger-ink transition-colors hover:bg-canvas"><Lock size={13} aria-hidden="true" />Archive conference</button>}
+        {manually && <button type="button" onClick={() => void run((c) => c.restoreConference(slug))} disabled={busy} style={{ ...OUTLINE }} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-ink-muted transition-colors hover:bg-canvas disabled:opacity-60"><RotateCcw size="0.8125rem" aria-hidden="true" />Restore conference</button>}
+        {!manually && <button type="button" onClick={() => { setError(""); setArchiveAsk(true); }} style={{ ...OUTLINE }} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-danger-ink transition-colors hover:bg-canvas"><Lock size="0.8125rem" aria-hidden="true" />Archive conference</button>}
       </div>
       {lapsed && <p className="mt-1.5 text-xs text-ink-faint">Archived because the conference&apos;s end date has passed.</p>}
       {manually && <p className="mt-1.5 text-xs text-ink-faint">New submissions are closed. Restore to open the conference again (the end date must not have passed).</p>}
@@ -55,7 +55,7 @@ export function ConferenceStatusField({ slug, acronym, status, endDate, onChange
           ) : (
             <>
               {ask?.status === "rejected" && <p className="mb-2 text-xs text-danger-ink">The Super Admin didn&apos;t approve the deletion{ask.adminNote ? `: ${ask.adminNote}` : "."}</p>}
-              <button type="button" onClick={() => { setError(""); setDeleteAsk(true); }} style={OUTLINE} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-danger-ink transition-colors hover:bg-canvas"><Trash2 size={13} aria-hidden="true" />Ask for this conference to be deleted</button>
+              <button type="button" onClick={() => { setError(""); setDeleteAsk(true); }} style={OUTLINE} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-danger-ink transition-colors hover:bg-canvas"><Trash2 size="0.8125rem" aria-hidden="true" />Ask for this conference to be deleted</button>
             </>
           )}
         </div>

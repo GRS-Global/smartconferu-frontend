@@ -11,7 +11,7 @@ import { markText, type Match } from "./match-score";
    for it. A word has the colour of the closest call that wants it. On phones the two stack and the colours do the work of the threads. */
 
 export const THREADS = ["#ffe04a", "#7cf0c0", "#ffab91", "#93d3ff"];
-const TEXT = "m-0 w-full whitespace-pre-wrap break-words px-7 py-6 text-[19px] leading-[1.7] sm:px-10 sm:py-6 sm:text-[21px]";
+const TEXT = "m-0 w-full whitespace-pre-wrap break-words px-7 py-6 text-[1.1875rem] leading-[1.7] sm:px-10 sm:py-6 sm:text-[1.3125rem]";
 
 interface Line { id: string; d: string; color: string; x: number; y: number }
 
@@ -55,12 +55,12 @@ export function Threads({ calls, top, matches, text, sample, onText, onSample }:
 
   const colorOf = (wants: string[]) => THREADS[top.findIndex((c) => wants.includes(c.slug))] ?? "#e4dcf5";
   return (
-    <div ref={stage} className="relative grid grid-cols-1 items-stretch gap-x-[clamp(70px,9vw,170px)] gap-y-8 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
-      <div ref={sheet} className="relative flex min-h-[590px] sm:min-h-[460px] flex-col rounded-[6px] outline-offset-4 outline-[#ffe04a] focus-within:outline-3">
+    <div ref={stage} className="relative grid grid-cols-1 items-stretch gap-x-[clamp(4.375rem,9vw,10.625rem)] gap-y-8 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
+      <div ref={sheet} className="relative flex min-h-[36.875rem] sm:min-h-[28.75rem] flex-col rounded-[6px] outline-offset-4 outline-[#ffe04a] focus-within:outline-3">
         <span aria-hidden="true" className="absolute inset-0 rotate-[-2.2deg] rounded-[6px] bg-[#c9b6f5]" />
         <span aria-hidden="true" className="absolute inset-0 rotate-[1.3deg] rounded-[6px] bg-[#e8defc]" />
         <span aria-hidden="true" className="absolute inset-0 rounded-[6px] bg-white shadow-[0_40px_70px_-30px_rgba(10,0,40,.8)]" />
-        <div className="relative z-[3] flex flex-wrap items-center justify-between gap-x-5 border-b-2 border-[#241046] px-7 py-2 font-sans text-[15px] text-[#241046] sm:mx-10 sm:px-0">
+        <div className="relative z-[3] flex flex-wrap items-center justify-between gap-x-5 border-b-2 border-[#241046] px-7 py-2 font-sans text-[0.9375rem] text-[#241046] sm:mx-10 sm:px-0">
           <b>{sample ? "Sample abstract" : "Your abstract"}</b>
           {text
             ? <button type="button" onClick={() => { onText(""); area.current?.focus(); }} className="min-h-11 cursor-pointer font-bold underline underline-offset-4">{sample ? "Use my own" : "Clear"}</button>
@@ -76,7 +76,7 @@ export function Threads({ calls, top, matches, text, sample, onText, onSample }:
             className={`${TEXT} absolute inset-0 z-[3] block h-full resize-none border-0 bg-transparent text-[#241046] !outline-none [scrollbar-width:none] placeholder:text-[#6d5c8e]`}
           />
         </div>
-        <span className="relative z-[3] flex items-center gap-2 px-7 pb-4 font-sans text-[15px] text-[#55447a] sm:px-10"><Lock size={16} aria-hidden="true" />Stays in your browser. Nothing is uploaded.</span>
+        <span className="relative z-[3] flex items-center gap-2 px-7 pb-4 font-sans text-[0.9375rem] text-[#55447a] sm:px-10"><Lock size="1rem" aria-hidden="true" />Stays in your browser. Nothing is uploaded.</span>
       </div>
 
       <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1] h-full w-full overflow-visible" fill="none">
@@ -87,14 +87,14 @@ export function Threads({ calls, top, matches, text, sample, onText, onSample }:
         {top.map((c, i) => {
           const p = callPhoto(c), words = matches.get(c.slug)?.words ?? [], left = daysLeft(c.deadline);
           return (
-            <li key={c.slug} data-card={c.slug} className="group relative flex min-h-[104px] overflow-hidden rounded-[16px] bg-[#1c0a42] transition-colors hover:bg-[#2a1160]" style={words.length ? { boxShadow: `inset 5px 0 0 ${THREADS[i]}` } : undefined}>
+            <li key={c.slug} data-card={c.slug} className="group relative flex min-h-[6.5rem] overflow-hidden rounded-[16px] bg-[#1c0a42] transition-colors hover:bg-[#2a1160]" style={words.length ? { boxShadow: `inset 5px 0 0 ${THREADS[i]}` } : undefined}>
               <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 py-2.5 pl-6 pr-4">
-                <Link href={`/smart-cfp/${c.slug}`} className="text-[20px] font-medium leading-[1.15] text-white outline-none after:absolute after:inset-0 after:rounded-[16px] group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4 focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-[#ffe04a] sm:text-[21px]">{c.title}</Link>
-                {words.length > 0 && <span className="truncate font-sans text-[15px] font-semibold" style={{ color: THREADS[i] }}>{words.join(", ")}</span>}
-                <span className="font-sans text-[15px] text-[#ddd0fb]"><PlaceName parts={[c.city]} country={c.country} empty="Online" />, {left === 0 ? "last day" : `${left} ${left === 1 ? "day" : "days"} left`}</span>
+                <Link href={`/smart-cfp/${c.slug}`} className="text-[1.25rem] font-medium leading-[1.15] text-white outline-none after:absolute after:inset-0 after:rounded-[16px] group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4 focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-[#ffe04a] sm:text-[1.3125rem]">{c.title}</Link>
+                {words.length > 0 && <span className="truncate font-sans text-[0.9375rem] font-semibold" style={{ color: THREADS[i] }}>{words.join(", ")}</span>}
+                <span className="font-sans text-[0.9375rem] text-[#ddd0fb]"><PlaceName parts={[c.city]} country={c.country} empty="Online" />, {left === 0 ? "last day" : `${left} ${left === 1 ? "day" : "days"} left`}</span>
               </span>
-              {p ? <span role="img" aria-label={p.landmark} title={p.credit ? `${p.landmark}, photo: ${p.credit}, ${p.license}` : p.landmark} className="w-[92px] shrink-0 bg-cover bg-center sm:w-[150px]" style={{ backgroundImage: `url("${p.src}")` }} />
-                : <span className="flex w-[92px] shrink-0 items-center justify-center bg-[#4b1fa8] sm:w-[150px]"><Laptop size={44} strokeWidth={1.4} aria-hidden="true" /></span>}
+              {p ? <span role="img" aria-label={p.landmark} title={p.credit ? `${p.landmark}, photo: ${p.credit}, ${p.license}` : p.landmark} className="w-[5.75rem] shrink-0 bg-cover bg-center sm:w-[9.375rem]" style={{ backgroundImage: `url("${p.src}")` }} />
+                : <span className="flex w-[5.75rem] shrink-0 items-center justify-center bg-[#4b1fa8] sm:w-[9.375rem]"><Laptop size="2.75rem" strokeWidth={1.4} aria-hidden="true" /></span>}
             </li>
           );
         })}

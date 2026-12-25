@@ -118,7 +118,7 @@ export default function SubmissionsTab({ data }: { data: AnalyticsData }) {
               </ResponsiveContainer>
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <div style={{ color: "var(--navy)" }} className="text-3xl font-extrabold">{fmt(s.totalPapers)}</div>
-                <div style={{ color: "var(--ink-faint)" }} className="text-[10px] font-bold uppercase tracking-wide">Papers</div>
+                <div style={{ color: "var(--ink-faint)" }} className="text-[0.625rem] font-bold uppercase tracking-wide">Papers</div>
               </div>
             </div>
             <div className="mt-4 space-y-1.5">
@@ -174,20 +174,20 @@ export default function SubmissionsTab({ data }: { data: AnalyticsData }) {
               <div className="grid grid-cols-2 gap-4 mt-4">
                 <div className="flex items-center gap-3">
                   <div style={{ background: "var(--warning-soft)", color: "var(--warning-ink)" }} className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
-                    <User size={18} />
+                    <User size="1.125rem" />
                   </div>
                   <div className="min-w-0">
                     <div style={{ color: "var(--navy)" }} className="text-lg font-extrabold leading-none">{fmt(data.authors.singleAuthorPapers)}</div>
-                    <div style={{ color: "var(--ink-muted)" }} className="text-[11px] font-semibold mt-0.5 truncate">Single Author Papers</div>
+                    <div style={{ color: "var(--ink-muted)" }} className="text-[0.6875rem] font-semibold mt-0.5 truncate">Single Author Papers</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
                   <div style={{ background: "var(--secondary-soft)", color: "var(--secondary)" }} className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
-                    <Users size={18} />
+                    <Users size="1.125rem" />
                   </div>
                   <div className="min-w-0">
                     <div style={{ color: "var(--navy)" }} className="text-lg font-extrabold leading-none">{fmt(data.authors.multiAuthorPapers)}</div>
-                    <div style={{ color: "var(--ink-muted)" }} className="text-[11px] font-semibold mt-0.5 truncate">Multi Author Papers</div>
+                    <div style={{ color: "var(--ink-muted)" }} className="text-[0.6875rem] font-semibold mt-0.5 truncate">Multi Author Papers</div>
                   </div>
                 </div>
               </div>
@@ -217,7 +217,7 @@ export default function SubmissionsTab({ data }: { data: AnalyticsData }) {
                   ].map((k) => (
                     <div key={k.label} style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="rounded-lg px-2 py-2 text-center">
                       <div style={{ color: "var(--navy)" }} className="text-sm font-extrabold">{k.value}</div>
-                      <div style={{ color: "var(--ink-faint)" }} className="text-[9.5px] font-semibold uppercase tracking-wide mt-0.5 leading-tight">{k.label}</div>
+                      <div style={{ color: "var(--ink-faint)" }} className="text-[0.5938rem] font-semibold uppercase tracking-wide mt-0.5 leading-tight">{k.label}</div>
                     </div>
                   ))}
                 </div>
@@ -249,7 +249,7 @@ export default function SubmissionsTab({ data }: { data: AnalyticsData }) {
                     initialCount={keyRows.length}
                     sortable={false}
                   />
-                  <p style={{ color: "var(--ink-faint)" }} className="text-[11px] leading-relaxed mt-3">
+                  <p style={{ color: "var(--ink-faint)" }} className="text-[0.6875rem] leading-relaxed mt-3">
                     Acceptance rate = accepted ÷ (accepted + rejected), rejection rate = rejected ÷ (accepted + rejected); papers still without a decision are not counted (see Decision pending and Decided so far).
                     A paper is Domestic when its lead author (the corresponding author, else the first) is from the conference country, otherwise International.
                     {noCountry > 0 && " Papers whose lead author gave no country are in All only."}
@@ -347,7 +347,7 @@ export default function SubmissionsTab({ data }: { data: AnalyticsData }) {
     <div className="space-y-5">
       <AnalyticsCard>
         <div className="flex items-center gap-2 flex-wrap">
-          <span style={{ color: "var(--ink-faint)" }} className="text-[11px] font-bold uppercase tracking-wide mr-1 shrink-0">Show</span>
+          <span style={{ color: "var(--ink-faint)" }} className="text-[0.6875rem] font-bold uppercase tracking-wide mr-1 shrink-0">Show</span>
           {SHOW_OPTIONS.map((opt) => {
             const active = show.includes(opt.id);
             return (
@@ -362,7 +362,7 @@ export default function SubmissionsTab({ data }: { data: AnalyticsData }) {
                 }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors hover:bg-[var(--canvas)] shrink-0 cursor-pointer"
               >
-                {active && <Check size={12} strokeWidth={3} />}
+                {active && <Check size="0.75rem" strokeWidth={3} />}
                 {opt.label}
               </button>
             );
@@ -405,7 +405,7 @@ function DailyView({ data, s }: { data: AnalyticsData; s: AnalyticsData["summary
         ].map((k) => (
           <div key={k.label} style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="rounded-lg px-2 py-2.5 text-center">
             <div style={{ color: "var(--navy)" }} className="text-base font-extrabold">{k.value}</div>
-            <div style={{ color: "var(--ink-faint)" }} className="text-[10px] font-semibold uppercase tracking-wide mt-0.5">{k.label}</div>
+            <div style={{ color: "var(--ink-faint)" }} className="text-[0.625rem] font-semibold uppercase tracking-wide mt-0.5">{k.label}</div>
           </div>
         ))}
       </div>

@@ -35,7 +35,7 @@ export function PublicProfilePage({ slug }: { slug: string }) {
   return (
     <div className="min-h-screen bg-canvas">
       <header className="border-b border-line bg-white">
-        <div className="mx-auto flex h-16 max-w-[1100px] items-center justify-between px-4 sm:px-8">
+        <div className="mx-auto flex h-16 max-w-[68.75rem] items-center justify-between px-4 sm:px-8">
           <Link href="/" aria-label="Smartconferu home" className="transition-opacity hover:opacity-85">
             <Image src="/smartconferu-lockup.png" alt="Smartconferu" width={127} height={32} className="h-8 w-auto" />
           </Link>
@@ -43,17 +43,17 @@ export function PublicProfilePage({ slug }: { slug: string }) {
         </div>
       </header>
       {state.status === "loading" && (
-        <div role="status" aria-label="Loading profile" className="mx-auto max-w-[880px] p-8"><div className="h-64 animate-pulse rounded-xl border border-line bg-white" /></div>
+        <div role="status" aria-label="Loading profile" className="mx-auto max-w-[55rem] p-8"><div className="h-64 animate-pulse rounded-xl border border-line bg-white" /></div>
       )}
       {state.status === "found" && (
-        <div className="mx-auto max-w-[880px] px-4 pb-24 pt-6 sm:px-8 sm:pt-10">
+        <div className="mx-auto max-w-[55rem] px-4 pb-24 pt-6 sm:px-8 sm:pt-10">
           <ProfileShowcase profile={state.profile} edit={READ_ONLY} readOnly />
         </div>
       )}
       {(state.status === "none" || state.status === "error") && (
         <div className="flex min-h-[60vh] items-center justify-center p-8">
           <div className="max-w-sm text-center">
-            <User size={26} className="mx-auto mb-3 text-ink-muted" aria-hidden="true" />
+            <User size="1.625rem" className="mx-auto mb-3 text-ink-muted" aria-hidden="true" />
             {state.status === "error" ? (
               <>
                 <p className="mb-6 text-sm text-ink-muted">We couldn&apos;t load this profile just now. Please try again.</p>

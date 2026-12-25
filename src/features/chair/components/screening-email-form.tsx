@@ -61,7 +61,7 @@ export interface ScreeningEmailFormProps {
   error: string;
 }
 
-const FIELD = "w-full rounded-lg border-[1.5px] border-line bg-white px-3 text-[13px] outline-none focus:border-primary";
+const FIELD = "w-full rounded-lg border-[1.5px] border-line bg-white px-3 text-[0.8125rem] outline-none focus:border-primary";
 const stamp = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }); };
 const firstOf = (name: string) => name.replace(/^(Dr\.?|Prof\.?|Mr\.?|Ms\.?|Mrs\.?)\s+/i, "").trim().split(/\s+/)[0] || "Author";
 const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as Record<string, string>)[c] ?? c);
@@ -78,7 +78,7 @@ function Pills<T extends string>({ label, value, options, onPick }: { label: str
 type ReactLabel = ReactNode;
 
 /** A label of the settings panel. */
-const SideTitle = ({ children }: { children: ReactNode }) => <h3 className="mb-2 text-[12.5px] font-bold text-ink-soft">{children}</h3>;
+const SideTitle = ({ children }: { children: ReactNode }) => <h3 className="mb-2 text-[0.7813rem] font-bold text-ink-soft">{children}</h3>;
 
 /** What was already sent to this paper's authors, folded: a count and the last one; opened, this step's emails or all of them. */
 function SentBefore({ logs, label, keys }: { logs: ChairEmailLog[]; label: string; keys: string[] }) {
@@ -90,12 +90,12 @@ function SentBefore({ logs, label, keys }: { logs: ChairEmailLog[]; label: strin
   return (
     <div className="border-t border-line pt-4">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full cursor-pointer items-center gap-2 text-left">
-        <Mail size={14} aria-hidden="true" className="shrink-0 text-primary" />
-        <span className="text-[12.5px] font-bold text-ink">Sent before</span>
+        <Mail size="0.875rem" aria-hidden="true" className="shrink-0 text-primary" />
+        <span className="text-[0.7813rem] font-bold text-ink">Sent before</span>
         <span className="truncate text-xs text-ink-muted">{focused.length ? `${focused.length} ${label.toLowerCase()} email${focused.length === 1 ? "" : "s"}` : `none for this step`}{logs.length > focused.length ? ` · ${logs.length} in all` : ""}</span>
-        <ChevronDown size={15} aria-hidden="true" style={{ transform: open ? "rotate(180deg)" : "none" }} className="ml-auto shrink-0 text-ink-faint transition-transform" />
+        <ChevronDown size="0.9375rem" aria-hidden="true" style={{ transform: open ? "rotate(180deg)" : "none" }} className="ml-auto shrink-0 text-ink-faint transition-transform" />
       </button>
-      {!open && last && <p className="mt-1 pl-[22px] text-[11.5px] text-ink-faint">Last on {stamp(last.createdAt)}</p>}
+      {!open && last && <p className="mt-1 pl-[1.375rem] text-[0.7188rem] text-ink-faint">Last on {stamp(last.createdAt)}</p>}
       {open && (
         <div className="mt-2.5">
           <Pills label="Which emails" value={tab} onPick={setTab} options={[{ key: "focus", text: <>{label} <span className="opacity-70">{focused.length}</span></> }, { key: "all", text: <>All <span className="opacity-70">{logs.length}</span></> }]} />
@@ -106,8 +106,8 @@ function SentBefore({ logs, label, keys }: { logs: ChairEmailLog[]; label: strin
                 return (
                   <li key={l.id} className="px-3 py-2">
                     <div className="flex items-start gap-2">
-                      <span className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${ok ? "bg-success-soft text-success-ink" : "bg-danger-soft text-danger-ink"}`}>{ok ? <Check size={10} strokeWidth={3} aria-hidden="true" /> : <X size={10} strokeWidth={3} aria-hidden="true" />}</span>
-                      <div className="min-w-0 flex-1"><div className="break-words text-xs font-semibold leading-snug text-ink">{l.subject}</div><div className="mt-0.5 text-[11px] text-ink-muted">To {l.toName || l.toEmail || "—"} · {stamp(l.createdAt)} · <span className={ok ? "text-success-ink" : "font-semibold text-danger-ink"}>{ok ? "Sent" : "Not sent"}</span></div></div>
+                      <span className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${ok ? "bg-success-soft text-success-ink" : "bg-danger-soft text-danger-ink"}`}>{ok ? <Check size="0.625rem" strokeWidth={3} aria-hidden="true" /> : <X size="0.625rem" strokeWidth={3} aria-hidden="true" />}</span>
+                      <div className="min-w-0 flex-1"><div className="break-words text-xs font-semibold leading-snug text-ink">{l.subject}</div><div className="mt-0.5 text-[0.6875rem] text-ink-muted">To {l.toName || l.toEmail || "—"} · {stamp(l.createdAt)} · <span className={ok ? "text-success-ink" : "font-semibold text-danger-ink"}>{ok ? "Sent" : "Not sent"}</span></div></div>
                     </div>
                   </li>
                 );
@@ -149,14 +149,14 @@ function NextSteps({ reminder, due, current }: { reminder: ScreeningReminder; du
       <SideTitle>What happens next</SideTitle>
       <ol className="space-y-0.5">
         {steps.map((s) => (
-          <li key={s.key} className={`grid grid-cols-[14px_minmax(0,1fr)_auto] items-baseline gap-2.5 rounded-md px-1 py-1 text-[12.5px] ${s.key === current ? "bg-white" : ""}`}>
+          <li key={s.key} className={`grid grid-cols-[14px_minmax(0,1fr)_auto] items-baseline gap-2.5 rounded-md px-1 py-1 text-[0.7813rem] ${s.key === current ? "bg-white" : ""}`}>
             <span aria-hidden="true" className={`block h-2.5 w-2.5 translate-y-px rounded-full ${s.state === "now" ? "bg-navy" : s.state === "on" ? "bg-primary" : s.state === "manual" ? "border-2 border-primary bg-white" : "bg-line"}`} />
             <span className={s.state === "off" ? "text-ink-faint" : "text-ink"}><b className="font-semibold">{s.key === current ? "This email" : s.title}</b>{s.key === current && s.title !== "First email" ? <span className="text-ink-faint"> · {s.title}</span> : null}{s.detail ? <span className="text-ink-faint"> · {s.detail}</span> : null}</span>
-            <span className="whitespace-nowrap text-[11.5px] text-ink-faint">{s.when}</span>
+            <span className="whitespace-nowrap text-[0.7188rem] text-ink-faint">{s.when}</span>
           </li>
         ))}
       </ol>
-      <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-faint">Reminders go by themselves at 8:00 in each author&apos;s time zone, only if no new version has arrived.</p>
+      <p className="mt-1.5 text-[0.7188rem] leading-relaxed text-ink-faint">Reminders go by themselves at 8:00 in each author&apos;s time zone, only if no new version has arrived.</p>
     </div>
   );
 }
@@ -180,16 +180,16 @@ function ReasonPicker({ addHref, versions, shown, suggested, figures, note, from
         {versions.map((v) => {
           const on = v.id === shown;
           return (
-            <button key={v.id} type="button" role="radio" aria-checked={on} disabled={busy} title={v.hint} onClick={() => onPick(v.id)} className={`grid w-full cursor-pointer grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg border bg-white px-3 py-2 text-left text-[13px] font-semibold transition-colors disabled:cursor-wait ${on ? "border-primary text-navy shadow-[inset_0_0_0_1px_var(--primary)]" : "border-line text-ink-soft hover:border-primary"}`}>
+            <button key={v.id} type="button" role="radio" aria-checked={on} disabled={busy} title={v.hint} onClick={() => onPick(v.id)} className={`grid w-full cursor-pointer grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg border bg-white px-3 py-2 text-left text-[0.8125rem] font-semibold transition-colors disabled:cursor-wait ${on ? "border-primary text-navy shadow-[inset_0_0_0_1px_var(--primary)]" : "border-line text-ink-soft hover:border-primary"}`}>
               <span aria-hidden="true" className={`block h-4 w-4 rounded-full border-2 ${on ? "border-[5px] border-primary" : "border-line"}`} />
               <span className="truncate">{v.label}</span>
-              {!simple && v.id === suggested ? <span className="whitespace-nowrap rounded-full bg-success-soft px-2 py-0.5 text-[10.5px] font-bold text-success-ink">{fromLabel}</span> : <span />}
+              {!simple && v.id === suggested ? <span className="whitespace-nowrap rounded-full bg-success-soft px-2 py-0.5 text-[0.6563rem] font-bold text-success-ink">{fromLabel}</span> : <span />}
             </button>
           );
         })}
-        <a href={addHref} target="_blank" rel="noopener" title={simple ? "Opens Email Templates with the new wording form open (a new tab); come back here and the list updates" : "Opens Email Templates with the new reason form open (a new tab); come back here and the list updates"} className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-primary text-[12.5px] font-semibold text-primary hover:bg-primary-soft"><Plus size={14} aria-hidden="true" /> {simple ? "Add your own wording" : "Add a reason"}</a>
+        <a href={addHref} target="_blank" rel="noopener" title={simple ? "Opens Email Templates with the new wording form open (a new tab); come back here and the list updates" : "Opens Email Templates with the new reason form open (a new tab); come back here and the list updates"} className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-primary text-[0.7813rem] font-semibold text-primary hover:bg-primary-soft"><Plus size="0.875rem" aria-hidden="true" /> {simple ? "Add your own wording" : "Add a reason"}</a>
       </div>
-      {!simple && <p className={`mt-2 rounded-lg px-2.5 py-2 text-[11.5px] leading-relaxed ${!note && noFigures(figures) ? "bg-warning-soft font-semibold text-warning-ink" : "text-ink-muted"}`}>
+      {!simple && <p className={`mt-2 rounded-lg px-2.5 py-2 text-[0.7188rem] leading-relaxed ${!note && noFigures(figures) ? "bg-warning-soft font-semibold text-warning-ink" : "text-ink-muted"}`}>
         {suggestionReason(figures, note)}
         {suggested && shown !== suggested ? " You picked another reason; its reminders will use it too." : ""}
       </p>}
@@ -203,14 +203,14 @@ const emailDoc = (framed: string) => `<!doctype html><html><head><meta charset="
 /** One line of the email's header: a fixed label column, then its value. */
 const HeadRow = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="grid grid-cols-1 gap-1 border-b border-line py-2.5 sm:grid-cols-[84px_minmax(0,1fr)] sm:gap-3">
-    <span className="pt-0.5 text-[12.5px] font-semibold text-ink-faint">{label}</span>
+    <span className="pt-0.5 text-[0.7813rem] font-semibold text-ink-faint">{label}</span>
     <div className="min-w-0">{children}</div>
   </div>
 );
 const initials = (name: string) => name.replace(/^(Dr\.?|Prof\.?|Mr\.?|Ms\.?|Mrs\.?)\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
 const Person = ({ a }: { a: ChairAuthor }) => (
-  <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-white py-0.5 pl-0.5 pr-2.5 text-[12.5px]">
-    <span aria-hidden="true" className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-primary-soft text-[10px] font-bold text-primary">{initials(a.name)}</span>
+  <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-white py-0.5 pl-0.5 pr-2.5 text-[0.7813rem]">
+    <span aria-hidden="true" className="flex h-[1.375rem] w-[1.375rem] shrink-0 items-center justify-center rounded-full bg-primary-soft text-[0.625rem] font-bold text-primary">{initials(a.name)}</span>
     <span className="truncate font-semibold text-ink">{a.name}</span>
     <span className="hidden truncate text-ink-faint md:inline">{a.email}</span>
   </span>
@@ -335,9 +335,9 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
   const paperChips = paperFiles.length > 0 && (
     <div className="mt-2 flex flex-wrap gap-2">
       {paperFiles.map((name) => (
-        <span key={name} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-white py-1.5 pl-2 pr-3 text-[12.5px]">
-          <span aria-hidden="true" className="flex h-7 w-6 shrink-0 items-center justify-center rounded bg-danger-ink text-[8.5px] font-bold text-white">PDF</span>
-          <span className="min-w-0"><span className="block truncate font-semibold text-ink">{name}</span><span className="block text-[11px] text-ink-muted">The paper</span></span>
+        <span key={name} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-white py-1.5 pl-2 pr-3 text-[0.7813rem]">
+          <span aria-hidden="true" className="flex h-7 w-6 shrink-0 items-center justify-center rounded bg-danger-ink text-[0.5313rem] font-bold text-white">PDF</span>
+          <span className="min-w-0"><span className="block truncate font-semibold text-ink">{name}</span><span className="block text-[0.6875rem] text-ink-muted">The paper</span></span>
         </span>
       ))}
     </div>
@@ -359,9 +359,9 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
         {/* ---- The email, as the author gets it ---- */}
         <section aria-label="The email" className="flex min-w-0 flex-col px-5 pb-4 pt-1 sm:px-6 lg:overflow-y-auto">
           <HeadRow label="To">
-            {to.length === 0 ? <span className="text-[13px] font-semibold text-danger-ink">No author of this paper has an email address on file.</span> : <div className="flex flex-wrap gap-1.5">{to.map((a) => <Person key={a.email} a={a} />)}</div>}
+            {to.length === 0 ? <span className="text-[0.8125rem] font-semibold text-danger-ink">No author of this paper has an email address on file.</span> : <div className="flex flex-wrap gap-1.5">{to.map((a) => <Person key={a.email} a={a} />)}</div>}
             {!plain && coAuthors.length > 0 && (
-              <label className="mt-2 flex cursor-pointer items-start gap-2 text-[12.5px] text-ink-muted">
+              <label className="mt-2 flex cursor-pointer items-start gap-2 text-[0.7813rem] text-ink-muted">
                 <input type="checkbox" checked={co} onChange={(e) => setCo(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--primary)]" />
                 <span>Also send this same email to the {coAuthors.length} co-author{coAuthors.length === 1 ? "" : "s"} <span className="text-ink-faint">(each greeted by name)</span></span>
               </label>
@@ -370,23 +370,23 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
           </HeadRow>
           <HeadRow label="Subject">
             {server !== null
-              ? <p className="break-words text-[14.5px] font-semibold leading-snug text-navy">{serverState === "loading" && !server.subject ? "Loading…" : shownSubject}</p>
+              ? <p className="break-words text-[0.9063rem] font-semibold leading-snug text-navy">{serverState === "loading" && !server.subject ? "Loading…" : shownSubject}</p>
               : <input value={subject} onChange={(e) => { setSubject(e.target.value); setEdited(true); }} maxLength={300} aria-label="Subject" className={`${FIELD} h-9`} />}
           </HeadRow>
           {p.stage === "plag" && !p.clear && (
             <HeadRow label="Attached">
               {p.reportFiles.length === 0 ? (
-                <p className="inline-flex items-center gap-1.5 rounded-lg bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-ink"><AlertTriangle size={13} aria-hidden="true" /> No plagiarism report is uploaded for V{p.n}. Upload it in the table first.</p>
+                <p className="inline-flex items-center gap-1.5 rounded-lg bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-ink"><AlertTriangle size="0.8125rem" aria-hidden="true" /> No plagiarism report is uploaded for V{p.n}. Upload it in the table first.</p>
               ) : (
                 <>
                   <div className="flex flex-wrap gap-2">
                     {attached.map((name) => {
                       const warn = noFigures(server?.figures);
                       return (
-                        <span key={name} className={`inline-flex max-w-full items-center gap-2 rounded-lg border py-1.5 pl-2 pr-1 text-[12.5px] ${warn ? "border-warning-ink/40 bg-warning-soft" : "border-line bg-white"}`}>
-                          <span aria-hidden="true" className="flex h-7 w-6 shrink-0 items-center justify-center rounded bg-danger-ink text-[8.5px] font-bold text-white">PDF</span>
-                          <span className="min-w-0"><span className="block truncate font-semibold text-ink">{name}</span>{warn && <span className="block text-[11px] font-semibold text-warning-ink">No similarity or AI figures found in this file</span>}</span>
-                          <button type="button" onClick={() => setDropped((d) => [...d, name])} aria-label={`Leave ${name} out of this email`} title="Leave out of this email (it stays on the paper)" className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-faint hover:bg-canvas hover:text-danger-ink"><X size={14} aria-hidden="true" /></button>
+                        <span key={name} className={`inline-flex max-w-full items-center gap-2 rounded-lg border py-1.5 pl-2 pr-1 text-[0.7813rem] ${warn ? "border-warning-ink/40 bg-warning-soft" : "border-line bg-white"}`}>
+                          <span aria-hidden="true" className="flex h-7 w-6 shrink-0 items-center justify-center rounded bg-danger-ink text-[0.5313rem] font-bold text-white">PDF</span>
+                          <span className="min-w-0"><span className="block truncate font-semibold text-ink">{name}</span>{warn && <span className="block text-[0.6875rem] font-semibold text-warning-ink">No similarity or AI figures found in this file</span>}</span>
+                          <button type="button" onClick={() => setDropped((d) => [...d, name])} aria-label={`Leave ${name} out of this email`} title="Leave out of this email (it stays on the paper)" className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-faint hover:bg-canvas hover:text-danger-ink"><X size="0.875rem" aria-hidden="true" /></button>
                         </span>
                       );
                     })}
@@ -403,7 +403,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
               {p.reportFiles.length === 0 ? (
                 <p className="text-xs text-ink-muted">No plagiarism report is uploaded for V{p.n}, so there is no report to send.</p>
               ) : (
-                <label className="flex flex-wrap items-center gap-2 text-[12.5px] font-semibold text-ink-muted">
+                <label className="flex flex-wrap items-center gap-2 text-[0.7813rem] font-semibold text-ink-muted">
                   <Switch label="Send the plagiarism report with this email" checked={attachReport} onChange={setAttachReport} />
                   Send the plagiarism report{p.reportFiles.length > 1 ? "s" : ""} with this email
                   <span className="font-normal text-ink-faint">(off: only the email goes)</span>
@@ -412,9 +412,9 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
               {attachReport && p.reportFiles.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {p.reportFiles.map((name) => (
-                    <span key={name} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-white py-1.5 pl-2 pr-3 text-[12.5px]">
-                      <span aria-hidden="true" className="flex h-7 w-6 shrink-0 items-center justify-center rounded bg-danger-ink text-[8.5px] font-bold text-white">PDF</span>
-                      <span className="min-w-0"><span className="block truncate font-semibold text-ink">{name}</span><span className="block text-[11px] text-ink-muted">Plagiarism report</span></span>
+                    <span key={name} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-white py-1.5 pl-2 pr-3 text-[0.7813rem]">
+                      <span aria-hidden="true" className="flex h-7 w-6 shrink-0 items-center justify-center rounded bg-danger-ink text-[0.5313rem] font-bold text-white">PDF</span>
+                      <span className="min-w-0"><span className="block truncate font-semibold text-ink">{name}</span><span className="block text-[0.6875rem] text-ink-muted">Plagiarism report</span></span>
                     </span>
                   ))}
                 </div>
@@ -427,40 +427,40 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
               <ul className="grid gap-x-4 sm:grid-cols-2">
                 {p.items!.map((it) => (
                   <li key={it.key} className="flex items-center gap-2 py-1 text-xs">
-                    <span className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${it.ok ? "bg-success-soft text-success-ink" : "bg-danger-soft text-danger-ink"}`}>{it.ok ? <Check size={10} strokeWidth={3} aria-hidden="true" /> : <X size={10} strokeWidth={3} aria-hidden="true" />}</span>
+                    <span className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${it.ok ? "bg-success-soft text-success-ink" : "bg-danger-soft text-danger-ink"}`}>{it.ok ? <Check size="0.625rem" strokeWidth={3} aria-hidden="true" /> : <X size="0.625rem" strokeWidth={3} aria-hidden="true" />}</span>
                     <span className="font-semibold text-ink">{it.label}</span>
                     <span className={`ml-auto text-right ${it.ok ? "text-ink-muted" : "text-danger-ink"}`}>{it.value}</span>
                   </li>
                 ))}
               </ul>
-              <p className="mt-1 text-[11px] text-ink-faint">Included in the email.</p>
+              <p className="mt-1 text-[0.6875rem] text-ink-faint">Included in the email.</p>
             </HeadRow>
           )}
 
           {/* The message fills the rest of the column (at least 340px tall). */}
-          <div className="flex min-h-[420px] flex-1 flex-col pt-3 lg:min-h-[340px]">
+          <div className="flex min-h-[26.25rem] flex-1 flex-col pt-3 lg:min-h-[21.25rem]">
             <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <span className="text-[12.5px] font-semibold text-ink-faint">Message</span>
-              <span className="text-[11.5px] text-ink-faint">{auto ? (autoOn ? "Goes out by itself — nothing to send now" : "Switched off in the timeline") : server !== null ? (serverState === "loading" ? "Loading the email…" : "Exactly as the author receives it") : preview ? "As the author will see it" : edited ? "Edited by you" : "A ready draft — change any part"}</span>
+              <span className="text-[0.7813rem] font-semibold text-ink-faint">Message</span>
+              <span className="text-[0.7188rem] text-ink-faint">{auto ? (autoOn ? "Goes out by itself — nothing to send now" : "Switched off in the timeline") : server !== null ? (serverState === "loading" ? "Loading the email…" : "Exactly as the author receives it") : preview ? "As the author will see it" : edited ? "Edited by you" : "A ready draft — change any part"}</span>
               <span className="flex-1" />
               {server !== null && (
                 <>
-                  <a href={templateHref} target="_blank" rel="noopener" title="The words come from this email's template; change them there (opens in a new tab)" className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-bold text-primary hover:bg-primary-soft">Edit wording <ExternalLink size={12} aria-hidden="true" /></a>
-                  <button type="button" onClick={() => setReload((n) => n + 1)} disabled={serverState === "loading"} aria-label="Show the email again" title="Show the email again after changing its wording" className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted hover:bg-canvas hover:text-primary disabled:cursor-wait"><RefreshCw size={14} aria-hidden="true" className={serverState === "loading" ? "animate-spin" : ""} /></button>
+                  <a href={templateHref} target="_blank" rel="noopener" title="The words come from this email's template; change them there (opens in a new tab)" className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-bold text-primary hover:bg-primary-soft">Edit wording <ExternalLink size="0.75rem" aria-hidden="true" /></a>
+                  <button type="button" onClick={() => setReload((n) => n + 1)} disabled={serverState === "loading"} aria-label="Show the email again" title="Show the email again after changing its wording" className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted hover:bg-canvas hover:text-primary disabled:cursor-wait"><RefreshCw size="0.875rem" aria-hidden="true" className={serverState === "loading" ? "animate-spin" : ""} /></button>
                 </>
               )}
               {server === null && !auto && <Pills label="Message view" value={preview ? "preview" : "edit"} onPick={(v) => setPreview(v === "preview")} options={[{ key: "edit", text: "Edit" }, { key: "preview", text: "Preview" }]} />}
             </div>
             {server?.off && <p className="mb-2 rounded-lg bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-ink">This email is turned off in Email Templates, so nothing is sent. Turn it on there first.</p>}
             {auto && !autoOn ? (
-              <p className="rounded-lg border border-line bg-canvas px-4 py-6 text-center text-[13px] text-ink-muted">Reminder {kind === "reminder" ? 1 : 2} is switched off in the {p.stage === "plag" ? "Revision" : "Correction"} timeline, so it is not sent.</p>
+              <p className="rounded-lg border border-line bg-canvas px-4 py-6 text-center text-[0.8125rem] text-ink-muted">Reminder {kind === "reminder" ? 1 : 2} is switched off in the {p.stage === "plag" ? "Revision" : "Correction"} timeline, so it is not sent.</p>
             ) : server !== null || preview || auto ? (
               <iframe title="Email preview" sandbox="" srcDoc={auto && !live && p.plag && p.stage === "plag" ? emailDoc(frameEmailHtml(paragraphs(composePlagiarismDraft({ acronym: p.acronym, paperId: p.paperId, dueIso: remindDue, confName: p.confName, ctx: p.plag, step: plagiarismStepOf(kind) }).body), { title: "" })) : previewDoc()} className="block min-h-0 w-full flex-1 rounded-xl border border-line bg-canvas" />
             ) : (
               <textarea value={body} onChange={(e) => { setBody(e.target.value); setEdited(true); }} maxLength={20000} aria-label="Message" className={`${FIELD} min-h-0 flex-1 resize-none px-4 py-3 leading-relaxed`} />
             )}
-            {!auto && <p className="mt-1.5 text-[11px] text-ink-faint">Each author gets their own copy, greeted by name.</p>}
-            {live && server && server.attachPaper === false && <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-ink-faint"><Paperclip size={12} aria-hidden="true" /> The paper is not sent with this email. Switch on “Attach the paper (PDF)” in <a href={templateHref} target="_blank" rel="noopener" className="font-semibold text-primary hover:underline">Edit wording</a>.</p>}
+            {!auto && <p className="mt-1.5 text-[0.6875rem] text-ink-faint">Each author gets their own copy, greeted by name.</p>}
+            {live && server && server.attachPaper === false && <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.7188rem] text-ink-faint"><Paperclip size="0.75rem" aria-hidden="true" /> The paper is not sent with this email. Switch on “Attach the paper (PDF)” in <a href={templateHref} target="_blank" rel="noopener" className="font-semibold text-primary hover:underline">Edit wording</a>.</p>}
           </div>
         </section>
 
@@ -472,21 +472,21 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
               <div role="radiogroup" aria-label="Email" className="grid grid-cols-2 gap-1.5">
                 {kinds.map((o) => {
                   const on = kind === o.key;
-                  return <button key={o.key} type="button" role="radio" aria-checked={on} onClick={() => changeKind(o.key)} title={o.hint} className={`h-9 cursor-pointer truncate rounded-lg border px-2.5 text-[12.5px] font-semibold transition-colors ${on ? "border-primary bg-white text-navy shadow-[inset_0_0_0_1px_var(--primary)]" : "border-line bg-white text-ink-soft hover:border-primary"}`}>{o.key === "main" ? "First email" : o.label}</button>;
+                  return <button key={o.key} type="button" role="radio" aria-checked={on} onClick={() => changeKind(o.key)} title={o.hint} className={`h-9 cursor-pointer truncate rounded-lg border px-2.5 text-[0.7813rem] font-semibold transition-colors ${on ? "border-primary bg-white text-navy shadow-[inset_0_0_0_1px_var(--primary)]" : "border-line bg-white text-ink-soft hover:border-primary"}`}>{o.key === "main" ? "First email" : o.label}</button>;
                 })}
               </div>
-              {p.sent && <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-success-soft px-2.5 py-1.5 text-[11.5px] font-semibold text-success-ink"><Check size={13} aria-hidden="true" /> First email sent{mainSentAt ? ` on ${stamp(mainSentAt)}` : ""}</p>}
-              {kind !== "main" && stepSentAt(kind) && <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-success-soft px-2.5 py-1.5 text-[11.5px] font-semibold text-success-ink"><Check size={13} aria-hidden="true" /> {EMAIL_KINDS.find((o) => o.key === kind)?.label} already sent on {stamp(stepSentAt(kind)!)}</p>}
-              {p.sent && kind === "main" && <p className="mt-1.5 text-[11.5px] font-semibold text-warning-ink">The author already has this email. Sending it again emails them a second time.</p>}
-              <p className="mt-1.5 text-[11.5px] text-ink-faint">{EMAIL_KINDS.find((o) => o.key === kind)?.hint}{!p.sent && kind !== "main" ? <span className="font-semibold text-warning-ink"> · The first email hasn&apos;t been sent yet.</span> : null}</p>
+              {p.sent && <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-success-soft px-2.5 py-1.5 text-[0.7188rem] font-semibold text-success-ink"><Check size="0.8125rem" aria-hidden="true" /> First email sent{mainSentAt ? ` on ${stamp(mainSentAt)}` : ""}</p>}
+              {kind !== "main" && stepSentAt(kind) && <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-success-soft px-2.5 py-1.5 text-[0.7188rem] font-semibold text-success-ink"><Check size="0.8125rem" aria-hidden="true" /> {EMAIL_KINDS.find((o) => o.key === kind)?.label} already sent on {stamp(stepSentAt(kind)!)}</p>}
+              {p.sent && kind === "main" && <p className="mt-1.5 text-[0.7188rem] font-semibold text-warning-ink">The author already has this email. Sending it again emails them a second time.</p>}
+              <p className="mt-1.5 text-[0.7188rem] text-ink-faint">{EMAIL_KINDS.find((o) => o.key === kind)?.hint}{!p.sent && kind !== "main" ? <span className="font-semibold text-warning-ink"> · The first email hasn&apos;t been sent yet.</span> : null}</p>
             </div>
           )}
 
           {p.clear && (
             <div>
               <SideTitle>Plagiarism check passed</SideTitle>
-              <p className="text-[12.5px] leading-relaxed text-ink-muted">A short good-news email: the paper moves on to peer review. Authors are not told this unless you send it. Keep the standard wording, or add your own below. To send the paper (PDF) with it, switch on “Attach the paper (PDF)” in Edit wording. The plagiarism report can be sent too: use the switch under Attached.</p>
-              {p.sent && <p className="mt-2 text-[11.5px] font-semibold text-warning-ink">The author already has this email. Sending it again emails them a second time.</p>}
+              <p className="text-[0.7813rem] leading-relaxed text-ink-muted">A short good-news email: the paper moves on to peer review. Authors are not told this unless you send it. Keep the standard wording, or add your own below. To send the paper (PDF) with it, switch on “Attach the paper (PDF)” in Edit wording. The plagiarism report can be sent too: use the switch under Attached.</p>
+              {p.sent && <p className="mt-2 text-[0.7188rem] font-semibold text-warning-ink">The author already has this email. Sending it again emails them a second time.</p>}
             </div>
           )}
 
@@ -495,14 +495,14 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
           {!plain && !auto && (
             <div>
               <SideTitle>New version due by</SideTitle>
-              <input type="date" value={due} onChange={(e) => changeDue(e.target.value)} aria-label="New version due by" className={`${FIELD} h-10 bg-white text-[13.5px] font-semibold`} />
+              <input type="date" value={due} onChange={(e) => changeDue(e.target.value)} aria-label="New version due by" className={`${FIELD} h-10 bg-white text-[0.8438rem] font-semibold`} />
             </div>
           )}
           {auto && autoOn && (
             <div>
               <SideTitle>Goes out on</SideTitle>
-              <p className="text-[13px] text-ink"><b>{remindDue ? fromIsoDay(daysBefore(remindDue, autoDays)) : "once a due date is set"}</b> <span className="text-ink-faint">· {autoDays === 0 ? "the last day" : `${autoDays} day${autoDays === 1 ? "" : "s"} before the deadline`}</span></p>
-              <p className="mt-1 text-[11.5px] leading-relaxed text-ink-faint">Only if the author hasn&apos;t sent the {p.stage === "plag" ? "revised" : "corrected"} version by then.</p>
+              <p className="text-[0.8125rem] text-ink"><b>{remindDue ? fromIsoDay(daysBefore(remindDue, autoDays)) : "once a due date is set"}</b> <span className="text-ink-faint">· {autoDays === 0 ? "the last day" : `${autoDays} day${autoDays === 1 ? "" : "s"} before the deadline`}</span></p>
+              <p className="mt-1 text-[0.7188rem] leading-relaxed text-ink-faint">Only if the author hasn&apos;t sent the {p.stage === "plag" ? "revised" : "corrected"} version by then.</p>
             </div>
           )}
 
@@ -519,7 +519,7 @@ export function ScreeningEmailForm(p: ScreeningEmailFormProps) {
           <span className="hidden text-xs text-ink-muted sm:inline">{auto ? "Sent automatically — nothing to do here." : `${count} email${count === 1 ? "" : "s"}${p.stage === "plag" && !p.clear ? ` · ${attached.length} attachment${attached.length === 1 ? "" : "s"}` : ""}${!plain && p.reminder && (p.reminder.reminder1Enabled || p.reminder.reminder2Enabled) ? " · reminders on" : ""}`}</span>
           <span className="flex-1" />
           <Button variant="outline" onClick={p.onClose} disabled={p.busy}>{auto ? "Close" : "Cancel"}</Button>
-          {!auto && <Button disabled={p.busy || to.length === 0 || !subject.trim() || !body.trim() || (!plain && !due)} onClick={send}><Send size={14} aria-hidden="true" /> {sendLabel}</Button>}
+          {!auto && <Button disabled={p.busy || to.length === 0 || !subject.trim() || !body.trim() || (!plain && !due)} onClick={send}><Send size="0.875rem" aria-hidden="true" /> {sendLabel}</Button>}
         </div>
       </div>
     </div>

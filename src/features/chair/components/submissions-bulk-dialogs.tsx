@@ -44,7 +44,7 @@ export function ContactDialog({ open, papers, onClose }: { open: boolean; papers
     return (
       <Dialog open={open} onClose={close} title="Message Sent" size="sm">
         <div className="py-4 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-success-soft"><Check size={24} strokeWidth={2.5} aria-hidden="true" className="text-success-ink" /></div>
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-success-soft"><Check size="1.5rem" strokeWidth={2.5} aria-hidden="true" className="text-success-ink" /></div>
           <p className="mb-1 text-sm font-semibold text-navy">Sent to {state.count} recipient{plural(state.count)}</p>
           <p className="mb-5 text-xs text-ink-faint">Every email is listed in Email Logs.</p>
           <button type="button" onClick={close} className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:brightness-95">Close</button>
@@ -67,7 +67,7 @@ export function ContactDialog({ open, papers, onClose }: { open: boolean; papers
       {state.error && <p role="alert" className="mb-3 text-sm font-semibold text-danger-ink">{state.error}</p>}
       <div className="flex items-center justify-end gap-3">
         <button type="button" onClick={close} className={BTN_GHOST}>Cancel</button>
-        <button type="button" disabled={!ready || state.status === "sending"} onClick={() => { void send(); }} className={`flex items-center gap-1.5 rounded-lg px-5 py-2.5 text-sm font-bold transition-colors disabled:cursor-not-allowed ${ready ? "bg-primary text-white" : "bg-muted text-ink-faint"}`}><Send size={14} aria-hidden="true" /> {state.status === "sending" ? "Sending…" : "Send"}</button>
+        <button type="button" disabled={!ready || state.status === "sending"} onClick={() => { void send(); }} className={`flex items-center gap-1.5 rounded-lg px-5 py-2.5 text-sm font-bold transition-colors disabled:cursor-not-allowed ${ready ? "bg-primary text-white" : "bg-muted text-ink-faint"}`}><Send size="0.875rem" aria-hidden="true" /> {state.status === "sending" ? "Sending…" : "Send"}</button>
       </div>
     </Dialog>
   );
@@ -95,8 +95,8 @@ export function AssignReviewersDialog({ open, count, reviewers, defaultDue, busy
         ))}
       </div>
       <div className="mb-3 rounded-xl border border-line bg-canvas px-3.5 py-3">
-        <label className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-ink-soft">Review deadline
-          <input type="date" value={due} onChange={(e) => setDue(e.target.value || defaultDue)} aria-label="Review deadline" className="h-8 rounded-lg border border-line bg-white px-2 text-[12.5px] font-semibold outline-none focus:border-primary" />
+        <label className="inline-flex items-center gap-2 text-[0.7813rem] font-semibold text-ink-soft">Review deadline
+          <input type="date" value={due} onChange={(e) => setDue(e.target.value || defaultDue)} aria-label="Review deadline" className="h-8 rounded-lg border border-line bg-white px-2 text-[0.7813rem] font-semibold outline-none focus:border-primary" />
         </label>
       </div>
       {error && <p role="alert" className="mb-3 text-sm font-semibold text-danger-ink">{error}</p>}
@@ -134,13 +134,13 @@ export function EditDecisionsDialog({ open, papers, types, busy, error, onApply,
       <p className="mb-4 text-sm text-ink-muted">Apply to {count} selected submission{plural(count)}.</p>
       <div className="mb-5 grid gap-1.5 sm:grid-cols-2">
         {types.map((t) => (
-          <button key={t.id} type="button" aria-pressed={typeId === t.id} onClick={() => setTypeId(t.id)} style={typeId === t.id ? { borderColor: t.color, background: `${t.color}12` } : undefined} className="flex items-center gap-2 rounded-xl border-[1.5px] border-line px-3 py-2 text-left text-[13px] font-bold text-navy transition-colors hover:bg-canvas">
+          <button key={t.id} type="button" aria-pressed={typeId === t.id} onClick={() => setTypeId(t.id)} style={typeId === t.id ? { borderColor: t.color, background: `${t.color}12` } : undefined} className="flex items-center gap-2 rounded-xl border-[1.5px] border-line px-3 py-2 text-left text-[0.8125rem] font-bold text-navy transition-colors hover:bg-canvas">
             <span style={{ background: t.color }} className="h-2.5 w-2.5 shrink-0 rounded-full" />{t.label}
           </button>
         ))}
         {types.length === 0 && <p className="text-xs text-ink-faint">This conference has no decision types yet — add them in Conference Settings › Decision.</p>}
       </div>
-      {picked && stageOnly && <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-canvas px-3 py-2.5 text-xs text-ink-muted"><Info size={13} aria-hidden="true" className="shrink-0" /> This only moves the selected papers to “{picked.label}”. No email is sent.</p>}
+      {picked && stageOnly && <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-canvas px-3 py-2.5 text-xs text-ink-muted"><Info size="0.8125rem" aria-hidden="true" className="shrink-0" /> This only moves the selected papers to “{picked.label}”. No email is sent.</p>}
       <button type="button" disabled={!picked} onClick={() => setConfirming(true)} className={`w-full rounded-lg py-2.5 text-sm font-bold transition-colors disabled:cursor-not-allowed ${picked ? "bg-primary text-white" : "bg-muted text-ink-faint"}`}>Apply</button>
     </Dialog>
   );

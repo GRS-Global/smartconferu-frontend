@@ -22,7 +22,7 @@ let uid = 0;
 function Card({ icon: Icon, title, desc, children, footer }: { icon: typeof FileText; title: string; desc: string; children: ReactNode; footer: ReactNode }) {
   return (
     <section style={CARD} className="rounded-2xl bg-white p-6">
-      <h2 className="flex items-center gap-2 text-base font-extrabold text-navy"><Icon size={16} aria-hidden="true" className="text-primary" /> {title}</h2>
+      <h2 className="flex items-center gap-2 text-base font-extrabold text-navy"><Icon size="1rem" aria-hidden="true" className="text-primary" /> {title}</h2>
       <p className="mb-4 mt-0.5 text-xs text-ink-faint">{desc}</p>
       {children}
       <div className="mt-5 flex flex-wrap items-center justify-end gap-3">{footer}</div>
@@ -54,19 +54,19 @@ export function InstructionsEditor({ initial, stored, onSave, busy, mode: savedM
   };
   return (
     <section style={CARD} className="rounded-2xl bg-white p-6">
-      <div className="mb-4 flex items-center justify-between gap-3"><div className="flex items-center gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><FileText size={15} aria-hidden="true" /></span><h3 className="text-sm font-bold text-navy"><HelpLabel help="reviewerInstructions">Reviewer instructions</HelpLabel></h3></div></div>
+      <div className="mb-4 flex items-center justify-between gap-3"><div className="flex items-center gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><FileText size="0.9375rem" aria-hidden="true" /></span><h3 className="text-sm font-bold text-navy"><HelpLabel help="reviewerInstructions">Reviewer instructions</HelpLabel></h3></div></div>
       <p className="-mt-1 mb-4 text-xs text-ink-faint">Shown at the top of every review form, before reviewers start. Write them here, or attach a PDF.</p>
       <div role="tablist" aria-label="How the instructions are given" className="mb-4 inline-flex items-center gap-1 rounded-xl bg-muted p-1">
         {([["html", "Write instructions", Pencil], ["pdf", "Upload PDF", FileUp]] as const).map(([k, label, Icon]) => (
-          <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => pick(k)} style={{ boxShadow: mode === k ? "0 1px 3px rgba(15,23,42,0.10)" : "none" }} className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${mode === k ? "bg-white text-navy" : "bg-transparent text-ink-muted"}`}><Icon size={13} aria-hidden="true" /> {label}</button>
+          <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => pick(k)} style={{ boxShadow: mode === k ? "0 1px 3px rgba(15,23,42,0.10)" : "none" }} className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${mode === k ? "bg-white text-navy" : "bg-transparent text-ink-muted"}`}><Icon size="0.8125rem" aria-hidden="true" /> {label}</button>
         ))}
       </div>
       {mode === "pdf" ? (
         <>
           <label onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); void choose(e.dataTransfer.files?.[0]); }} style={{ border: `1.5px dashed ${drag ? "var(--primary)" : "var(--border-strong)"}`, background: drag ? "var(--primary-soft)" : "transparent" }} className="flex w-fit cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2.5 transition-colors">
-            <FileUp size={15} aria-hidden="true" className="text-primary" />
+            <FileUp size="0.9375rem" aria-hidden="true" className="text-primary" />
             <span className={`text-xs font-medium ${pdf ? "text-ink" : "text-ink-faint"}`}>{pdfBusy ? "Uploading…" : pdf?.name || "Choose a PDF"}</span>
-            <span className="hidden text-[11px] text-ink-faint sm:inline">· or drag &amp; drop</span>
+            <span className="hidden text-[0.6875rem] text-ink-faint sm:inline">· or drag &amp; drop</span>
             <input type="file" accept="application/pdf,.pdf" className="hidden" aria-label="Choose a PDF" onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
           {pdfError && <p role="alert" className="mt-2 text-xs font-semibold text-danger-ink">{pdfError}</p>}
@@ -76,14 +76,14 @@ export function InstructionsEditor({ initial, stored, onSave, busy, mode: savedM
           <RichTextEditor value={html} onChange={setHtml} label="Reviewer instructions" placeholder="What reviewers should focus on, scoring guidance, conflicts of interest, deadlines…" maxHeight={360} />
           <div className="mt-3 flex items-center justify-end gap-3">
             {!stored && <span className="mr-auto text-xs font-semibold text-warning-ink">Run migration 0028_conference_settings.sql to save this.</span>}
-            {saved && !busy && <span className="flex items-center gap-1 text-xs font-semibold text-success-ink"><Check size={13} aria-hidden="true" /> Saved</span>}
+            {saved && !busy && <span className="flex items-center gap-1 text-xs font-semibold text-success-ink"><Check size="0.8125rem" aria-hidden="true" /> Saved</span>}
             <button type="button" onClick={save} disabled={busy || !changed} title={changed ? undefined : "No changes to save"} className="h-10 cursor-pointer rounded-xl bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60">{busy ? "Saving…" : "Save instructions"}</button>
           </div>
         </>
       )}
       {(mode === "html" || pdf) && (
         <div className="mt-5 border-t border-muted pt-4">
-          <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-faint"><Eye size={12} aria-hidden="true" /> How reviewers see it</div>
+          <div className="mb-2 flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wide text-ink-faint"><Eye size="0.75rem" aria-hidden="true" /> How reviewers see it</div>
           <InstructionsPreview key={`${mode}-${pdf?.url ?? ""}`} text={initial} mode={mode} pdf={pdf} />
         </div>
       )}
@@ -110,13 +110,13 @@ export function FormEditor({ initial, custom, stored, onSave, onReset, busy }: {
   const iconBtn = "flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-primary-soft hover:text-primary disabled:opacity-30";
   return (
     <Card icon={ClipboardList} title="Review form" desc={custom ? "The form reviewers fill in for this conference." : "The standard form. Change it and it becomes this conference's own."}
-      footer={<>{!stored && <span className="mr-auto text-xs font-semibold text-warning-ink">Run migration 0028_conference_settings.sql to save the form.</span>}{custom && <Button variant="ghost" disabled={busy || !stored} onClick={onReset}><RotateCcw size={14} aria-hidden="true" /> Use the standard form</Button>}<Button disabled={busy || !stored || problems || !changed} title={changed ? undefined : "No changes to save"} onClick={() => onSave(toSections())}>{busy ? "Saving…" : "Save form"}</Button></>}>
+      footer={<>{!stored && <span className="mr-auto text-xs font-semibold text-warning-ink">Run migration 0028_conference_settings.sql to save the form.</span>}{custom && <Button variant="ghost" disabled={busy || !stored} onClick={onReset}><RotateCcw size="0.875rem" aria-hidden="true" /> Use the standard form</Button>}<Button disabled={busy || !stored || problems || !changed} title={changed ? undefined : "No changes to save"} onClick={() => onSave(toSections())}>{busy ? "Saving…" : "Save form"}</Button></>}>
       <div className="space-y-5">
         {secs.map((s, si) => (
           <div key={s.key} className="rounded-xl border border-line p-4">
             <div className="mb-3 flex items-center gap-2">
               <input aria-label={`Section ${si + 1} name`} value={s.name} maxLength={80} onChange={(e) => setSecs((l) => l.map((x) => (x.key === s.key ? { ...x, name: e.target.value } : x)))} className={`${INPUT_CLASS} max-w-xs font-bold`} />
-              <button type="button" disabled={s.fields.some((f) => PROTECTED_FIELD_IDS.includes(f.id)) || secs.length === 1} onClick={() => setSecs((l) => l.filter((x) => x.key !== s.key))} aria-label={`Delete section ${s.name || si + 1}`} title={s.fields.some((f) => PROTECTED_FIELD_IDS.includes(f.id)) ? "This section holds fields that stay" : undefined} className={`${iconBtn} hover:bg-danger-soft hover:text-danger-ink`}><Trash2 size={14} aria-hidden="true" /></button>
+              <button type="button" disabled={s.fields.some((f) => PROTECTED_FIELD_IDS.includes(f.id)) || secs.length === 1} onClick={() => setSecs((l) => l.filter((x) => x.key !== s.key))} aria-label={`Delete section ${s.name || si + 1}`} title={s.fields.some((f) => PROTECTED_FIELD_IDS.includes(f.id)) ? "This section holds fields that stay" : undefined} className={`${iconBtn} hover:bg-danger-soft hover:text-danger-ink`}><Trash2 size="0.875rem" aria-hidden="true" /></button>
             </div>
             <ul className="space-y-3">
               {s.fields.map((f, fi) => {
@@ -135,19 +135,19 @@ export function FormEditor({ initial, custom, stored, onSave, onReset, busy }: {
                       <label className="mt-2 flex items-center gap-2 text-xs font-semibold text-ink-soft"><input type="checkbox" checked={f.required} disabled={f.id === "f-score"} onChange={(e) => patchField(s.key, f.key, { required: e.target.checked })} /> Required</label>
                     </div>
                     <div className="flex items-start gap-1">
-                      <button type="button" disabled={fi === 0} onClick={() => moveField(s.key, fi, -1)} aria-label={`Move ${f.label || "field"} up`} className={iconBtn}><ArrowUp size={14} aria-hidden="true" /></button>
-                      <button type="button" disabled={fi === s.fields.length - 1} onClick={() => moveField(s.key, fi, 1)} aria-label={`Move ${f.label || "field"} down`} className={iconBtn}><ArrowDown size={14} aria-hidden="true" /></button>
-                      <button type="button" disabled={locked} onClick={() => setSecs((l) => l.map((x) => (x.key === s.key ? { ...x, fields: x.fields.filter((y) => y.key !== f.key) } : x)))} aria-label={`Delete ${f.label || "field"}`} title={locked ? "This field stays" : undefined} className={`${iconBtn} hover:bg-danger-soft hover:text-danger-ink`}><Trash2 size={14} aria-hidden="true" /></button>
+                      <button type="button" disabled={fi === 0} onClick={() => moveField(s.key, fi, -1)} aria-label={`Move ${f.label || "field"} up`} className={iconBtn}><ArrowUp size="0.875rem" aria-hidden="true" /></button>
+                      <button type="button" disabled={fi === s.fields.length - 1} onClick={() => moveField(s.key, fi, 1)} aria-label={`Move ${f.label || "field"} down`} className={iconBtn}><ArrowDown size="0.875rem" aria-hidden="true" /></button>
+                      <button type="button" disabled={locked} onClick={() => setSecs((l) => l.map((x) => (x.key === s.key ? { ...x, fields: x.fields.filter((y) => y.key !== f.key) } : x)))} aria-label={`Delete ${f.label || "field"}`} title={locked ? "This field stays" : undefined} className={`${iconBtn} hover:bg-danger-soft hover:text-danger-ink`}><Trash2 size="0.875rem" aria-hidden="true" /></button>
                     </div>
                   </li>
                 );
               })}
             </ul>
-            <button type="button" onClick={() => setSecs((l) => l.map((x) => (x.key === s.key ? { ...x, fields: [...x.fields, { key: ++uid, id: `f-${Date.now().toString(36)}${uid}`, type: "score" as FieldType, label: "", required: false, max: 5, optionsText: "" }] } : x)))} className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"><Plus size={13} aria-hidden="true" /> Add field</button>
+            <button type="button" onClick={() => setSecs((l) => l.map((x) => (x.key === s.key ? { ...x, fields: [...x.fields, { key: ++uid, id: `f-${Date.now().toString(36)}${uid}`, type: "score" as FieldType, label: "", required: false, max: 5, optionsText: "" }] } : x)))} className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"><Plus size="0.8125rem" aria-hidden="true" /> Add field</button>
           </div>
         ))}
       </div>
-      <button type="button" onClick={() => setSecs((l) => [...l, { key: ++uid, id: `s-${Date.now().toString(36)}`, name: "", fields: [] }])} className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline"><Plus size={14} aria-hidden="true" /> Add section</button>
+      <button type="button" onClick={() => setSecs((l) => [...l, { key: ++uid, id: `s-${Date.now().toString(36)}`, name: "", fields: [] }])} className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline"><Plus size="0.875rem" aria-hidden="true" /> Add section</button>
       {problems && <p role="alert" className="mt-3 text-xs font-medium text-danger-ink">Every section and field needs a name, and a single choice needs at least two options.</p>}
     </Card>
   );

@@ -25,13 +25,13 @@ export function PageHero({ level = 2, tile, title, badge, subtitle, chips, actio
       <span aria-hidden="true" className="hd-grid" />
       <span aria-hidden="true" className="hd-orb hd-orb-a" />
       <span aria-hidden="true" className="hd-orb hd-orb-b" />
-      <div aria-hidden="true" style={{ background: "var(--primary)" }} className="hd-float flex h-[84px] w-[84px] shrink-0 items-center justify-center rounded-[22px] text-[28px] font-extrabold text-white shadow-[0_12px_28px_rgba(124,58,237,0.32)] sm:h-11 sm:w-11 sm:rounded-xl sm:text-[16px] sm:shadow-[0_6px_14px_rgba(124,58,237,0.28)] sm:[&_svg]:h-[22px] sm:[&_svg]:w-[22px]">{tile}</div>
-      <div className={`min-w-0 flex-1 basis-[240px] ${chips ? "sm:basis-[440px]" : "sm:basis-[300px]"}`}>
+      <div aria-hidden="true" style={{ background: "var(--primary)" }} className="hd-float flex h-[5.25rem] w-[5.25rem] shrink-0 items-center justify-center rounded-[22px] text-[1.75rem] font-extrabold text-white shadow-[0_12px_28px_rgba(124,58,237,0.32)] sm:h-11 sm:w-11 sm:rounded-xl sm:text-[1rem] sm:shadow-[0_6px_14px_rgba(124,58,237,0.28)] sm:[&_svg]:h-[1.375rem] sm:[&_svg]:w-[1.375rem]">{tile}</div>
+      <div className={`min-w-0 flex-1 basis-[15rem] ${chips ? "sm:basis-[27.5rem]" : "sm:basis-[18.75rem]"}`}>
         <div className="flex flex-wrap items-center gap-2 sm:gap-y-1">
-          {createElement(`h${level}`, { className: "text-[28px] font-extrabold leading-tight text-navy sm:text-[20px]", style: { letterSpacing: "-0.02em" } }, title)}
+          {createElement(`h${level}`, { className: "text-[1.75rem] font-extrabold leading-tight text-navy sm:text-[1.25rem]", style: { letterSpacing: "-0.02em" } }, title)}
           {badge}
         </div>
-        {subtitle && <div className="mt-0.5 text-[15px] leading-snug text-ink-soft sm:mt-0 sm:text-[13px]">{subtitle}</div>}
+        {subtitle && <div className="mt-0.5 text-[0.9375rem] leading-snug text-ink-soft sm:mt-0 sm:text-[0.8125rem]">{subtitle}</div>}
         {chips && <div className="mt-3.5 flex flex-wrap items-center gap-2 sm:mt-2 sm:gap-1.5">{chips}</div>}
         {actions && actionsBelow && <div className={`mt-4 flex max-w-full flex-wrap items-center gap-2.5 sm:mt-3 sm:gap-2 ${EVEN_ROWS}`}>{actions}</div>}
       </div>
@@ -43,27 +43,27 @@ export function PageHero({ level = 2, tile, title, badge, subtitle, chips, actio
 
 /** A fact chip on the header's wash. */
 export function HeroChip({ icon: Icon, children, tone }: { icon?: LucideIcon; children: ReactNode; tone?: string }) {
-  return <span style={tone ? { color: tone } : undefined} className={`hd-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold ${tone ? "" : "text-ink"}`}>{Icon && <Icon size={13} aria-hidden="true" />} {children}</span>;
+  return <span style={tone ? { color: tone } : undefined} className={`hd-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.7813rem] font-semibold ${tone ? "" : "text-ink"}`}>{Icon && <Icon size="0.8125rem" aria-hidden="true" />} {children}</span>;
 }
 
-const BTN_PRIMARY = "inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 text-[14px] font-bold text-white sm:h-10 sm:px-4 sm:text-[13px] transition-shadow enabled:hover:shadow-[0_0_24px_rgba(124,58,237,0.35)] disabled:cursor-not-allowed disabled:opacity-50";
-const BTN_PLAIN = "inline-flex h-12 items-center gap-2 rounded-xl border border-line bg-white px-5 text-[14px] font-bold text-navy sm:h-10 sm:px-4 sm:text-[13px] transition-colors enabled:hover:border-primary enabled:hover:text-primary disabled:cursor-not-allowed disabled:opacity-50";
+const BTN_PRIMARY = "inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 text-[0.875rem] font-bold text-white sm:h-10 sm:px-4 sm:text-[0.8125rem] transition-shadow enabled:hover:shadow-[0_0_24px_rgba(124,58,237,0.35)] disabled:cursor-not-allowed disabled:opacity-50";
+const BTN_PLAIN = "inline-flex h-12 items-center gap-2 rounded-xl border border-line bg-white px-5 text-[0.875rem] font-bold text-navy sm:h-10 sm:px-4 sm:text-[0.8125rem] transition-colors enabled:hover:border-primary enabled:hover:text-primary disabled:cursor-not-allowed disabled:opacity-50";
 
 /** The header's buttons: `primary` is the filled one, otherwise white with a border. */
 export function HeroButton({ icon: Icon, primary = false, children, ...rest }: { icon?: LucideIcon; primary?: boolean; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" {...rest} className={primary ? BTN_PRIMARY : BTN_PLAIN}>{Icon && <Icon size={15} aria-hidden="true" />} {children}</button>;
+  return <button type="button" {...rest} className={primary ? BTN_PRIMARY : BTN_PLAIN}>{Icon && <Icon size="0.9375rem" aria-hidden="true" />} {children}</button>;
 }
 
 /** The same look for a link (a page of this app or of the prototype). */
 export function HeroLink({ icon: Icon, href, primary = false, children }: { icon?: LucideIcon; href: string; primary?: boolean; children: ReactNode }) {
-  return <a href={href} className={primary ? BTN_PRIMARY : BTN_PLAIN}>{Icon && <Icon size={15} aria-hidden="true" />} {children}</a>;
+  return <a href={href} className={primary ? BTN_PRIMARY : BTN_PLAIN}>{Icon && <Icon size="0.9375rem" aria-hidden="true" />} {children}</a>;
 }
 
 /** The green "Active" / grey "Archived" pill that sits after a conference's name. */
 export function ConferenceStatusPill({ conference }: { conference: Pick<Conference, "status"> }) {
   const finished = conference.status === "archived";
   return (
-    <span style={finished ? undefined : { color: "#15803D", background: "var(--success-soft)" }} className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11.5px] font-bold ${finished ? "bg-muted text-ink-soft" : ""}`}>
+    <span style={finished ? undefined : { color: "#15803D", background: "var(--success-soft)" }} className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.7188rem] font-bold ${finished ? "bg-muted text-ink-soft" : ""}`}>
       {!finished && <span className="relative h-1.5 w-1.5"><span className="hd-ping absolute inset-0 rounded-full bg-success" /><span className="absolute inset-0 rounded-full bg-success" /></span>}
       {finished ? "Archived" : "Active"}
     </span>
@@ -72,8 +72,8 @@ export function ConferenceStatusPill({ conference }: { conference: Pick<Conferen
 
 export function DeadlineChip({ deadline }: { deadline: { open: boolean; text: string } }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold ${deadline.open ? "bg-primary-soft text-primary-hover" : "bg-muted text-ink-muted"}`}>
-      <Clock size={13} aria-hidden="true" /> {deadline.text}
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.7813rem] font-semibold ${deadline.open ? "bg-primary-soft text-primary-hover" : "bg-muted text-ink-muted"}`}>
+      <Clock size="0.8125rem" aria-hidden="true" /> {deadline.text}
     </span>
   );
 }
@@ -95,10 +95,10 @@ export function ConferenceHero({ conference, details, onDetails, extraChip, chil
       chips={(
         <>
           <HeroChip icon={Calendar}>{rangeLabel(conference)}</HeroChip>
-          {place && <span className="hd-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold text-ink"><CountryFlag code={countryCodeOf(country)} /> {place}</span>}
+          {place && <span className="hd-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.7813rem] font-semibold text-ink"><CountryFlag code={countryCodeOf(country)} /> {place}</span>}
           {extraChip}
           {/^https?:\/\//i.test(web) && (
-            <a href={web} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-1 text-[12.5px] font-semibold text-primary hover:border-primary"><Globe size={13} aria-hidden="true" /> {web.replace(/^https?:\/\//i, "").replace(/\/$/, "")}</a>
+            <a href={web} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-1 text-[0.7813rem] font-semibold text-primary hover:border-primary"><Globe size="0.8125rem" aria-hidden="true" /> {web.replace(/^https?:\/\//i, "").replace(/\/$/, "")}</a>
           )}
         </>
       )}

@@ -45,7 +45,7 @@ function TitleCell({ title, sub }: { title: string; sub?: string | null }) {
         {title}
       </p>
       {sub && (
-        <p className="text-[12.5px] truncate max-w-[320px]" style={{ color: "var(--text-muted)" }}>
+        <p className="text-[0.7813rem] truncate max-w-[20rem]" style={{ color: "var(--text-muted)" }}>
           {sub}
         </p>
       )}
@@ -62,7 +62,7 @@ function Person({ name, sub }: { name: string; sub?: string | null }) {
           {name}
         </p>
         {sub && (
-          <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+          <p className="text-[0.75rem]" style={{ color: "var(--text-muted)" }}>
             {sub}
           </p>
         )}
@@ -95,52 +95,52 @@ function DecisionEmail({ c, approve, reason, defaults, mail, setMail, save, setS
   };
   const needsLink = approve && mail !== null && !mail.body.includes("{{dashboard_link}}");
   return (
-    <div className="rounded-xl text-[12.5px]" style={{ border: "1px solid var(--border)", background: "var(--canvas)" }}>
+    <div className="rounded-xl text-[0.7813rem]" style={{ border: "1px solid var(--border)", background: "var(--canvas)" }}>
       <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5" style={{ borderBottom: "1px solid var(--border)" }}>
-        <Mail size={15} className="shrink-0" style={{ color: "var(--primary)" }} />
+        <Mail size="0.9375rem" className="shrink-0" style={{ color: "var(--primary)" }} />
         <span className="min-w-0 flex-1">
           <span className="block truncate" style={{ color: "var(--text-muted)" }}>Email to {c.requester?.email ?? "the chair"}</span>
           <span className="block truncate font-semibold" style={{ color: "var(--text)" }}>{mail ? subject : "Loading the email…"}</span>
         </span>
         <div role="tablist" aria-label="Email view" className="flex rounded-lg p-0.5" style={{ background: "#fff", border: "1px solid var(--border)" }}>
           {(["preview", "edit"] as const).map((t) => (
-            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className="rounded-md px-3 py-1 text-[12px] font-semibold cursor-pointer" style={{ background: tab === t ? "var(--primary-soft)" : "transparent", color: tab === t ? "var(--primary)" : "var(--text-soft)" }}>{t === "preview" ? "Preview" : "Edit"}</button>
+            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className="rounded-md px-3 py-1 text-[0.75rem] font-semibold cursor-pointer" style={{ background: tab === t ? "var(--primary-soft)" : "transparent", color: tab === t ? "var(--primary)" : "var(--text-soft)" }}>{t === "preview" ? "Preview" : "Edit"}</button>
           ))}
         </div>
       </div>
       {!mail ? (
         <p className="px-3.5 py-6 text-center" style={{ color: "var(--text-muted)" }}>Loading the email…</p>
       ) : tab === "preview" ? (
-        <div className="max-h-[52vh] overflow-y-auto"><iframe ref={frame} title="Email preview" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcDoc={doc} onLoad={fit} className="block min-h-[260px] w-full border-0" /></div>
+        <div className="max-h-[52vh] overflow-y-auto"><iframe ref={frame} title="Email preview" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcDoc={doc} onLoad={fit} className="block min-h-[16.25rem] w-full border-0" /></div>
       ) : (
         <div className="space-y-3 p-3.5">
           <label className="block">
-            <span className="mb-1 block text-[12px] font-semibold" style={{ color: "var(--text)" }}>Subject</span>
+            <span className="mb-1 block text-[0.75rem] font-semibold" style={{ color: "var(--text)" }}>Subject</span>
             <input className="sa-input" value={mail.subject} maxLength={300} onChange={(e) => setMail({ ...mail, subject: e.target.value })} />
           </label>
           <label className="block">
-            <span className="mb-1 block text-[12px] font-semibold" style={{ color: "var(--text)" }}>Message</span>
+            <span className="mb-1 block text-[0.75rem] font-semibold" style={{ color: "var(--text)" }}>Message</span>
             <textarea ref={body} rows={10} className="sa-input resize-y !h-auto py-2.5 leading-relaxed" value={mail.body} maxLength={10000} onChange={(e) => setMail({ ...mail, body: e.target.value })} />
-            <span className="mt-1 block text-[11.5px]" style={{ color: "var(--text-muted)" }}>A blank line starts a new paragraph. The sign-off and footer are added automatically.</span>
+            <span className="mt-1 block text-[0.7188rem]" style={{ color: "var(--text-muted)" }}>A blank line starts a new paragraph. The sign-off and footer are added automatically.</span>
           </label>
           <div>
-            <span className="mb-1.5 block text-[12px] font-semibold" style={{ color: "var(--text)" }}>Insert a value that changes for each conference</span>
+            <span className="mb-1.5 block text-[0.75rem] font-semibold" style={{ color: "var(--text)" }}>Insert a value that changes for each conference</span>
             <div className="flex flex-wrap gap-1.5">
               {PLACEHOLDERS[approve ? "approved" : "declined"].map((p) => (
-                <button key={p.key} type="button" title={p.hint} onClick={() => insert(p.key)} className="rounded-full px-2.5 py-1 text-[12px] cursor-pointer hover:border-[var(--primary)] hover:text-[var(--primary)]" style={{ border: "1px solid var(--border)", background: "#fff", color: "var(--text-soft)" }}>{"{{" + p.key + "}}"}</button>
+                <button key={p.key} type="button" title={p.hint} onClick={() => insert(p.key)} className="rounded-full px-2.5 py-1 text-[0.75rem] cursor-pointer hover:border-[var(--primary)] hover:text-[var(--primary)]" style={{ border: "1px solid var(--border)", background: "#fff", color: "var(--text-soft)" }}>{"{{" + p.key + "}}"}</button>
               ))}
             </div>
           </div>
-          {needsLink && <p role="alert" className="text-[12px] font-semibold" style={{ color: "var(--danger-ink)" }}>Keep {"{{dashboard_link}}"} in the message: it is how the chair opens the conference.</p>}
-          {changed && start && <button type="button" onClick={() => setMail(start)} className="text-[12px] font-semibold cursor-pointer" style={{ color: "var(--primary)" }}>Reset to the saved text</button>}
+          {needsLink && <p role="alert" className="text-[0.75rem] font-semibold" style={{ color: "var(--danger-ink)" }}>Keep {"{{dashboard_link}}"} in the message: it is how the chair opens the conference.</p>}
+          {changed && start && <button type="button" onClick={() => setMail(start)} className="text-[0.75rem] font-semibold cursor-pointer" style={{ color: "var(--primary)" }}>Reset to the saved text</button>}
         </div>
       )}
       {changed && (
         <label className="flex cursor-pointer items-start gap-2.5 px-3.5 py-3" style={{ borderTop: "1px solid var(--border)", background: "#fff" }}>
           <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} className="mt-0.5" />
           <span>
-            <span className="block text-[12.5px] font-semibold" style={{ color: "var(--text)" }}>Save as the default for future {approve ? "approvals" : "declines"}</span>
-            <span className="block text-[11.5px]" style={{ color: "var(--text-muted)" }}>{save ? "The next conferences you decide will start from this text." : "Without this, the change is used for this conference only."}</span>
+            <span className="block text-[0.7813rem] font-semibold" style={{ color: "var(--text)" }}>Save as the default for future {approve ? "approvals" : "declines"}</span>
+            <span className="block text-[0.7188rem]" style={{ color: "var(--text-muted)" }}>{save ? "The next conferences you decide will start from this text." : "Without this, the change is used for this conference only."}</span>
           </span>
         </label>
       )}
@@ -262,7 +262,7 @@ export function ConferenceRequestsPage() {
           <DateRange label="Asked" from={from} to={to} onChange={setRange} />
           <label className="relative md:w-72">
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search conference requests" aria-label="Search conference requests" className="sa-input !pl-9" />
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-faint)" }} />
+            <Search size="1rem" className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-faint)" }} />
           </label>
         </div>
 
@@ -272,16 +272,16 @@ export function ConferenceRequestsPage() {
             <li key={c.id} className="flex items-start gap-3 px-4 py-3.5 border-b" style={{ borderColor: "var(--border)" }}>
               <button onClick={() => setOpen(c.id)} className="flex-1 min-w-0 text-left cursor-pointer">
                 <TitleCell title={c.acronym} sub={c.title} />
-                <div className="mt-2 text-[13px]">
+                <div className="mt-2 text-[0.8125rem]">
                   <Person name={c.requester?.name ?? "—"} sub="Chair" />
                 </div>
                 <div className="flex items-center gap-2 mt-2">{statusOf(c) === "pending" ? <WaitingBadge since={c.createdAt ?? ""} /> : <OutcomeBadge status={statusOf(c)} />}</div>
               </button>
-              <ChevronRight size={18} className="mt-1 shrink-0" style={{ color: "var(--text-faint)" }} />
+              <ChevronRight size="1.125rem" className="mt-1 shrink-0" style={{ color: "var(--text-faint)" }} />
             </li>
           ))}
           {!rows.length && (
-            <li className="px-4 py-12 text-center text-[13.5px]" style={{ color: "var(--text-muted)" }}>
+            <li className="px-4 py-12 text-center text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>
               {query ? "Nothing matches your search." : "All caught up."}
             </li>
           )}
@@ -320,7 +320,7 @@ export function ConferenceRequestsPage() {
                     </div>
                   </td>
                   <td className="pr-6 text-right">
-                    <ChevronRight size={18} style={{ color: "var(--text-faint)" }} />
+                    <ChevronRight size="1.125rem" style={{ color: "var(--text-faint)" }} />
                   </td>
                 </tr>
               ))}
@@ -328,12 +328,12 @@ export function ConferenceRequestsPage() {
                 <tr>
                   <td colSpan={7} className="!py-16 text-center">
                     <div className="inline-flex w-14 h-14 rounded-full items-center justify-center mb-3" style={{ background: "var(--success-soft)", color: "var(--success-ink)" }}>
-                      <PartyPopper size={26} />
+                      <PartyPopper size="1.625rem" />
                     </div>
                     <p className="font-semibold" style={{ color: "var(--text)" }}>
                       {query ? "Nothing matches your search" : tab === "pending" ? "All caught up" : "Nothing here yet"}
                     </p>
-                    <p className="text-[13px] mt-1" style={{ color: "var(--text-muted)" }}>
+                    <p className="text-[0.8125rem] mt-1" style={{ color: "var(--text-muted)" }}>
                       {query ? "Try a different name or acronym." : tab === "pending" ? "No requests are waiting for a decision." : ""}
                     </p>
                   </td>
@@ -400,7 +400,7 @@ function RequestDrawer({
   const mailBlocked = active === "approve" && mail !== null && !mail.body.includes("{{dashboard_link}}");
   const pending = status === "pending";
   const footer = !pending ? (
-    <div className="flex items-center gap-3 text-[13.5px]">
+    <div className="flex items-center gap-3 text-[0.8438rem]">
       <OutcomeBadge status={status} />
     </div>
   ) : (
@@ -413,11 +413,11 @@ function RequestDrawer({
           setActive("decline");
         }}
       >
-        <X size={16} />
+        <X size="1rem" />
         Decline
       </Button>
       <Button tone="success" onClick={() => setActive("approve")}>
-        <Check size={16} />
+        <Check size="1rem" />
         Approve
       </Button>
     </div>
@@ -462,21 +462,21 @@ function RequestDrawer({
                 Cancel
               </Button>
               <Button tone={active === "approve" ? "success" : "danger"} disabled={(active === "decline" && !reason.trim()) || mailBlocked} onClick={() => onDecide(c, active === "approve", active === "decline" ? reason.trim() : "", mailChanged && mail ? { subject: mail.subject, body: mail.body, saveAsDefault: saveMail } : undefined)}>
-                {active === "approve" ? <Check size={16} /> : <X size={16} />}
+                {active === "approve" ? <Check size="1rem" /> : <X size="1rem" />}
                 {active === "approve" ? "Approve" : "Decline"}
               </Button>
             </div>
           }
         >
           {active === "approve" && (
-            <p className="text-[13.5px] mb-4" style={{ color: "var(--text-soft)" }}>
+            <p className="text-[0.8438rem] mb-4" style={{ color: "var(--text-soft)" }}>
               The conference goes live and {c.requester?.name ?? "the chair"} gets an email to set it up.
             </p>
           )}
           {active === "decline" && (
             <div className="mb-4">
               <label className="block">
-                <span className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
+                <span className="block text-[0.8125rem] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
                   Reason (shown to the chair)<span style={{ color: "var(--danger-ink)" }}> *</span>
                 </span>
                 <textarea rows={3} className="sa-input resize-none !h-auto py-2.5" value={reason} onChange={(e) => setReason(e.target.value)} autoFocus maxLength={1000} />
@@ -487,7 +487,7 @@ function RequestDrawer({
                     key={t}
                     type="button"
                     onClick={() => setReason(t)}
-                    className="rounded-full px-2.5 py-1 text-[12px] text-left transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] cursor-pointer"
+                    className="rounded-full px-2.5 py-1 text-[0.75rem] text-left transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] cursor-pointer"
                     style={{ border: `1px solid ${reason === t ? "var(--primary)" : "var(--border)"}`, color: reason === t ? "var(--primary)" : "var(--text-soft)", background: reason === t ? "var(--primary-soft)" : "#FFFFFF" }}
                   >
                     {t}
@@ -536,7 +536,7 @@ export function DeletionRequestsPage() {
                     <p className="font-semibold" style={{ color: "var(--text)" }}>
                       {d.acronym}
                     </p>
-                    <p className="text-[12.5px] truncate max-w-[300px]" style={{ color: "var(--text-muted)" }}>
+                    <p className="text-[0.7813rem] truncate max-w-[18.75rem]" style={{ color: "var(--text-muted)" }}>
                       {d.title}
                     </p>
                   </td>
@@ -546,26 +546,26 @@ export function DeletionRequestsPage() {
                       <span className="whitespace-nowrap">{d.requestedBy.name}</span>
                     </div>
                   </td>
-                  <td className="text-[13px] max-w-[320px]" style={{ color: "var(--text-muted)" }}>
+                  <td className="text-[0.8125rem] max-w-[20rem]" style={{ color: "var(--text-muted)" }}>
                     “{d.reason}”
                   </td>
                   <td className="font-semibold" style={{ color: "var(--text)" }}>
                     {d.papers}
                   </td>
-                  <td className="text-[13px] whitespace-nowrap" style={{ color: "var(--text-muted)" }}>
+                  <td className="text-[0.8125rem] whitespace-nowrap" style={{ color: "var(--text-muted)" }}>
                     {fmtDate(d.createdAt)}
                   </td>
                   <td className="text-right !pr-6">
                     <Button tone="neutral" variant="soft">
                       Review
-                      <ArrowRight size={14} />
+                      <ArrowRight size="0.875rem" />
                     </Button>
                   </td>
                 </tr>
               ))}
               {!data.length && (
                 <tr>
-                  <td colSpan={6} className="!pl-6 py-8 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
+                  <td colSpan={6} className="!pl-6 py-8 text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>
                     No deletion requests are waiting.
                   </td>
                 </tr>

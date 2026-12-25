@@ -33,7 +33,7 @@ const TYPE_LABEL: Record<string, string> = { conference: "Conference", book: "Bo
 const showDate = (iso: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—");
 
 function CardHeader({ icon: Icon, title }: { icon: LucideIcon; title: string }) {
-  return <div className="mb-4 flex items-center gap-2.5"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size={15} aria-hidden="true" /></div><h3 className="text-sm font-bold text-navy">{title}</h3></div>;
+  return <div className="mb-4 flex items-center gap-2.5"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size="0.9375rem" aria-hidden="true" /></div><h3 className="text-sm font-bold text-navy">{title}</h3></div>;
 }
 
 type State = { status: "loading" } | { status: "auth" } | { status: "error"; message: string } | { status: "ready"; request: ConferenceRequest | null };
@@ -59,7 +59,7 @@ export function RequestDetailPage({ id }: { id: string }) {
   const title = state.status === "ready" && state.request ? `Conference Request — ${state.request.acronym}` : "Conference Request";
   if (state.status === "auth") return <><PageHeader title={title} breadcrumbs={crumbs} /><SessionEnded /></>;
   if (state.status === "loading") return <><PageHeader title={title} breadcrumbs={crumbs} /><div role="status" aria-label="Loading the request" className="p-4 sm:p-8"><div className="h-64 animate-pulse rounded-2xl border border-line bg-white" /></div></>;
-  if (state.status === "error") return <><PageHeader title={title} breadcrumbs={crumbs} /><div role="alert" className="m-8 flex items-center gap-3 rounded-2xl border border-danger bg-danger-soft p-5 text-sm font-semibold text-danger-ink"><TriangleAlert size={18} aria-hidden="true" /> {state.message}</div></>;
+  if (state.status === "error") return <><PageHeader title={title} breadcrumbs={crumbs} /><div role="alert" className="m-8 flex items-center gap-3 rounded-2xl border border-danger bg-danger-soft p-5 text-sm font-semibold text-danger-ink"><TriangleAlert size="1.125rem" aria-hidden="true" /> {state.message}</div></>;
   if (!state.request) {
     return (
       <>
@@ -134,15 +134,15 @@ export function RequestDetailPage({ id }: { id: string }) {
                 </div>
                 <h2 className="text-xl font-extrabold leading-tight text-navy sm:text-2xl">{r.title || r.acronym}</h2>
                 <p className="mt-1 text-sm font-semibold text-primary">{r.acronym}</p>
-                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-ink-muted">
-                  {when && <span className="inline-flex items-center gap-1.5"><Calendar size={14} aria-hidden="true" /> {when}</span>}
-                  {place && <span className="inline-flex items-center gap-1.5"><MapPin size={14} aria-hidden="true" /> {place}</span>}
+                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[0.8125rem] text-ink-muted">
+                  {when && <span className="inline-flex items-center gap-1.5"><Calendar size="0.875rem" aria-hidden="true" /> {when}</span>}
+                  {place && <span className="inline-flex items-center gap-1.5"><MapPin size="0.875rem" aria-hidden="true" /> {place}</span>}
                 </div>
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <Link href="/my-requests" style={{ border: "1px solid var(--border)" }} className="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-canvas"><ArrowLeft size={14} aria-hidden="true" /> My Requests</Link>
+                <Link href="/my-requests" style={{ border: "1px solid var(--border)" }} className="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-canvas"><ArrowLeft size="0.875rem" aria-hidden="true" /> My Requests</Link>
                 {r.status === "approved" && <button type="button" onClick={openConference} className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-primary-hover">Open the conference</button>}
-                {r.status === "pending" && !showCancel && <button type="button" onClick={() => setShowCancel(true)} className="inline-flex cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold text-danger-ink transition-colors hover:bg-danger-soft"><XCircle size={14} aria-hidden="true" /> Cancel this request</button>}
+                {r.status === "pending" && !showCancel && <button type="button" onClick={() => setShowCancel(true)} className="inline-flex cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold text-danger-ink transition-colors hover:bg-danger-soft"><XCircle size="0.875rem" aria-hidden="true" /> Cancel this request</button>}
               </div>
             </div>
           </section>
@@ -171,7 +171,7 @@ export function RequestDetailPage({ id }: { id: string }) {
                     <li key={st.label} style={{ border: "1px solid var(--border)" }} className="flex items-start gap-3 rounded-xl bg-white p-3.5">
                       <span style={{ background: st.bg, color: st.color }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"><st.Icon size={15} aria-hidden="true" /></span>
                       <span className="min-w-0">
-                        <span className="block text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Step {i + 1}</span>
+                        <span className="block text-[0.6875rem] font-semibold uppercase tracking-wide text-ink-faint">Step {i + 1}</span>
                         <span className="block text-sm font-bold text-navy">{st.label}</span>
                         <span className="block text-xs text-ink-muted">{st.note}</span>
                       </span>
@@ -179,7 +179,7 @@ export function RequestDetailPage({ id }: { id: string }) {
                   ))}
                 </ol>
                 <div style={{ background: "var(--primary-soft)", border: "1px solid var(--primary-soft-border)" }} className="mt-5 flex items-start gap-2.5 rounded-xl px-4 py-3.5">
-                  <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+                  <Info size="1rem" aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
                   <p className="text-sm leading-relaxed text-[#1E4E8C]">{next[r.status]}</p>
                 </div>
                 {r.status === "cancelled" && (
@@ -200,7 +200,7 @@ export function RequestDetailPage({ id }: { id: string }) {
                 <CardHeader icon={LifeBuoy} title="Need to talk to us?" />
                 <p className="mb-4 text-sm leading-relaxed text-ink-soft">Want to change something in this request, or have a question about it? Write to our team. Mention <strong>{r.acronym}</strong> and the reference <strong>{reference}</strong> so we can find it quickly.</p>
                 <div className="flex flex-wrap items-center gap-3">
-                  <a href={mailto} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-hover"><Mail size={15} aria-hidden="true" /> Email {SUPPORT_EMAIL}</a>
+                  <a href={mailto} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-hover"><Mail size="0.9375rem" aria-hidden="true" /> Email {SUPPORT_EMAIL}</a>
                   <span className="text-xs text-ink-faint">We reply by email.</span>
                 </div>
               </div>

@@ -1,3 +1,4 @@
+import { score1 } from "@/lib/score";
 import { personKey } from "@/lib/api-client";
 import { paperNo } from "@/lib/paper-id";
 import { FileCheck } from "lucide-react";
@@ -22,7 +23,7 @@ export const COLUMN_GROUPS: Array<{ key: ListColumn["group"]; label: string }> =
 ];
 
 const dash = () => <span style={{ color: "var(--ink-faint)" }} className="text-xs">—</span>;
-const pill = (text: string, color: string, bg: string) => <span style={{ color, background: bg }} className="whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold">{text}</span>;
+const pill = (text: string, color: string, bg: string) => <span style={{ color, background: bg }} className="whitespace-nowrap rounded-full px-2.5 py-1 text-[0.6875rem] font-bold">{text}</span>;
 const correspondingOf = (p: ChairPaper) => p.authors.find((a) => a.corresponding) ?? p.authors[0];
 
 /** The decision column's text and colour: the decision type the chair picked, or the outcome's plain name. */
@@ -53,10 +54,10 @@ export const COLUMNS: ListColumn[] = [
   {
     key: "title", group: "submission", label: "Title", defaultOn: true, pinned: true,
     render: (p) => (
-      <div className="min-w-0 max-w-[clamp(200px,20vw,300px)]">
-        <div className="text-[13px] font-bold leading-snug text-navy">{p.title}</div>
-        <div className="mt-0.5 truncate text-[11.5px] text-ink-muted">{p.authors.map((a) => a.name).join(", ")}</div>
-        {p.authors.some((a) => a.corresponding && !a.hasAccount) && <div title="The paper is linked to this author when they register with the email on the paper" className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-warning-ink">Awaiting author account</div>}
+      <div className="min-w-0">
+        <div className="text-[0.8125rem] font-bold leading-snug text-navy">{p.title}</div>
+        <div className="mt-0.5 truncate text-[0.7188rem] text-ink-muted">{p.authors.map((a) => a.name).join(", ")}</div>
+        {p.authors.some((a) => a.corresponding && !a.hasAccount) && <div title="The paper is linked to this author when they register with the email on the paper" className="mt-1 inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-warning-ink">Awaiting author account</div>}
       </div>
     ),
   },
@@ -71,7 +72,7 @@ export const COLUMNS: ListColumn[] = [
   },
   { key: "submittedAt", group: "submission", label: "Submitted on", defaultOn: false, render: (p) => <span className="whitespace-nowrap text-xs text-ink-muted">{p.submittedAt || "—"}</span> },
   { key: "updatedAt", group: "submission", label: "Last update", defaultOn: true, render: (p) => <span className="whitespace-nowrap text-xs text-ink-muted">{p.lastUpdate || "—"}</span> },
-  { key: "file", group: "submission", label: "Paper file", defaultOn: false, render: (p) => <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-primary"><FileCheck size={13} aria-hidden="true" /> {p.id}_v{Math.max(1, p.versions)}.pdf</span> },
+  { key: "file", group: "submission", label: "Paper file", defaultOn: false, render: (p) => <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-primary"><FileCheck size="0.8125rem" aria-hidden="true" /> {p.id}_v{Math.max(1, p.versions)}.pdf</span> },
   { key: "authors", group: "authors", label: "All author names", defaultOn: false, render: (p) => <span className="text-xs text-ink-soft">{p.authors.map((a) => a.name).join(", ")}</span> },
   { key: "corresponding", group: "authors", label: "Corresponding author", defaultOn: false, render: (p) => <span className="whitespace-nowrap text-xs text-ink-soft">{correspondingOf(p)?.name || "—"}</span> },
   { key: "email", group: "authors", label: "Email", defaultOn: false, render: (p) => <span className="text-xs text-ink-muted">{correspondingOf(p)?.email || "—"}</span> },
@@ -89,7 +90,7 @@ export const COLUMNS: ListColumn[] = [
       );
     },
   },
-  { key: "avgScore", group: "review", label: "Average score", defaultOn: true, render: (p) => (p.averageScore == null ? dash() : pill(`${p.averageScore}`, "var(--primary)", "var(--primary-soft)")) },
+  { key: "avgScore", group: "review", label: "Average score", defaultOn: true, render: (p) => (p.averageScore == null ? dash() : pill(`${score1(p.averageScore)}`, "var(--primary)", "var(--primary-soft)")) },
   {
     key: "reviewers", group: "review", label: "Assigned reviewers", defaultOn: false,
     render: (p, ctx) => {
@@ -139,14 +140,14 @@ export const registrationFilterValue: Record<"payment" | "attendance" | "present
 export const REGISTRATION_COLUMNS = ["payment", "attendance", "presenter"];
 
 export const DEFAULT_COLUMNS = COLUMNS.filter((c) => c.defaultOn).map((c) => c.key);
-/** Column widths as on the Peer Review list. Columns not listed size to what they hold. */
-export const COLUMN_WIDTHS: Record<string, { min?: number; width?: string }> = {
-  // Sized so the default 11 columns fit a 1536px-wide window (a laptop at 125% display scaling) with the menu rail, no sideways scroll.
-  // A long column title wraps to two lines instead of widening its column.
-  id: { min: 88 }, title: { min: 200, width: "clamp(200px, 20vw, 300px)" }, track: { min: 115 }, type: { min: 115 }, status: { min: 125 },
-  submittedAt: { min: 110 }, updatedAt: { min: 110 }, reviewProgress: { min: 110 }, avgScore: { min: 90 }, decision: { min: 115 },
-  payment: { min: 100 }, attendance: { min: 100 }, presenter: { min: 120 },
+/** Column widths in rem (the table is fixed-layout: the same widths for every filter and page of the list, and the table never scrolls sideways at the default columns).
+ *  The Title column takes whatever is left (never under TITLE_MIN_REM); a long column title wraps to two lines instead of widening its column. */
+export const COLUMN_REM: Record<string, number> = {
+  id: 5, track: 7, type: 9.5, status: 8, submittedAt: 7, updatedAt: 7, file: 7, authors: 12, corresponding: 10, email: 12, affiliation: 12,
+  authorCount: 6, reviewProgress: 8, avgScore: 6.5, reviewers: 11, decision: 8, payment: 6.5, attendance: 7.5, presenter: 8,
 };
+export const TITLE_MIN_REM = 12;
+export const columnRem = (key: string) => COLUMN_REM[key] ?? 8;
 
 /* The filters under the column titles. */
 const dateValue = (text: string | null) => { const t = Date.parse(text || ""); return Number.isNaN(t) ? null : t; };

@@ -189,18 +189,18 @@ export function EmailTemplatesPane({ slug, conferenceId, conferenceName, confere
       <div key={id} id={id} data-tour={shownMods[0]?.list[0] && id === `et-${shownMods[0].list[0].key}` ? "et-first-card" : undefined} style={{ border: `1px solid ${flashing ? "var(--primary)" : "var(--border)"}`, boxShadow: flashing ? "0 0 0 4px var(--primary-soft), var(--shadow-card)" : "var(--shadow-card)", scrollMarginTop: 88 }} className="flex flex-col rounded-2xl bg-white p-5 transition-shadow duration-500">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <span style={{ background: tile.bg, color: tile.color }} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><Mail size={16} aria-hidden="true" /></span>
-            <div className="min-w-0"><span className="block truncate text-sm font-bold text-navy">{label}</span>{st.label && <span style={{ background: tone.bg, color: tone.color }} className="mt-0.5 inline-block rounded-full px-1.5 py-0.5 text-[10px] font-bold">{st.label}</span>}</div>
+            <span style={{ background: tile.bg, color: tile.color }} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><Mail size="1rem" aria-hidden="true" /></span>
+            <div className="min-w-0"><span className="block truncate text-sm font-bold text-navy">{label}</span>{st.label && <span style={{ background: tone.bg, color: tone.color }} className="mt-0.5 inline-block rounded-full px-1.5 py-0.5 text-[0.625rem] font-bold">{st.label}</span>}</div>
           </div>
           <Switch label={`${label} on or off`} checked={enabled} onChange={onToggle} disabled={busy} />
         </div>
-        <div className="mb-3 mt-3 flex-1 space-y-1 text-[11.5px] leading-relaxed text-ink-muted">
+        <div className="mb-3 mt-3 flex-1 space-y-1 text-[0.7188rem] leading-relaxed text-ink-muted">
           {when && <div><span className="font-semibold text-ink-faint">When:</span> {when}</div>}
           {to && <div><span className="font-semibold text-ink-faint">To:</span> {main}{also.length > 0 && <span className="text-ink-faint"> · also {also.join(", ")}</span>}</div>}
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-muted pt-3">
-          <div className="min-w-0 truncate text-[11px] text-ink-faint" title={subject}>{subject}</div>
-          <div className="flex shrink-0 items-center gap-2">{extra}<button type="button" onClick={onEdit} aria-label={`Edit ${label}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line text-ink-muted transition-colors hover:border-[var(--primary-soft-border)] hover:text-primary"><Pencil size={13} aria-hidden="true" /></button></div>
+          <div className="min-w-0 truncate text-[0.6875rem] text-ink-faint" title={subject}>{subject}</div>
+          <div className="flex shrink-0 items-center gap-2">{extra}<button type="button" onClick={onEdit} aria-label={`Edit ${label}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line text-ink-muted transition-colors hover:border-[var(--primary-soft-border)] hover:text-primary"><Pencil size="0.8125rem" aria-hidden="true" /></button></div>
         </div>
       </div>
     );
@@ -233,25 +233,25 @@ export function EmailTemplatesPane({ slug, conferenceId, conferenceName, confere
           {/* Toolbar: the module filter (or, in Email Communication, a note) + Create Custom Email. */}
           <div className="mb-6 flex flex-wrap items-start gap-3">
             {authorOnly ? (
-              <p className="min-w-[260px] flex-1 self-center text-sm text-ink-muted">Templates for the submission lifecycle — author-facing emails plus any custom drafts.</p>
+              <p className="min-w-[16.25rem] flex-1 self-center text-sm text-ink-muted">Templates for the submission lifecycle — author-facing emails plus any custom drafts.</p>
             ) : (
-              <div data-tour="et-tabs" role="tablist" aria-label="Filter email templates by module" style={CARD} className="flex min-w-[260px] flex-1 flex-wrap items-center gap-1.5 rounded-2xl bg-white p-1.5">
+              <div data-tour="et-tabs" role="tablist" aria-label="Filter email templates by module" style={CARD} className="flex min-w-[16.25rem] flex-1 flex-wrap items-center gap-1.5 rounded-2xl bg-white p-1.5">
                 {tabs.map(([k, l, n]) => (
-                  <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); window.scrollTo({ top: 0, behavior: "smooth" }); }} style={{ background: tab === k ? "var(--navy)" : "transparent", color: tab === k ? "#FFFFFF" : "var(--ink-soft)" }} className={`flex h-10 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-[13px] font-semibold transition-colors ${tab === k ? "" : "hover:bg-canvas hover:text-navy"}`}>
+                  <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); window.scrollTo({ top: 0, behavior: "smooth" }); }} style={{ background: tab === k ? "var(--navy)" : "transparent", color: tab === k ? "#FFFFFF" : "var(--ink-soft)" }} className={`flex h-10 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-[0.8125rem] font-semibold transition-colors ${tab === k ? "" : "hover:bg-canvas hover:text-navy"}`}>
                     {l}
-                    <span style={{ background: tab === k ? "rgba(255,255,255,0.18)" : "var(--primary-soft)", color: tab === k ? "#FFFFFF" : "var(--primary)" }} className="min-w-[22px] rounded-full px-1.5 py-0.5 text-center text-[11px] font-extrabold">{n}</span>
+                    <span style={{ background: tab === k ? "rgba(255,255,255,0.18)" : "var(--primary-soft)", color: tab === k ? "#FFFFFF" : "var(--primary)" }} className="min-w-[1.375rem] rounded-full px-1.5 py-0.5 text-center text-[0.6875rem] font-extrabold">{n}</span>
                   </button>
                 ))}
               </div>
             )}
-            <button type="button" data-tour="et-create" onClick={openNew} disabled={busy} style={{ border: "1.5px dashed var(--primary-soft-border)" }} className="flex h-[52px] shrink-0 items-center gap-2 rounded-2xl bg-white px-5 text-sm font-bold text-primary transition-colors hover:bg-primary-soft disabled:opacity-50"><Plus size={16} aria-hidden="true" /> Create Custom Email</button>
+            <button type="button" data-tour="et-create" onClick={openNew} disabled={busy} style={{ border: "1.5px dashed var(--primary-soft-border)" }} className="flex h-[3.25rem] shrink-0 items-center gap-2 rounded-2xl bg-white px-5 text-sm font-bold text-primary transition-colors hover:bg-primary-soft disabled:opacity-50"><Plus size="1rem" aria-hidden="true" /> Create Custom Email</button>
           </div>
 
           <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
             <div className="min-w-0 space-y-8">
               {shownMods.map((m) => (
                 <section key={m.key} id={`et-${m.key}`} style={{ scrollMarginTop: 88 }}>
-                  <div className="mb-3 flex items-center gap-2"><h3 className="text-sm font-bold text-navy">{m.label}</h3><span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-extrabold text-ink-muted">{m.list.length}</span></div>
+                  <div className="mb-3 flex items-center gap-2"><h3 className="text-sm font-bold text-navy">{m.label}</h3><span className="rounded-full bg-muted px-1.5 py-0.5 text-[0.625rem] font-extrabold text-ink-muted">{m.list.length}</span></div>
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     {m.list.map((t) => { const c = effective(t); return card(`et-${t.key}`, t.label, t.sendType, t.trigger, t.recipients, c.enabled, plain(c.subject) || t.label, (v) => toggle(t, v), () => openPlatform(t)); })}
                   </div>
@@ -259,10 +259,10 @@ export function EmailTemplatesPane({ slug, conferenceId, conferenceName, confere
               ))}
               {showCustoms && (
                 <section id="et-custom" style={{ scrollMarginTop: 88 }}>
-                  <div className="mb-3 flex items-center gap-2"><h3 className="text-sm font-bold text-navy">Custom emails</h3><span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-extrabold text-ink-muted">{customs.length}</span></div>
+                  <div className="mb-3 flex items-center gap-2"><h3 className="text-sm font-bold text-navy">Custom emails</h3><span className="rounded-full bg-muted px-1.5 py-0.5 text-[0.625rem] font-extrabold text-ink-muted">{customs.length}</span></div>
                   {customs.length === 0 ? <p style={{ border: "1.5px dashed var(--border)" }} className="rounded-2xl p-10 text-center text-sm text-ink-faint">No custom emails yet. Create one and pick it from Send Email.</p> : (
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                      {customs.map((t) => card(`et-${t.key}`, t.label || "Untitled Email", "bulk", "Chair sends it from Send Email", "Chosen audience", t.enabled, t.subject || "No subject yet", (v) => toggleCustom(t, v), () => openCustom(t), <button type="button" onClick={() => { setError(""); setDel({ key: t.key, label: t.label }); }} aria-label={`Delete ${t.label}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger-ink"><Trash2 size={13} aria-hidden="true" /></button>, true))}
+                      {customs.map((t) => card(`et-${t.key}`, t.label || "Untitled Email", "bulk", "Chair sends it from Send Email", "Chosen audience", t.enabled, t.subject || "No subject yet", (v) => toggleCustom(t, v), () => openCustom(t), <button type="button" onClick={() => { setError(""); setDel({ key: t.key, label: t.label }); }} aria-label={`Delete ${t.label}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger-ink"><Trash2 size="0.8125rem" aria-hidden="true" /></button>, true))}
                     </div>
                   )}
                 </section>
@@ -272,8 +272,8 @@ export function EmailTemplatesPane({ slug, conferenceId, conferenceName, confere
 
             {/* "Sections": each module and its emails; click to jump down to it. */}
             {visibleGroups.length > 0 && (
-              <nav aria-label="Email template sections" style={CARD} className="sticky top-20 hidden max-h-[calc(100vh-104px)] flex-col overflow-hidden rounded-2xl bg-white xl:flex">
-                <div className="shrink-0 border-b border-muted px-4 py-3.5"><h4 className="text-xs font-bold text-navy">Sections</h4><p className="mt-0.5 text-[11px] text-ink-muted">{visibleCount} email{visibleCount === 1 ? "" : "s"} · click to jump to one</p></div>
+              <nav aria-label="Email template sections" style={CARD} className="sticky top-20 hidden max-h-[calc(100vh-6.5rem)] flex-col overflow-hidden rounded-2xl bg-white xl:flex">
+                <div className="shrink-0 border-b border-muted px-4 py-3.5"><h4 className="text-xs font-bold text-navy">Sections</h4><p className="mt-0.5 text-[0.6875rem] text-ink-muted">{visibleCount} email{visibleCount === 1 ? "" : "s"} · click to jump to one</p></div>
                 <div className="overflow-y-auto overscroll-contain p-2">
                   {visibleGroups.map((g) => {
                     const active = current === g.id;
@@ -281,12 +281,12 @@ export function EmailTemplatesPane({ slug, conferenceId, conferenceName, confere
                       <div key={g.id} className="mb-1 last:mb-0">
                         <button type="button" onClick={() => { setActiveGroup(g.id); jumpTo(g.id); }} aria-current={active ? "location" : undefined} style={{ background: active ? "var(--primary-soft)" : "transparent", color: active ? "var(--primary)" : "var(--navy)" }} className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-bold transition-colors ${active ? "" : "hover:bg-canvas"}`}>
                           <span className="truncate">{g.label}</span>
-                          <span style={{ background: active ? "#FFFFFF" : "var(--muted)", color: active ? "var(--primary)" : "var(--ink-muted)" }} className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold">{g.cards.length}</span>
+                          <span style={{ background: active ? "#FFFFFF" : "var(--muted)", color: active ? "var(--primary)" : "var(--ink-muted)" }} className="shrink-0 rounded-full px-1.5 py-0.5 text-[0.625rem] font-extrabold">{g.cards.length}</span>
                         </button>
                         <ul style={{ borderLeft: `2px solid ${active ? "var(--primary-soft-border)" : "var(--muted)"}` }} className="mb-1.5 ml-3.5 mt-0.5 pl-1.5">
                           {g.cards.map((c) => (
                             <li key={c.id}>
-                              <button type="button" onClick={() => { setActiveGroup(g.id); jumpTo(c.id); }} title={c.name} style={{ color: flash === c.id ? "var(--primary)" : "var(--ink-soft)" }} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] transition-colors hover:bg-canvas hover:text-navy">
+                              <button type="button" onClick={() => { setActiveGroup(g.id); jumpTo(c.id); }} title={c.name} style={{ color: flash === c.id ? "var(--primary)" : "var(--ink-soft)" }} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[0.75rem] transition-colors hover:bg-canvas hover:text-navy">
                                 <span aria-label={c.enabled ? "Enabled" : "Disabled"} style={{ background: c.enabled ? "var(--success)" : "var(--border-strong)" }} className="h-1.5 w-1.5 shrink-0 rounded-full" />
                                 <span className="truncate">{c.name}</span>
                               </button>
@@ -304,7 +304,7 @@ export function EmailTemplatesPane({ slug, conferenceId, conferenceName, confere
       )}
 
       <Dialog open={del !== null} onClose={() => { if (!busy) setDel(null); }} title="Delete this email?" size="md">
-        {del && (<><p className="text-sm text-ink-soft"><b className="text-navy">{del.label || "Untitled Email"}</b> is deleted for this conference.</p>{error && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{error}</p>}<div className="mt-5 flex justify-end gap-2"><Button variant="outline" onClick={() => setDel(null)} disabled={busy}>Cancel</Button><Button className="bg-danger hover:bg-danger" onClick={() => void removeCustom()} disabled={busy}><Trash2 size={14} aria-hidden="true" /> {busy ? "Deleting…" : "Delete"}</Button></div></>)}
+        {del && (<><p className="text-sm text-ink-soft"><b className="text-navy">{del.label || "Untitled Email"}</b> is deleted for this conference.</p>{error && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{error}</p>}<div className="mt-5 flex justify-end gap-2"><Button variant="outline" onClick={() => setDel(null)} disabled={busy}>Cancel</Button><Button className="bg-danger hover:bg-danger" onClick={() => void removeCustom()} disabled={busy}><Trash2 size="0.875rem" aria-hidden="true" /> {busy ? "Deleting…" : "Delete"}</Button></div></>)}
       </Dialog>
       <FlowToast toast={toast} onClose={closeToast} />
     </>

@@ -38,7 +38,7 @@ export function PaperDetailPage({ conferenceId, paperId }: { conferenceId: strin
       <>
         <PageTitle title="Paper not found" icon={FileText} parent={parent} />
         <Card>
-          <p className="text-[13.5px]" style={{ color: "var(--text-muted)" }}>
+          <p className="text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>
             No paper with this ID. It may have been withdrawn or deleted.
           </p>
         </Card>
@@ -57,15 +57,15 @@ export function PaperDetailPage({ conferenceId, paperId }: { conferenceId: strin
         parent={parent}
         description={c.title}
         actions={
-          <Link href={`/super-admin/conferences/${c.id}`} className="sa-btn inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-semibold bg-white" style={{ border: "1px solid var(--border)", color: "var(--text-soft)" }}>
-            <Library size={15} />
+          <Link href={`/super-admin/conferences/${c.id}`} className="sa-btn inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[0.8125rem] font-semibold bg-white" style={{ border: "1px solid var(--border)", color: "var(--text-soft)" }}>
+            <Library size="0.9375rem" />
             Open {c.acronym}
           </Link>
         }
       />
 
-      <div className="rounded-xl px-4 py-3 mb-6 flex items-start gap-2.5 text-[13px]" style={{ background: "var(--primary-soft)", color: "var(--navy)", border: "1px solid var(--primary-soft-border)" }}>
-        <ShieldCheck size={17} className="shrink-0 mt-px" style={{ color: "var(--primary)" }} />
+      <div className="rounded-xl px-4 py-3 mb-6 flex items-start gap-2.5 text-[0.8125rem]" style={{ background: "var(--primary-soft)", color: "var(--navy)", border: "1px solid var(--primary-soft-border)" }}>
+        <ShieldCheck size="1.0625rem" className="shrink-0 mt-px" style={{ color: "var(--primary)" }} />
         <span>
           <b>Support view, read-only.</b> Reviewers&apos; confidential comments to the chair aren&apos;t shown here, and decisions stay with the chair.
         </span>
@@ -77,15 +77,15 @@ export function PaperDetailPage({ conferenceId, paperId }: { conferenceId: strin
           {p.decision && <Badge tone="neutral">Decision: {p.decision}</Badge>}
           {p.split && (
             <Badge tone="warning">
-              <AlertTriangle size={12} />
+              <AlertTriangle size="0.75rem" />
               Reviewers disagree
             </Badge>
           )}
         </div>
-        <h2 className="text-[19px] font-bold leading-snug mt-3" style={{ color: "var(--text)" }}>
+        <h2 className="text-[1.1875rem] font-bold leading-snug mt-3" style={{ color: "var(--text)" }}>
           {p.title}
         </h2>
-        <dl className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-3 mt-5 text-[13.5px]">
+        <dl className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-3 mt-5 text-[0.8438rem]">
           {[
             ["Track", p.track ?? "—"],
             ["Status", p.status.replace(/_/g, " ")],
@@ -112,7 +112,7 @@ export function PaperDetailPage({ conferenceId, paperId }: { conferenceId: strin
             <CardTitle title="Reviewers" subtitle={`Target ${p.reviewersWanted} per paper`} />
           </div>
           {active.length === 0 ? (
-            <p className="px-6 pb-4 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
+            <p className="px-6 pb-4 text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>
               No reviewer assigned yet.
             </p>
           ) : (
@@ -162,11 +162,11 @@ export function PaperDetailPage({ conferenceId, paperId }: { conferenceId: strin
           )}
           {declined.length > 0 && (
             <div className="px-6 pt-4 pb-2" style={{ borderTop: "1px solid var(--muted)" }}>
-              <p className="text-[12px] font-bold uppercase tracking-wider mb-2" style={{ color: "var(--text-faint)" }}>
+              <p className="text-[0.75rem] font-bold uppercase tracking-wider mb-2" style={{ color: "var(--text-faint)" }}>
                 Declined
               </p>
               {declined.map((d) => (
-                <p key={d.userId} className="text-[13px] py-1" style={{ color: "var(--text-soft)" }}>
+                <p key={d.userId} className="text-[0.8125rem] py-1" style={{ color: "var(--text-soft)" }}>
                   <b style={{ color: "var(--text)" }}>{d.name}</b>
                   {d.declineReason ? ` — ${d.declineReason}` : ""}
                 </p>
@@ -181,7 +181,7 @@ export function PaperDetailPage({ conferenceId, paperId }: { conferenceId: strin
             {(p.authors ?? []).map((a) => (
               <li key={`${a.name}-${a.email}`} className="flex items-start gap-2.5">
                 <Avatar name={a.name || "?"} size={32} />
-                <div className="min-w-0 text-[13px]">
+                <div className="min-w-0 text-[0.8125rem]">
                   <p className="font-semibold" style={{ color: "var(--text)" }}>
                     {a.name}
                     {a.corresponding && (

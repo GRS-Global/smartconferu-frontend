@@ -30,14 +30,14 @@ export function TodoPanel({ todos }: { todos: Todo[] }) {
   const dot = (tone: Todo["tone"]) => (tone === "warning" ? "var(--warning)" : tone === "danger" ? "var(--danger)" : "var(--primary)");
   return (
     // On wide screens the to-do list fills the height the key dates set, and scrolls inside it.
-    <section aria-label="Your to-do list" style={CARD} className="flex max-h-[420px] flex-col overflow-hidden rounded-2xl bg-white lg:absolute lg:inset-0 lg:max-h-none">
+    <section aria-label="Your to-do list" style={CARD} className="flex max-h-[26.25rem] flex-col overflow-hidden rounded-2xl bg-white lg:absolute lg:inset-0 lg:max-h-none">
       <div className="flex shrink-0 items-center justify-between border-b border-muted px-5 py-3.5">
-        <h2 className="text-[15px] font-extrabold text-navy">Your to-do list</h2>
-        {todos.length > 0 && <span style={{ color: "#92400E", background: "var(--warning-soft)" }} className="rounded-full px-2.5 py-0.5 text-[12px] font-bold">{todos.length} thing{todos.length === 1 ? "" : "s"} to do</span>}
+        <h2 className="text-[0.9375rem] font-extrabold text-navy">Your to-do list</h2>
+        {todos.length > 0 && <span style={{ color: "#92400E", background: "var(--warning-soft)" }} className="rounded-full px-2.5 py-0.5 text-[0.75rem] font-bold">{todos.length} thing{todos.length === 1 ? "" : "s"} to do</span>}
       </div>
       {todos.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-5 py-8 text-center">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-success-soft"><Check size={18} aria-hidden="true" className="text-success-ink" /></span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-success-soft"><Check size="1.125rem" aria-hidden="true" className="text-success-ink" /></span>
           <p className="text-sm text-ink-soft">All clear. Nothing needs you right now.</p>
         </div>
       ) : (
@@ -46,10 +46,10 @@ export function TodoPanel({ todos }: { todos: Todo[] }) {
             <li key={`${t.title}-${t.sub}`} className={`flex items-center gap-3.5 px-5 py-3 ${i ? "border-t border-muted" : ""}`}>
               <span aria-hidden="true" style={{ background: dot(t.tone) }} className="h-2.5 w-2.5 shrink-0 rounded-full" />
               <div className="min-w-0 flex-1">
-                <div className="text-[13.5px] font-bold text-navy">{t.title}</div>
-                <div className="truncate text-[12.5px] text-ink-muted">{t.sub}</div>
+                <div className="text-[0.8438rem] font-bold text-navy">{t.title}</div>
+                <div className="truncate text-[0.7813rem] text-ink-muted">{t.sub}</div>
               </div>
-              <DestLink dest={t.dest} className={`shrink-0 rounded-lg px-3 py-1.5 text-[12.5px] font-bold hover:brightness-95 ${t.primary ? PRIMARY : PLAIN}`}>{t.cta}</DestLink>
+              <DestLink dest={t.dest} className={`shrink-0 rounded-lg px-3 py-1.5 text-[0.7813rem] font-bold hover:brightness-95 ${t.primary ? PRIMARY : PLAIN}`}>{t.cta}</DestLink>
             </li>
           ))}
         </ul>
@@ -81,7 +81,7 @@ export function NumbersStrip({ n }: { n: Numbers }) {
           style={{ borderLeft: i ? "1px solid var(--muted)" : "none", background: it.warn && it.value ? "var(--warning-soft)" : it.sub ? "rgba(238,242,255,0.45)" : "#FFFFFF" }}
           className="flex min-w-0 flex-1 basis-0 flex-col items-start justify-center gap-0.5 px-3.5 py-3"
         >
-          {it.sub && <span className="text-[10px] font-bold uppercase leading-none tracking-wide text-ink-faint">Accepted</span>}
+          {it.sub && <span className="text-[0.625rem] font-bold uppercase leading-none tracking-wide text-ink-faint">Accepted</span>}
           <b style={{ color: it.value ? it.color || "var(--navy)" : "var(--border-strong)" }} className="text-xl leading-tight"><AnimatedNumber value={it.value} /></b>
           <span className="text-xs font-semibold leading-tight text-ink-muted">{it.label}</span>
         </div>
@@ -111,9 +111,9 @@ export function WrapUp({ acronym, flyerCount, presented, certificates = 0, feedb
   return (
     <section aria-label="Wrap-up" className="hd-rise flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <Sparkles size={16} aria-hidden="true" className="text-primary" />
-        <h2 className="text-[15px] font-extrabold text-navy">{acronym} has finished</h2>
-        {items.length > 0 && <span className="text-[13px] font-semibold text-ink-muted">· here&apos;s everything you got from it</span>}
+        <Sparkles size="1rem" aria-hidden="true" className="text-primary" />
+        <h2 className="text-[0.9375rem] font-extrabold text-navy">{acronym} has finished</h2>
+        {items.length > 0 && <span className="text-[0.8125rem] font-semibold text-ink-muted">· here&apos;s everything you got from it</span>}
       </div>
       <div className={`grid grid-cols-1 gap-3.5 ${items.length > 2 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
         {items.map((it, i) => {
@@ -121,13 +121,13 @@ export function WrapUp({ acronym, flyerCount, presented, certificates = 0, feedb
           return (
             <div key={it.key} style={{ ...CARD, ...rise(i + 1) }} className="hd-rise hd-lift flex flex-col gap-3 rounded-2xl bg-white p-4">
               <div className="flex items-start gap-3">
-                <span aria-hidden="true" style={{ background: it.bg, color: it.tone }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><Icon size={18} /></span>
+                <span aria-hidden="true" style={{ background: it.bg, color: it.tone }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><Icon size="1.125rem" /></span>
                 <div className="min-w-0">
-                  <div className="text-[14px] font-extrabold leading-tight text-navy">{it.title}</div>
-                  <div className="mt-0.5 text-[12.5px] leading-snug text-ink-muted">{it.sub}</div>
+                  <div className="text-[0.875rem] font-extrabold leading-tight text-navy">{it.title}</div>
+                  <div className="mt-0.5 text-[0.7813rem] leading-snug text-ink-muted">{it.sub}</div>
                 </div>
               </div>
-              <DestLink dest={it.dest} className={`mt-auto inline-flex items-center gap-1 self-start rounded-lg px-3.5 py-2 text-[13px] font-bold hover:brightness-95 ${it.primary ? PRIMARY : PLAIN}`}>{it.cta} <ChevronRight size={14} aria-hidden="true" /></DestLink>
+              <DestLink dest={it.dest} className={`mt-auto inline-flex items-center gap-1 self-start rounded-lg px-3.5 py-2 text-[0.8125rem] font-bold hover:brightness-95 ${it.primary ? PRIMARY : PLAIN}`}>{it.cta} <ChevronRight size="0.875rem" aria-hidden="true" /></DestLink>
             </div>
           );
         })}

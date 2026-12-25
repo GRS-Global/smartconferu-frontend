@@ -42,7 +42,7 @@ export function MyRequestsPage() {
   const crumbs = [{ label: "Conferences", href: "/dashboard" }, { label: "My Requests" }];
   if (state.status === "auth") return <><PageHeader title="My Requests" breadcrumbs={crumbs} /><SessionEnded /></>;
   if (state.status === "loading") return <><PageHeader title="My Requests" breadcrumbs={crumbs} /><div role="status" aria-label="Loading your requests" className="p-4 sm:p-8"><div className="h-48 animate-pulse rounded-2xl border border-line bg-white" /></div></>;
-  if (state.status === "error") return <><PageHeader title="My Requests" breadcrumbs={crumbs} /><div role="alert" className="m-8 flex items-center gap-3 rounded-2xl border border-danger bg-danger-soft p-5 text-sm font-semibold text-danger-ink"><TriangleAlert size={18} aria-hidden="true" /> {state.message}<Button variant="outline" onClick={load} className="ml-auto">Try again</Button></div></>;
+  if (state.status === "error") return <><PageHeader title="My Requests" breadcrumbs={crumbs} /><div role="alert" className="m-8 flex items-center gap-3 rounded-2xl border border-danger bg-danger-soft p-5 text-sm font-semibold text-danger-ink"><TriangleAlert size="1.125rem" aria-hidden="true" /> {state.message}<Button variant="outline" onClick={load} className="ml-auto">Try again</Button></div></>;
   // Waiting requests first; the order inside each group is kept (the list arrives newest first).
   const rows = [...state.rows.filter((r) => r.status === "pending"), ...state.rows.filter((r) => r.status !== "pending")];
   const open = (r: ConferenceRequest) => {
@@ -62,14 +62,14 @@ export function MyRequestsPage() {
             <h2 className="mb-1 text-base font-bold text-navy">Conference Requests <span className="font-medium text-ink-faint">({rows.length})</span></h2>
             <p className="text-sm text-ink-muted">Requests to host a new conference on Smartconferu. Pending requests come first. Click a row to see its details and status. An approved request opens the conference itself.</p>
           </div>
-          <Link href="/create-conference" className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-hover"><PlusCircle size={16} aria-hidden="true" /> Create New Conference</Link>
+          <Link href="/create-conference" className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-hover"><PlusCircle size="1rem" aria-hidden="true" /> Create New Conference</Link>
         </div>
         {rows.length === 0 ? (
           <div className="rounded-xl border-[1.5px] border-dashed border-primary bg-primary-soft p-10 text-center">
-            <Building2 size={26} className="mx-auto mb-3 text-primary" aria-hidden="true" />
+            <Building2 size="1.625rem" className="mx-auto mb-3 text-primary" aria-hidden="true" />
             <p className="mb-1 text-sm font-semibold text-navy">You haven&apos;t requested a new conference yet</p>
             <p className="mb-4 text-xs text-ink-muted">Request one to start hosting a call for papers and submissions on Smartconferu.</p>
-            <Link href="/create-conference" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover"><PlusCircle size={16} aria-hidden="true" /> Create your first request</Link>
+            <Link href="/create-conference" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover"><PlusCircle size="1rem" aria-hidden="true" /> Create your first request</Link>
           </div>
         ) : (
           <div style={CARD} className="overflow-x-auto rounded-2xl bg-white">
@@ -84,7 +84,7 @@ export function MyRequestsPage() {
                       <td className="px-5 py-4"><span className="font-semibold text-ink">{r.title || "—"}</span>{(r.status === "rejected" || r.status === "cancelled") && r.decidedNote && <span className="mt-0.5 block text-xs text-ink-muted">{r.status === "cancelled" ? "Your reason: " : ""}“{r.decidedNote}”</span>}</td>
                       <td className="px-5 py-4 text-ink-muted">{showDate(r.submittedAt)}</td>
                       <td className="px-5 py-4"><span style={{ background: cfg.bg, color: cfg.color }} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"><span style={{ background: cfg.color }} className="h-1.5 w-1.5 rounded-full" />{cfg.label}</span></td>
-                      <td className="px-5 py-4 text-right"><ChevronRight size={16} className="text-ink-faint" aria-hidden="true" /></td>
+                      <td className="px-5 py-4 text-right"><ChevronRight size="1rem" className="text-ink-faint" aria-hidden="true" /></td>
                     </tr>
                   );
                 })}</PagedRows>

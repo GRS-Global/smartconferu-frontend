@@ -142,13 +142,13 @@ export function AffiliationsEditor({ profile, save, onDone, onCancel }: EditorPr
             <div key={a.id} className={`rounded-xl border px-4 py-4 ${a.primary && multi ? "border-primary-soft-border bg-primary-soft/40" : "border-line bg-white"}`}>
               <div className="mb-3.5 flex items-center gap-3">
                 {multi ? <RadioChoice checked={a.primary} onSelect={() => makePrimary(a.id)}>{a.primary ? "Primary affiliation" : "Make primary"}</RadioChoice>
-                  : <span className="text-[13px] font-semibold text-ink-soft">Primary affiliation</span>}
+                  : <span className="text-[0.8125rem] font-semibold text-ink-soft">Primary affiliation</span>}
                 <div className="ml-auto flex items-center gap-1">
                   {before.some((b) => b.id === a.id) && (
                     <button type="button" onClick={() => endHere(a)} title="Moves this to your past affiliations, ending this month" className="h-8 rounded-lg px-2.5 text-xs font-semibold text-ink-muted hover:bg-canvas hover:text-navy">I no longer work here</button>
                   )}
                   {(multi || before.length > 0) && (
-                    <button type="button" onClick={() => drop(a.id)} aria-label={`Remove ${a.inst.name || "this affiliation"}`} title="Remove" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger-ink"><Trash2 size={15} aria-hidden="true" /></button>
+                    <button type="button" onClick={() => drop(a.id)} aria-label={`Remove ${a.inst.name || "this affiliation"}`} title="Remove" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger-ink"><Trash2 size="0.9375rem" aria-hidden="true" /></button>
                   )}
                 </div>
               </div>
@@ -171,8 +171,8 @@ export function AffiliationsEditor({ profile, save, onDone, onCancel }: EditorPr
         })}
 
         {ended.length > 0 && (
-          <p className="flex flex-wrap items-center gap-2 rounded-lg bg-canvas px-3.5 py-2.5 text-[13px] text-ink-soft">
-            <Briefcase size={14} className="shrink-0" aria-hidden="true" />
+          <p className="flex flex-wrap items-center gap-2 rounded-lg bg-canvas px-3.5 py-2.5 text-[0.8125rem] text-ink-soft">
+            <Briefcase size="0.875rem" className="shrink-0" aria-hidden="true" />
             Will move to past affiliations on save: <b className="text-navy">{ended.map((a) => a.institution).join(", ")}</b>
             <button type="button" onClick={() => { setList((l) => [...l, ...ended.map((a) => ({ ...a, primary: !l.length && a === ended[0] }))]); setEnded([]); }} className="font-semibold text-primary hover:underline">Undo</button>
           </p>
@@ -180,23 +180,23 @@ export function AffiliationsEditor({ profile, save, onDone, onCancel }: EditorPr
 
         {list.length < AFFILIATIONS_MAX ? (
           <button type="button" onClick={() => setList((l) => [...l, blank(l.length === 0)])} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-dashed border-line-strong text-sm font-semibold text-primary hover:bg-primary-soft">
-            <Plus size={15} aria-hidden="true" /> Add another affiliation <span className="font-medium text-ink-muted">({list.length} of {AFFILIATIONS_MAX})</span>
+            <Plus size="0.9375rem" aria-hidden="true" /> Add another affiliation <span className="font-medium text-ink-muted">({list.length} of {AFFILIATIONS_MAX})</span>
           </button>
-        ) : <p className="text-[13px] text-ink-muted">You can list up to {AFFILIATIONS_MAX} current affiliations.</p>}
+        ) : <p className="text-[0.8125rem] text-ink-muted">You can list up to {AFFILIATIONS_MAX} current affiliations.</p>}
 
         <div className="mt-1 border-t border-muted pt-4">
           <div className="mb-2.5 text-xs font-bold uppercase tracking-[0.04em] text-ink-muted">Past affiliations{past.length ? ` · ${past.length}` : ""}</div>
-          {past.length === 0 && !pastDraft && <p className="mb-2.5 text-[13px] text-ink-muted">None yet. When you leave an institution, use “I no longer work here” — or add earlier ones below.</p>}
+          {past.length === 0 && !pastDraft && <p className="mb-2.5 text-[0.8125rem] text-ink-muted">None yet. When you leave an institution, use “I no longer work here” — or add earlier ones below.</p>}
           {past.length > 0 && (
             <ul className="mb-2.5 flex flex-col">
               {past.map((a, i) => (
                 <li key={a.id} className={`flex items-center gap-3 py-2.5 ${i ? "border-t border-muted" : ""}`}>
-                  <Building2 size={16} className="shrink-0 text-ink-muted" aria-hidden="true" />
+                  <Building2 size="1rem" className="shrink-0 text-ink-muted" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold text-navy">{a.institution}</div>
                     <div className="text-xs text-ink-muted">{[pastAffiliationPeriod(a), affiliationRelationshipLabel(a)].filter(Boolean).join(" · ")}</div>
                   </div>
-                  <button type="button" onClick={() => setPast((l) => l.filter((x) => x.id !== a.id))} aria-label={`Remove ${a.institution}`} title="Remove" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger-ink"><Trash2 size={15} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => setPast((l) => l.filter((x) => x.id !== a.id))} aria-label={`Remove ${a.institution}`} title="Remove" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger-ink"><Trash2 size="0.9375rem" aria-hidden="true" /></button>
                 </li>
               ))}
             </ul>
@@ -222,11 +222,11 @@ export function AffiliationsEditor({ profile, save, onDone, onCancel }: EditorPr
               </div>
             </div>
           ) : (
-            <button type="button" onClick={() => setPastDraft(blankPast())} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary hover:underline"><Plus size={14} aria-hidden="true" /> Add a past affiliation</button>
+            <button type="button" onClick={() => setPastDraft(blankPast())} className="inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-primary hover:underline"><Plus size="0.875rem" aria-hidden="true" /> Add a past affiliation</button>
           )}
         </div>
 
-        <p className="text-[13px] leading-normal text-ink-muted">Your primary is shown under your name and pre-filled on new submissions and certificates. <b className="text-ink-soft">All</b> current ones are used to detect conflicts of interest during peer review.</p>
+        <p className="text-[0.8125rem] leading-normal text-ink-muted">Your primary is shown under your name and pre-filled on new submissions and certificates. <b className="text-ink-soft">All</b> current ones are used to detect conflicts of interest during peer review.</p>
       </div>
     </SectionCard>
   );

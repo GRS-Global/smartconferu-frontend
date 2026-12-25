@@ -121,24 +121,24 @@ export function AdminAuthShell({ children }: { children: ReactNode }) {
 
       <main className="flex-1 min-w-0 flex flex-col">
         <div className="flex-1 flex items-center justify-center px-5 sm:px-10 py-10 lg:py-16 [@media(max-height:820px)]:lg:py-8">
-          <div className="w-full max-w-[400px]">
+          <div className="w-full max-w-[25rem]">
             {children}
 
-            <p className="mt-8 pt-6 border-t text-[13.5px]" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>
+            <p className="mt-8 pt-6 border-t text-[0.8438rem]" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>
               Author, reviewer or chair?{" "}
               <a href="/login" className="sa-focus inline-flex items-center gap-1 font-semibold hover:underline underline-offset-2" style={{ color: "var(--primary)" }}>
-                Sign in to Smartconferu <ArrowRight size={14} />
+                Sign in to Smartconferu <ArrowRight size="0.875rem" />
               </a>
             </p>
           </div>
         </div>
 
         <footer className="px-5 sm:px-10 pb-8">
-          <div className="max-w-[400px] mx-auto flex items-start gap-3">
+          <div className="max-w-[25rem] mx-auto flex items-start gap-3">
             <span className="w-8 h-8 rounded-lg inline-flex items-center justify-center shrink-0" style={{ background: "var(--muted)", color: "var(--text-soft)" }}>
-              <Lock size={15} />
+              <Lock size="0.9375rem" />
             </span>
-            <div className="text-[12.5px] leading-snug">
+            <div className="text-[0.7813rem] leading-snug">
               <p className="font-semibold" style={{ color: "var(--text-soft)" }}>
                 Restricted administrative area
               </p>
@@ -158,7 +158,7 @@ function TrustedIndicator({ until }: { until: Date }) {
   return (
     <div className="flex items-center gap-3 mb-8 sa-pop">
       <span className="w-2.5 h-2.5 rounded-full" style={{ background: "var(--success)", boxShadow: "0 0 0 4px var(--success-soft)" }} aria-hidden="true" />
-      <p className="text-[12.5px] font-medium" style={{ color: "var(--text-muted)" }}>
+      <p className="text-[0.7813rem] font-medium" style={{ color: "var(--text-muted)" }}>
         <span style={{ color: "var(--text)" }}>Trusted device</span> · password only until {fmtTrustDate(until)}
       </p>
     </div>
@@ -185,7 +185,7 @@ function StepIndicator({ step }: { step: 1 | 2 }) {
         </span>
         {dot(2)}
       </div>
-      <p className="text-[12.5px] font-medium" style={{ color: "var(--text-muted)" }}>
+      <p className="text-[0.7813rem] font-medium" style={{ color: "var(--text-muted)" }}>
         <span style={{ color: "var(--text)" }}>Step {step} of 2</span> · {step === 1 ? "Password" : "Verification code"}
       </p>
     </div>
@@ -195,10 +195,10 @@ function StepIndicator({ step }: { step: 1 | 2 }) {
 export function AccessBadge() {
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] font-semibold uppercase tracking-[0.08em]"
+      className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[0.7188rem] font-semibold uppercase tracking-[0.08em]"
       style={{ background: "var(--primary-soft)", color: "var(--primary)", border: "1px solid var(--primary-soft-border)" }}
     >
-      <ShieldCheck size={13} strokeWidth={2.2} /> Super admin access
+      <ShieldCheck size="0.8125rem" strokeWidth={2.2} /> Super admin access
     </span>
   );
 }
@@ -206,10 +206,10 @@ export function AccessBadge() {
 export function Heading({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
-      <h1 className="text-[26px] sm:text-[28px] font-bold tracking-[-0.02em] leading-tight mt-4" style={{ color: "var(--text)" }}>
+      <h1 className="text-[1.625rem] sm:text-[1.75rem] font-bold tracking-[-0.02em] leading-tight mt-4" style={{ color: "var(--text)" }}>
         {title}
       </h1>
-      <p className="text-[14.5px] leading-relaxed mt-2 mb-8" style={{ color: "var(--text-muted)" }}>
+      <p className="text-[0.9063rem] leading-relaxed mt-2 mb-8" style={{ color: "var(--text-muted)" }}>
         {children}
       </p>
     </>
@@ -219,8 +219,8 @@ export function Heading({ title, children }: { title: string; children: ReactNod
 export function Notice({ tone, icon: Icon, role, children }: { tone: "danger" | "info"; icon: LucideIcon; role?: "alert" | "status"; children: ReactNode }) {
   const colors = tone === "danger" ? { background: "var(--danger-soft)", color: "var(--danger-ink)" } : { background: "var(--muted)", color: "var(--text-soft)" };
   return (
-    <div role={role} className="sa-pop flex gap-2.5 text-[13px] leading-snug rounded-[10px] px-3.5 py-3 mb-5" style={colors}>
-      <Icon size={16} className="shrink-0 mt-px" style={{ color: tone === "info" ? "var(--primary)" : undefined }} aria-hidden="true" />
+    <div role={role} className="sa-pop flex gap-2.5 text-[0.8125rem] leading-snug rounded-[10px] px-3.5 py-3 mb-5" style={colors}>
+      <Icon size="1rem" className="shrink-0 mt-px" style={{ color: tone === "info" ? "var(--primary)" : undefined }} aria-hidden="true" />
       <div>{children}</div>
     </div>
   );
@@ -228,8 +228,8 @@ export function Notice({ tone, icon: Icon, role, children }: { tone: "danger" | 
 
 export function FieldError({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} className="flex items-center gap-1.5 text-[12.5px] font-medium mt-2" style={{ color: "var(--danger-ink)" }}>
-      <CircleAlert size={14} aria-hidden="true" />
+    <p id={id} className="flex items-center gap-1.5 text-[0.7813rem] font-medium mt-2" style={{ color: "var(--danger-ink)" }}>
+      <CircleAlert size="0.875rem" aria-hidden="true" />
       {children}
     </p>
   );
@@ -240,7 +240,7 @@ export function SubmitButton({ busy, disabled, busyLabel, children }: { busy: bo
     <button type="submit" className="sa-auth-btn cursor-pointer" disabled={disabled || busy} aria-busy={busy}>
       {busy ? (
         <>
-          <Loader2 size={18} className="sa-spin" aria-hidden="true" />
+          <Loader2 size="1.125rem" className="sa-spin" aria-hidden="true" />
           {busyLabel}
         </>
       ) : (
@@ -327,11 +327,11 @@ function PasswordStep(props: {
       )}
 
       <div className="mb-5">
-        <label htmlFor="sa-email" className="block text-[13.5px] font-medium mb-2" style={{ color: "var(--text)" }}>
+        <label htmlFor="sa-email" className="block text-[0.8438rem] font-medium mb-2" style={{ color: "var(--text)" }}>
           Work email
         </label>
         <div className="relative">
-          <Mail size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-faint)" }} aria-hidden="true" />
+          <Mail size="1.0625rem" className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-faint)" }} aria-hidden="true" />
           <input
             id="sa-email"
             type="email"
@@ -355,19 +355,19 @@ function PasswordStep(props: {
 
       <div className="mb-6">
         <div className="flex items-center justify-between mb-2">
-          <label htmlFor="sa-password" className="text-[13.5px] font-medium" style={{ color: "var(--text)" }}>
+          <label htmlFor="sa-password" className="text-[0.8438rem] font-medium" style={{ color: "var(--text)" }}>
             Password
           </label>
           <Link
             href={email.trim() ? `/super-admin/forgot-password?email=${encodeURIComponent(email.trim())}` : "/super-admin/forgot-password"}
-            className="sa-focus text-[13px] font-medium hover:underline underline-offset-2 cursor-pointer"
+            className="sa-focus text-[0.8125rem] font-medium hover:underline underline-offset-2 cursor-pointer"
             style={{ color: "var(--primary)" }}
           >
             Forgot password?
           </Link>
         </div>
         <div className="relative">
-          <Lock size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-faint)" }} aria-hidden="true" />
+          <Lock size="1.0625rem" className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-faint)" }} aria-hidden="true" />
           <input
             id="sa-password"
             type={showPw ? "text" : "password"}
@@ -393,36 +393,36 @@ function PasswordStep(props: {
             className="sa-focus absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center rounded-lg transition-colors hover:bg-[var(--muted)] cursor-pointer"
             style={{ color: "var(--text-muted)" }}
           >
-            {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
+            {showPw ? <EyeOff size="1.0625rem" /> : <Eye size="1.0625rem" />}
           </button>
         </div>
         {missing.password ? (
           <FieldError id="sa-password-msg">{missing.password}</FieldError>
         ) : (
           capsLock && (
-            <p className="flex items-center gap-1.5 text-[12.5px] font-medium mt-2" style={{ color: "var(--warning-ink)" }} role="status">
-              <CircleAlert size={14} aria-hidden="true" /> Caps Lock is on
+            <p className="flex items-center gap-1.5 text-[0.7813rem] font-medium mt-2" style={{ color: "var(--warning-ink)" }} role="status">
+              <CircleAlert size="0.875rem" aria-hidden="true" /> Caps Lock is on
             </p>
           )
         )}
       </div>
 
-      <label className="inline-flex items-center gap-2.5 text-[13.5px] mb-6 select-none" style={{ color: "var(--text-soft)" }}>
+      <label className="inline-flex items-center gap-2.5 text-[0.8438rem] mb-6 select-none" style={{ color: "var(--text-soft)" }}>
         <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="w-4 h-4 rounded accent-[var(--primary)] cursor-pointer" />
         Keep me signed in on this device
       </label>
 
       <SubmitButton busy={busy} busyLabel="Checking…">
-        {trusted ? "Sign in" : "Continue"} <ArrowRight size={17} className="sa-arrow" aria-hidden="true" />
+        {trusted ? "Sign in" : "Continue"} <ArrowRight size="1.0625rem" className="sa-arrow" aria-hidden="true" />
       </SubmitButton>
-      <p className="flex items-center justify-center gap-1.5 text-[12.5px] mt-3" style={{ color: "var(--text-muted)" }}>
+      <p className="flex items-center justify-center gap-1.5 text-[0.7813rem] mt-3" style={{ color: "var(--text-muted)" }}>
         {trusted ? (
           <>
-            <ShieldCheck size={13} aria-hidden="true" style={{ color: "var(--success-ink)" }} /> This device is trusted, so no code is needed
+            <ShieldCheck size="0.8125rem" aria-hidden="true" style={{ color: "var(--success-ink)" }} /> This device is trusted, so no code is needed
           </>
         ) : (
           <>
-            <KeyRound size={13} aria-hidden="true" /> Next, you&apos;ll enter a {CODE_LENGTH}-digit code
+            <KeyRound size="0.8125rem" aria-hidden="true" /> Next, you&apos;ll enter a {CODE_LENGTH}-digit code
           </>
         )}
       </p>
@@ -557,7 +557,7 @@ function CodeStep(props: {
             maxLength={CODE_LENGTH}
             autoFocus={i === 0}
             aria-label={`Digit ${i + 1} of ${CODE_LENGTH}`}
-            className="sa-auth-input !h-[54px] !w-0 flex-1 !px-0 text-center !text-[20px] font-semibold"
+            className="sa-auth-input !h-[3.375rem] !w-0 flex-1 !px-0 text-center !text-[1.25rem] font-semibold"
           />
         ))}
       </div>
@@ -566,10 +566,10 @@ function CodeStep(props: {
         <label className="flex items-start gap-2.5 mb-6 select-none">
           <input type="checkbox" checked={trust} onChange={(e) => setTrust(e.target.checked)} className="w-4 h-4 mt-0.5 rounded accent-[var(--primary)] cursor-pointer" aria-describedby="sa-trust-help" />
           <span>
-            <span className="block text-[13.5px]" style={{ color: "var(--text-soft)" }}>
+            <span className="block text-[0.8438rem]" style={{ color: "var(--text-soft)" }}>
               Trust this device for {TRUST_DAYS} days
             </span>
-            <span id="sa-trust-help" className="block text-[12.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+            <span id="sa-trust-help" className="block text-[0.7813rem] mt-0.5" style={{ color: "var(--text-muted)" }}>
               You won&apos;t be asked for a code here until then. Don&apos;t tick this on a shared computer.
             </span>
           </span>
@@ -577,12 +577,12 @@ function CodeStep(props: {
       )}
 
       <SubmitButton busy={busy} disabled={!complete} busyLabel="Verifying…">
-        <ShieldCheck size={17} aria-hidden="true" /> Verify and sign in
+        <ShieldCheck size="1.0625rem" aria-hidden="true" /> Verify and sign in
       </SubmitButton>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 mt-4 text-[13px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 mt-4 text-[0.8125rem]">
         <button type="button" onClick={onBack} className="sa-focus inline-flex items-center gap-1.5 font-medium cursor-pointer" style={{ color: "var(--text-soft)" }}>
-          <ArrowLeft size={15} aria-hidden="true" /> Back
+          <ArrowLeft size="0.9375rem" aria-hidden="true" /> Back
         </button>
         {factor === "email" && (
           <button
@@ -598,15 +598,15 @@ function CodeStep(props: {
       </div>
 
       {devCode ? (
-        <div className="mt-8 rounded-xl px-4 py-3 flex items-center gap-2 text-[12.5px]" style={{ background: "var(--canvas)", border: "1px solid var(--border)", color: "var(--text-muted)" }}>
-          <span className="rounded px-1.5 py-px text-[10px] font-semibold uppercase tracking-[0.08em]" style={{ background: "var(--muted)", border: "1px solid var(--border)" }}>
+        <div className="mt-8 rounded-xl px-4 py-3 flex items-center gap-2 text-[0.7813rem]" style={{ background: "var(--canvas)", border: "1px solid var(--border)", color: "var(--text-muted)" }}>
+          <span className="rounded px-1.5 py-px text-[0.625rem] font-semibold uppercase tracking-[0.08em]" style={{ background: "var(--muted)", border: "1px solid var(--border)" }}>
             Development
           </span>
           No email is sent yet, so the code was filled in for you.
         </div>
       ) : (
         factor === "email" && (
-          <p className="mt-6 text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+          <p className="mt-6 text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>
             Not in your inbox? Check spam. The code works once.
           </p>
         )
@@ -627,8 +627,8 @@ function BrandBackground() {
   return (
     <>
       <div className="absolute inset-0" style={{ background: "var(--gradient-header)" }} />
-      <div className="absolute -top-56 -right-40 w-[620px] h-[620px] rounded-full" style={{ background: "radial-gradient(circle,rgba(99,102,241,0.28),rgba(99,102,241,0) 62%)" }} />
-      <div className="absolute -bottom-64 -left-40 w-[560px] h-[560px] rounded-full" style={{ background: "radial-gradient(circle,rgba(124, 58, 237,0.22),rgba(124, 58, 237,0) 65%)" }} />
+      <div className="absolute -top-56 -right-40 w-[38.75rem] h-[38.75rem] rounded-full" style={{ background: "radial-gradient(circle,rgba(99,102,241,0.28),rgba(99,102,241,0) 62%)" }} />
+      <div className="absolute -bottom-64 -left-40 w-[35rem] h-[35rem] rounded-full" style={{ background: "radial-gradient(circle,rgba(124, 58, 237,0.22),rgba(124, 58, 237,0) 65%)" }} />
       <div
         className="absolute inset-0"
         style={{
@@ -646,21 +646,21 @@ function BrandPanel() {
   return (
     <aside className="hidden lg:flex relative lg:sticky lg:top-0 lg:self-start lg:h-screen lg:w-[46%] xl:w-1/2 shrink-0 overflow-hidden">
       <BrandBackground />
-      <div className="relative z-[1] flex flex-col w-full max-w-[760px] 2xl:max-w-[860px] mx-auto px-10 xl:px-14 py-8 [@media(min-height:900px)]:py-10">
+      <div className="relative z-[1] flex flex-col w-full max-w-[47.5rem] 2xl:max-w-[53.75rem] mx-auto px-10 xl:px-14 py-8 [@media(min-height:900px)]:py-10">
         <span className="inline-flex self-start rounded-xl bg-white px-3.5 py-2" style={{ boxShadow: "0 6px 20px rgba(0,0,0,0.25)" }}>
           <Image src="/smartconferu-lockup.png" alt="Smartconferu" width={111} height={28} className="h-7 w-auto" />
         </span>
 
         <div className="mt-8 [@media(min-height:900px)]:mt-12">
-          <p className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--primary-soft-border)" }}>
+          <p className="inline-flex items-center gap-2 text-[0.75rem] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--primary-soft-border)" }}>
             <span className="w-6 h-px" style={{ background: "var(--primary-soft-border)" }} /> Super Admin Console
           </p>
-          <h2 className="text-white text-[30px] xl:text-[36px] font-bold leading-[1.15] tracking-[-0.02em] mt-3">
+          <h2 className="text-white text-[1.875rem] xl:text-[2.25rem] font-bold leading-[1.15] tracking-[-0.02em] mt-3">
             One command center for
             <br />
             <span style={{ background: "linear-gradient(90deg,#C4B5FD 0%,#C4B5FD 45%,#67E8F9 100%)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>every conference.</span>
           </h2>
-          <p className="text-[14.5px] leading-relaxed mt-3 max-w-[440px] [@media(max-height:780px)]:hidden" style={{ color: "rgba(255,255,255,0.62)" }}>
+          <p className="text-[0.9063rem] leading-relaxed mt-3 max-w-[27.5rem] [@media(max-height:780px)]:hidden" style={{ color: "rgba(255,255,255,0.62)" }}>
             Oversee conferences, licenses, CFPs and platform-wide operations from one secure workspace.
           </p>
         </div>
@@ -676,10 +676,10 @@ function BrandPanel() {
         <dl className="grid grid-cols-3 mt-6 pt-5 border-t [@media(max-height:800px)]:mt-4 [@media(max-height:800px)]:pt-4" style={{ borderColor: "rgba(255,255,255,0.12)" }}>
           {PUBLIC_STATS.map(([n, label], i) => (
             <div key={label} className={`flex flex-col items-center text-center ${i ? "border-l" : ""}`} style={{ borderColor: "rgba(255,255,255,0.14)" }}>
-              <dt className="text-[12px] mt-0.5" style={{ color: "rgba(255,255,255,0.55)" }}>
+              <dt className="text-[0.75rem] mt-0.5" style={{ color: "rgba(255,255,255,0.55)" }}>
                 {label}
               </dt>
-              <dd className="order-first text-white text-[20px] font-semibold tracking-tight">{n}</dd>
+              <dd className="order-first text-white text-[1.25rem] font-semibold tracking-tight">{n}</dd>
             </div>
           ))}
         </dl>
@@ -694,14 +694,14 @@ function MobileHeader() {
   return (
     <header className="lg:hidden relative overflow-hidden">
       <BrandBackground />
-      <div className="relative z-[1] max-w-[400px] mx-auto box-content px-5 sm:px-10 pt-5 pb-6">
+      <div className="relative z-[1] max-w-[25rem] mx-auto box-content px-5 sm:px-10 pt-5 pb-6">
         <span className="inline-flex rounded-lg bg-white px-3 py-1.5" style={{ boxShadow: "0 6px 20px rgba(0,0,0,0.25)" }}>
           <Image src="/smartconferu-lockup.png" alt="Smartconferu" width={95} height={24} className="h-6 w-auto" />
         </span>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] mt-6" style={{ color: "var(--primary-soft-border)" }}>
+        <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] mt-6" style={{ color: "var(--primary-soft-border)" }}>
           Super Admin Console
         </p>
-        <p className="text-white text-[19px] font-bold leading-snug tracking-[-0.01em] mt-1.5 max-w-[340px]">One command center for every conference.</p>
+        <p className="text-white text-[1.1875rem] font-bold leading-snug tracking-[-0.01em] mt-1.5 max-w-[21.25rem]">One command center for every conference.</p>
       </div>
     </header>
   );

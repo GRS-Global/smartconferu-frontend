@@ -113,11 +113,11 @@ function Designer({ slug, dbId, design, receiptConference, initialSettings, init
       download: (doc: StudioDoc) => downloadReceiptPdf({ ...sample, design: { id: design.id, name: design.name, templateKey: design.templateKey, design: doc } }),
       error: saveError,
       toolbarExtra: inUse
-        ? <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-[11.5px] font-bold text-success-ink" title="Every receipt of the conference is drawn with this design"><CheckCircle2 size={13} aria-hidden="true" />In use for every receipt</span>
+        ? <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-[0.7188rem] font-bold text-success-ink" title="Every receipt of the conference is drawn with this design"><CheckCircle2 size="0.8125rem" aria-hidden="true" />In use for every receipt</span>
         : (
-          <span style={{ border: "1px solid var(--warning-border)" }} className="inline-flex items-center gap-2 rounded-full bg-warning-soft py-0.5 pl-2.5 pr-0.5 text-[11.5px] font-semibold text-warning-ink">
+          <span style={{ border: "1px solid var(--warning-border)" }} className="inline-flex items-center gap-2 rounded-full bg-warning-soft py-0.5 pl-2.5 pr-0.5 text-[0.7188rem] font-semibold text-warning-ink">
             Not in use: receipts use another design
-            <button type="button" disabled={using} onClick={() => { void putInUse(); }} className="rounded-full bg-primary px-2.5 py-1 text-[11px] font-bold text-white hover:bg-primary-hover disabled:opacity-60">{using ? "Switching…" : "Use this design"}</button>
+            <button type="button" disabled={using} onClick={() => { void putInUse(); }} className="rounded-full bg-primary px-2.5 py-1 text-[0.6875rem] font-bold text-white hover:bg-primary-hover disabled:opacity-60">{using ? "Switching…" : "Use this design"}</button>
           </span>
         ),
       tabs: [

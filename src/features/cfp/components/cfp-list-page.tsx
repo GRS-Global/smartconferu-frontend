@@ -39,7 +39,7 @@ export function CfpListPage() {
   const crumbs = [{ label: "Calls for Papers" }];
   if (state.status === "auth") return <><PageHeader title="Calls for Papers" breadcrumbs={crumbs} /><SessionEnded /></>;
   if (state.status === "loading") return <><PageHeader title="Calls for Papers" breadcrumbs={crumbs} /><div role="status" aria-label="Loading your Calls for Papers" className="p-4 sm:p-8"><div className="h-48 animate-pulse rounded-2xl border border-line bg-white" /></div></>;
-  if (state.status === "error") return <><PageHeader title="Calls for Papers" breadcrumbs={crumbs} /><div role="alert" className="m-8 flex items-center gap-3 rounded-2xl border border-danger bg-danger-soft p-5 text-sm font-semibold text-danger-ink"><TriangleAlert size={18} aria-hidden="true" /><span className="flex-1">{state.message}</span><button type="button" onClick={load} className="cursor-pointer rounded-lg border border-danger px-3 py-1.5 text-xs font-bold">Try again</button></div></>;
+  if (state.status === "error") return <><PageHeader title="Calls for Papers" breadcrumbs={crumbs} /><div role="alert" className="m-8 flex items-center gap-3 rounded-2xl border border-danger bg-danger-soft p-5 text-sm font-semibold text-danger-ink"><TriangleAlert size="1.125rem" aria-hidden="true" /><span className="flex-1">{state.message}</span><button type="button" onClick={load} className="cursor-pointer rounded-lg border border-danger px-3 py-1.5 text-xs font-bold">Try again</button></div></>;
 
   const rows = state.rows;
   const create = "/cfp/new";
@@ -58,19 +58,19 @@ export function CfpListPage() {
 
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-base font-bold text-navy">My CFPs <span className="font-medium text-ink-faint">({rows.length})</span></h2>
-          <Link href={create} className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-hover"><PlusCircle size={16} aria-hidden="true" /> Create New CFP</Link>
+          <Link href={create} className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-hover"><PlusCircle size="1rem" aria-hidden="true" /> Create New CFP</Link>
         </div>
 
         {rows.length === 0 ? (
           <div className="rounded-xl border-[1.5px] border-dashed border-primary bg-primary-soft p-10 text-center">
-            <Send size={26} className="mx-auto mb-3 text-primary" aria-hidden="true" />
+            <Send size="1.625rem" className="mx-auto mb-3 text-primary" aria-hidden="true" />
             <p className="mb-1 text-sm font-semibold text-navy">You haven&apos;t created a call for papers yet</p>
             <p className="mb-4 text-xs text-ink-muted">Publish a CFP to start collecting submissions for your conference.</p>
-            <Link href={create} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"><PlusCircle size={16} aria-hidden="true" /> Create your first CFP</Link>
+            <Link href={create} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"><PlusCircle size="1rem" aria-hidden="true" /> Create your first CFP</Link>
           </div>
         ) : (
           <div style={CARD} className="overflow-x-auto rounded-2xl bg-white">
-            <table className="ui-table w-full text-sm" style={{ tableLayout: "fixed", minWidth: 920 }}>
+            <table className="ui-table w-full text-sm" style={{ tableLayout: "fixed", minWidth: "57.5rem" }}>
               <colgroup><col style={{ width: "5%" }} /><col style={{ width: "13%" }} /><col style={{ width: "27%" }} /><col style={{ width: "12%" }} /><col style={{ width: "12%" }} /><col style={{ width: "10%" }} /><col style={{ width: "11%" }} /><col style={{ width: "10%" }} /></colgroup>
               <thead>
                 <tr className="border-b border-line bg-canvas">

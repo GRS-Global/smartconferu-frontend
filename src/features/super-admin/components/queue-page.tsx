@@ -201,7 +201,7 @@ export function QueuePage<T>({ config: q, load }: { config: QueueConfig<T>; load
           </div>
           <DateRange label="Asked" from={from} to={to} onChange={setRange} />
           <label className="relative md:w-72">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-faint)" }} />
+            <Search size="1rem" className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-faint)" }} />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${q.title.toLowerCase()}`} aria-label={`Search ${q.title.toLowerCase()}`} className="sa-input !pl-9" />
           </label>
         </div>
@@ -212,14 +212,14 @@ export function QueuePage<T>({ config: q, load }: { config: QueueConfig<T>; load
             <li key={q.idOf(r)} className="flex items-start gap-3 px-4 py-3.5 border-b" style={{ borderColor: "var(--border)" }}>
               <button onClick={() => setOpen(q.idOf(r))} className="flex-1 min-w-0 text-left cursor-pointer">
                 <div className="min-w-0">{q.columns[0].render(r)}</div>
-                {q.columns[1] && <div className="mt-2 text-[13px]">{q.columns[1].render(r)}</div>}
+                {q.columns[1] && <div className="mt-2 text-[0.8125rem]">{q.columns[1].render(r)}</div>}
                 <div className="flex items-center gap-2 mt-2">{statusCell(r)}</div>
               </button>
-              <ChevronRight size={18} className="mt-1 shrink-0" style={{ color: "var(--text-faint)" }} />
+              <ChevronRight size="1.125rem" className="mt-1 shrink-0" style={{ color: "var(--text-faint)" }} />
             </li>
           ))}
           {!rows.length && (
-            <li className="px-4 py-12 text-center text-[13.5px]" style={{ color: "var(--text-muted)" }}>
+            <li className="px-4 py-12 text-center text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>
               {query ? "Nothing matches your search." : "All caught up."}
             </li>
           )}
@@ -251,7 +251,7 @@ export function QueuePage<T>({ config: q, load }: { config: QueueConfig<T>; load
                   ))}
                   <td>{statusCell(r)}</td>
                   <td className="pr-6 text-right">
-                    <ChevronRight size={18} style={{ color: "var(--text-faint)" }} />
+                    <ChevronRight size="1.125rem" style={{ color: "var(--text-faint)" }} />
                   </td>
                 </tr>
               ))}
@@ -259,12 +259,12 @@ export function QueuePage<T>({ config: q, load }: { config: QueueConfig<T>; load
                 <tr>
                   <td colSpan={colCount} className="!py-16 text-center">
                     <div className="inline-flex w-14 h-14 rounded-full items-center justify-center mb-3" style={{ background: "var(--success-soft)", color: "var(--success-ink)" }}>
-                      <PartyPopper size={26} />
+                      <PartyPopper size="1.625rem" />
                     </div>
                     <p className="font-semibold" style={{ color: "var(--text)" }}>
                       {query ? "Nothing matches your search" : tab === "pending" ? "All caught up" : "Nothing here yet"}
                     </p>
-                    <p className="text-[13px] mt-1" style={{ color: "var(--text-muted)" }}>
+                    <p className="text-[0.8125rem] mt-1" style={{ color: "var(--text-muted)" }}>
                       {query ? "Try a different name or acronym." : tab === "pending" ? `No ${q.noun}s are waiting for a decision.` : ""}
                     </p>
                   </td>
@@ -323,7 +323,7 @@ function QueueDrawer<T>({
     setActive(a);
   };
   const footer = !pending ? (
-    <div className="flex items-center gap-3 text-[13.5px]">
+    <div className="flex items-center gap-3 text-[0.8438rem]">
       <OutcomeBadge status={status} />
       <span style={{ color: "var(--text-soft)" }}>
         {q.resolution?.(item) ?? "No note"}
@@ -364,7 +364,7 @@ function QueueDrawer<T>({
           }
         >
           {active.confirm && (
-            <p className="text-[13.5px] mb-4" style={{ color: "var(--text-soft)" }}>
+            <p className="text-[0.8438rem] mb-4" style={{ color: "var(--text-soft)" }}>
               {active.confirm(item)}
             </p>
           )}
@@ -386,9 +386,9 @@ function QueueDrawer<T>({
 export function EmailPreview({ email }: { email: { to: string; subject: string; body: string } }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="rounded-xl mb-4 text-[12.5px]" style={{ border: "1px solid var(--border)", background: "var(--canvas)" }}>
+    <div className="rounded-xl mb-4 text-[0.7813rem]" style={{ border: "1px solid var(--border)", background: "var(--canvas)" }}>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="w-full flex items-center gap-2 px-3.5 py-2.5 text-left cursor-pointer">
-        <Mail size={15} className="shrink-0" style={{ color: "var(--primary)" }} />
+        <Mail size="0.9375rem" className="shrink-0" style={{ color: "var(--primary)" }} />
         <span className="min-w-0 flex-1">
           <span className="block truncate" style={{ color: "var(--text-muted)" }}>
             Email to {email.to}
@@ -397,12 +397,12 @@ export function EmailPreview({ email }: { email: { to: string; subject: string; 
             {email.subject}
           </span>
         </span>
-        <span className="text-[12px] font-semibold shrink-0" style={{ color: "var(--primary)" }}>
+        <span className="text-[0.75rem] font-semibold shrink-0" style={{ color: "var(--primary)" }}>
           {open ? "Hide" : "Preview"}
         </span>
       </button>
       {open && (
-        <p className="px-3.5 pb-3 whitespace-pre-line max-h-[180px] overflow-y-auto border-t pt-2.5" style={{ color: "var(--text-soft)", borderColor: "var(--border)" }}>
+        <p className="px-3.5 pb-3 whitespace-pre-line max-h-[11.25rem] overflow-y-auto border-t pt-2.5" style={{ color: "var(--text-soft)", borderColor: "var(--border)" }}>
           {email.body}
         </p>
       )}
@@ -412,7 +412,7 @@ export function EmailPreview({ email }: { email: { to: string; subject: string; 
 
 function FormField({ field, value, onChange }: { field: QueueField; value: string; onChange: (v: string) => void }) {
   const label = (
-    <span className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
+    <span className="block text-[0.8125rem] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
       {field.label}
       {field.required && <span style={{ color: "var(--danger-ink)" }}> *</span>}
     </span>
@@ -431,7 +431,7 @@ function FormField({ field, value, onChange }: { field: QueueField; value: strin
                 key={t}
                 type="button"
                 onClick={() => onChange(t)}
-                className="rounded-full px-2.5 py-1 text-[12px] text-left transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] cursor-pointer"
+                className="rounded-full px-2.5 py-1 text-[0.75rem] text-left transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] cursor-pointer"
                 style={{ border: `1px solid ${value === t ? "var(--primary)" : "var(--border)"}`, color: value === t ? "var(--primary)" : "var(--text-soft)", background: value === t ? "var(--primary-soft)" : "#FFFFFF" }}
               >
                 {t}

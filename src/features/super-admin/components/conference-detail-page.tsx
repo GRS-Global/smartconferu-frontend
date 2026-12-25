@@ -21,16 +21,16 @@ import { cfpAddress } from "../site-address";
 function Stat({ icon: IconC, label, value, sub, tone = "primary", meter }: { icon: Icon; label: string; value: string | number; sub?: string; tone?: Tone; meter?: number }) {
   return (
     <div className="rounded-xl p-4" style={{ background: "var(--canvas)", border: "1px solid var(--border)" }}>
-      <p className="flex items-center gap-1.5 text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+      <p className="flex items-center gap-1.5 text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>
         <IconC size={14} style={{ color: TONES[tone].fg }} />
         {label}
       </p>
-      <p className="text-[20px] font-bold mt-1" style={{ color: "var(--text)" }}>
+      <p className="text-[1.25rem] font-bold mt-1" style={{ color: "var(--text)" }}>
         {value}
       </p>
       {meter !== undefined && <MiniMeter pct={meter} />}
       {sub && (
-        <p className="text-[12px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+        <p className="text-[0.75rem] mt-0.5" style={{ color: "var(--text-muted)" }}>
           {sub}
         </p>
       )}
@@ -40,7 +40,7 @@ function Stat({ icon: IconC, label, value, sub, tone = "primary", meter }: { ico
 
 function Empty({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[13px] py-3" style={{ color: "var(--text-muted)" }}>
+    <p className="text-[0.8125rem] py-3" style={{ color: "var(--text-muted)" }}>
       {children}
     </p>
   );
@@ -122,13 +122,13 @@ export function ConferenceDetailPage({ id }: { id: string }) {
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-[19px] font-bold" style={{ color: "var(--text)" }}>
+              <h2 className="text-[1.1875rem] font-bold" style={{ color: "var(--text)" }}>
                 {c.title}
               </h2>
               <Badge tone={tone}>{label}</Badge>
               {c.status === "active" && !c.suspended && <Badge tone={STAGE_LABEL[stageOf(c)][1]}>{STAGE_LABEL[stageOf(c)][0]}</Badge>}
             </div>
-            <p className="text-[13.5px] mt-1" style={{ color: "var(--text-muted)" }}>
+            <p className="text-[0.8438rem] mt-1" style={{ color: "var(--text-muted)" }}>
               {[c.startDate ? `${fmtDate(c.startDate)} – ${fmtDate(c.endDate)}` : c.primaryArea, place].filter(Boolean).join(" · ")}
               {c.webPage && (
                 <>
@@ -142,7 +142,7 @@ export function ConferenceDetailPage({ id }: { id: string }) {
             {c.requester && (
               <div className="flex items-center gap-2.5 mt-3">
                 <Avatar name={c.requester.name} size={32} />
-                <span className="text-[13.5px]" style={{ color: "var(--text-soft)" }}>
+                <span className="text-[0.8438rem]" style={{ color: "var(--text-soft)" }}>
                   Chair:{" "}
                   <Link href={`/super-admin/users/${c.requester.id}`} className="font-bold hover:underline" style={{ color: "var(--text)" }}>
                     {c.requester.name}
@@ -162,7 +162,7 @@ export function ConferenceDetailPage({ id }: { id: string }) {
                 setDate(c.licenseExpiry);
               }}
             >
-              <Hourglass size={15} />
+              <Hourglass size="0.9375rem" />
               Extend license
             </Button>
             {c.requester && (
@@ -176,13 +176,13 @@ export function ConferenceDetailPage({ id }: { id: string }) {
                 }}
                 title="Opens the user app, read-only, as this conference's chair — recorded in the audit log"
               >
-                <Eye size={15} />
+                <Eye size="0.9375rem" />
                 View as chair
               </Button>
             )}
             {c.suspended ? (
               <Button tone="success" variant="soft" busy={busy} onClick={() => void run(() => reactivateConference(c.id), `${c.acronym} reactivated`)}>
-                <RotateCcw size={15} />
+                <RotateCcw size="0.9375rem" />
                 Reactivate
               </Button>
             ) : (
@@ -196,19 +196,19 @@ export function ConferenceDetailPage({ id }: { id: string }) {
                   setViewingAs(false);
                 }}
               >
-                <Ban size={15} />
+                <Ban size="0.9375rem" />
                 Suspend
               </Button>
             )}
             {c.status === "archived" ? (
               <Button tone="success" variant="soft" busy={busy} onClick={toggleArchive} title="Opens the conference again for new papers">
-                <RotateCcw size={15} />
+                <RotateCcw size="0.9375rem" />
                 Restore
               </Button>
             ) : (
               c.status === "active" && (
                 <Button tone="neutral" variant="soft" busy={busy} onClick={toggleArchive} title="Stops new papers; nothing is deleted">
-                  <Lock size={15} />
+                  <Lock size="0.9375rem" />
                   Archive
                 </Button>
               )
@@ -230,11 +230,11 @@ export function ConferenceDetailPage({ id }: { id: string }) {
         {suspending && (
           <div className="mt-5 rounded-xl p-4 flex flex-col sm:flex-row sm:items-end gap-3 sa-pop" style={{ background: "var(--danger-soft)" }}>
             <label className="block flex-1">
-              <span className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
+              <span className="block text-[0.8125rem] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
                 Why? (the chairs will see this)
               </span>
               <input className="sa-input" value={suspendReason} onChange={(e) => setSuspendReason(e.target.value)} placeholder="For example: payment dispute" maxLength={2000} />
-              <span className="block text-[12px] mt-1" style={{ color: "var(--text-muted)" }}>
+              <span className="block text-[0.75rem] mt-1" style={{ color: "var(--text-muted)" }}>
                 Chairs, authors and reviewers can still see it but can&apos;t change anything until you reactivate it.
               </span>
             </label>
@@ -243,7 +243,7 @@ export function ConferenceDetailPage({ id }: { id: string }) {
                 Cancel
               </Button>
               <Button tone="danger" busy={busy} onClick={() => void run(() => suspendConference(c.id, suspendReason.trim()), `${c.acronym} suspended — chairs and authors can't make changes`, () => setSuspending(false))}>
-                <Ban size={15} />
+                <Ban size="0.9375rem" />
                 Suspend
               </Button>
             </div>
@@ -252,11 +252,11 @@ export function ConferenceDetailPage({ id }: { id: string }) {
         {extending && (
           <div className="mt-5 rounded-xl p-4 flex flex-col sm:flex-row sm:items-end gap-3 sa-pop" style={{ background: "var(--primary-soft)" }}>
             <label className="block flex-1">
-              <span className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
+              <span className="block text-[0.8125rem] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
                 New license end date
               </span>
               <input type="date" className="sa-input" value={date} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} />
-              <span className="block text-[12px] mt-1" style={{ color: "var(--text-muted)" }}>
+              <span className="block text-[0.75rem] mt-1" style={{ color: "var(--text-muted)" }}>
                 Currently {fmtDate(c.licenseExpiry)}
                 {c.onTrial ? " (30-day trial)" : ""}. The chair is notified.
               </span>
@@ -272,7 +272,7 @@ export function ConferenceDetailPage({ id }: { id: string }) {
           </div>
         )}
         {actionError && (
-          <p role="alert" className="text-[13px] mt-3" style={{ color: "var(--danger-ink)" }}>
+          <p role="alert" className="text-[0.8125rem] mt-3" style={{ color: "var(--danger-ink)" }}>
             {actionError}
           </p>
         )}
@@ -297,19 +297,19 @@ export function ConferenceDetailPage({ id }: { id: string }) {
       {ask && (
         <Card className="mb-6" style={{ borderColor: "var(--danger)" }}>
           <CardTitle title="Deletion requested" />
-          <p className="text-[13.5px]" style={{ color: "var(--text-soft)" }}>
+          <p className="text-[0.8438rem]" style={{ color: "var(--text-soft)" }}>
             <b style={{ color: "var(--text)" }}>{ask.requestedBy.name}</b> asked on {fmtDate(ask.createdAt)} for {c.acronym} to be deleted.
           </p>
-          <p className="text-[13.5px] mt-2 rounded-lg p-3" style={{ background: "var(--muted)", color: "var(--text)" }}>
+          <p className="text-[0.8438rem] mt-2 rounded-lg p-3" style={{ background: "var(--muted)", color: "var(--text)" }}>
             “{ask.reason}”
           </p>
-          <p className="text-[12.5px] mt-2" style={{ color: "var(--text-muted)" }}>
+          <p className="text-[0.7813rem] mt-2" style={{ color: "var(--text-muted)" }}>
             It has {submitted} paper{submitted === 1 ? "" : "s"}. Approving removes the conference from every list for its chair, authors and reviewers; the records stay in the database.
           </p>
           {rejecting ? (
             <div className="mt-4 flex flex-col sm:flex-row sm:items-end gap-3">
               <label className="block flex-1">
-                <span className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
+                <span className="block text-[0.8125rem] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
                   Why not? (the chair will see this)
                 </span>
                 <input className="sa-input" value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} placeholder="For example: papers were already accepted" />
@@ -350,7 +350,7 @@ export function ConferenceDetailPage({ id }: { id: string }) {
               }}
             >
               <label className="block flex-1">
-                <span className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
+                <span className="block text-[0.8125rem] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
                   Type DELETE to confirm deletion *
                 </span>
                 <input className="sa-input" autoFocus value={deleteWord} onChange={(e) => setDeleteWord(e.target.value)} placeholder="DELETE" />
@@ -368,7 +368,7 @@ export function ConferenceDetailPage({ id }: { id: string }) {
                   Cancel
                 </Button>
                 <Button type="submit" tone="danger" busy={busy} disabled={deleteWord.trim().toUpperCase() !== "DELETE"}>
-                  <Trash2 size={15} />
+                  <Trash2 size="0.9375rem" />
                   Delete conference
                 </Button>
               </div>
@@ -376,7 +376,7 @@ export function ConferenceDetailPage({ id }: { id: string }) {
           ) : (
             <div className="mt-4 flex gap-2 flex-wrap">
               <Button tone="danger" onClick={() => setDeleting(true)}>
-                <Trash2 size={15} />
+                <Trash2 size="0.9375rem" />
                 Approve and delete
               </Button>
               <Button tone="neutral" variant="soft" onClick={() => setRejecting(true)}>
@@ -395,7 +395,7 @@ export function ConferenceDetailPage({ id }: { id: string }) {
           <CardTitle
             title="License requests"
             right={
-              <Link href="/super-admin/license-requests" className="text-[13px] font-semibold" style={{ color: "var(--primary)" }}>
+              <Link href="/super-admin/license-requests" className="text-[0.8125rem] font-semibold" style={{ color: "var(--primary)" }}>
                 Open queue
               </Link>
             }
@@ -403,9 +403,9 @@ export function ConferenceDetailPage({ id }: { id: string }) {
           {data.licenses.length ? (
             data.licenses.map((r) => (
               <div key={r.id} className="flex items-center justify-between gap-3 py-2.5 border-t first:border-t-0" style={{ borderColor: "var(--border)" }}>
-                <div className="text-[13.5px]">
+                <div className="text-[0.8438rem]">
                   <p style={{ color: "var(--text)" }}>Until {fmtDate(r.requestedDate)}</p>
-                  <p className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+                  <p className="text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>
                     Asked {fmtDate(r.createdAt)}
                     {r.status === "approved" && r.newExpiry ? ` · Extended to ${fmtDate(r.newExpiry)}` : r.decisionReason ? ` · ${r.decisionReason}` : ""}
                   </p>
@@ -421,7 +421,7 @@ export function ConferenceDetailPage({ id }: { id: string }) {
           <CardTitle
             title="CFP pages"
             right={
-              <Link href="/super-admin/cfp-review" className="text-[13px] font-semibold" style={{ color: "var(--primary)" }}>
+              <Link href="/super-admin/cfp-review" className="text-[0.8125rem] font-semibold" style={{ color: "var(--primary)" }}>
                 Open queue
               </Link>
             }
@@ -430,9 +430,9 @@ export function ConferenceDetailPage({ id }: { id: string }) {
             <Empty>No CFP page sent for review.</Empty>
           ) : (
             <div className="flex items-center justify-between gap-3 py-2.5">
-              <div className="text-[13.5px]">
+              <div className="text-[0.8438rem]">
                 <p style={{ color: "var(--text)" }}>{cfpAddress(c.slug)}</p>
-                <p className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+                <p className="text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>
                   Deadline {fmtDate(c.submissionDeadline)}
                 </p>
               </div>
@@ -443,11 +443,11 @@ export function ConferenceDetailPage({ id }: { id: string }) {
         <Card>
           <CardTitle title="Hosting request" />
           <div className="flex items-center justify-between gap-3 py-2.5">
-            <div className="text-[13.5px]">
+            <div className="text-[0.8438rem]">
               <Link href={`/super-admin/conference-requests?open=${c.id}`} className="hover:underline" style={{ color: "var(--text)" }}>
                 {c.acronym} — conference request
               </Link>
-              <p className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+              <p className="text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>
                 Submitted {fmtDate(c.createdAt)}
                 {c.requester ? ` by ${c.requester.name}` : ""}
               </p>
@@ -459,8 +459,8 @@ export function ConferenceDetailPage({ id }: { id: string }) {
           <CardTitle title="Activity" />
           {data.events.length ? (
             data.events.map((a) => (
-              <div key={a.id} className="flex gap-3 py-2 border-t first:border-t-0 text-[13px]" style={{ borderColor: "var(--border)" }}>
-                <span className="w-[120px] shrink-0" style={{ color: "var(--text-muted)" }}>
+              <div key={a.id} className="flex gap-3 py-2 border-t first:border-t-0 text-[0.8125rem]" style={{ borderColor: "var(--border)" }}>
+                <span className="w-[7.5rem] shrink-0" style={{ color: "var(--text-muted)" }}>
                   {fmtDateTime(a.occurredAt)}
                 </span>
                 <span style={{ color: "var(--text-soft)" }}>{activityText(a)}</span>

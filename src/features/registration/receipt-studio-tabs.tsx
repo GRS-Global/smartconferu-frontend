@@ -17,7 +17,7 @@ import { NewSignatureDialog } from "./signature-picker";
      another signature in its payment window prints that one instead.
    - Organiser: the organiser's name and logo printed on every receipt (the same as Registration Settings › Organiser). */
 
-const H = "text-[10.5px] font-bold tracking-wider text-ink-faint";
+const H = "text-[0.6563rem] font-bold tracking-wider text-ink-faint";
 
 export function SignatureTab({ slug, api, signatures, onSignatures }: {
   slug: string;
@@ -39,22 +39,22 @@ export function SignatureTab({ slug, api, signatures, onSignatures }: {
     <>
       <section className="space-y-2">
         <h2 className={H}>ON THE PAGE</h2>
-        <p className="text-[11.5px] leading-relaxed text-ink-soft">The signature is a picture slot: each receipt prints the signature chosen for its payment (or the default one). Move and resize it like any picture.</p>
+        <p className="text-[0.7188rem] leading-relaxed text-ink-soft">The signature is a picture slot: each receipt prints the signature chosen for its payment (or the default one). Move and resize it like any picture.</p>
         <Button size="sm" variant={placed ? "outline" : "primary"} className="w-full" onClick={() => { void api.addPicture("slot:signature", "Signature"); }}>
-          <Plus size={14} aria-hidden="true" />{placed ? "Add another signature slot" : "Put the signature on the page"}
+          <Plus size="0.875rem" aria-hidden="true" />{placed ? "Add another signature slot" : "Put the signature on the page"}
         </Button>
       </section>
 
       <section className="space-y-2">
         <div className="flex items-center justify-between">
           <h2 className={H}>SIGNATURE ON RECEIPTS</h2>
-          <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"><Plus size={13} aria-hidden="true" />New</button>
+          <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"><Plus size="0.8125rem" aria-hidden="true" />New</button>
         </div>
         {signatures.length === 0 ? (
           <div className="rounded-xl border border-dashed border-line-strong bg-canvas p-4 text-center">
             <p className="text-xs font-semibold text-navy">No signature yet</p>
-            <p className="mb-2.5 mt-0.5 text-[11px] text-ink-muted">Upload or draw one. It is kept for every payment.</p>
-            <Button size="sm" onClick={() => setAdding(true)}><Plus size={13} aria-hidden="true" />Add signature</Button>
+            <p className="mb-2.5 mt-0.5 text-[0.6875rem] text-ink-muted">Upload or draw one. It is kept for every payment.</p>
+            <Button size="sm" onClick={() => setAdding(true)}><Plus size="0.8125rem" aria-hidden="true" />Add signature</Button>
           </div>
         ) : (
           <div className="space-y-2">
@@ -65,17 +65,17 @@ export function SignatureTab({ slug, api, signatures, onSignatures }: {
                   <button type="button" disabled={busy || shown} onClick={() => { void makeDefault(s.id); }} aria-pressed={shown} title={shown ? "Receipts print this signature" : "Print this signature on receipts"} className="flex w-full items-center gap-2.5 text-left disabled:cursor-default">
                     <span className="flex h-10 w-16 shrink-0 items-center justify-center rounded-md border border-line bg-white">
                       {/* eslint-disable-next-line @next/next/no-img-element -- a receipt signature, read by its id */}
-                      <img src={s.imageUrl} alt="" className="max-h-8 max-w-[56px] object-contain" />
+                      <img src={s.imageUrl} alt="" className="max-h-8 max-w-[3.5rem] object-contain" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-bold text-navy">{s.name}</span>
-                      <span className="block truncate text-[10.5px] text-ink-muted">{s.designation || "—"}</span>
+                      <span className="block truncate text-[0.6563rem] text-ink-muted">{s.designation || "—"}</span>
                     </span>
-                    {shown && <Check size={14} aria-hidden="true" className="shrink-0 text-primary" />}
+                    {shown && <Check size="0.875rem" aria-hidden="true" className="shrink-0 text-primary" />}
                   </button>
-                  <div className="mt-1.5 border-t border-line pt-1.5 text-[10.5px]">
+                  <div className="mt-1.5 border-t border-line pt-1.5 text-[0.6563rem]">
                     {shown
-                      ? <span className="inline-flex items-center gap-1 font-bold text-success-ink"><Star size={11} aria-hidden="true" />Printed on receipts</span>
+                      ? <span className="inline-flex items-center gap-1 font-bold text-success-ink"><Star size="0.6875rem" aria-hidden="true" />Printed on receipts</span>
                       : <span className="text-ink-faint">{busy ? "Switching…" : "Click to print this one"}</span>}
                   </div>
                 </div>
@@ -83,7 +83,7 @@ export function SignatureTab({ slug, api, signatures, onSignatures }: {
             })}
           </div>
         )}
-        <p className="text-[11px] leading-relaxed text-ink-faint">Saved at once for the whole conference. To give one payment a different signature, pick it in that payment&apos;s window. These are the receipts&apos; signatures, not the certificates&apos;.</p>
+        <p className="text-[0.6875rem] leading-relaxed text-ink-faint">Saved at once for the whole conference. To give one payment a different signature, pick it in that payment&apos;s window. These are the receipts&apos; signatures, not the certificates&apos;.</p>
         {error && <p role="alert" className="text-xs font-semibold text-danger-ink">{error}</p>}
       </section>
 
@@ -151,7 +151,7 @@ export function OrganiserTab({ slug, dbId, api, settings, pictures, onSettings, 
         <h2 className={H}>ORGANISER NAME</h2>
         <input id={`${uid}-n`} aria-label="Organiser name" value={name} maxLength={200} onChange={(e) => { setName(e.target.value); setSaved(false); }} placeholder="e.g. G R Scholastic LLP" className={INPUT_CLASS} />
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-ink-faint">{saved && !nameChanged ? "Saved for every receipt." : "Printed where the design uses {{organiserName}}."}</span>
+          <span className="text-[0.6875rem] text-ink-faint">{saved && !nameChanged ? "Saved for every receipt." : "Printed where the design uses {{organiserName}}."}</span>
           <Button size="sm" disabled={busy || !nameChanged} onClick={() => { void save({ organiserName: name.trim() || null }); }}>{busy ? "Saving…" : "Save"}</Button>
         </div>
       </section>
@@ -160,7 +160,7 @@ export function OrganiserTab({ slug, dbId, api, settings, pictures, onSettings, 
         <h2 className={H}>ORGANISER LOGO</h2>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" aria-pressed={!settings.organiserLogoId} disabled={busy} onClick={() => { void save({ organiserLogoId: null }); }}
-            className={`flex h-16 items-center justify-center rounded-lg border-2 text-[11px] font-semibold ${!settings.organiserLogoId ? "border-primary text-primary" : "border-line text-ink-muted"}`}>No logo</button>
+            className={`flex h-16 items-center justify-center rounded-lg border-2 text-[0.6875rem] font-semibold ${!settings.organiserLogoId ? "border-primary text-primary" : "border-line text-ink-muted"}`}>No logo</button>
           {pictures.map((p) => (
             <button key={p.id} type="button" aria-pressed={settings.organiserLogoId === p.id} title={p.name} disabled={busy} onClick={() => { void save({ organiserLogoId: p.id }); }}
               className={`flex h-16 items-center justify-center rounded-lg border-2 bg-white p-1.5 ${settings.organiserLogoId === p.id ? "border-primary" : "border-line hover:border-line-strong"}`}>
@@ -168,12 +168,12 @@ export function OrganiserTab({ slug, dbId, api, settings, pictures, onSettings, 
               <img src={assetImageUrl(p.id)} alt={p.name} className="max-h-full max-w-full object-contain" />
             </button>
           ))}
-          <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className="flex h-16 flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-dashed border-line text-[11px] font-semibold text-ink-muted hover:border-primary hover:text-primary">
-            <ImagePlus size={15} aria-hidden="true" />Upload
+          <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className="flex h-16 flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-dashed border-line text-[0.6875rem] font-semibold text-ink-muted hover:border-primary hover:text-primary">
+            <ImagePlus size="0.9375rem" aria-hidden="true" />Upload
           </button>
         </div>
         <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f); }} />
-        <Button size="sm" variant="outline" className="w-full" onClick={() => { void api.addPicture("slot:organiserLogo", "Organiser logo"); }}><Plus size={14} aria-hidden="true" />Put the logo on the page</Button>
+        <Button size="sm" variant="outline" className="w-full" onClick={() => { void api.addPicture("slot:organiserLogo", "Organiser logo"); }}><Plus size="0.875rem" aria-hidden="true" />Put the logo on the page</Button>
       </section>
       {error && <p role="alert" className="text-xs font-semibold text-danger-ink">{error}</p>}
     </>

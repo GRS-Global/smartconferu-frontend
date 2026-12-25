@@ -52,20 +52,20 @@ export function CfpReviewDetail({ c }: { c: AdminConference }) {
       <Section title="Preview">
         <div className="rounded-xl overflow-hidden border" style={{ borderColor: "var(--border)" }}>
           <div className="px-5 py-4 text-white" style={{ background: theme.accent }}>
-            <p className="text-[11px] font-bold uppercase tracking-wider opacity-80">Call for papers</p>
-            <p className="text-[16px] font-bold mt-1">{c.title}</p>
-            <p className="text-[12.5px] opacity-85 mt-0.5">Submission deadline · {fmtDate(c.submissionDeadline)}</p>
+            <p className="text-[0.6875rem] font-bold uppercase tracking-wider opacity-80">Call for papers</p>
+            <p className="text-[1rem] font-bold mt-1">{c.title}</p>
+            <p className="text-[0.7813rem] opacity-85 mt-0.5">Submission deadline · {fmtDate(c.submissionDeadline)}</p>
           </div>
-          <div className="p-5 text-[13.5px]" style={{ color: "var(--text-soft)" }}>
+          <div className="p-5 text-[0.8438rem]" style={{ color: "var(--text-soft)" }}>
             <p className="line-clamp-4">{c.about || "No description yet."}</p>
-            <p className="mt-3 text-[12.5px]" style={{ color: "var(--text-muted)" }}>{topics.length} topic{topics.length === 1 ? "" : "s"} listed · {theme.label} theme</p>
+            <p className="mt-3 text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>{topics.length} topic{topics.length === 1 ? "" : "s"} listed · {theme.label} theme</p>
           </div>
         </div>
         {error ? (
-          <p className="mt-3 text-[12.5px]" style={{ color: "var(--danger-ink)" }}>Couldn&apos;t load the full page: {error}</p>
+          <p className="mt-3 text-[0.7813rem]" style={{ color: "var(--danger-ink)" }}>Couldn&apos;t load the full page: {error}</p>
         ) : (
-          <button type="button" disabled={!cfp} onClick={() => setFull(true)} className="inline-flex items-center gap-1.5 mt-3 text-[13px] font-semibold cursor-pointer disabled:cursor-wait disabled:opacity-50" style={{ color: "var(--primary)" }}>
-            <Eye size={14} /> {cfp ? "Open full preview" : "Loading the page…"}
+          <button type="button" disabled={!cfp} onClick={() => setFull(true)} className="inline-flex items-center gap-1.5 mt-3 text-[0.8125rem] font-semibold cursor-pointer disabled:cursor-wait disabled:opacity-50" style={{ color: "var(--primary)" }}>
+            <Eye size="0.875rem" /> {cfp ? "Open full preview" : "Loading the page…"}
           </button>
         )}
       </Section>
@@ -87,7 +87,7 @@ export function CfpReviewDetail({ c }: { c: AdminConference }) {
         {topics.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mt-3">
             {topics.map((t) => (
-              <span key={t} className="rounded-full px-2.5 py-0.5 text-[12px] font-medium" style={{ background: "var(--primary-soft)", color: "var(--primary)" }}>{t}</span>
+              <span key={t} className="rounded-full px-2.5 py-0.5 text-[0.75rem] font-medium" style={{ background: "var(--primary-soft)", color: "var(--primary)" }}>{t}</span>
             ))}
           </div>
         )}

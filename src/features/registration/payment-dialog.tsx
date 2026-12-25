@@ -75,7 +75,7 @@ function valuesOf(row: AuthorRow, conferenceCurrency: string | null): Values {
 function Section({ n, title, children, id }: { n: number; title: string; children: ReactNode; id: string }) {
   return (
     <section aria-labelledby={id} className="rounded-2xl border border-line bg-white p-5">
-      <h3 id={id} className="mb-4 flex items-center gap-2.5 text-[15px] font-extrabold text-navy">
+      <h3 id={id} className="mb-4 flex items-center gap-2.5 text-[0.9375rem] font-extrabold text-navy">
         <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary-soft text-xs font-extrabold text-primary-hover">{n}</span>{title}
       </h3>
       {children}
@@ -205,7 +205,7 @@ export function PaymentDialog({ slug, row, conferenceCurrency, signatures, known
       roomy
       onClose={onClose}
       closeOnBackdrop={false}
-      maxWidth="max-w-[1080px]"
+      maxWidth="max-w-[67.5rem]"
       actions={(
         <>
           {error && <p role="alert" className="mr-auto text-sm font-semibold text-danger-ink">{error}</p>}
@@ -215,12 +215,12 @@ export function PaymentDialog({ slug, row, conferenceCurrency, signatures, known
       )}
     >
       <div className="flex flex-wrap gap-5">
-        <div className="flex min-w-0 flex-[999_1_540px] flex-col gap-4">
+        <div className="flex min-w-0 flex-[999_1_33.75rem] flex-col gap-4">
           <Section n={1} title="Registration" id={id("s1")}>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <span id={id("reg")} className="mb-1.5 block text-xs font-bold text-ink-soft">Registered</span>
-                <div className="flex h-[42px] items-center gap-3">
+                <div className="flex h-[2.625rem] items-center gap-3">
                   <Switch checked={v.registered} onChange={toggleRegistered} labelledBy={id("reg")} />
                   <span className="text-sm font-semibold text-ink">{v.registered ? "Yes, registered" : "Not registered yet"}</span>
                 </div>
@@ -249,7 +249,7 @@ export function PaymentDialog({ slug, row, conferenceCurrency, signatures, known
                 const on = st === v.payment;
                 return (
                   <button key={st} type="button" role="radio" aria-checked={on} disabled={!v.registered} onClick={() => set("payment", st)}
-                    className={`flex-1 rounded-[9px] px-2 py-2 text-[13.5px] font-extrabold transition-colors disabled:cursor-not-allowed ${on ? `bg-white shadow-sm ${TONE[st]}` : "text-ink-muted enabled:hover:text-ink"}`}>
+                    className={`flex-1 rounded-[9px] px-2 py-2 text-[0.8438rem] font-extrabold transition-colors disabled:cursor-not-allowed ${on ? `bg-white shadow-sm ${TONE[st]}` : "text-ink-muted enabled:hover:text-ink"}`}>
                     {PAYMENT_LABELS[st]}
                   </button>
                 );
@@ -287,11 +287,11 @@ export function PaymentDialog({ slug, row, conferenceCurrency, signatures, known
                   <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-bold text-ink-soft">Tax on this payment <span className="font-medium text-ink-faint">(optional)</span></span>
                     <button type="button" onClick={() => addTax()} className="inline-flex items-center gap-1 rounded-lg border-[1.5px] border-primary-soft-border bg-primary-soft px-3 py-1.5 text-xs font-bold text-primary-hover hover:bg-primary-soft-hover">
-                      <Plus size={13} aria-hidden="true" />Add tax
+                      <Plus size="0.8125rem" aria-hidden="true" />Add tax
                     </button>
                   </div>
                   {v.taxes.length === 0 ? (
-                    <div className="flex flex-wrap items-center gap-2 rounded-xl border-[1.5px] border-dashed border-line px-3.5 py-3 text-[13px] text-ink-muted">
+                    <div className="flex flex-wrap items-center gap-2 rounded-xl border-[1.5px] border-dashed border-line px-3.5 py-3 text-[0.8125rem] text-ink-muted">
                       No tax on this payment: the receipt shows the fee only.
                       {suggestions.map((t) => (
                         <button key={t.name} type="button" onClick={() => addTax(t)} className="rounded-full border border-line bg-white px-2.5 py-0.5 text-xs font-bold text-ink-soft hover:border-primary hover:text-primary">+ {t.name} {t.rate}%</button>
@@ -300,14 +300,14 @@ export function PaymentDialog({ slug, row, conferenceCurrency, signatures, known
                   ) : (
                     <div className="space-y-2">
                       {v.taxes.map((t, i) => (
-                        <div key={t.key} className="grid grid-cols-[minmax(0,1fr)_112px_110px_32px] items-center gap-2.5">
+                        <div key={t.key} className="grid grid-cols-[minmax(0,1fr)_112px_110px_2rem] items-center gap-2.5">
                           <input value={t.name} maxLength={60} autoFocus={!t.name && i === v.taxes.length - 1} onChange={(e) => setTax(t.key, { name: e.target.value })} aria-label={`Tax ${i + 1} name`} placeholder="Tax name, e.g. GST, VAT, Sales tax" className={INPUT_CLASS} />
                           <div className="flex">
                             <input value={t.rate} inputMode="decimal" onChange={(e) => { const next = e.target.value.trim(); if (next === "" || RATE_TYPING.test(next)) setTax(t.key, { rate: next }); }} aria-label={`Tax ${i + 1} rate in percent`} placeholder="0" className={`${INPUT_CLASS} min-w-0 !rounded-r-none text-right`} />
                             <span className="flex items-center rounded-r-[10px] border-[1.5px] border-l-0 border-line bg-canvas px-2.5 text-sm font-bold text-ink-muted">%</span>
                           </div>
                           <span className="text-right text-sm font-bold tabular-nums text-ink">{fmt(cents((fee * (Number(t.rate) || 0)) / 100))}</span>
-                          <button type="button" aria-label={`Remove ${t.name || `tax ${i + 1}`}`} onClick={() => removeTax(t.key)} className="flex h-8 w-8 items-center justify-center rounded-lg text-danger-ink hover:bg-danger-soft"><X size={16} aria-hidden="true" /></button>
+                          <button type="button" aria-label={`Remove ${t.name || `tax ${i + 1}`}`} onClick={() => removeTax(t.key)} className="flex h-8 w-8 items-center justify-center rounded-lg text-danger-ink hover:bg-danger-soft"><X size="1rem" aria-hidden="true" /></button>
                         </div>
                       ))}
                     </div>
@@ -317,7 +317,7 @@ export function PaymentDialog({ slug, row, conferenceCurrency, signatures, known
                 </div>
               </>
             ) : (
-              <p className="mt-3 rounded-xl bg-canvas px-3.5 py-3 text-[13px] text-ink-muted">
+              <p className="mt-3 rounded-xl bg-canvas px-3.5 py-3 text-[0.8125rem] text-ink-muted">
                 {v.payment === "waived" ? "The fee is let off: no receipt is made. The author can still send the participation form." : "Nothing to record yet. Choose Paid once the fee arrives, or Waived when it is let off."}
               </p>
             )}
@@ -340,10 +340,10 @@ export function PaymentDialog({ slug, row, conferenceCurrency, signatures, known
           </Section>
         </div>
 
-        <aside aria-label="Receipt summary" className="min-w-0 flex-[1_1_280px]">
+        <aside aria-label="Receipt summary" className="min-w-0 flex-[1_1_17.5rem]">
           <div className="sticky top-0 rounded-2xl border border-line bg-white p-5 shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
-            <div className="text-[11px] font-extrabold tracking-[0.08em] text-ink-faint">RECEIPT SUMMARY</div>
-            <dl className="mt-3 space-y-1.5 text-[13px]">
+            <div className="text-[0.6875rem] font-extrabold tracking-[0.08em] text-ink-faint">RECEIPT SUMMARY</div>
+            <dl className="mt-3 space-y-1.5 text-[0.8125rem]">
               <div className="flex justify-between"><dt className="text-ink-muted">Receipt</dt><dd className="font-extrabold tabular-nums text-ink">{receiptNo ? receiptNumber(receiptNo) : paid ? "Given on save" : "—"}</dd></div>
               <div className="flex justify-between"><dt className="text-ink-muted">Status</dt><dd className={`font-bold ${TONE[v.payment]}`}>{PAYMENT_LABELS[v.payment]}</dd></div>
               <div className="flex justify-between"><dt className="text-ink-muted">Attends</dt><dd className="font-semibold text-ink">{v.attendance === "physical" ? "Physical" : v.attendance === "virtual" ? "Virtual" : "Not known yet"}</dd></div>
@@ -357,7 +357,7 @@ export function PaymentDialog({ slug, row, conferenceCurrency, signatures, known
                   </div>
                 )}
                 <div className="mt-3 flex items-center justify-between rounded-xl bg-navy px-4 py-3.5 text-white">
-                  <span className="text-[13px] text-white/75">Total received</span>
+                  <span className="text-[0.8125rem] text-white/75">Total received</span>
                   <span className="text-xl font-extrabold tabular-nums">{currency} {fmt(total)}</span>
                 </div>
                 <p className="mt-3 text-xs leading-relaxed text-ink-muted">{lines.length ? "The receipt shows the fee, each tax on its own line, and the total." : "No tax: the receipt shows the amount only, with no tax section."}</p>

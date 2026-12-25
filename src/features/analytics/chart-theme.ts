@@ -38,7 +38,7 @@ export const TOOLTIP_STYLE = {
     borderRadius: "0.7rem",
     fontSize: 12,
     boxShadow: "0 8px 28px rgba(11,16,32,0.12)",
-    padding: "8px 12px",
+    padding: "0.5rem 0.75rem",
   },
   labelStyle: { color: T.navy, fontWeight: 700, marginBottom: 2 },
   itemStyle: { fontSize: 12 },

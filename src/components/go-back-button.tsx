@@ -12,7 +12,7 @@ export function GoBackButton() {
       onClick={() => { if (window.history.length > 1) router.back(); else router.push("/dashboard"); }}
       className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-white px-5 py-2.5 text-sm font-bold text-ink transition-colors hover:bg-canvas"
     >
-      <ArrowLeft size={16} aria-hidden="true" /> Go back
+      <ArrowLeft size="1rem" aria-hidden="true" /> Go back
     </button>
   );
 }

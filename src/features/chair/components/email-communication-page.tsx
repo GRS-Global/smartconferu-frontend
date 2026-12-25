@@ -56,16 +56,16 @@ const RichBox = forwardRef<EditorHandle, { onChange: (html: string) => void; pla
   return (
     <div className="overflow-hidden rounded-lg border border-line focus-within:border-primary">
       <div role="toolbar" aria-label="Formatting" className="flex items-center gap-1 border-b border-line bg-white px-3 py-2">
-        <button type="button" aria-label="Bold" title="Bold" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("bold")} className={tool}><Bold size={16} aria-hidden="true" /></button>
-        <button type="button" aria-label="Italic" title="Italic" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("italic")} className={tool}><Italic size={16} aria-hidden="true" /></button>
-        <button type="button" aria-label="Underline" title="Underline" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("underline")} className={tool}><Underline size={16} aria-hidden="true" /></button>
+        <button type="button" aria-label="Bold" title="Bold" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("bold")} className={tool}><Bold size="1rem" aria-hidden="true" /></button>
+        <button type="button" aria-label="Italic" title="Italic" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("italic")} className={tool}><Italic size="1rem" aria-hidden="true" /></button>
+        <button type="button" aria-label="Underline" title="Underline" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("underline")} className={tool}><Underline size="1rem" aria-hidden="true" /></button>
         {sep}
-        <button type="button" aria-label="Bulleted list" title="Bulleted list" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertUnorderedList")} className={tool}><List size={16} aria-hidden="true" /></button>
-        <button type="button" aria-label="Numbered list" title="Numbered list" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertOrderedList")} className={tool}><ListOrdered size={16} aria-hidden="true" /></button>
+        <button type="button" aria-label="Bulleted list" title="Bulleted list" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertUnorderedList")} className={tool}><List size="1rem" aria-hidden="true" /></button>
+        <button type="button" aria-label="Numbered list" title="Numbered list" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertOrderedList")} className={tool}><ListOrdered size="1rem" aria-hidden="true" /></button>
         {sep}
-        <button type="button" aria-label="Link" title="Link" onMouseDown={(e) => e.preventDefault()} onClick={link} className={tool}><Link2 size={16} aria-hidden="true" /></button>
+        <button type="button" aria-label="Link" title="Link" onMouseDown={(e) => e.preventDefault()} onClick={link} className={tool}><Link2 size="1rem" aria-hidden="true" /></button>
       </div>
-      <div ref={el} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Message" data-placeholder={placeholder} onInput={emit} className="min-h-[170px] px-4 py-3 text-sm leading-relaxed text-ink outline-none empty:before:text-slate-400 empty:before:content-[attr(data-placeholder)] [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5" />
+      <div ref={el} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Message" data-placeholder={placeholder} onInput={emit} className="min-h-[10.625rem] px-4 py-3 text-sm leading-relaxed text-ink outline-none empty:before:text-slate-400 empty:before:content-[attr(data-placeholder)] [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5" />
     </div>
   );
 });
@@ -87,28 +87,28 @@ function TemplatePicker({ options, value, onChange }: { options: TemplateOption[
     const active = opt.key === value;
     return (
       <button key={opt.key} type="button" onClick={() => pick(opt.key)} className={`flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-canvas ${active ? "bg-primary-soft" : ""}`}>
-        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-primary ${active ? "bg-white" : "bg-canvas"}`}><Icon size={14} aria-hidden="true" /></span>
-        <span className="min-w-0 flex-1"><span className={`block truncate text-xs font-semibold ${active ? "text-primary" : "text-ink"}`}>{opt.label}</span>{opt.subject && <span className="block truncate text-[11px] text-ink-faint">{opt.subject}</span>}</span>
-        {active && <Check size={14} aria-hidden="true" className="shrink-0 text-primary" />}
+        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-primary ${active ? "bg-white" : "bg-canvas"}`}><Icon size="0.875rem" aria-hidden="true" /></span>
+        <span className="min-w-0 flex-1"><span className={`block truncate text-xs font-semibold ${active ? "text-primary" : "text-ink"}`}>{opt.label}</span>{opt.subject && <span className="block truncate text-[0.6875rem] text-ink-faint">{opt.subject}</span>}</span>
+        {active && <Check size="0.875rem" aria-hidden="true" className="shrink-0 text-primary" />}
       </button>
     );
   };
-  const groupHead = "mt-1 border-t border-muted px-3 pb-1 pt-2.5 text-[10px] font-bold uppercase tracking-wide text-ink-faint";
+  const groupHead = "mt-1 border-t border-muted px-3 pb-1 pt-2.5 text-[0.625rem] font-bold uppercase tracking-wide text-ink-faint";
   const system = options.filter((o) => o.group === "System Emails");
   const custom = options.filter((o) => o.group === "Custom Emails");
   return (
     <div ref={root} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open} style={{ border: "1.5px solid var(--primary-soft-border)" }} className="flex w-full items-center gap-2.5 rounded-lg bg-white px-3 py-2.5 text-sm text-ink outline-none">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">{selected ? <Mail size={14} aria-hidden="true" /> : <Pencil size={14} aria-hidden="true" />}</span>
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">{selected ? <Mail size="0.875rem" aria-hidden="true" /> : <Pencil size="0.875rem" aria-hidden="true" />}</span>
         <span className="min-w-0 flex-1 text-left"><span className={`block truncate font-semibold ${selected ? "text-ink" : "text-ink-faint"}`}>{selected ? selected.label : "Write from scratch"}</span></span>
-        <ChevronDown size={15} aria-hidden="true" style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform 150ms ease" }} className="shrink-0 text-ink-faint" />
+        <ChevronDown size="0.9375rem" aria-hidden="true" style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform 150ms ease" }} className="shrink-0 text-ink-faint" />
       </button>
       {open && (
         <div role="listbox" style={{ border: "1px solid var(--border)" }} className="absolute inset-x-0 z-20 mt-1.5 max-h-80 overflow-y-auto rounded-xl bg-white py-1.5 shadow-lg">
           <button type="button" onClick={() => pick("")} className={`flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-canvas ${!value ? "bg-primary-soft" : ""}`}>
-            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-primary ${!value ? "bg-white" : "bg-canvas"}`}><Pencil size={14} aria-hidden="true" /></span>
+            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-primary ${!value ? "bg-white" : "bg-canvas"}`}><Pencil size="0.875rem" aria-hidden="true" /></span>
             <span className={`flex-1 text-xs font-semibold ${!value ? "text-primary" : "text-ink"}`}>Write from scratch</span>
-            {!value && <Check size={14} aria-hidden="true" className="shrink-0 text-primary" />}
+            {!value && <Check size="0.875rem" aria-hidden="true" className="shrink-0 text-primary" />}
           </button>
           {system.length > 0 && <><div className={groupHead}>System Emails</div>{system.map((o) => row(o, Mail))}</>}
           {custom.length > 0 && <><div className={groupHead}>Custom Emails</div>{custom.map((o) => row(o, Pencil))}</>}
@@ -119,7 +119,7 @@ function TemplatePicker({ options, value, onChange }: { options: TemplateOption[
 }
 
 function CardHead({ icon: Icon, title }: { icon: LucideIcon; title: string }) {
-  return <div className="mb-4 flex items-center gap-2.5"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size={15} aria-hidden="true" /></div><h3 className="text-sm font-bold text-navy">{title}</h3></div>;
+  return <div className="mb-4 flex items-center gap-2.5"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size="0.9375rem" aria-hidden="true" /></div><h3 className="text-sm font-bold text-navy">{title}</h3></div>;
 }
 
 export function EmailCommunicationPage({ slug }: { slug: string }) {
@@ -217,26 +217,26 @@ export function EmailCommunicationPage({ slug }: { slug: string }) {
         {/* what has already gone out from here */}
         <div style={CARD} className="mb-5 overflow-hidden rounded-2xl bg-white">
           <button type="button" onClick={() => setShowSent((v) => !v)} aria-expanded={showSent} className="flex w-full items-center gap-2.5 px-4 py-3 text-left">
-            <Mail size={14} aria-hidden="true" className="shrink-0 text-primary" />
-            <span className="text-[13px] font-bold text-navy">Emails sent from here</span>
-            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-ink-muted">{sentGroups.length ? `${sentGroups.length} sent` : "none yet"}</span>
-            <ChevronDown size={15} aria-hidden="true" style={{ transform: showSent ? "rotate(180deg)" : "none", transition: "transform 150ms ease" }} className="ml-auto shrink-0 text-ink-faint" />
+            <Mail size="0.875rem" aria-hidden="true" className="shrink-0 text-primary" />
+            <span className="text-[0.8125rem] font-bold text-navy">Emails sent from here</span>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] font-semibold text-ink-muted">{sentGroups.length ? `${sentGroups.length} sent` : "none yet"}</span>
+            <ChevronDown size="0.9375rem" aria-hidden="true" style={{ transform: showSent ? "rotate(180deg)" : "none", transition: "transform 150ms ease" }} className="ml-auto shrink-0 text-ink-faint" />
           </button>
           {showSent && (
             <>
               {sentGroups.length === 0 ? <p className="border-t border-muted px-5 py-4 text-sm text-ink-faint">You haven&apos;t sent an email from here yet.</p> : (
                 <ul className="divide-y divide-muted border-t border-muted">
-                  {sentGroups.map((g) => <li key={`${g.subject}-${g.at}`} className="flex flex-wrap items-center gap-3 px-5 py-3 text-[13px]"><span className="min-w-0 flex-1 truncate font-semibold text-navy" title={g.subject}>{g.subject}</span><span className="text-xs text-ink-muted">{new Date(g.at).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}</span><span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-bold text-ink-soft">{g.people} recipient{g.people === 1 ? "" : "s"}</span>{g.failed > 0 && <span className="rounded-full bg-danger-soft px-2.5 py-0.5 text-[11px] font-bold text-danger-ink">{g.failed} failed</span>}</li>)}
+                  {sentGroups.map((g) => <li key={`${g.subject}-${g.at}`} className="flex flex-wrap items-center gap-3 px-5 py-3 text-[0.8125rem]"><span className="min-w-0 flex-1 truncate font-semibold text-navy" title={g.subject}>{g.subject}</span><span className="text-xs text-ink-muted">{new Date(g.at).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}</span><span className="rounded-full bg-muted px-2.5 py-0.5 text-[0.6875rem] font-bold text-ink-soft">{g.people} recipient{g.people === 1 ? "" : "s"}</span>{g.failed > 0 && <span className="rounded-full bg-danger-soft px-2.5 py-0.5 text-[0.6875rem] font-bold text-danger-ink">{g.failed} failed</span>}</li>)}
                 </ul>
               )}
-              <p className="border-t border-muted px-5 py-2.5 text-[11px] text-ink-faint">Every email is also listed, with its text, in <Link href={`/chair/${encodeURIComponent(conference.id)}/settings/email-logs`} className="font-bold text-primary hover:underline">Email Logs</Link>.</p>
+              <p className="border-t border-muted px-5 py-2.5 text-[0.6875rem] text-ink-faint">Every email is also listed, with its text, in <Link href={`/chair/${encodeURIComponent(conference.id)}/settings/email-logs`} className="font-bold text-primary hover:underline">Email Logs</Link>.</p>
             </>
           )}
         </div>
         {done ? (
           <div className="flex min-h-[50vh] items-center justify-center">
             <div className="max-w-sm text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success-soft"><Check size={28} strokeWidth={2.5} aria-hidden="true" className="text-success-ink" /></div>
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success-soft"><Check size="1.75rem" strokeWidth={2.5} aria-hidden="true" className="text-success-ink" /></div>
               <h2 className="mb-2 text-lg font-bold text-navy">Email sent</h2>
               <p className="mb-6 text-sm text-ink-muted">Sent to {done.failed ? `${done.sent} of ${done.sent + done.failed} recipients (${done.names})` : done.names}, each with their own name and paper details filled in. Every email is listed in Email Logs.</p>
               <button type="button" onClick={again} className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:brightness-95">Compose another</button>
@@ -248,26 +248,26 @@ export function EmailCommunicationPage({ slug }: { slug: string }) {
               <section style={CARD} className="space-y-5 rounded-2xl bg-white p-6">
                 <CardHead icon={Send} title="Compose Email" />
                 <div style={{ background: "var(--primary-soft)", border: "1px solid var(--primary-soft-border)" }} className="rounded-xl p-4">
-                  <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-navy"><Layers size={14} aria-hidden="true" className="text-primary" /> Start from a template</div>
+                  <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-navy"><Layers size="0.875rem" aria-hidden="true" className="text-primary" /> Start from a template</div>
                   <TemplatePicker options={options} value={templateKey} onChange={applyTemplate} />
-                  <p className="mt-2 text-[11px] leading-relaxed text-navy opacity-80">Fills in Subject and Message below — both stay editable, so tweak away or ignore this and write your own.</p>
+                  <p className="mt-2 text-[0.6875rem] leading-relaxed text-navy opacity-80">Fills in Subject and Message below — both stay editable, so tweak away or ignore this and write your own.</p>
                 </div>
                 <div>
-                  <label htmlFor="ce-subject" className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink-muted"><FileText size={13} aria-hidden="true" /> Subject</label>
+                  <label htmlFor="ce-subject" className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink-muted"><FileText size="0.8125rem" aria-hidden="true" /> Subject</label>
                   <input id="ce-subject" value={subject} maxLength={300} onChange={(e) => setSubject(e.target.value)} placeholder="What's this email about?" style={{ border: "1px solid var(--border)" }} className="w-full rounded-lg px-3 py-2.5 text-sm text-ink outline-none placeholder:text-slate-400" />
                 </div>
                 <div>
-                  <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink-muted"><BookOpen size={13} aria-hidden="true" /> Message</div>
+                  <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink-muted"><BookOpen size="0.8125rem" aria-hidden="true" /> Message</div>
                   <RichBox ref={editor} onChange={setMessage} placeholder="Write your message here..." />
                 </div>
                 <div>
-                  <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-ink-muted"><Tag size={13} aria-hidden="true" /> Merge fields</div>
-                  <p className="mb-2.5 text-[11px] text-ink-faint">Click one to insert it — each gets swapped for the real value when the email actually goes out.</p>
+                  <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-ink-muted"><Tag size="0.8125rem" aria-hidden="true" /> Merge fields</div>
+                  <p className="mb-2.5 text-[0.6875rem] text-ink-faint">Click one to insert it — each gets swapped for the real value when the email actually goes out.</p>
                   <div className="space-y-2.5">
                     {FIELD_GROUPS.map((g) => (
                       <div key={g.label}>
-                        <div className="mb-1 text-[10px] font-bold uppercase tracking-wide text-ink-faint">{g.label}</div>
-                        <div className="flex flex-wrap gap-1.5">{g.fields.map((f) => <button key={f} type="button" onClick={() => insert(f)} style={{ border: "1px solid var(--primary-soft-border)" }} className="rounded-full bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary transition-opacity hover:opacity-80">{`{{${f}}}`}</button>)}</div>
+                        <div className="mb-1 text-[0.625rem] font-bold uppercase tracking-wide text-ink-faint">{g.label}</div>
+                        <div className="flex flex-wrap gap-1.5">{g.fields.map((f) => <button key={f} type="button" onClick={() => insert(f)} style={{ border: "1px solid var(--primary-soft-border)" }} className="rounded-full bg-primary-soft px-2.5 py-1 text-[0.6875rem] font-semibold text-primary transition-opacity hover:opacity-80">{`{{${f}}}`}</button>)}</div>
                       </div>
                     ))}
                   </div>
@@ -283,28 +283,28 @@ export function EmailCommunicationPage({ slug }: { slug: string }) {
                     return (
                       <label key={a.key} {...pick.row(a.key)} style={{ background: on ? "var(--primary-soft)" : "transparent", border: `1px solid ${on ? "var(--primary-soft-border)" : "transparent"}` }} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-canvas">
                         <input type="checkbox" checked={on} {...pick.box(a.key)} style={{ accentColor: "var(--primary)" }} className="h-4 w-4 shrink-0 cursor-pointer rounded" />
-                        <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${on ? "bg-white" : "bg-canvas"}`}><Icon size={14} className={on ? "text-primary" : "text-ink-faint"} /></span>
-                        <span className="min-w-0 flex-1"><span className={`block truncate text-xs font-semibold ${on ? "text-primary" : "text-ink"}`}>{a.label}</span><span className="block truncate text-[11px] text-ink-faint">{a.desc}</span></span>
-                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${on ? "bg-primary text-white" : "bg-muted text-ink-muted"}`}>{countOf(a.key)}</span>
+                        <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${on ? "bg-white" : "bg-canvas"}`}><Icon size="0.875rem" className={on ? "text-primary" : "text-ink-faint"} /></span>
+                        <span className="min-w-0 flex-1"><span className={`block truncate text-xs font-semibold ${on ? "text-primary" : "text-ink"}`}>{a.label}</span><span className="block truncate text-[0.6875rem] text-ink-faint">{a.desc}</span></span>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-bold ${on ? "bg-primary text-white" : "bg-muted text-ink-muted"}`}>{countOf(a.key)}</span>
                       </label>
                     );
                   })}
                 </div>
                 <div className="mt-3 flex items-center justify-between border-t border-muted pt-3"><span className="text-xs font-semibold text-ink-faint">Total recipients</span><span className="text-sm font-extrabold text-navy">{total}</span></div>
               </section>
-              <button type="button" onClick={() => void send()} disabled={!canSend} style={{ background: canSend ? "var(--gradient-primary)" : "var(--muted)", color: canSend ? "#FFFFFF" : "var(--ink-faint)" }} className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-sm font-bold transition-opacity disabled:cursor-not-allowed">{sending ? <Spinner size={16} tone="white" /> : <Send size={15} aria-hidden="true" />} {sending ? "Sending…" : "Send Email"}</button>
+              <button type="button" onClick={() => void send()} disabled={!canSend} style={{ background: canSend ? "var(--gradient-primary)" : "var(--muted)", color: canSend ? "#FFFFFF" : "var(--ink-faint)" }} className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-sm font-bold transition-opacity disabled:cursor-not-allowed">{sending ? <Spinner size={16} tone="white" /> : <Send size="0.9375rem" aria-hidden="true" />} {sending ? "Sending…" : "Send Email"}</button>
               <LoadingOverlay open={sending} label="Sending your email…" hint="We're delivering it to every recipient. Please don't close or refresh the page." />
               <div>
-                <button type="button" onClick={() => setShowPreview((v) => !v)} aria-expanded={showPreview} className="flex items-center gap-1.5 text-xs text-primary"><Mail size={13} aria-hidden="true" /> This action sends {total || 1} email{(total || 1) === 1 ? "" : "s"} <span aria-hidden="true">·</span> <span className="font-semibold hover:underline">View emails</span> <ChevronDown size={13} aria-hidden="true" style={{ transform: showPreview ? "rotate(180deg)" : "none", transition: "transform 150ms ease" }} /></button>
+                <button type="button" onClick={() => setShowPreview((v) => !v)} aria-expanded={showPreview} className="flex items-center gap-1.5 text-xs text-primary"><Mail size="0.8125rem" aria-hidden="true" /> This action sends {total || 1} email{(total || 1) === 1 ? "" : "s"} <span aria-hidden="true">·</span> <span className="font-semibold hover:underline">View emails</span> <ChevronDown size="0.8125rem" aria-hidden="true" style={{ transform: showPreview ? "rotate(180deg)" : "none", transition: "transform 150ms ease" }} /></button>
                 {showPreview && (
                   <div style={CARD} className="mt-2 rounded-xl bg-white p-3">
-                    <p className="mb-2 text-[11px] text-ink-faint">To: {audiences.filter((a) => picked.includes(a.key)).map((a) => a.label).join(", ") || "Selected Audience"} · as the email will look, with sample values.</p>
-                    <iframe title="Email preview" sandbox="" srcDoc={doc} className="block h-[420px] w-full rounded-lg border border-line bg-canvas" />
+                    <p className="mb-2 text-[0.6875rem] text-ink-faint">To: {audiences.filter((a) => picked.includes(a.key)).map((a) => a.label).join(", ") || "Selected Audience"} · as the email will look, with sample values.</p>
+                    <iframe title="Email preview" sandbox="" srcDoc={doc} className="block h-[26.25rem] w-full rounded-lg border border-line bg-canvas" />
                   </div>
                 )}
               </div>
               {error && <p role="alert" style={{ background: "var(--danger-soft)" }} className="rounded-lg px-3 py-2 text-xs font-semibold leading-relaxed text-danger-ink">{error}</p>}
-              {!canSend && <p className="text-center text-[11px] leading-relaxed text-ink-faint">Pick at least one audience with people in it, and add a subject and a message to send.</p>}
+              {!canSend && <p className="text-center text-[0.6875rem] leading-relaxed text-ink-faint">Pick at least one audience with people in it, and add a subject and a message to send.</p>}
             </div>
           </div>
         )}

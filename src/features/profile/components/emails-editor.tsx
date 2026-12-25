@@ -77,7 +77,7 @@ export function EmailsEditor({ profile, save, onDone, onCancel }: EditorProps) {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <label htmlFor={`pm-email-${t.key}`} className="text-sm font-bold text-navy">{t.label} email</label>
-                  <div className="mt-0.5 text-[13px] text-ink-muted">{t.hint}</div>
+                  <div className="mt-0.5 text-[0.8125rem] text-ink-muted">{t.hint}</div>
                 </div>
                 <div className="shrink-0 pt-0.5">{has && <VerifyStatus status={e.status || "new"} />}</div>
               </div>
@@ -87,21 +87,21 @@ export function EmailsEditor({ profile, save, onDone, onCancel }: EditorProps) {
                   onChange={(ev) => { const v = ev.target.value; const s = saved.emails[t.key]; setEmails((m) => ({ ...m, [t.key]: { value: v, status: v === s.value ? s.status : "new" } })); }}
                   className={INPUT_CLASS}
                 />
-                {err && <p id={`pm-email-${t.key}-error`} role="alert" className="mt-1 text-[11.5px] text-danger-ink">{err}</p>}
+                {err && <p id={`pm-email-${t.key}-error`} role="alert" className="mt-1 text-[0.7188rem] text-danger-ink">{err}</p>}
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <RadioChoice checked={primary === t.key} disabled={!verified} onSelect={() => setPrimary(t.key)}>Primary — sign-in &amp; notifications</RadioChoice>
-                {account && <span className="text-[13px] text-ink-muted">The email you sign in with.</span>}
+                {account && <span className="text-[0.8125rem] text-ink-muted">The email you sign in with.</span>}
                 {has && !account && e.status !== "verified" && (
-                  DATA_SOURCE !== "api" ? <span className="text-[13px] text-ink-muted">Verification isn&apos;t available yet, so this can&apos;t be your primary address.</span>
-                  : e.value.trim() !== saved.emails[t.key].value.trim() ? <span className="text-[13px] text-ink-muted">Save, and we&apos;ll email a verification link to this address.</span>
+                  DATA_SOURCE !== "api" ? <span className="text-[0.8125rem] text-ink-muted">Verification isn&apos;t available yet, so this can&apos;t be your primary address.</span>
+                  : e.value.trim() !== saved.emails[t.key].value.trim() ? <span className="text-[0.8125rem] text-ink-muted">Save, and we&apos;ll email a verification link to this address.</span>
                   : (
-                    <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-ink-muted">
+                    <span className="flex flex-wrap items-center gap-x-2 text-[0.8125rem] text-ink-muted">
                       {link.slot === t.key && link.state === "sent" ? "Link sent — check your inbox." : "We sent a link to this address. Open it to verify."}
                       <button type="button" disabled={link.slot === t.key && link.state === "sending"} onClick={() => void resend(t.key)} className="cursor-pointer font-semibold text-primary hover:underline disabled:cursor-default disabled:opacity-60">
                         {link.slot === t.key && link.state === "sending" ? "Sending…" : "Resend link"}
                       </button>
-                      {link.slot === t.key && link.state === "error" && <span role="alert" className="w-full text-[11.5px] text-danger-ink">{link.message}</span>}
+                      {link.slot === t.key && link.state === "error" && <span role="alert" className="w-full text-[0.7188rem] text-danger-ink">{link.message}</span>}
                     </span>
                   )
                 )}
@@ -110,7 +110,7 @@ export function EmailsEditor({ profile, save, onDone, onCancel }: EditorProps) {
           );
         })}
       </div>
-      <p className="text-[13px] leading-[1.55] text-ink-muted">Only a verified address can be primary. Reviewers and other authors never see either address.</p>
+      <p className="text-[0.8125rem] leading-[1.55] text-ink-muted">Only a verified address can be primary. Reviewers and other authors never see either address.</p>
     </SectionCard>
   );
 }

@@ -208,15 +208,15 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     <div className="sa-root">
       {navOpen && <div className="fixed inset-0 z-30 xl:hidden" style={{ background: "rgba(11,16,32,.45)" }} onClick={() => setNavOpen(false)} />}
       <aside
-        className={`fixed top-0 left-0 z-40 h-screen w-[264px] flex flex-col transition-transform duration-200 ${navOpen ? "translate-x-0" : "-translate-x-full"} ${collapsed ? "" : "xl:translate-x-0"}`}
+        className={`fixed top-0 left-0 z-40 h-screen w-[16.5rem] flex flex-col transition-transform duration-200 ${navOpen ? "translate-x-0" : "-translate-x-full"} ${collapsed ? "" : "xl:translate-x-0"}`}
         style={{ background: "var(--side)" }}
         aria-label="Admin navigation"
       >
-        <Link href="/super-admin" className="h-[72px] flex items-center gap-2.5 px-5 shrink-0">
-          <Image src="/smartconferu-mark.png" alt="" width={34} height={34} className="h-[34px] w-[34px] rounded-[10px] bg-white p-1" />
+        <Link href="/super-admin" className="h-[4.5rem] flex items-center gap-2.5 px-5 shrink-0">
+          <Image src="/smartconferu-mark.png" alt="" width={34} height={34} className="h-[2.125rem] w-[2.125rem] rounded-[10px] bg-white p-1" />
           <span className="flex flex-col leading-tight">
-            <span className="text-[15px] font-extrabold text-white">Smartconferu</span>
-            <span className="text-[11.5px]" style={{ color: "var(--side-faint)" }}>Super Admin console</span>
+            <span className="text-[0.9375rem] font-extrabold text-white">Smartconferu</span>
+            <span className="text-[0.7188rem]" style={{ color: "var(--side-faint)" }}>Super Admin console</span>
           </span>
         </Link>
         <nav className="flex-1 overflow-y-auto px-3 pb-4" aria-label="Sections">
@@ -257,40 +257,40 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
         <AccountCard overdue={overdue.length} onOverdue={() => overdue[0] && router.push(overdue[0].href)} />
       </aside>
 
-      <div className={`transition-[margin] duration-200 ${collapsed ? "" : "xl:ml-[264px]"}`}>
-        <header className="sticky top-0 z-20 h-[72px] flex items-center justify-between gap-3 px-4 sm:px-6 bg-white/90 backdrop-blur" style={{ borderBottom: "1px solid var(--border)" }}>
+      <div className={`transition-[margin] duration-200 ${collapsed ? "" : "xl:ml-[16.5rem]"}`}>
+        <header className="sticky top-0 z-20 h-[4.5rem] flex items-center justify-between gap-3 px-4 sm:px-6 bg-white/90 backdrop-blur" style={{ borderBottom: "1px solid var(--border)" }}>
           <div className="flex items-center gap-1">
             <button className="sa-icon-btn cursor-pointer" aria-label="Toggle navigation" onClick={() => (window.matchMedia("(min-width: 1280px)").matches ? setCollapsed((c) => !c) : setNavOpen(!navOpen))}>
-              <Menu size={20} />
+              <Menu size="1.25rem" />
             </button>
             <button
               onClick={() => setSearchOpen(true)}
-              className="hidden md:inline-flex items-center gap-2 h-10 ml-2 pl-3 pr-2 rounded-lg text-[13.5px] w-[280px] transition-colors hover:border-[var(--primary-soft-border)] cursor-pointer"
+              className="hidden md:inline-flex items-center gap-2 h-10 ml-2 pl-3 pr-2 rounded-lg text-[0.8438rem] w-[17.5rem] transition-colors hover:border-[var(--primary-soft-border)] cursor-pointer"
               style={{ border: "1px solid var(--border)", color: "var(--text-faint)" }}
               aria-label="Search (Ctrl K)"
             >
-              <Search size={16} className="shrink-0" /> <span className="flex-1 text-left truncate whitespace-nowrap">Search conferences, people…</span>
-              <kbd className="text-[11px] font-semibold rounded-md px-1.5 py-0.5" style={{ background: "var(--muted)", color: "var(--text-muted)" }}>
+              <Search size="1rem" className="shrink-0" /> <span className="flex-1 text-left truncate whitespace-nowrap">Search conferences, people…</span>
+              <kbd className="text-[0.6875rem] font-semibold rounded-md px-1.5 py-0.5" style={{ background: "var(--muted)", color: "var(--text-muted)" }}>
                 Ctrl K
               </kbd>
             </button>
             {/* Wrapped: .sa-icon-btn sets its own display, which would beat md:hidden on the button. */}
             <span className="md:hidden">
               <button onClick={() => setSearchOpen(true)} className="sa-icon-btn cursor-pointer" aria-label="Search">
-                <Search size={20} />
+                <Search size="1.25rem" />
               </button>
             </span>
           </div>
           <div className="flex items-center gap-3">
-            <a href={WEBSITE_HOME} target="_blank" rel="noopener noreferrer" className="sa-btn hidden sm:inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-semibold bg-white" style={{ border: "1px solid var(--border)", color: "var(--text-soft)" }}>
-              Website home <ExternalLink size={14} />
+            <a href={WEBSITE_HOME} target="_blank" rel="noopener noreferrer" className="sa-btn hidden sm:inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[0.8125rem] font-semibold bg-white" style={{ border: "1px solid var(--border)", color: "var(--text-soft)" }}>
+              Website home <ExternalLink size="0.875rem" />
             </a>
             <NotificationsMenu />
             <ProfileMenu onToast={setToast} />
           </div>
         </header>
-        <main className="px-4 sm:px-6 py-6 max-w-[1400px] mx-auto">{children}</main>
-        <footer className="text-center text-[12.5px] py-6" style={{ color: "var(--text-faint)" }}>
+        <main className="px-4 sm:px-6 py-6 max-w-[87.5rem] mx-auto">{children}</main>
+        <footer className="text-center text-[0.7813rem] py-6" style={{ color: "var(--text-faint)" }}>
           Smartconferu Super Admin · connected to the database
         </footer>
       </div>
@@ -308,19 +308,19 @@ function AccountCard({ overdue, onOverdue }: { overdue: number; onOverdue: () =>
   return (
     <div className="p-3 pt-0 shrink-0 flex flex-col gap-2">
       {overdue > 0 && (
-        <button type="button" onClick={onOverdue} className="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold text-white cursor-pointer" style={{ background: "#7F1D1D" }}>
-          <ShieldCheck size={16} className="shrink-0" aria-hidden="true" />
+        <button type="button" onClick={onOverdue} className="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-[0.7813rem] font-semibold text-white cursor-pointer" style={{ background: "#7F1D1D" }}>
+          <ShieldCheck size="1rem" className="shrink-0" aria-hidden="true" />
           <span className="flex-1">{overdue} past the {SLA_DAYS}-day promise</span>
-          <ChevronRight size={15} aria-hidden="true" />
+          <ChevronRight size="0.9375rem" aria-hidden="true" />
         </button>
       )}
       <Link href="/super-admin/account" className="flex items-center gap-2.5 rounded-xl p-2.5 transition-colors hover:brightness-125" style={{ background: "var(--side-raised)" }}>
         <Avatar name={name} photoUrl={photoUrl} size={34} />
         <span className="min-w-0 flex-1 flex flex-col leading-tight">
-          <span className="text-[13px] font-bold text-white truncate">{name}</span>
-          <span className="text-[11.5px]" style={{ color: "var(--side-faint)" }}>My admin account</span>
+          <span className="text-[0.8125rem] font-bold text-white truncate">{name}</span>
+          <span className="text-[0.7188rem]" style={{ color: "var(--side-faint)" }}>My admin account</span>
         </span>
-        <Settings size={16} aria-hidden="true" style={{ color: "#C4BEEA" }} />
+        <Settings size="1rem" aria-hidden="true" style={{ color: "#C4BEEA" }} />
       </Link>
     </div>
   );
@@ -373,11 +373,11 @@ function NotificationsMenu() {
           toggle(e);
         }}
       >
-        <Bell size={20} />
+        <Bell size="1.25rem" />
         {unread > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full inline-flex items-center justify-center text-[10.5px] font-bold leading-none text-white sa-badge-alert"
+            className="absolute -top-0.5 -right-0.5 min-w-[1.125rem] h-[1.125rem] px-1 rounded-full inline-flex items-center justify-center text-[0.6563rem] font-bold leading-none text-white sa-badge-alert"
             style={{ background: "var(--danger)", boxShadow: "0 0 0 2px #fff" }}
           >
             {count}
@@ -385,27 +385,27 @@ function NotificationsMenu() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 top-12 w-[360px] max-w-[calc(100vw-2rem)] bg-white rounded-xl py-2 sa-pop z-30" style={{ boxShadow: "var(--shadow-pop)" }} onClick={(e) => e.stopPropagation()}>
+        <div className="absolute right-0 top-12 w-[22.5rem] max-w-[calc(100vw-2rem)] bg-white rounded-xl py-2 sa-pop z-30" style={{ boxShadow: "var(--shadow-pop)" }} onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-between px-5 py-2">
-            <p className="font-semibold text-[15px]" style={{ color: "var(--text)" }}>
+            <p className="font-semibold text-[0.9375rem]" style={{ color: "var(--text)" }}>
               Notifications
             </p>
             {unread > 0 && (
-              <span className="rounded-full px-2 py-0.5 text-[11.5px] font-bold text-white" style={{ background: "var(--primary)" }}>
+              <span className="rounded-full px-2 py-0.5 text-[0.7188rem] font-bold text-white" style={{ background: "var(--primary)" }}>
                 {count} new
               </span>
             )}
           </div>
-          <ul className="max-h-[340px] overflow-y-auto">
+          <ul className="max-h-[21.25rem] overflow-y-auto">
             {rows.map((r) => (
               <li key={r.id}>
                 <button onClick={() => void openRow(r)} className="w-full flex items-start gap-3 px-5 py-2.5 text-left hover:bg-[var(--primary-soft)] cursor-pointer">
                   <span className="mt-1.5 w-2 h-2 rounded-full shrink-0" style={{ background: r.readAt ? "transparent" : "var(--primary)" }} aria-hidden="true" />
                   <span className="min-w-0 flex-1">
-                    <span className={`block text-[13.5px] truncate ${r.readAt ? "font-medium" : "font-semibold"}`} style={{ color: "var(--text)" }}>
+                    <span className={`block text-[0.8438rem] truncate ${r.readAt ? "font-medium" : "font-semibold"}`} style={{ color: "var(--text)" }}>
                       {r.title}
                     </span>
-                    <span className="block text-[12.5px] truncate" style={{ color: "var(--text-muted)" }}>
+                    <span className="block text-[0.7813rem] truncate" style={{ color: "var(--text-muted)" }}>
                       {[r.conferenceAcronym, whenLabel(r.createdAt)].filter(Boolean).join(" · ")}
                     </span>
                   </span>
@@ -414,13 +414,13 @@ function NotificationsMenu() {
               </li>
             ))}
             {rows.length === 0 && (
-              <li className="px-5 py-6 text-[13px] text-center" style={{ color: "var(--text-muted)" }}>
+              <li className="px-5 py-6 text-[0.8125rem] text-center" style={{ color: "var(--text-muted)" }}>
                 No notifications yet.
               </li>
             )}
           </ul>
           <div className="px-5 pt-2 pb-1" style={{ borderTop: "1px solid var(--border)" }}>
-            <Link href="/super-admin/notifications" onClick={() => setOpen(false)} className="block py-1.5 text-center text-[13px] font-semibold" style={{ color: "var(--primary)" }}>
+            <Link href="/super-admin/notifications" onClick={() => setOpen(false)} className="block py-1.5 text-center text-[0.8125rem] font-semibold" style={{ color: "var(--primary)" }}>
               View all notifications
             </Link>
           </div>
@@ -434,38 +434,38 @@ function ProfileMenu({ onToast }: { onToast: (text: string) => void }) {
   const { me, name, photoUrl, signOut, signOutEverywhere, forgetDevice } = useAdmin();
   const [open, toggle, setOpen] = useDropdown();
   const until = open ? trustedUntil(me.email ?? "") : null; // read fresh each time the menu opens
-  const item = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13.5px] cursor-pointer";
+  const item = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[0.8438rem] cursor-pointer";
   return (
     <div className="relative">
       <button onClick={toggle} className="flex items-center gap-1.5 rounded-full cursor-pointer" aria-label="Account menu" aria-expanded={open}>
         <Avatar name={name} photoUrl={photoUrl} size={38} />
-        <ChevronDown size={14} className="hidden sm:block" style={{ color: "var(--text-muted)" }} />
+        <ChevronDown size="0.875rem" className="hidden sm:block" style={{ color: "var(--text-muted)" }} />
       </button>
       {open && (
-        <div className="absolute right-0 top-12 w-[260px] bg-white rounded-xl p-2 sa-pop z-30" style={{ boxShadow: "var(--shadow-pop)" }} onClick={(e) => e.stopPropagation()}>
+        <div className="absolute right-0 top-12 w-[16.25rem] bg-white rounded-xl p-2 sa-pop z-30" style={{ boxShadow: "var(--shadow-pop)" }} onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center gap-3 px-3 py-3 border-b mb-1" style={{ borderColor: "var(--border)" }}>
             <Avatar name={name} photoUrl={photoUrl} size={42} />
             <div className="min-w-0">
-              <p className="font-semibold text-[14px]" style={{ color: "var(--text)" }}>
+              <p className="font-semibold text-[0.875rem]" style={{ color: "var(--text)" }}>
                 {name}
               </p>
-              <p className="text-[12.5px] truncate" style={{ color: "var(--text-muted)" }}>
+              <p className="text-[0.7813rem] truncate" style={{ color: "var(--text-muted)" }}>
                 {me.email}
               </p>
             </div>
           </div>
           <Link href="/super-admin/account" onClick={() => setOpen(false)} className={`${item} hover:bg-[var(--primary-soft)] hover:text-[var(--primary)]`} style={{ color: "var(--text-soft)" }}>
-            <UserRound size={17} />
+            <UserRound size="1.0625rem" />
             My admin account
           </Link>
           <Link href="/super-admin/notifications" onClick={() => setOpen(false)} className={`${item} hover:bg-[var(--primary-soft)] hover:text-[var(--primary)]`} style={{ color: "var(--text-soft)" }}>
-            <Bell size={17} />
+            <Bell size="1.0625rem" />
             Notifications
           </Link>
           <div className="mt-1 pt-2 border-t" style={{ borderColor: "var(--border)" }}>
             <div className="flex items-start gap-3 px-3 py-2">
-              <ShieldCheck size={17} className="shrink-0 mt-px" style={{ color: until ? "var(--success-ink)" : "var(--text-faint)" }} />
-              <div className="text-[12.5px] leading-snug">
+              <ShieldCheck size="1.0625rem" className="shrink-0 mt-px" style={{ color: until ? "var(--success-ink)" : "var(--text-faint)" }} />
+              <div className="text-[0.7813rem] leading-snug">
                 <p className="font-semibold" style={{ color: "var(--text)" }}>
                   This device
                 </p>
@@ -483,17 +483,17 @@ function ProfileMenu({ onToast }: { onToast: (text: string) => void }) {
                 className={`${item} hover:bg-[var(--primary-soft)] hover:text-[var(--primary)]`}
                 style={{ color: "var(--text-soft)" }}
               >
-                <MonitorX size={17} />
+                <MonitorX size="1.0625rem" />
                 Forget this device
               </button>
             )}
             <button onClick={() => void signOutEverywhere()} className={`${item} hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]`} style={{ color: "var(--text-soft)" }}>
-              <LogOut size={17} />
+              <LogOut size="1.0625rem" />
               Log out of all devices
             </button>
           </div>
-          <button onClick={() => void signOut()} className="mt-1 w-full flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-[13.5px] font-semibold border cursor-pointer" style={{ borderColor: "var(--primary)", color: "var(--primary)" }}>
-            <LogOut size={16} />
+          <button onClick={() => void signOut()} className="mt-1 w-full flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-[0.8438rem] font-semibold border cursor-pointer" style={{ borderColor: "var(--primary)", color: "var(--primary)" }}>
+            <LogOut size="1rem" />
             Log out
           </button>
         </div>

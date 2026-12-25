@@ -10,8 +10,8 @@ import { Avatar, Badge, Button, Card, Drawer, Empty, errorText, ExtLink, Failed,
 
 function Signal({ ok, label }: { ok: boolean; label: string }) {
   return (
-    <li className="flex items-center gap-2 text-[13px]" style={{ color: ok ? "var(--success-ink)" : "var(--text-muted)" }}>
-      {ok ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />}
+    <li className="flex items-center gap-2 text-[0.8125rem]" style={{ color: ok ? "var(--success-ink)" : "var(--text-muted)" }}>
+      {ok ? <Check size="0.875rem" aria-hidden="true" /> : <X size="0.875rem" aria-hidden="true" />}
       {label}
     </li>
   );
@@ -70,7 +70,7 @@ function Decision({ request, onClose, onDone }: { request: ProfileVerificationRe
     >
       <div className="mb-5 flex items-center gap-3">
         <Avatar name={p.name} size={44} />
-        <div className="min-w-0 text-[13px]" style={{ color: "var(--text-muted)" }}>
+        <div className="min-w-0 text-[0.8125rem]" style={{ color: "var(--text-muted)" }}>
           <p className="truncate">{p.email ?? "No email"}</p>
           <p>Asked {fmtDate(request.createdAt)}</p>
         </div>
@@ -78,13 +78,13 @@ function Decision({ request, onClose, onDone }: { request: ProfileVerificationRe
 
       {request.note && (
         <div className="mb-5">
-          <p className="mb-1 text-[13px] font-semibold" style={{ color: "var(--text)" }}>What the member says</p>
-          <p className="rounded-lg p-3 text-[13px]" style={{ background: "var(--muted)", color: "var(--text)" }}>{request.note}</p>
+          <p className="mb-1 text-[0.8125rem] font-semibold" style={{ color: "var(--text)" }}>What the member says</p>
+          <p className="rounded-lg p-3 text-[0.8125rem]" style={{ background: "var(--muted)", color: "var(--text)" }}>{request.note}</p>
         </div>
       )}
 
-      <p className="mb-1.5 text-[13px] font-semibold" style={{ color: "var(--text)" }}>The profile</p>
-      <dl className="mb-5 grid grid-cols-[110px_1fr] gap-y-1.5 text-[13px]">
+      <p className="mb-1.5 text-[0.8125rem] font-semibold" style={{ color: "var(--text)" }}>The profile</p>
+      <dl className="mb-5 grid grid-cols-[110px_1fr] gap-y-1.5 text-[0.8125rem]">
         <dt style={{ color: "var(--text-muted)" }}>Designation</dt><dd>{p.designation || "—"}</dd>
         <dt style={{ color: "var(--text-muted)" }}>Affiliation</dt><dd>{p.affiliation || "—"}</dd>
         <dt style={{ color: "var(--text-muted)" }}>Country</dt><dd>{p.country || "—"}</dd>
@@ -93,7 +93,7 @@ function Decision({ request, onClose, onDone }: { request: ProfileVerificationRe
         <dt style={{ color: "var(--text-muted)" }}>Institutional email</dt><dd>{p.institutionalEmail || "—"}</dd>
       </dl>
 
-      <p className="mb-1.5 text-[13px] font-semibold" style={{ color: "var(--text)" }}>Signals</p>
+      <p className="mb-1.5 text-[0.8125rem] font-semibold" style={{ color: "var(--text)" }}>Signals</p>
       <ul className="mb-5 grid gap-1">
         <Signal ok={p.emailVerified} label="Sign-in email confirmed" />
         <Signal ok={p.institutionalEmailVerified} label="Institutional email verified" />
@@ -102,20 +102,20 @@ function Decision({ request, onClose, onDone }: { request: ProfileVerificationRe
       </ul>
 
       {!pending && (
-        <p className="text-[13px]" style={{ color: "var(--text-muted)" }}>
+        <p className="text-[0.8125rem]" style={{ color: "var(--text-muted)" }}>
           {request.status === "approved" ? `Verified on ${fmtDate(request.resolvedAt)}.` : `Rejected on ${fmtDate(request.resolvedAt)}: ${request.reason}`}
         </p>
       )}
       {pending && rejecting && (
         <label className="block">
-          <span className="mb-1.5 block text-[13px] font-semibold" style={{ color: "var(--text)" }}>
+          <span className="mb-1.5 block text-[0.8125rem] font-semibold" style={{ color: "var(--text)" }}>
             Reason (the member sees it and is emailed) <span style={{ color: "var(--danger-ink)" }}>*</span>
           </span>
           <textarea className="sa-input" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Please add your ORCID iD or your faculty page, then ask again." />
         </label>
       )}
       {error && (
-        <p role="alert" className="mt-3 text-[12.5px]" style={{ color: "var(--danger-ink)" }}>
+        <p role="alert" className="mt-3 text-[0.7813rem]" style={{ color: "var(--danger-ink)" }}>
           {error}
         </p>
       )}
@@ -178,19 +178,19 @@ export function ProfileVerificationPage() {
                         <Avatar name={r.person.name} size={34} />
                         <div className="min-w-0">
                           <p className="font-semibold" style={{ color: "var(--text)" }}>{r.person.name}</p>
-                          <p className="truncate text-[12.5px]" style={{ color: "var(--text-muted)" }}>{r.person.email ?? ""}</p>
+                          <p className="truncate text-[0.7813rem]" style={{ color: "var(--text-muted)" }}>{r.person.email ?? ""}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="text-[13px]">{[r.person.designation, r.person.affiliation].filter(Boolean).join(" · ") || "—"}</td>
-                    <td className="text-[13px]">{r.status === "pending" ? waitingLabel(r.createdAt) : fmtDate(r.resolvedAt)}</td>
+                    <td className="text-[0.8125rem]">{[r.person.designation, r.person.affiliation].filter(Boolean).join(" · ") || "—"}</td>
+                    <td className="text-[0.8125rem]">{r.status === "pending" ? waitingLabel(r.createdAt) : fmtDate(r.resolvedAt)}</td>
                     <td className="pr-6 text-right">
                       {r.status === "pending" ? (
                         <Button variant="soft" onClick={() => setOpen(r)}>Review</Button>
                       ) : r.status === "approved" ? (
-                        <Badge tone="success"><Check size={12} className="mr-1 inline" aria-hidden="true" />Verified</Badge>
+                        <Badge tone="success"><Check size="0.75rem" className="mr-1 inline" aria-hidden="true" />Verified</Badge>
                       ) : (
-                        <Badge tone="danger"><X size={12} className="mr-1 inline" aria-hidden="true" />Rejected</Badge>
+                        <Badge tone="danger"><X size="0.75rem" className="mr-1 inline" aria-hidden="true" />Rejected</Badge>
                       )}
                     </td>
                   </tr>

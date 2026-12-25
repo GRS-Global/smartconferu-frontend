@@ -74,10 +74,10 @@ export function PdfPopupHost() {
       {state && (
         <>
           <div className="flex shrink-0 items-center gap-3 border-b border-line bg-canvas px-4 py-2.5">
-            <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-danger-soft text-[9.5px] font-extrabold tracking-wide text-[#B91C1C]">PDF</span>
-            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">{state.title}</span>
-            <button type="button" disabled={!state.url} onClick={() => { if (state.url) window.open(state.url, "_blank", "noopener"); }} aria-label="Open in a new tab" title="Open in a new tab" className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-soft hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"><ExternalLink size={15} aria-hidden="true" /></button>
-            <button type="button" onClick={close} aria-label="Close" title="Close (Esc)" className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-faint hover:bg-white hover:text-ink-soft"><X size={18} aria-hidden="true" /></button>
+            <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-danger-soft text-[0.5938rem] font-extrabold tracking-wide text-[#B91C1C]">PDF</span>
+            <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-ink">{state.title}</span>
+            <button type="button" disabled={!state.url} onClick={() => { if (state.url) window.open(state.url, "_blank", "noopener"); }} aria-label="Open in a new tab" title="Open in a new tab" className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-soft hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"><ExternalLink size="0.9375rem" aria-hidden="true" /></button>
+            <button type="button" onClick={close} aria-label="Close" title="Close (Esc)" className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-faint hover:bg-white hover:text-ink-soft"><X size="1.125rem" aria-hidden="true" /></button>
           </div>
           <div className="relative min-h-0 flex-1 bg-canvas">
             {state.url ? <PdfViewer url={state.url} onOpenExternal={() => window.open(state.url ?? "", "_blank", "noopener")} />

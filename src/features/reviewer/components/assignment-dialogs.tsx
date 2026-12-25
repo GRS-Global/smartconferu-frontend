@@ -40,7 +40,7 @@ function AcceptForm({ paper, onClose, onDone, onSessionEnded }: { paper: Reviewe
     <>
       <div className="rounded-xl border border-line bg-canvas p-4">
         <div className="text-sm font-bold leading-snug text-navy">{paper.title}</div>
-        <div className="mt-1 flex items-center gap-1 text-[11px] text-ink-faint"><EyeOff size={11} aria-hidden="true" /> Double-blind — author names are hidden</div>
+        <div className="mt-1 flex items-center gap-1 text-[0.6875rem] text-ink-faint"><EyeOff size="0.6875rem" aria-hidden="true" /> Double-blind — author names are hidden</div>
       </div>
       <label style={{ border: `1.5px solid ${coi ? "var(--primary)" : "var(--border)"}`, background: coi ? "var(--primary-soft)" : "#FFFFFF" }} className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl p-3.5 transition-colors">
         <input type="checkbox" checked={coi} onChange={(e) => setCoi(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-primary" />
@@ -49,10 +49,10 @@ function AcceptForm({ paper, onClose, onDone, onSessionEnded }: { paper: Reviewe
           <span className="mt-0.5 block text-xs leading-relaxed text-ink-muted">I&apos;m not an author, I don&apos;t work at an author&apos;s institution, and I haven&apos;t collaborated with an author in the last 3 years.</span>
         </span>
       </label>
-      <p className="mt-3 text-[11px] text-ink-faint">Have a conflict? Cancel and choose <b>Decline → Conflict of interest</b> instead.</p>
+      <p className="mt-3 text-[0.6875rem] text-ink-faint">Have a conflict? Cancel and choose <b>Decline → Conflict of interest</b> instead.</p>
       {error && <p role="alert" className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-ink">{error}</p>}
       <Footer onCancel={onClose}>
-        <button type="button" disabled={!coi || saving} onClick={confirm} className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45"><Check size={15} aria-hidden="true" /> {saving ? "Saving…" : "Accept & start reviewing"}</button>
+        <button type="button" disabled={!coi || saving} onClick={confirm} className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45"><Check size="0.9375rem" aria-hidden="true" /> {saving ? "Saving…" : "Accept & start reviewing"}</button>
       </Footer>
     </>
   );
@@ -75,7 +75,7 @@ function DeclineForm({ paper, onClose, onDone, onSessionEnded }: { paper: Review
   };
   return (
     <>
-      <div className="mb-2 text-[13px] font-semibold text-ink-soft">Why are you declining? <span className="text-danger-ink">*</span></div>
+      <div className="mb-2 text-[0.8125rem] font-semibold text-ink-soft">Why are you declining? <span className="text-danger-ink">*</span></div>
       <p className="-mt-1 mb-2.5 text-xs text-ink-faint">Pick the closest one. If you choose Other, please write the reason below.</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {DECLINE_ASSIGNMENT_REASONS.map((r) => {
@@ -83,7 +83,7 @@ function DeclineForm({ paper, onClose, onDone, onSessionEnded }: { paper: Review
           return <button key={r} type="button" onClick={() => setReason(r)} aria-pressed={on} style={{ border: `1.5px solid ${on ? "var(--primary)" : "var(--border)"}`, background: on ? "var(--primary-soft)" : "#FFFFFF", color: on ? "var(--primary)" : "var(--ink)" }} className="rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition-colors">{r}</button>;
         })}
       </div>
-      <label htmlFor="decline-note" className="mb-1.5 mt-4 block text-[13px] font-semibold text-ink-soft">Reason for the chair {reason === "Other" ? <span className="text-danger-ink">*</span> : <span className="font-normal text-ink-faint">(optional)</span>}</label>
+      <label htmlFor="decline-note" className="mb-1.5 mt-4 block text-[0.8125rem] font-semibold text-ink-soft">Reason for the chair {reason === "Other" ? <span className="text-danger-ink">*</span> : <span className="font-normal text-ink-faint">(optional)</span>}</label>
       <textarea id="decline-note" rows={3} value={note} maxLength={800} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Suggest a colleague who'd be a better fit…" aria-required={reason === "Other"} aria-invalid={tried && reason === "Other" && !note.trim()} className="w-full resize-y rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 text-sm outline-none focus:border-primary" />
       {tried && !error && (!reason || (reason === "Other" && !note.trim())) && <p role="alert" className="mt-2 text-xs font-semibold text-danger-ink">{!reason ? "Please choose why you are declining." : "Please write the reason — it is required when you choose Other."}</p>}
       {error && <p role="alert" className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-ink">{error}</p>}

@@ -112,18 +112,18 @@ export function VenueSearchInput({ id, value, onChange, onPick, placeholder, cla
       />
       {showList && (
         <ul id={listId} role="listbox" style={{ border: "1px solid var(--border)", boxShadow: "0 12px 32px rgba(11,16,32,0.14)" }} className="absolute left-0 right-0 top-full z-40 mt-1.5 overflow-hidden rounded-xl bg-white py-1">
-          {items.length === 0 && loading && <li className="flex items-center gap-2 px-3.5 py-2.5 text-xs text-ink-faint"><Search size={13} aria-hidden="true" /> Searching venues…</li>}
+          {items.length === 0 && loading && <li className="flex items-center gap-2 px-3.5 py-2.5 text-xs text-ink-faint"><Search size="0.8125rem" aria-hidden="true" /> Searching venues…</li>}
           {items.map((it, i) => (
             // mousedown, not click: the input would blur (and the list close) before a click lands.
             <li key={it.place_id} role="option" aria-selected={i === active} onMouseDown={(e) => { e.preventDefault(); pick(it); }} onMouseEnter={() => setActive(i)} className={`flex cursor-pointer items-start gap-2.5 px-3.5 py-2 ${i === active ? "bg-primary-soft" : ""}`}>
-              <MapPin size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+              <MapPin size="0.875rem" aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
               <span className="min-w-0">
-                <span className="block truncate text-[13px] font-semibold text-navy">{it.structured_formatting?.main_text || it.description}</span>
+                <span className="block truncate text-[0.8125rem] font-semibold text-navy">{it.structured_formatting?.main_text || it.description}</span>
                 {it.structured_formatting?.secondary_text && <span className="block truncate text-xs text-ink-muted">{it.structured_formatting.secondary_text}</span>}
               </span>
             </li>
           ))}
-          {items.length > 0 && <li className="border-t border-muted px-3.5 py-1.5 text-[10.5px] text-ink-faint">Pick one to fill the address, city and country · or keep typing your own</li>}
+          {items.length > 0 && <li className="border-t border-muted px-3.5 py-1.5 text-[0.6563rem] text-ink-faint">Pick one to fill the address, city and country · or keep typing your own</li>}
         </ul>
       )}
     </div>

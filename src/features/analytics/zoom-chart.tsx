@@ -107,14 +107,14 @@ export function ZoomChart<T extends object>({ data, height = 240, minPoints = 12
   return (
     <div>
       <div className="flex items-center justify-between gap-2 mb-1.5 min-h-7">
-        <span style={{ color: "var(--ink-faint)" }} className="text-[11px] font-medium inline-flex items-center gap-1.5">
+        <span style={{ color: "var(--ink-faint)" }} className="text-[0.6875rem] font-medium inline-flex items-center gap-1.5">
           {zoomed ? <>Showing <b style={{ color: "var(--ink-muted)" }}>{start + 1}–{end + 1}</b> of {n}</> : <>All {n} points</>}
-          {hint && <span className="hidden sm:inline-flex items-center gap-1 opacity-80" title="Ctrl + scroll to zoom, drag to move when zoomed in"><Move size={10} /> Ctrl + scroll to zoom</span>}
+          {hint && <span className="hidden sm:inline-flex items-center gap-1 opacity-80" title="Ctrl + scroll to zoom, drag to move when zoomed in"><Move size="0.625rem" /> Ctrl + scroll to zoom</span>}
         </span>
         <div style={{ border: "1px solid var(--border)", color: "var(--ink-soft)" }} className="inline-flex items-center rounded-xl p-0.5 bg-white">
-          <button className={btn} onClick={() => zoom(0.6)} disabled={size <= Math.min(MIN_VISIBLE, n)} aria-label="Zoom in" title="Zoom in"><ZoomIn size={14} /></button>
-          <button className={btn} onClick={() => zoom(1 / 0.6)} disabled={!zoomed} aria-label="Zoom out" title="Zoom out"><ZoomOut size={14} /></button>
-          <button className={btn} onClick={() => setWin(null)} disabled={!zoomed} aria-label="Show everything" title="Show everything"><RotateCcw size={13} /></button>
+          <button className={btn} onClick={() => zoom(0.6)} disabled={size <= Math.min(MIN_VISIBLE, n)} aria-label="Zoom in" title="Zoom in"><ZoomIn size="0.875rem" /></button>
+          <button className={btn} onClick={() => zoom(1 / 0.6)} disabled={!zoomed} aria-label="Zoom out" title="Zoom out"><ZoomOut size="0.875rem" /></button>
+          <button className={btn} onClick={() => setWin(null)} disabled={!zoomed} aria-label="Show everything" title="Show everything"><RotateCcw size="0.8125rem" /></button>
         </div>
       </div>
       <div

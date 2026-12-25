@@ -53,8 +53,8 @@ export function PhotoEditor({ profile, save, uploadPhoto, onDone, onCancel }: Ed
   const adjustFrom = localSource || shown;
 
   return (
-    <Modal title="Profile photo" subtitle="A clear headshot helps organizers recognize you." icon={Camera} onClose={() => void close()} maxWidth="max-w-[480px]" roomy
-      actions={<button type="button" onClick={() => void close()} disabled={busy} className="h-10 cursor-pointer rounded-lg bg-primary px-[22px] text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-60">Done</button>}>
+    <Modal title="Profile photo" subtitle="A clear headshot helps organizers recognize you." icon={Camera} onClose={() => void close()} maxWidth="max-w-[30rem]" roomy
+      actions={<button type="button" onClick={() => void close()} disabled={busy} className="h-10 cursor-pointer rounded-lg bg-primary px-[1.375rem] text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-60">Done</button>}>
       {cropping ? (
         <PhotoCropper src={cropping.src} onCancel={() => setCropping(null)} onApply={apply} applyRef={applyCrop} />
       ) : (
@@ -66,23 +66,23 @@ export function PhotoEditor({ profile, save, uploadPhoto, onDone, onCancel }: Ed
                 <img src={shown} alt="Profile preview" className="h-full w-full object-cover" />
               ) : <DefaultAvatar variant={profile.avatarStyle || "initials"} size={80} initials={initials} />}
             </span>
-            <span className="absolute inset-0 flex items-center justify-center rounded-full bg-slate-900/45 opacity-0 transition-opacity group-hover:opacity-100"><Camera size={24} className="text-white" aria-hidden="true" /></span>
-            <span aria-hidden="true" style={{ width: 27, height: 27, border: "2px solid #FFFFFF" }} className="absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-primary shadow-sm"><Camera size={14} className="text-white" /></span>
+            <span className="absolute inset-0 flex items-center justify-center rounded-full bg-slate-900/45 opacity-0 transition-opacity group-hover:opacity-100"><Camera size="1.5rem" className="text-white" aria-hidden="true" /></span>
+            <span aria-hidden="true" style={{ width: 27, height: 27, border: "2px solid #FFFFFF" }} className="absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-primary shadow-sm"><Camera size="0.875rem" className="text-white" /></span>
           </button>
           <div className="min-w-0">
             <div className="flex items-center gap-3">
               <label htmlFor={inputId} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-[1.5px] border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink transition-all focus-within:ring-2 focus-within:ring-primary hover:border-primary">
-                <Camera size={13} className="text-primary" aria-hidden="true" /> {shown ? "Change photo" : "Upload photo"}
+                <Camera size="0.8125rem" className="text-primary" aria-hidden="true" /> {shown ? "Change photo" : "Upload photo"}
                 <input ref={input} id={inputId} type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} className="sr-only" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
               </label>
-              {shown && adjustFrom && <button type="button" onClick={() => setCropping({ src: adjustFrom, name })} className="inline-flex cursor-pointer items-center gap-1 rounded text-xs font-semibold text-primary hover:underline"><Crop size={12} aria-hidden="true" /> Adjust photo</button>}
+              {shown && adjustFrom && <button type="button" onClick={() => setCropping({ src: adjustFrom, name })} className="inline-flex cursor-pointer items-center gap-1 rounded text-xs font-semibold text-primary hover:underline"><Crop size="0.75rem" aria-hidden="true" /> Adjust photo</button>}
               {shown && <button type="button" disabled={busy} onClick={() => { setLocalSource(""); void run(() => save({ photoPath: null })); }} className="cursor-pointer rounded text-xs font-semibold text-ink-muted transition-colors hover:text-danger-ink">Remove</button>}
             </div>
-            {error ? <p role="alert" className="mt-1 text-[11.5px] text-danger-ink">{error}</p> : <p className="mt-1 truncate text-[11px] text-ink-faint">{busy ? "Saving…" : name || "Profile photo (optional) · JPG or PNG, or drag & drop"}</p>}
+            {error ? <p role="alert" className="mt-1 text-[0.7188rem] text-danger-ink">{error}</p> : <p className="mt-1 truncate text-[0.6875rem] text-ink-faint">{busy ? "Saving…" : name || "Profile photo (optional) · JPG or PNG, or drag & drop"}</p>}
           </div>
         </div>
       )}
-      {cropping && error && <p role="alert" className="mt-2 text-[11.5px] text-danger-ink">{error}</p>}
+      {cropping && error && <p role="alert" className="mt-2 text-[0.7188rem] text-danger-ink">{error}</p>}
       <div className="mt-5 border-t border-muted pt-4">
         <div className="text-sm font-semibold text-ink">Default avatar</div>
         <p className="mb-3 text-xs text-ink-muted">{shown ? "Shown if you remove your photo. " : "Shown until you upload a photo. "}Your initials by default — or pick an illustration.</p>
@@ -92,7 +92,7 @@ export function PhotoEditor({ profile, save, uploadPhoto, onDone, onCancel }: Ed
             return (
               <button key={s.id || "auto"} type="button" disabled={busy} onClick={() => void run(() => save({ avatarStyle: s.id }))} aria-pressed={active} className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-3 py-2.5 transition-colors ${active ? "border-primary bg-primary-soft" : "border-line bg-white"}`}>
                 <DefaultAvatar variant={s.id || "initials"} size={44} initials={initials} />
-                <span className={`text-[11px] font-semibold ${active ? "text-primary" : "text-ink-soft"}`}>{s.label}</span>
+                <span className={`text-[0.6875rem] font-semibold ${active ? "text-primary" : "text-ink-soft"}`}>{s.label}</span>
               </button>
             );
           })}

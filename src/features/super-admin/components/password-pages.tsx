@@ -16,8 +16,8 @@ const MAX_LENGTH = 128;
 
 function BackToSignIn() {
   return (
-    <Link href="/super-admin/login" className="sa-focus inline-flex items-center gap-1.5 text-[13.5px] font-semibold hover:underline underline-offset-2 mt-5" style={{ color: "var(--primary)" }}>
-      <ArrowLeft size={15} aria-hidden="true" /> Back to sign in
+    <Link href="/super-admin/login" className="sa-focus inline-flex items-center gap-1.5 text-[0.8438rem] font-semibold hover:underline underline-offset-2 mt-5" style={{ color: "var(--primary)" }}>
+      <ArrowLeft size="0.9375rem" aria-hidden="true" /> Back to sign in
     </Link>
   );
 }
@@ -62,7 +62,7 @@ export function AdminForgotPasswordPage() {
           <Notice tone="info" icon={Mail}>
             The link works once and expires after an hour. It opens this console&apos;s own reset page. Don&apos;t see it? Check your spam folder, or send it again.
           </Notice>
-          <button type="button" onClick={() => setSentTo(null)} className="sa-focus text-[13.5px] font-semibold hover:underline underline-offset-2 cursor-pointer" style={{ color: "var(--primary)" }}>
+          <button type="button" onClick={() => setSentTo(null)} className="sa-focus text-[0.8438rem] font-semibold hover:underline underline-offset-2 cursor-pointer" style={{ color: "var(--primary)" }}>
             Use another address or send again
           </button>
           <div>
@@ -84,11 +84,11 @@ export function AdminForgotPasswordPage() {
           </Notice>
         )}
         <div className="mb-6">
-          <label htmlFor="sa-forgot-email" className="block text-[13.5px] font-medium mb-2" style={{ color: "var(--text)" }}>
+          <label htmlFor="sa-forgot-email" className="block text-[0.8438rem] font-medium mb-2" style={{ color: "var(--text)" }}>
             Work email
           </label>
           <div className="relative">
-            <Mail size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-faint)" }} aria-hidden="true" />
+            <Mail size="1.0625rem" className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-faint)" }} aria-hidden="true" />
             <input
               id="sa-forgot-email"
               type="email"
@@ -109,7 +109,7 @@ export function AdminForgotPasswordPage() {
           {fieldError && <FieldError id="sa-forgot-email-msg">{fieldError}</FieldError>}
         </div>
         <SubmitButton busy={busy} busyLabel="Sending…">
-          Send reset link <ArrowRight size={17} className="sa-arrow" aria-hidden="true" />
+          Send reset link <ArrowRight size="1.0625rem" className="sa-arrow" aria-hidden="true" />
         </SubmitButton>
         <BackToSignIn />
       </form>
@@ -122,11 +122,11 @@ export function AdminForgotPasswordPage() {
 function PasswordInput({ id, label, value, onChange, show, onToggle, invalid, describedBy, autoFocus }: { id: string; label: string; value: string; onChange: (v: string) => void; show: boolean; onToggle: () => void; invalid: boolean; describedBy?: string; autoFocus?: boolean }) {
   return (
     <div className="mb-5">
-      <label htmlFor={id} className="block text-[13.5px] font-medium mb-2" style={{ color: "var(--text)" }}>
+      <label htmlFor={id} className="block text-[0.8438rem] font-medium mb-2" style={{ color: "var(--text)" }}>
         {label}
       </label>
       <div className="relative">
-        <Lock size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-faint)" }} aria-hidden="true" />
+        <Lock size="1.0625rem" className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-faint)" }} aria-hidden="true" />
         <input
           id={id}
           type={show ? "text" : "password"}
@@ -147,7 +147,7 @@ function PasswordInput({ id, label, value, onChange, show, onToggle, invalid, de
           className="sa-focus absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center rounded-lg transition-colors hover:bg-[var(--muted)] cursor-pointer"
           style={{ color: "var(--text-muted)" }}
         >
-          {show ? <EyeOff size={17} /> : <Eye size={17} />}
+          {show ? <EyeOff size="1.0625rem" /> : <Eye size="1.0625rem" />}
         </button>
       </div>
     </div>
@@ -196,7 +196,7 @@ export function AdminResetPasswordPage() {
           <AccessBadge />
           <Heading title="This link has expired">Reset links work once and expire after an hour. Ask for a new one and use the newest email.</Heading>
           <Link href="/super-admin/forgot-password" className="sa-auth-btn">
-            Send a new link <ArrowRight size={17} className="sa-arrow" aria-hidden="true" />
+            Send a new link <ArrowRight size="1.0625rem" className="sa-arrow" aria-hidden="true" />
           </Link>
           <BackToSignIn />
         </div>
@@ -211,7 +211,7 @@ export function AdminResetPasswordPage() {
           <AccessBadge />
           <Heading title="Password changed">Your new password is set. For safety, every device was signed out. Sign in to the console with the new password.</Heading>
           <Link href="/super-admin/login" className="sa-auth-btn">
-            <Check size={17} aria-hidden="true" /> Go to sign in
+            <Check size="1.0625rem" aria-hidden="true" /> Go to sign in
           </Link>
         </div>
       </AdminAuthShell>
@@ -232,7 +232,7 @@ export function AdminResetPasswordPage() {
         <PasswordInput id="sa-new-password2" label="Repeat new password" value={password2} onChange={(v) => { setPassword2(v); setProblem(null); }} show={show} onToggle={() => setShow((s) => !s)} invalid={!!problem && password !== password2} />
         <div className="mt-1">
           <SubmitButton busy={busy} busyLabel="Saving…">
-            <KeyRound size={17} aria-hidden="true" /> Save new password
+            <KeyRound size="1.0625rem" aria-hidden="true" /> Save new password
           </SubmitButton>
         </div>
         <BackToSignIn />
@@ -294,7 +294,7 @@ export function AdminAcceptInvitePage() {
           <AccessBadge />
           <Heading title="This invitation has expired">Invitation links work once and expire after 7 days. Ask the admin who invited you to send a new one.</Heading>
           <Link href="/super-admin/login" className="sa-auth-btn">
-            Go to sign in <ArrowRight size={17} className="sa-arrow" aria-hidden="true" />
+            Go to sign in <ArrowRight size="1.0625rem" className="sa-arrow" aria-hidden="true" />
           </Link>
         </div>
       </AdminAuthShell>
@@ -310,7 +310,7 @@ export function AdminAcceptInvitePage() {
             Sign in to the admin console with <b>{done}</b> and {invite?.needsPassword ? "the password you just chose" : "your usual password"}. Each sign-in also asks for a code we email you.
           </Heading>
           <Link href={`/super-admin/login?email=${encodeURIComponent(done)}`} className="sa-auth-btn">
-            <Check size={17} aria-hidden="true" /> Go to sign in
+            <Check size="1.0625rem" aria-hidden="true" /> Go to sign in
           </Link>
         </div>
       </AdminAuthShell>
@@ -325,7 +325,7 @@ export function AdminAcceptInvitePage() {
           {problem ? (
             <Notice tone="danger" icon={CircleAlert} role="alert">{problem}</Notice>
           ) : (
-            <p className="text-[14px]" style={{ color: "var(--text-muted)" }}>Opening your invitation…</p>
+            <p className="text-[0.875rem]" style={{ color: "var(--text-muted)" }}>Opening your invitation…</p>
           )}
         </div>
       </AdminAuthShell>
@@ -355,7 +355,7 @@ export function AdminAcceptInvitePage() {
         )}
         <div className="mt-1">
           <SubmitButton busy={busy} busyLabel="Accepting…">
-            <ShieldCheck size={17} aria-hidden="true" /> Accept the invitation
+            <ShieldCheck size="1.0625rem" aria-hidden="true" /> Accept the invitation
           </SubmitButton>
         </div>
         <BackToSignIn />

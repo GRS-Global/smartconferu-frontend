@@ -26,7 +26,7 @@ export function PageHeader({ title, breadcrumbs, actions, compact = false }: Pag
       <div className="min-w-0">
         {breadcrumbs && breadcrumbs.length > 0 && (
           <nav aria-label="Breadcrumb" className={compact ? "mb-0.5" : "mb-1.5 sm:mb-0.5"}>
-            <ol className={`flex flex-wrap items-center gap-1 max-sm:gap-y-2 font-medium text-ink-muted ${compact ? "text-xs" : "text-[13px] sm:text-xs"}`}>
+            <ol className={`flex flex-wrap items-center gap-1 max-sm:gap-y-2 font-medium text-ink-muted ${compact ? "text-xs" : "text-[0.8125rem] sm:text-xs"}`}>
               {breadcrumbs.map((c, i) => {
                 const last = i === breadcrumbs.length - 1;
                 return (
@@ -38,14 +38,14 @@ export function PageHeader({ title, breadcrumbs, actions, compact = false }: Pag
                     ) : (
                       <span aria-current={last ? "page" : undefined} className={last && c.strong ? "font-semibold text-navy" : undefined}>{c.label}</span>
                     )}
-                    {!last && <ChevronRight size={12} className="shrink-0" aria-hidden="true" />}
+                    {!last && <ChevronRight size="0.75rem" className="shrink-0" aria-hidden="true" />}
                   </li>
                 );
               })}
             </ol>
           </nav>
         )}
-        <h1 className={`text-balance font-extrabold leading-tight tracking-[-0.02em] text-navy ${compact ? "text-[20px]" : "text-[24px] sm:text-[20px]"}`}>{title}</h1>
+        <h1 className={`text-balance font-extrabold leading-tight tracking-[-0.02em] text-navy ${compact ? "text-[1.25rem]" : "text-[1.5rem] sm:text-[1.25rem]"}`}>{title}</h1>
       </div>
       {actions}
     </div>

@@ -128,7 +128,7 @@ function WizardForm({ slug, conference, info, retry, reload }: { slug: string; c
               const done = i < step, on = i === step;
               return (
                 <li key={label} aria-current={on ? "step" : undefined} className="flex items-center gap-2">
-                  <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${done ? "bg-success text-white" : on ? "bg-primary text-white" : "border-[1.5px] border-line text-ink-faint"}`}>{done ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : i + 1}</span>
+                  <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${done ? "bg-success text-white" : on ? "bg-primary text-white" : "border-[1.5px] border-line text-ink-faint"}`}>{done ? <Check size="0.8125rem" strokeWidth={3} aria-hidden="true" /> : i + 1}</span>
                   <span className={`text-xs font-semibold ${on ? "text-navy" : "text-ink-muted"}`}>{label}</span>
                   {i < STEPS.length && <span aria-hidden="true" className="mx-1 h-px w-5 bg-line" />}
                 </li>
@@ -139,7 +139,7 @@ function WizardForm({ slug, conference, info, retry, reload }: { slug: string; c
           <div style={CARD} className="space-y-4 rounded-2xl bg-white p-6">
             {step === 0 && (
               <>
-                <h2 className="text-[15px] font-extrabold text-navy">Basics</h2>
+                <h2 className="text-[0.9375rem] font-extrabold text-navy">Basics</h2>
                 <div><span className={LABEL}>Type</span><div className="rounded-lg border-[1.5px] border-line bg-canvas px-3.5 py-2.5 text-sm text-ink-faint">Conference</div></div>
                 <div><label htmlFor="nw-web" className={LABEL}>Website</label><input id="nw-web" value={form.webPage} onChange={(e) => set("webPage", e.target.value)} placeholder="https://" className={FIELD} /></div>
                 <div><label htmlFor="nw-title" className={LABEL}>Conference title <span className="text-danger-ink">*</span></label><input id="nw-title" value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={300} className={FIELD} /></div>
@@ -148,7 +148,7 @@ function WizardForm({ slug, conference, info, retry, reload }: { slug: string; c
             )}
             {step === 1 && (
               <>
-                <h2 className="text-[15px] font-extrabold text-navy">Conference Info</h2>
+                <h2 className="text-[0.9375rem] font-extrabold text-navy">Conference Info</h2>
                 <div><label htmlFor="nw-venue" className={LABEL}>Venue</label><input id="nw-venue" value={form.venue} onChange={(e) => set("venue", e.target.value)} className={FIELD} /></div>
                 <div className="grid grid-cols-2 gap-3">
                   <div><label htmlFor="nw-city" className={LABEL}>City</label><input id="nw-city" value={form.city} onChange={(e) => set("city", e.target.value)} className={FIELD} /></div>
@@ -159,7 +159,7 @@ function WizardForm({ slug, conference, info, retry, reload }: { slug: string; c
             )}
             {step === 2 && (
               <>
-                <h2 className="text-[15px] font-extrabold text-navy">Dates</h2>
+                <h2 className="text-[0.9375rem] font-extrabold text-navy">Dates</h2>
                 <div className="grid grid-cols-2 gap-3">
                   <div><label htmlFor="nw-start" className={LABEL}>Start date</label><input id="nw-start" type="date" value={form.startDate} onChange={(e) => { const v = e.target.value; setForm((f) => ({ ...f, startDate: v, endDate: f.endDate && f.endDate < v ? v : f.endDate })); }} className={FIELD} /></div>
                   <div><label htmlFor="nw-end" className={LABEL}>End date</label><input id="nw-end" type="date" value={form.endDate} min={form.startDate || undefined} onChange={(e) => set("endDate", e.target.value)} className={FIELD} /></div>
@@ -170,7 +170,7 @@ function WizardForm({ slug, conference, info, retry, reload }: { slug: string; c
             )}
             {step === 3 && (
               <>
-                <h2 className="text-[15px] font-extrabold text-navy">Areas &amp; Topics</h2>
+                <h2 className="text-[0.9375rem] font-extrabold text-navy">Areas &amp; Topics</h2>
                 <div className="grid grid-cols-2 gap-3">
                   <div><label htmlFor="nw-a1" className={LABEL}>Primary area</label><select id="nw-a1" value={form.primaryArea} onChange={(e) => { set("primaryArea", e.target.value); set("secondaryArea", ""); }} className={`${FIELD} cursor-pointer`}><option value="">Select…</option>{RESEARCH_AREAS.map((a) => <option key={a} value={a}>{a}</option>)}</select></div>
                   <div><label htmlFor="nw-a2" className={LABEL}>Secondary area</label><select id="nw-a2" value={form.secondaryArea} onChange={(e) => set("secondaryArea", e.target.value)} disabled={!form.primaryArea} className={`${FIELD} cursor-pointer disabled:bg-canvas`}><option value="">Select…</option>{subareas.map((a) => <option key={a} value={a}>{a}</option>)}</select></div>
@@ -178,13 +178,13 @@ function WizardForm({ slug, conference, info, retry, reload }: { slug: string; c
                 <div>
                   <label htmlFor="nw-topic" className={LABEL}>Topics ({form.topics.length} added)</label>
                   <div className="flex gap-2"><input id="nw-topic" value={topic} onChange={(e) => setTopic(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTopic(); } }} placeholder="Add a topic and press Enter" className={FIELD} /><Button variant="outline" onClick={addTopic} disabled={!topic.trim()}>Add</Button></div>
-                  {form.topics.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{form.topics.map((t) => <span key={t} className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">{t}<button type="button" onClick={() => set("topics", form.topics.filter((x) => x !== t))} aria-label={`Remove ${t}`} className="cursor-pointer text-primary/70 hover:text-primary"><X size={12} aria-hidden="true" /></button></span>)}</div>}
+                  {form.topics.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{form.topics.map((t) => <span key={t} className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">{t}<button type="button" onClick={() => set("topics", form.topics.filter((x) => x !== t))} aria-label={`Remove ${t}`} className="cursor-pointer text-primary/70 hover:text-primary"><X size="0.75rem" aria-hidden="true" /></button></span>)}</div>}
                 </div>
               </>
             )}
             {step === 4 && (
               <>
-                <h2 className="text-[15px] font-extrabold text-navy">Review</h2>
+                <h2 className="text-[0.9375rem] font-extrabold text-navy">Review</h2>
                 <div className="divide-y divide-muted overflow-hidden rounded-xl border border-line">
                   {reviewRow("Conference", `${conference.acronym}: ${form.name}`)}
                   {reviewRow("Website", form.webPage)}
@@ -209,11 +209,11 @@ function WizardForm({ slug, conference, info, retry, reload }: { slug: string; c
             )}
             {step === 5 && (
               <>
-                <h2 className="flex items-center gap-2 text-[15px] font-extrabold text-navy"><FileText size={16} aria-hidden="true" className="text-primary" /> How should the CFP&apos;s text start?</h2>
+                <h2 className="flex items-center gap-2 text-[0.9375rem] font-extrabold text-navy"><FileText size="1rem" aria-hidden="true" className="text-primary" /> How should the CFP&apos;s text start?</h2>
                 <div className="grid gap-3">
-                  {optionCard("empty", <FilePlus2 size={18} aria-hidden="true" />, "Create empty content", "Start from a blank page and write everything yourself.")}
-                  {optionCard("template", <LayoutTemplate size={18} aria-hidden="true" />, "Create content from a template", "Tick the sections you want; each comes with a line saying what to write. Venue and contact are always included.")}
-                  {optionCard("copy", <Copy size={18} aria-hidden="true" />, "Copy from an existing CFP", others.length ? "Start from the text of another of your CFPs." : "You have no other CFP with text to copy yet.")}
+                  {optionCard("empty", <FilePlus2 size="1.125rem" aria-hidden="true" />, "Create empty content", "Start from a blank page and write everything yourself.")}
+                  {optionCard("template", <LayoutTemplate size="1.125rem" aria-hidden="true" />, "Create content from a template", "Tick the sections you want; each comes with a line saying what to write. Venue and contact are always included.")}
+                  {optionCard("copy", <Copy size="1.125rem" aria-hidden="true" />, "Copy from an existing CFP", others.length ? "Start from the text of another of your CFPs." : "You have no other CFP with text to copy yet.")}
                 </div>
                 {how === "template" && (
                   <fieldset className="rounded-xl border border-line p-4">
@@ -232,9 +232,9 @@ function WizardForm({ slug, conference, info, retry, reload }: { slug: string; c
           </div>
 
           <div className="flex items-center justify-between pb-4">
-            {step === 0 ? <Button variant="outline" onClick={() => router.push("/cfp/new")} disabled={busy}>Cancel</Button> : <Button variant="outline" onClick={() => { setError(""); setStep((s) => s - 1); }} disabled={busy}><ArrowLeft size={14} aria-hidden="true" /> Back</Button>}
+            {step === 0 ? <Button variant="outline" onClick={() => router.push("/cfp/new")} disabled={busy}>Cancel</Button> : <Button variant="outline" onClick={() => { setError(""); setStep((s) => s - 1); }} disabled={busy}><ArrowLeft size="0.875rem" aria-hidden="true" /> Back</Button>}
             {step < 5
-              ? <Button onClick={next}>{step === 4 ? "Continue" : "Next"} <ArrowRight size={14} aria-hidden="true" /></Button>
+              ? <Button onClick={next}>{step === 4 ? "Continue" : "Next"} <ArrowRight size="0.875rem" aria-hidden="true" /></Button>
               : <Button onClick={() => void finish()} disabled={busy || (how === "copy" && !copyFrom)}>{busy ? "Saving…" : "Create the CFP draft"}</Button>}
           </div>
         </div>

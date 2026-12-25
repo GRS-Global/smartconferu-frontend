@@ -58,7 +58,7 @@ export function KeywordTags({ id, value, onChange, max = 20, placeholder = "Type
       <div
         onClick={() => input.current?.focus()}
         className={cn(
-          "flex min-h-[42px] w-full cursor-text flex-wrap items-center gap-1.5 rounded-lg border-[1.5px] bg-white px-2 py-1.5 transition-colors focus-within:border-primary",
+          "flex min-h-[2.625rem] w-full cursor-text flex-wrap items-center gap-1.5 rounded-lg border-[1.5px] bg-white px-2 py-1.5 transition-colors focus-within:border-primary",
           invalid ? "border-danger" : "border-line",
           disabled && "cursor-not-allowed bg-canvas",
         )}
@@ -68,7 +68,7 @@ export function KeywordTags({ id, value, onChange, max = 20, placeholder = "Type
             <li key={v} className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary-soft py-1 pl-2.5 pr-1 text-xs font-semibold text-primary">
               <span className="truncate">{v}</span>
               <button type="button" disabled={disabled} onClick={(e) => { e.stopPropagation(); remove(v); }} aria-label={`Remove keyword ${v}`} className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full hover:bg-white/70 disabled:opacity-40">
-                <X size={11} aria-hidden="true" />
+                <X size="0.6875rem" aria-hidden="true" />
               </button>
             </li>
           ))}

@@ -270,10 +270,10 @@ function PausedBar({ next, total, onResume, onClose }: { next: number; total: nu
   return (
     <div ref={bar} role="status" data-setup-tour-paused="" style={{ background: "linear-gradient(90deg, var(--primary), #8B5CF6)", boxShadow: "0 6px 16px -8px rgba(124, 58, 237, 0.7)" }} className="sticky top-16 z-[15] flex flex-wrap items-center gap-3 px-4 py-2.5 text-white sm:px-6">
       <style>{UNDER_BAR}</style>
-      <Sparkles size={16} aria-hidden="true" className="shrink-0" />
-      <span className="min-w-[12rem] flex-1 text-[13.5px] font-semibold">Setup tour paused <span className="font-medium opacity-90">— pick up where you left off{next <= total ? ` (step ${next} of ${total})` : ""}</span></span>
-      <button type="button" onClick={onResume} className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-4 text-[13px] font-extrabold text-primary shadow-sm transition-colors hover:bg-primary-soft">Continue tour <ArrowRight size={14} aria-hidden="true" /></button>
-      <button type="button" onClick={onClose} aria-label="Close — finish later" title="Close — finish later" className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white/90 hover:bg-white/15"><X size={15} aria-hidden="true" /></button>
+      <Sparkles size="1rem" aria-hidden="true" className="shrink-0" />
+      <span className="min-w-[12rem] flex-1 text-[0.8438rem] font-semibold">Setup tour paused <span className="font-medium opacity-90">— pick up where you left off{next <= total ? ` (step ${next} of ${total})` : ""}</span></span>
+      <button type="button" onClick={onResume} className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-4 text-[0.8125rem] font-extrabold text-primary shadow-sm transition-colors hover:bg-primary-soft">Continue tour <ArrowRight size="0.875rem" aria-hidden="true" /></button>
+      <button type="button" onClick={onClose} aria-label="Close — finish later" title="Close — finish later" className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white/90 hover:bg-white/15"><X size="0.9375rem" aria-hidden="true" /></button>
     </div>
   );
 }

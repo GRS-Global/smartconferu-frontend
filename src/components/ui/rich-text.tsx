@@ -107,20 +107,20 @@ export function RichTextEditor({ value, onChange, placeholder, label, headings =
   const link = () => { const url = window.prompt("Link address (https://…)"); if (url && /^(https?:\/\/|mailto:)/i.test(url.trim())) run("createLink", url.trim()); };
   return (
     <div>
-      <div style={{ border: "1.5px solid var(--border)", borderBottom: "none" }} className="flex flex-wrap items-center gap-0.5 rounded-t-[0.7rem] bg-canvas px-2 py-[7px]">
-        {headings && <><Tool label="Section heading" onRun={() => run("formatBlock", "h2")}><Heading2 size={17} aria-hidden="true" /></Tool><Tool label="Normal text" onRun={() => run("formatBlock", "p")}><Pilcrow size={17} aria-hidden="true" /></Tool><span className="mx-1 h-5 w-px bg-line" aria-hidden="true" /></>}
-        <Tool label="Bold" onRun={() => run("bold")}><Bold size={17} aria-hidden="true" /></Tool>
-        <Tool label="Italic" onRun={() => run("italic")}><Italic size={17} aria-hidden="true" /></Tool>
-        <Tool label="Underline" onRun={() => run("underline")}><Underline size={17} aria-hidden="true" /></Tool>
+      <div style={{ border: "1.5px solid var(--border)", borderBottom: "none" }} className="flex flex-wrap items-center gap-0.5 rounded-t-[0.7rem] bg-canvas px-2 py-[0.4375rem]">
+        {headings && <><Tool label="Section heading" onRun={() => run("formatBlock", "h2")}><Heading2 size="1.0625rem" aria-hidden="true" /></Tool><Tool label="Normal text" onRun={() => run("formatBlock", "p")}><Pilcrow size="1.0625rem" aria-hidden="true" /></Tool><span className="mx-1 h-5 w-px bg-line" aria-hidden="true" /></>}
+        <Tool label="Bold" onRun={() => run("bold")}><Bold size="1.0625rem" aria-hidden="true" /></Tool>
+        <Tool label="Italic" onRun={() => run("italic")}><Italic size="1.0625rem" aria-hidden="true" /></Tool>
+        <Tool label="Underline" onRun={() => run("underline")}><Underline size="1.0625rem" aria-hidden="true" /></Tool>
         <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
-        <Tool label="Bulleted List" onRun={() => run("insertUnorderedList")}><List size={17} aria-hidden="true" /></Tool>
-        <Tool label="Numbered List" onRun={() => run("insertOrderedList")}><ListOrdered size={17} aria-hidden="true" /></Tool>
+        <Tool label="Bulleted List" onRun={() => run("insertUnorderedList")}><List size="1.0625rem" aria-hidden="true" /></Tool>
+        <Tool label="Numbered List" onRun={() => run("insertOrderedList")}><ListOrdered size="1.0625rem" aria-hidden="true" /></Tool>
         <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
-        <Tool label="Link" onRun={link}><Link2 size={17} aria-hidden="true" /></Tool>
+        <Tool label="Link" onRun={link}><Link2 size="1.0625rem" aria-hidden="true" /></Tool>
       </div>
       <div className="relative">
-        {empty && placeholder && <div aria-hidden="true" className="pointer-events-none absolute left-[15.5px] top-3 text-sm text-ink-faint">{placeholder}</div>}
-        <div ref={box} role="textbox" aria-multiline="true" aria-label={label} contentEditable suppressContentEditableWarning onInput={read} onPaste={paste} style={{ border: "1.5px solid var(--border)", ...(maxHeight ? { maxHeight, overflowY: "auto" as const } : {}) }} className="rich-text-content min-h-[160px] rounded-b-[0.7rem] bg-white px-[14px] py-3 !text-sm !leading-[1.6] !text-ink outline-none [&_li]:!m-0 [&_li]:!leading-[1.5] focus:!border-primary-soft-border" />
+        {empty && placeholder && <div aria-hidden="true" className="pointer-events-none absolute left-[0.9688rem] top-3 text-sm text-ink-faint">{placeholder}</div>}
+        <div ref={box} role="textbox" aria-multiline="true" aria-label={label} contentEditable suppressContentEditableWarning onInput={read} onPaste={paste} style={{ border: "1.5px solid var(--border)", ...(maxHeight ? { maxHeight, overflowY: "auto" as const } : {}) }} className="rich-text-content min-h-[10rem] rounded-b-[0.7rem] bg-white px-[0.875rem] py-3 !text-sm !leading-[1.6] !text-ink outline-none [&_li]:!m-0 [&_li]:!leading-[1.5] focus:!border-primary-soft-border" />
       </div>
     </div>
   );

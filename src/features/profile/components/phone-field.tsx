@@ -49,7 +49,7 @@ export function PhoneField({ id, ariaLabel, phone, onPhoneChange, onBlur, channe
       <div className="flex items-center gap-2">
         <DialCodeSelect value={dial} onChange={(d) => { setDial(d); emit(d, number); }} onSelect={() => numberRef.current?.focus()} />
         <div className="relative min-w-0 flex-1">
-          {!bare && <Phone size={14} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />}
+          {!bare && <Phone size="0.875rem" aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />}
           <input
             ref={numberRef} id={id} aria-label={ariaLabel} type="tel" inputMode="tel" autoComplete="tel-national" value={number} placeholder={bare ? "98765 43210" : "Mobile number (optional)"}
             aria-invalid={invalid || undefined} aria-describedby={describedBy}
@@ -70,12 +70,12 @@ export function PhoneField({ id, ariaLabel, phone, onPhoneChange, onBlur, channe
                   key={key} type="button" aria-pressed={on} onClick={() => toggle(key)}
                   className={cn("flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors", on ? "border-primary bg-primary-soft text-primary" : "border-line bg-white text-ink-soft")}
                 >
-                  {on ? <Check size={13} aria-hidden="true" /> : <MessageSquare size={13} aria-hidden="true" />} {label}
+                  {on ? <Check size="0.8125rem" aria-hidden="true" /> : <MessageSquare size="0.8125rem" aria-hidden="true" />} {label}
                 </button>
               );
             })}
           </div>
-          <p className="mt-2 text-[11px] text-ink-muted">Pick one, both, or neither — you&apos;ll still get every update by email.</p>
+          <p className="mt-2 text-[0.6875rem] text-ink-muted">Pick one, both, or neither — you&apos;ll still get every update by email.</p>
         </div>
       )}
     </div>

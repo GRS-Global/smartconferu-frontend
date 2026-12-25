@@ -34,8 +34,8 @@ export function OtherBox({ children }: { children: ReactNode }) {
 
 export function PendingNote({ children }: { children: ReactNode }) {
   return (
-    <p className="flex items-start gap-1.5 text-[13px] leading-normal text-ink-muted">
-      <Clock size={14} className="mt-0.5 shrink-0 text-[#B45309]" aria-hidden="true" />
+    <p className="flex items-start gap-1.5 text-[0.8125rem] leading-normal text-ink-muted">
+      <Clock size="0.875rem" className="mt-0.5 shrink-0 text-[#B45309]" aria-hidden="true" />
       <span>{children}</span>
     </p>
   );
@@ -45,8 +45,8 @@ export function PendingNote({ children }: { children: ReactNode }) {
 export function ListMatch({ match, onUse }: { match: string; onUse: () => void }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary-soft-border bg-primary-soft px-3 py-2.5">
-      <span className="text-[13px] font-semibold text-navy">“{match}” is already in the list.</span>
-      <button type="button" onClick={onUse} className="h-8 rounded-lg border border-line-strong bg-white px-3 text-[13px] font-semibold text-navy hover:border-primary">Use it</button>
+      <span className="text-[0.8125rem] font-semibold text-navy">“{match}” is already in the list.</span>
+      <button type="button" onClick={onUse} className="h-8 rounded-lg border border-line-strong bg-white px-3 text-[0.8125rem] font-semibold text-navy hover:border-primary">Use it</button>
     </div>
   );
 }
@@ -54,11 +54,11 @@ export function ListMatch({ match, onUse }: { match: string; onUse: () => void }
 /** A radio-style choice ("Primary affiliation", "Primary — sign-in & notifications"). */
 export function RadioChoice({ checked, disabled, onSelect, children }: { checked: boolean; disabled?: boolean; onSelect: () => void; children: ReactNode }) {
   return (
-    <button type="button" role="radio" aria-checked={checked} disabled={disabled} onClick={onSelect} className={`inline-flex items-center gap-2 text-[13px] font-semibold disabled:cursor-not-allowed ${checked ? "text-primary" : disabled ? "text-ink-muted" : "text-ink-soft"}`}>
+    <button type="button" role="radio" aria-checked={checked} disabled={disabled} onClick={onSelect} className={`inline-flex items-center gap-2 text-[0.8125rem] font-semibold disabled:cursor-not-allowed ${checked ? "text-primary" : disabled ? "text-ink-muted" : "text-ink-soft"}`}>
       <span className={`box-border h-4 w-4 shrink-0 rounded-full bg-white ${checked ? "border-[5px] border-primary" : "border-[1.5px] border-line-strong"}`} aria-hidden="true" />
       {children}
     </button>
   );
 }
 
-export const FieldError = ({ text }: { text: string }) => (text ? <p role="alert" className="text-[13px] font-medium text-danger-ink">{text}</p> : null);
+export const FieldError = ({ text }: { text: string }) => (text ? <p role="alert" className="text-[0.8125rem] font-medium text-danger-ink">{text}</p> : null);

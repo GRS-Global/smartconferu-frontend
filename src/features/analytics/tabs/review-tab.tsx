@@ -201,7 +201,7 @@ export default function ReviewTab({ conference }: { conference: Conference }) {
               </div>
               {a.mostSplit.length ? (
                 <>
-                  <div style={{ color: "var(--ink-faint)" }} className="text-[10px] font-bold uppercase tracking-wide mb-1">Where reviewers disagree most</div>
+                  <div style={{ color: "var(--ink-faint)" }} className="text-[0.625rem] font-bold uppercase tracking-wide mb-1">Where reviewers disagree most</div>
                   <AnalyticsTable columns={splitCols} rows={a.mostSplit} rowKey={(r) => r.paperNo} initialCount={5} />
                 </>
               ) : (

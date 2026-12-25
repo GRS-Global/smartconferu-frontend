@@ -22,7 +22,7 @@ export function CfpNavBar({ navItems, editMenuItems, editMenuActive }: { navItem
     <div style={{ border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" }} className="mb-6 flex flex-wrap items-center gap-1 rounded-2xl bg-white p-1.5">
       {navItems.map((item) => {
         const Icon = item.icon;
-        const body = <><Icon size={14} aria-hidden="true" /> {item.label}</>;
+        const body = <><Icon size="0.875rem" aria-hidden="true" /> {item.label}</>;
         const color = item.active ? "var(--primary)" : item.accent ? "var(--success)" : "var(--ink-soft)";
         const bg = item.active ? "var(--primary-soft)" : "transparent";
         return item.href
@@ -32,20 +32,20 @@ export function CfpNavBar({ navItems, editMenuItems, editMenuActive }: { navItem
       {editMenuItems && (
         <div className="relative" onMouseEnter={show} onMouseLeave={later}>
           <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} style={{ color: editMenuActive ? "var(--primary)" : "var(--ink-soft)", background: editMenuActive ? "var(--primary-soft)" : "transparent" }} className={ITEM}>
-            <Pencil size={14} aria-hidden="true" /> Edit
-            <ChevronDown size={12} aria-hidden="true" style={{ transition: "transform 160ms ease", transform: open ? "rotate(180deg)" : "rotate(0deg)" }} />
+            <Pencil size="0.875rem" aria-hidden="true" /> Edit
+            <ChevronDown size="0.75rem" aria-hidden="true" style={{ transition: "transform 160ms ease", transform: open ? "rotate(180deg)" : "rotate(0deg)" }} />
           </button>
           <div role="menu" style={{ border: "1px solid var(--border)", boxShadow: "0 12px 28px rgba(15,23,42,0.14)", opacity: open ? 1 : 0, transform: open ? "translateY(0)" : "translateY(-6px)", pointerEvents: open ? "auto" : "none", transition: "opacity 160ms ease, transform 160ms ease" }} className="absolute right-0 top-full z-20 mt-1.5 w-52 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl bg-white py-1.5 sm:left-0 sm:right-auto">
             {editMenuItems.map((item) => {
               const Icon = item.icon;
               const color = item.danger ? "var(--danger)" : item.active ? "var(--primary)" : "var(--ink)";
               const row = "flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-semibold";
-              const icon = <Icon size={14} aria-hidden="true" style={{ color: item.danger ? "var(--danger-ink)" : "var(--primary)" }} />;
+              const icon = <Icon size="0.875rem" aria-hidden="true" style={{ color: item.danger ? "var(--danger-ink)" : "var(--primary)" }} />;
               return (
                 <Fragment key={item.label}>
                   {item.divider && <div style={{ borderTop: "1px solid var(--muted)" }} className="my-1.5" />}
                   {item.disabled
-                    ? <span role="menuitem" aria-disabled="true" title={item.disabledReason || "Coming soon"} style={{ color: "var(--line-strong)" }} className={`${row} cursor-not-allowed`}><Icon size={14} aria-hidden="true" /> {item.label}</span>
+                    ? <span role="menuitem" aria-disabled="true" title={item.disabledReason || "Coming soon"} style={{ color: "var(--line-strong)" }} className={`${row} cursor-not-allowed`}><Icon size="0.875rem" aria-hidden="true" /> {item.label}</span>
                     : item.href
                       ? <a role="menuitem" href={item.href} style={{ color }} className={`${row} hover:bg-canvas`}>{icon} {item.label}</a>
                       : <button role="menuitem" type="button" onClick={() => { setOpen(false); item.onClick?.(); }} style={{ color, background: item.active ? "var(--primary-soft)" : "transparent" }} className={`${row} cursor-pointer transition-colors hover:bg-canvas`}>{icon} {item.label}</button>}

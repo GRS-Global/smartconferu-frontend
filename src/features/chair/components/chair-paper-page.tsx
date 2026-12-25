@@ -52,7 +52,7 @@ function Card({ title, icon: Icon, children, aside }: { title: string; icon: typ
   return (
     <section style={CARD} className="rounded-2xl bg-white p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-[15px] font-extrabold text-navy"><Icon size={16} aria-hidden="true" className="text-primary" /> {title}</h2>
+        <h2 className="flex items-center gap-2 text-[0.9375rem] font-extrabold text-navy"><Icon size="1rem" aria-hidden="true" className="text-primary" /> {title}</h2>
         {aside}
       </div>
       {children}
@@ -64,7 +64,7 @@ function ConfirmDecision({ detail, type, note, onClose, onConfirm, busy, error }
   return (
     <Dialog open={Boolean(type)} onClose={onClose} title={`Record "${type?.label ?? ""}"?`} description={`${showPaperId(detail.paper.id)} · ${detail.paper.title}`} size="md">
       <p className="text-sm text-ink-soft">The decision is saved for you only. The authors are told when you press <b>Notify authors</b>.</p>
-      {note.trim() && <p className="mt-3 rounded-lg bg-canvas p-3 text-[12.5px] text-ink-soft">{note.trim()}</p>}
+      {note.trim() && <p className="mt-3 rounded-lg bg-canvas p-3 text-[0.7813rem] text-ink-soft">{note.trim()}</p>}
       {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{error}</p>}
       <div className="mt-5 flex justify-end gap-2">
         <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
@@ -284,15 +284,15 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
       <div className="hd-page space-y-6 p-8">
         {isReview && at >= 0 && (
           <div style={{ border: "1px solid var(--border)" }} className="flex flex-wrap items-center gap-3 rounded-xl bg-white px-3 py-2">
-            <Link href={`${confBase}/peer-review`} className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-bold text-ink-muted hover:bg-canvas hover:text-navy"><ChevronLeft size={14} aria-hidden="true" /> Peer Review</Link>
+            <Link href={`${confBase}/peer-review`} className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-bold text-ink-muted hover:bg-canvas hover:text-navy"><ChevronLeft size="0.875rem" aria-hidden="true" /> Peer Review</Link>
             <span className="h-5 w-px bg-line" aria-hidden="true" />
             <span className="min-w-0 truncate text-xs text-ink-soft">Paper <b className="tabular-nums text-navy">{at + 1} of {queue.length}</b>{queueView?.queueLabel && <span className="text-ink-faint"> · {queueView.queueLabel}</span>}</span>
             <div className="ml-auto flex items-center gap-1.5">
-              {prevId ? <Link href={chairPaperHref(conference.id, prevId, "review")} title={`Previous: ${prevId}`} className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas"><ChevronLeft size={14} aria-hidden="true" /> Prev</Link>
-                : <span title="This is the first paper" className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft opacity-50"><ChevronLeft size={14} aria-hidden="true" /> Prev</span>}
+              {prevId ? <Link href={chairPaperHref(conference.id, prevId, "review")} title={`Previous: ${prevId}`} className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas"><ChevronLeft size="0.875rem" aria-hidden="true" /> Prev</Link>
+                : <span title="This is the first paper" className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft opacity-50"><ChevronLeft size="0.875rem" aria-hidden="true" /> Prev</span>}
               {/* Once this paper is decided, Next becomes the main action — decide, move on. */}
-              {nextId ? <Link href={chairPaperHref(conference.id, nextId, "review")} title={`Next: ${nextId}`} className={`inline-flex h-8 items-center gap-1 rounded-lg border px-3 text-xs font-bold ${current ? "border-primary bg-primary text-white" : "border-line bg-white text-ink-soft hover:bg-canvas"}`}>{current ? "Next paper" : "Next"} <ChevronRight size={14} aria-hidden="true" /></Link>
-                : <span title="This is the last paper in the list" className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft opacity-50">Next <ChevronRight size={14} aria-hidden="true" /></span>}
+              {nextId ? <Link href={chairPaperHref(conference.id, nextId, "review")} title={`Next: ${nextId}`} className={`inline-flex h-8 items-center gap-1 rounded-lg border px-3 text-xs font-bold ${current ? "border-primary bg-primary text-white" : "border-line bg-white text-ink-soft hover:bg-canvas"}`}>{current ? "Next paper" : "Next"} <ChevronRight size="0.875rem" aria-hidden="true" /></Link>
+                : <span title="This is the last paper in the list" className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft opacity-50">Next <ChevronRight size="0.875rem" aria-hidden="true" /></span>}
             </div>
           </div>
         )}
@@ -300,7 +300,7 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
           label="Submission"
           tile={monogram(conference.acronym)}
           title={paper.title}
-          badge={<span style={{ color: "#B45309", background: "var(--warning-soft)" }} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] font-bold"><Clock size={11} aria-hidden="true" /> {pillText}</span>}
+          badge={<span style={{ color: "#B45309", background: "var(--warning-soft)" }} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.7188rem] font-bold"><Clock size="0.6875rem" aria-hidden="true" /> {pillText}</span>}
           footer={isReview ? undefined : <PaperTimeline detail={detail} outcomeType={outcomeType} slug={conference.id} />}
           chips={isReview
             // Review page: only what bears on the decision; the dates live on the details page.
@@ -326,13 +326,13 @@ export function ChairPaperPage({ label, view = "review" }: { label: string; view
             <RegistrationCard key={`${paper.dbId}-${paper.registration?.updatedAt ?? "new"}`} paper={paper} busy={busy} onSave={saveRegistration} />
             <ManageCard detail={detail} onDetails={() => setManage("details")} onAuthors={() => setManage("authors")} onFiles={() => setManage("files-paper")} onWithdraw={() => setManage("withdraw")} onRestore={() => setManage("restore")} />
             <Card title="Paper actions" icon={Pencil}>
-              {detail.fixRequest && <div className="mb-2 rounded-lg bg-warning-soft px-3 py-2 text-[11px] font-semibold leading-relaxed text-warning-ink">Fix requested {detail.fixRequest.at}{detail.fixRequest.fixBy ? ` · due ${new Date(`${detail.fixRequest.fixBy}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" })}` : ""}</div>}
+              {detail.fixRequest && <div className="mb-2 rounded-lg bg-warning-soft px-3 py-2 text-[0.6875rem] font-semibold leading-relaxed text-warning-ink">Fix requested {detail.fixRequest.at}{detail.fixRequest.fixBy ? ` · due ${new Date(`${detail.fixRequest.fixBy}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" })}` : ""}</div>}
               <div className="space-y-1">
-                <button type="button" disabled={paper.withdrawn || notified} onClick={() => { setError(""); setFixOpen(true); }} className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-50"><AlertTriangle size={15} aria-hidden="true" className="text-warning-ink" /> Ask author to fix</button>
-                <button type="button" disabled={paper.withdrawn || notified} onClick={() => { setError(""); setDlg({ kind: "desk" }); }} className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-50"><XCircle size={15} aria-hidden="true" className="text-danger-ink" /> Desk reject</button>
+                <button type="button" disabled={paper.withdrawn || notified} onClick={() => { setError(""); setFixOpen(true); }} className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-50"><AlertTriangle size="0.9375rem" aria-hidden="true" className="text-warning-ink" /> Ask author to fix</button>
+                <button type="button" disabled={paper.withdrawn || notified} onClick={() => { setError(""); setDlg({ kind: "desk" }); }} className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-50"><XCircle size="0.9375rem" aria-hidden="true" className="text-danger-ink" /> Desk reject</button>
               </div>
               {error && dlg === null && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{error}</p>}
-              <Link href={confBase} className="mt-4 inline-block text-[12px] font-bold text-primary hover:underline">Back to all submissions</Link>
+              <Link href={confBase} className="mt-4 inline-block text-[0.75rem] font-bold text-primary hover:underline">Back to all submissions</Link>
             </Card>
             </div>
           </div>

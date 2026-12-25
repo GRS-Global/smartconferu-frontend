@@ -99,7 +99,7 @@ export function FilterPopover({ label, active, alignRight, buttonLabel, children
         className={cn(
           buttonLabel
             // The year picker on the dark banner: funnel, label, then a ▾ — translucent white with a white hairline.
-            ? "inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/35 bg-white/[0.18] px-2.5 text-[11.5px] font-bold text-white transition-colors hover:bg-white/30"
+            ? "inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/35 bg-white/[0.18] px-2.5 text-[0.7188rem] font-bold text-white transition-colors hover:bg-white/30"
             // A column's funnel: filled purple with a white filled funnel while its filter is on; tinted while its panel is open.
             : cn(
               "inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors",
@@ -109,7 +109,7 @@ export function FilterPopover({ label, active, alignRight, buttonLabel, children
       >
         <Funnel size={buttonLabel ? 11 : 12} strokeWidth={2.4} fill={active ? "currentColor" : "none"} aria-hidden="true" />
         {buttonLabel}
-        {buttonLabel && <ChevronDown size={12} strokeWidth={2.6} aria-hidden="true" />}
+        {buttonLabel && <ChevronDown size="0.75rem" strokeWidth={2.6} aria-hidden="true" />}
       </button>
       {open && (
         <div
@@ -152,7 +152,7 @@ export function CheckList<T extends string | number>({ options, selected, onChan
       {options.map((o) => {
         const on = selected.includes(o.value);
         return (
-          <label key={String(o.value)} className={cn("flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold text-ink", on ? "bg-primary-soft" : "hover:bg-canvas")}>
+          <label key={String(o.value)} className={cn("flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-[0.8125rem] font-semibold text-ink", on ? "bg-primary-soft" : "hover:bg-canvas")}>
             <input type="checkbox" checked={on} onChange={() => toggle(o.value)} className="h-4 w-4 accent-[var(--primary)]" />
             <span className="min-w-0 flex-1 truncate">{o.label}</span>
             {o.count !== undefined && <span className="text-xs font-medium text-ink-faint">{o.count}</span>}
@@ -167,7 +167,7 @@ export function RadioList<T extends string>({ name, options, value, onChange }: 
   return (
     <div className="-mx-1">
       {options.map((o) => (
-        <label key={o.value} className={cn("flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold text-ink", value === o.value ? "bg-primary-soft" : "hover:bg-canvas")}>
+        <label key={o.value} className={cn("flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-[0.8125rem] font-semibold text-ink", value === o.value ? "bg-primary-soft" : "hover:bg-canvas")}>
           <input type="radio" name={name} checked={value === o.value} onChange={() => onChange(o.value)} className="h-4 w-4 accent-[var(--primary)]" />
           <span className="min-w-0 flex-1">{o.label}</span>
           {o.count !== undefined && <span className="text-xs font-medium text-ink-faint">{o.count}</span>}
@@ -185,7 +185,7 @@ export function TextFilter({ value, onChange, placeholder, label }: { value: str
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="w-full rounded-lg border border-line px-3 py-2 text-[13px] text-ink outline-none focus:border-primary"
+      className="w-full rounded-lg border border-line px-3 py-2 text-[0.8125rem] text-ink outline-none focus:border-primary"
     />
   );
 }

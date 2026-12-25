@@ -46,12 +46,12 @@ export function IntroEditor({ profile, save, onDone, onCancel, onManageAffiliati
         <Field label="Last name" htmlFor="profile-last" required error={errorOf("lastName")}><input id="profile-last" autoComplete="family-name" value={d.lastName} onChange={(e) => set("lastName")(e.target.value)} onBlur={touch("lastName")} aria-invalid={Boolean(errorOf("lastName")) || undefined} aria-describedby={errorOf("lastName") ? "profile-last-error" : undefined} className={INPUT_CLASS} /></Field>
         <Field className="sm:col-span-2" label="Designation" htmlFor="profile-designation" required error={errorOf("designation")}><input id="profile-designation" value={d.designation} placeholder="e.g. Associate Professor, Research Scholar" onChange={(e) => set("designation")(e.target.value)} onBlur={touch("designation")} aria-invalid={Boolean(errorOf("designation")) || undefined} aria-describedby={errorOf("designation") ? "profile-designation-error" : undefined} className={INPUT_CLASS} /></Field>
         <div className="flex items-center gap-3 rounded-lg border border-line bg-canvas px-3.5 py-3 sm:col-span-2">
-          <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-white text-ink-muted"><Building2 size={20} strokeWidth={1.8} /></div>
+          <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-white text-ink-muted"><Building2 size="1.25rem" strokeWidth={1.8} /></div>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[13px] font-semibold text-navy">Affiliation: {profile.affiliation || "not set"}</div>
-            <div className="mt-0.5 text-[13px] text-ink-muted">Your primary affiliation — it&apos;s what shows under your name.</div>
+            <div className="truncate text-[0.8125rem] font-semibold text-navy">Affiliation: {profile.affiliation || "not set"}</div>
+            <div className="mt-0.5 text-[0.8125rem] text-ink-muted">Your primary affiliation — it&apos;s what shows under your name.</div>
           </div>
-          <button type="button" onClick={onManageAffiliation} className="shrink-0 px-1 py-1.5 text-[13px] font-semibold text-primary hover:underline">Manage</button>
+          <button type="button" onClick={onManageAffiliation} className="shrink-0 px-1 py-1.5 text-[0.8125rem] font-semibold text-primary hover:underline">Manage</button>
         </div>
         <div className="pt-1.5 text-xs font-bold uppercase tracking-[0.04em] text-ink-muted sm:col-span-2">Personal</div>
         <Field label="Gender" htmlFor="profile-gender" required error={errorOf("gender")}>
@@ -70,7 +70,7 @@ export function IntroEditor({ profile, save, onDone, onCancel, onManageAffiliati
         <Field label="City" htmlFor="profile-city" required error={errorOf("city")}><PlaceInput id="profile-city" autoComplete="address-level2" value={d.city} onChange={set("city")} options={cityOptions} onBlur={touch("city")} invalid={Boolean(errorOf("city"))} /></Field>
         <Field className="sm:col-span-2" label="Website" htmlFor="profile-web" error={errorOf("webPage")}><input id="profile-web" type="text" inputMode="url" autoComplete="url" value={d.webPage} placeholder="https://" onChange={(e) => set("webPage")(e.target.value)} onBlur={touch("webPage")} aria-invalid={Boolean(errorOf("webPage")) || undefined} aria-describedby={errorOf("webPage") ? "profile-web-error" : undefined} className={INPUT_CLASS} /></Field>
       </div>
-      {missing && <p role="alert" className="text-[13px] font-medium text-danger-ink">Name, designation, gender, country and city can&apos;t be empty.</p>}
+      {missing && <p role="alert" className="text-[0.8125rem] font-medium text-danger-ink">Name, designation, gender, country and city can&apos;t be empty.</p>}
     </SectionCard>
   );
 }
@@ -160,7 +160,7 @@ export function AboutEditor({ profile, save, onDone, onCancel }: EditorProps) {
   const pending = (draft.trim() && !has(draft.trim()) && interests.length < PROFILE_INTERESTS_MAX ? [...interests, draft.trim()] : interests);
   const dirty = bio !== profile.bio || JSON.stringify(pending) !== JSON.stringify(profile.researchInterests) || areas.primary !== profile.primaryArea
     || JSON.stringify(areas.secondary) !== JSON.stringify(profile.secondaryAreas.slice(0, 1)) || areas.primaryPending !== profile.primaryAreaPending || JSON.stringify(areas.pendingSecondary) !== JSON.stringify(profile.pendingSecondaryAreas);
-  const chip = "inline-flex h-6 w-[22px] items-center justify-center rounded text-ink-muted hover:bg-line disabled:cursor-default disabled:text-line-strong disabled:hover:bg-transparent";
+  const chip = "inline-flex h-6 w-[1.375rem] items-center justify-center rounded text-ink-muted hover:bg-line disabled:cursor-default disabled:text-line-strong disabled:hover:bg-transparent";
   return (
     <SectionCard
       inDialog id="about" title="Edit about" description="Tell organizers and reviewers what you work on." save={state} canSave={dirty} onCancel={onCancel}
@@ -176,7 +176,7 @@ export function AboutEditor({ profile, save, onDone, onCancel }: EditorProps) {
       <div className="my-5 border-t border-muted" />
       <div className="mb-3 text-xs font-bold uppercase tracking-[0.04em] text-ink-muted">Primary &amp; secondary subjects</div>
       <ResearchAreaFields value={areas} onChange={setAreas} />
-      <div className="mb-2 mt-5 text-[13px] font-semibold text-[#334155]">Research interests / Expertise</div>
+      <div className="mb-2 mt-5 text-[0.8125rem] font-semibold text-[#334155]">Research interests / Expertise</div>
       <ul className="flex min-h-9 flex-wrap gap-2">
         {interests.map((t, i) => (
           <li
@@ -187,23 +187,23 @@ export function AboutEditor({ profile, save, onDone, onCancel }: EditorProps) {
             onDragEnd={() => setDrag({ from: null, over: null })}
             className={`inline-flex cursor-grab items-center gap-1 rounded-md border bg-white p-1 text-sm font-medium text-[#334155] ${drag.over === i && drag.from !== null && drag.from !== i ? "border-primary" : "border-line"} ${drag.from === i ? "opacity-40" : ""}`}
           >
-            <GripVertical size={12} className="text-ink-muted" aria-hidden="true" />
+            <GripVertical size="0.75rem" className="text-ink-muted" aria-hidden="true" />
             {t}
-            <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={`Move ${t} earlier`} title="Move earlier" className={chip}><ChevronLeft size={13} strokeWidth={2.2} aria-hidden="true" /></button>
-            <button type="button" onClick={() => move(i, i + 1)} disabled={i === interests.length - 1} aria-label={`Move ${t} later`} title="Move later" className={chip}><ChevronRight size={13} strokeWidth={2.2} aria-hidden="true" /></button>
-            <button type="button" onClick={() => setInterests(interests.filter((_, j) => j !== i))} aria-label={`Remove ${t}`} className={chip}><X size={13} strokeWidth={2.2} aria-hidden="true" /></button>
+            <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={`Move ${t} earlier`} title="Move earlier" className={chip}><ChevronLeft size="0.8125rem" strokeWidth={2.2} aria-hidden="true" /></button>
+            <button type="button" onClick={() => move(i, i + 1)} disabled={i === interests.length - 1} aria-label={`Move ${t} later`} title="Move later" className={chip}><ChevronRight size="0.8125rem" strokeWidth={2.2} aria-hidden="true" /></button>
+            <button type="button" onClick={() => setInterests(interests.filter((_, j) => j !== i))} aria-label={`Remove ${t}`} className={chip}><X size="0.8125rem" strokeWidth={2.2} aria-hidden="true" /></button>
           </li>
         ))}
       </ul>
-      <label htmlFor="profile-interest" className="mt-4 block text-[13px] font-medium text-ink-soft">Add an interest</label>
+      <label htmlFor="profile-interest" className="mt-4 block text-[0.8125rem] font-medium text-ink-soft">Add an interest</label>
       <div className="mt-1.5 flex gap-2">
         <input
           id="profile-interest" value={draft} disabled={interests.length >= PROFILE_INTERESTS_MAX} placeholder={interests.length >= PROFILE_INTERESTS_MAX ? "Limit reached" : "e.g. Peer review, Information retrieval"}
           onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} className={INPUT_CLASS}
         />
-        <button type="button" onClick={add} disabled={!draft.trim()} className="h-[42px] rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50">Add</button>
+        <button type="button" onClick={add} disabled={!draft.trim()} className="h-[2.625rem] rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50">Add</button>
       </div>
-      <p className="mt-2 text-[13px] text-ink-muted">Press Enter to add. Up to {PROFILE_INTERESTS_MAX} interests. Drag a chip, or use ‹ › to move it, to change the order shown on your profile.</p>
+      <p className="mt-2 text-[0.8125rem] text-ink-muted">Press Enter to add. Up to {PROFILE_INTERESTS_MAX} interests. Drag a chip, or use ‹ › to move it, to change the order shown on your profile.</p>
     </SectionCard>
   );
 }
@@ -250,21 +250,21 @@ export function PhoneEditor({ profile, save, onDone, onCancel }: EditorProps) {
         // A new or changed number is saved as not verified (no code can be sent yet). SMS / WhatsApp alerts stay off while there is no gateway (SMS_ALERTS_ENABLED).
         : { phone: phone.trim(), phoneStatus: changed ? "pending" : profile.phoneStatus, notifyChannels: SMS_ALERTS_ENABLED ? channels : [] })).then((ok) => ok && onDone(cleared && profile.phone ? "Mobile number removed" : "Mobile number updated"))}
     >
-      <div className="flex flex-col gap-[18px]">
+      <div className="flex flex-col gap-[1.125rem]">
         <div>
           <div className="flex items-center justify-between gap-3">
-            <label htmlFor="phone-number" className="text-[13px] font-semibold text-ink-soft">Mobile number</label>
+            <label htmlFor="phone-number" className="text-[0.8125rem] font-semibold text-ink-soft">Mobile number</label>
             {!cleared && <VerifyStatus status={changed ? "new" : profile.phoneStatus || "new"} />}
           </div>
           <div className="mt-1.5">
-            <PhoneField bare id="phone-number" phone={phone} onPhoneChange={setPhone} onBlur={() => setTouched(true)} invalid={touched && Boolean(problem)} describedBy={touched && problem ? "phone-number-error" : undefined} inputClassName="h-[42px] w-full rounded-lg border border-line bg-white px-3 text-sm font-medium text-ink outline-none transition-shadow placeholder:text-slate-400 focus:border-primary focus:ring-[3px] focus:ring-primary-soft" />
+            <PhoneField bare id="phone-number" phone={phone} onPhoneChange={setPhone} onBlur={() => setTouched(true)} invalid={touched && Boolean(problem)} describedBy={touched && problem ? "phone-number-error" : undefined} inputClassName="h-[2.625rem] w-full rounded-lg border border-line bg-white px-3 text-sm font-medium text-ink outline-none transition-shadow placeholder:text-slate-400 focus:border-primary focus:ring-[3px] focus:ring-primary-soft" />
           </div>
           {touched && problem && <p id="phone-number-error" role="alert" className="mt-1.5 text-xs font-medium text-danger-ink">{problem}</p>}
           <p className="mt-1.5 text-xs text-ink-faint">Verifying a number by code isn&apos;t available yet, so a new number is saved as not verified.</p>
         </div>
         {SMS_ALERTS_ENABLED && <div>
-          <div className="text-[13px] font-semibold text-ink-soft">Alerts on this number</div>
-          <div className="mt-1 text-[13px] text-ink-muted">Email alerts are always on.</div>
+          <div className="text-[0.8125rem] font-semibold text-ink-soft">Alerts on this number</div>
+          <div className="mt-1 text-[0.8125rem] text-ink-muted">Email alerts are always on.</div>
           <div className="mt-2.5 flex flex-wrap gap-2.5">
             {NOTIFY_CHANNELS.map(({ key, label }) => {
               const checked = channels.includes(key);

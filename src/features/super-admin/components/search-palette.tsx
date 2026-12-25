@@ -101,9 +101,9 @@ export function SearchPalette({ onClose, pages, pending }: { onClose: () => void
   return (
     <div className="fixed inset-0 z-[70] flex items-start justify-center px-4 pt-[12vh]">
       <div className="absolute inset-0" style={{ background: "rgba(11,16,32,0.45)" }} onClick={onClose} />
-      <div className="relative w-full max-w-[600px] bg-white rounded-2xl overflow-hidden sa-pop" style={{ boxShadow: "var(--shadow-pop)" }} role="dialog" aria-modal="true" aria-label="Search">
+      <div className="relative w-full max-w-[37.5rem] bg-white rounded-2xl overflow-hidden sa-pop" style={{ boxShadow: "var(--shadow-pop)" }} role="dialog" aria-modal="true" aria-label="Search">
         <div className="flex items-center gap-3 px-5 border-b" style={{ borderColor: "var(--border)" }}>
-          <Search size={18} style={{ color: "var(--text-faint)" }} />
+          <Search size="1.125rem" style={{ color: "var(--text-faint)" }} />
           <input
             autoFocus
             value={query}
@@ -113,15 +113,15 @@ export function SearchPalette({ onClose, pages, pending }: { onClose: () => void
             }}
             onKeyDown={(e) => e.key === "Enter" && go(hits[at])}
             placeholder="Search conferences, people, requests, pages…"
-            className="flex-1 h-14 outline-none text-[15px] bg-transparent"
+            className="flex-1 h-14 outline-none text-[0.9375rem] bg-transparent"
             style={{ color: "var(--text)" }}
             aria-label="Search"
           />
-          <kbd className="text-[11px] font-semibold rounded-md px-1.5 py-0.5" style={{ background: "var(--muted)", color: "var(--text-muted)" }}>
+          <kbd className="text-[0.6875rem] font-semibold rounded-md px-1.5 py-0.5" style={{ background: "var(--muted)", color: "var(--text-muted)" }}>
             Esc
           </kbd>
         </div>
-        <ul className="max-h-[420px] overflow-y-auto py-2" role="listbox">
+        <ul className="max-h-[26.25rem] overflow-y-auto py-2" role="listbox">
           {hits.map((h, i) => {
             const header = h.group !== lastGroup;
             lastGroup = h.group;
@@ -129,7 +129,7 @@ export function SearchPalette({ onClose, pages, pending }: { onClose: () => void
             return (
               <li key={h.key}>
                 {header && (
-                  <p className="px-5 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--text-faint)" }}>
+                  <p className="px-5 pt-3 pb-1 text-[0.6875rem] font-bold uppercase tracking-wider" style={{ color: "var(--text-faint)" }}>
                     {h.group}
                   </p>
                 )}
@@ -146,25 +146,25 @@ export function SearchPalette({ onClose, pages, pending }: { onClose: () => void
                     <Avatar name={h.person} size={32} />
                   ) : (
                     <span className="w-8 h-8 rounded-lg inline-flex items-center justify-center shrink-0" style={{ background: "var(--primary-soft)", color: "var(--primary)" }}>
-                      {h.icon ? <h.icon size={16} /> : <LayoutGrid size={16} />}
+                      {h.icon ? <h.icon size={16} /> : <LayoutGrid size="1rem" />}
                     </span>
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[13.5px] font-semibold truncate" style={{ color: on ? "var(--primary)" : "var(--text)" }}>
+                    <span className="block text-[0.8438rem] font-semibold truncate" style={{ color: on ? "var(--primary)" : "var(--text)" }}>
                       {h.title}
                     </span>
-                    <span className="block text-[12.5px] truncate" style={{ color: "var(--text-muted)" }}>
+                    <span className="block text-[0.7813rem] truncate" style={{ color: "var(--text-muted)" }}>
                       {h.sub}
                     </span>
                   </span>
-                  {on && <CornerDownLeft size={15} style={{ color: "var(--text-faint)" }} />}
+                  {on && <CornerDownLeft size="0.9375rem" style={{ color: "var(--text-faint)" }} />}
                 </button>
               </li>
             );
           })}
           {hits.length === 0 && (
-            <li className="px-5 py-10 text-center text-[13.5px]" style={{ color: "var(--text-muted)" }}>
-              <Users size={20} className="mx-auto mb-2" style={{ color: "var(--text-faint)" }} />
+            <li className="px-5 py-10 text-center text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>
+              <Users size="1.25rem" className="mx-auto mb-2" style={{ color: "var(--text-faint)" }} />
               Nothing matches “{query}”.
             </li>
           )}

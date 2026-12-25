@@ -80,17 +80,17 @@ export function StepUpHost({ onConfirmed }: { onConfirmed?: () => void }) {
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center px-4" onKeyDown={(e) => e.key === "Escape" && close(false)}>
       <div className="absolute inset-0" style={{ background: "rgba(11,16,32,0.45)" }} onClick={() => close(false)} />
-      <form onSubmit={submit} className="relative w-full max-w-[420px] max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white rounded-2xl p-6 sa-pop" style={{ boxShadow: "var(--shadow-pop)" }} role="dialog" aria-modal="true" aria-labelledby="sa-stepup-title">
+      <form onSubmit={submit} className="relative w-full max-w-[26.25rem] max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white rounded-2xl p-6 sa-pop" style={{ boxShadow: "var(--shadow-pop)" }} role="dialog" aria-modal="true" aria-labelledby="sa-stepup-title">
         <button type="button" onClick={() => close(false)} className="sa-icon-btn absolute top-3 right-3 cursor-pointer" aria-label="Cancel">
-          <X size={18} />
+          <X size="1.125rem" />
         </button>
         <span className="inline-flex w-11 h-11 rounded-xl items-center justify-center mb-4" style={{ background: "var(--primary-soft)", color: "var(--primary)" }}>
-          <ShieldCheck size={22} />
+          <ShieldCheck size="1.375rem" />
         </span>
-        <h2 id="sa-stepup-title" className="text-[19px] font-bold" style={{ color: "var(--text)" }}>
+        <h2 id="sa-stepup-title" className="text-[1.1875rem] font-bold" style={{ color: "var(--text)" }}>
           Confirm it&apos;s you
         </h2>
-        <p className="text-[13.5px] mt-1.5 mb-5" style={{ color: "var(--text-muted)" }}>
+        <p className="text-[0.8438rem] mt-1.5 mb-5" style={{ color: "var(--text-muted)" }}>
           This is a high-risk action. {factor === "totp" ? "Enter the 6-digit code from your authenticator app." : "Enter the 6-digit code we just emailed you."} It covers further high-risk actions for 10 minutes.
         </p>
         <div className="flex gap-2 mb-4" role="group" aria-label="6-digit code">
@@ -108,12 +108,12 @@ export function StepUpHost({ onConfirmed }: { onConfirmed?: () => void }) {
               maxLength={LENGTH}
               autoFocus={i === 0}
               aria-label={`Digit ${i + 1} of ${LENGTH}`}
-              className="sa-auth-input !h-[50px] !w-0 flex-1 !px-0 text-center !text-[19px] font-semibold"
+              className="sa-auth-input !h-[3.125rem] !w-0 flex-1 !px-0 text-center !text-[1.1875rem] font-semibold"
             />
           ))}
         </div>
         {error && (
-          <p role="alert" className="text-[13px] mb-4" style={{ color: "var(--danger-ink)" }}>
+          <p role="alert" className="text-[0.8125rem] mb-4" style={{ color: "var(--danger-ink)" }}>
             {error}
           </p>
         )}
@@ -122,7 +122,7 @@ export function StepUpHost({ onConfirmed }: { onConfirmed?: () => void }) {
             Cancel
           </Button>
           <Button type="submit" disabled={!complete || busy}>
-            {busy ? <Loader2 size={15} className="sa-spin" /> : <ShieldCheck size={15} />}
+            {busy ? <Loader2 size="0.9375rem" className="sa-spin" /> : <ShieldCheck size="0.9375rem" />}
             Confirm
           </Button>
         </div>

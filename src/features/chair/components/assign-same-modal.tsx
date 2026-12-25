@@ -34,13 +34,13 @@ export function AssignSameModal({ reviewers, submissionCount, limitFor, defaultD
         ))}
       </div>
       <div style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="mb-3 rounded-xl px-3.5 py-3">
-        <label className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-ink-soft">
+        <label className="inline-flex items-center gap-2 text-[0.7813rem] font-semibold text-ink-soft">
           Review deadline
-          <input type="date" value={deadline} min={plusDaysISO(1)} onChange={(e) => setDeadline(e.target.value || defaultDeadline)} aria-label="Review deadline" style={{ border: "1px solid var(--border)" }} className="h-8 rounded-lg bg-white px-2 text-[12.5px] font-semibold text-ink outline-none focus:border-primary" />
+          <input type="date" value={deadline} min={plusDaysISO(1)} onChange={(e) => setDeadline(e.target.value || defaultDeadline)} aria-label="Review deadline" style={{ border: "1px solid var(--border)" }} className="h-8 rounded-lg bg-white px-2 text-[0.7813rem] font-semibold text-ink outline-none focus:border-primary" />
         </label>
       </div>
       {warned.length > 0 && (
-        <p role="alert" style={{ background: "var(--warning-soft)", color: "#B45309" }} className="mb-3 rounded-lg px-3 py-2 text-[12.5px] font-semibold leading-snug">
+        <p role="alert" style={{ background: "var(--warning-soft)", color: "#B45309" }} className="mb-3 rounded-lg px-3 py-2 text-[0.7813rem] font-semibold leading-snug">
           ⚠ {warned.map((r) => `${r.name} can take only ${limitFor?.(r)?.partial} of the ${submissionCount} papers`).join("; ")}. The rest will not be assigned (Maximum papers per reviewer, Review settings).
         </p>
       )}

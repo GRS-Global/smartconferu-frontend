@@ -270,19 +270,19 @@ function TourStepView({ step, index, total, onBack, onNext, onSkipTour, onFinish
       {/* The outer box carries the position (and the arrow, which sticks out past the edge); the inner one scrolls. */}
       <div ref={popRef} role="dialog" aria-modal="false" aria-labelledby={titleId} aria-describedby={textId} data-tour-popover="" data-side={pos.side} data-phase={phase} style={{ position: "fixed", left: pos.left, top: pos.top, width: pos.width }} className="z-[61]">
         {arrow && <span aria-hidden="true" data-tour-arrow="" style={arrow} className="absolute h-3 w-3 bg-white" />}
-        <div style={{ border: "1px solid var(--border)", boxShadow: "0 20px 40px -12px rgba(15,23,42,0.35)" }} className="relative max-h-[calc(100vh-24px)] overflow-y-auto rounded-2xl bg-white p-4 [@media(max-height:500px)]:py-2.5">
+        <div style={{ border: "1px solid var(--border)", boxShadow: "0 20px 40px -12px rgba(15,23,42,0.35)" }} className="relative max-h-[calc(100vh-1.5rem)] overflow-y-auto rounded-2xl bg-white p-4 [@media(max-height:500px)]:py-2.5">
           <div onPointerDown={startDrag} title="Drag to move this card out of the way" style={{ touchAction: "none" }} className="flex cursor-grab items-center gap-2 active:cursor-grabbing">
-            {!step.noCounter && <span className="text-[11px] font-bold tabular-nums text-ink-faint">Step {index + 1} of {total}</span>}
-            <span style={{ background: badge.bg, color: badge.color }} className="rounded-full px-2 py-0.5 text-[10.5px] font-bold">{badge.label}</span>
-            {onMinimize && <button type="button" onClick={onMinimize} aria-label="Minimise — keep the tour for later" title="Minimise: the page is free to use, the tour waits in the bar" className="ml-auto flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-ink-faint hover:bg-canvas"><Minus size={14} aria-hidden="true" /></button>}
-            <button type="button" onClick={onFinishLater} aria-label="Close — finish later" title="Close — finish later" className={`${onMinimize ? "" : "ml-auto "}flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-ink-faint hover:bg-canvas`}><X size={14} aria-hidden="true" /></button>
+            {!step.noCounter && <span className="text-[0.6875rem] font-bold tabular-nums text-ink-faint">Step {index + 1} of {total}</span>}
+            <span style={{ background: badge.bg, color: badge.color }} className="rounded-full px-2 py-0.5 text-[0.6563rem] font-bold">{badge.label}</span>
+            {onMinimize && <button type="button" onClick={onMinimize} aria-label="Minimise — keep the tour for later" title="Minimise: the page is free to use, the tour waits in the bar" className="ml-auto flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-ink-faint hover:bg-canvas"><Minus size="0.875rem" aria-hidden="true" /></button>}
+            <button type="button" onClick={onFinishLater} aria-label="Close — finish later" title="Close — finish later" className={`${onMinimize ? "" : "ml-auto "}flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-ink-faint hover:bg-canvas`}><X size="0.875rem" aria-hidden="true" /></button>
           </div>
-          <h4 id={titleId} className="mt-2 [@media(max-height:500px)]:mt-0.5 text-[15px] font-bold text-navy">{step.title}</h4>
-          <p id={textId} className="mt-1 text-[13px] leading-relaxed text-ink-soft">{step.text}</p>
+          <h4 id={titleId} className="mt-2 [@media(max-height:500px)]:mt-0.5 text-[0.9375rem] font-bold text-navy">{step.title}</h4>
+          <p id={textId} className="mt-1 text-[0.8125rem] leading-relaxed text-ink-soft">{step.text}</p>
           {/* On a phone on its side the card keeps to what the field needs: the "Required" badge says the rest. */}
           {step.note && <p className={`mt-2 text-xs text-ink-muted ${step.gateHint ? "[@media(max-height:500px)]:hidden" : ""}`}>{step.note}</p>}
           {step.gateHint && !lost && (blocked
-            ? <p style={{ color: "var(--warning-ink)" }} className="mt-2 flex items-start gap-1.5 text-xs font-semibold"><Lock size={12} aria-hidden="true" className="mt-0.5 shrink-0" /> {step.gateHint}</p>
+            ? <p style={{ color: "var(--warning-ink)" }} className="mt-2 flex items-start gap-1.5 text-xs font-semibold"><Lock size="0.75rem" aria-hidden="true" className="mt-0.5 shrink-0" /> {step.gateHint}</p>
             : <p style={{ color: "var(--success-ink)" }} className="mt-2 text-xs font-semibold">Looks good — you can continue.</p>)}
           {lost && (
             <div role="alert" style={{ background: "var(--warning-soft)", color: "var(--warning-ink)" }} className="mt-2 rounded-lg px-2.5 py-2 text-xs">

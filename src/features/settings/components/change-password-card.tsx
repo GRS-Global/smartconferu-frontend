@@ -66,7 +66,7 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
     return (
       <Modal title="Change Password" onClose={onClose} maxWidth="max-w-lg">
         <div className="py-3 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-success-soft"><Check size={22} aria-hidden="true" className="text-success-ink" /></div>
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-success-soft"><Check size="1.375rem" aria-hidden="true" className="text-success-ink" /></div>
           <p className="text-sm font-semibold text-navy">Password updated</p>
           <p className="mb-5 mt-1 text-xs text-ink-faint">Use your new password the next time you sign in.</p>
           <button type="button" onClick={onClose} className="cursor-pointer rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-white">Close</button>

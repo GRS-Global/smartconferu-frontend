@@ -224,32 +224,32 @@ export function PdfViewer({ url, onOpenExternal }: { url: string; onOpenExternal
     <div className="absolute inset-0 flex flex-col">
       <style>{CSS}</style>
       <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line bg-white px-3 py-1.5">
-        <button type="button" disabled={!doc || current <= 1} onClick={() => goTo(current - 1)} aria-label="Previous page" title="Previous page" className={btn}><ChevronUp size={16} aria-hidden="true" /></button>
-        <button type="button" disabled={!doc || current >= total} onClick={() => goTo(current + 1)} aria-label="Next page" title="Next page" className={btn}><ChevronDown size={16} aria-hidden="true" /></button>
+        <button type="button" disabled={!doc || current <= 1} onClick={() => goTo(current - 1)} aria-label="Previous page" title="Previous page" className={btn}><ChevronUp size="1rem" aria-hidden="true" /></button>
+        <button type="button" disabled={!doc || current >= total} onClick={() => goTo(current + 1)} aria-label="Next page" title="Next page" className={btn}><ChevronDown size="1rem" aria-hidden="true" /></button>
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
           <input value={pageDraft ?? String(current)} onFocus={(e) => { setPageDraft(String(current)); e.target.select(); }} onChange={(e) => setPageDraft(e.target.value.replace(/\D/g, ""))} onBlur={() => setPageDraft(null)}
             onKeyDown={(e) => { if (e.key === "Enter") { goTo(Number(pageDraft) || current); e.currentTarget.blur(); } }} aria-label="Page number" className="h-7 w-10 rounded-md border-[1.5px] border-line text-center text-xs font-bold text-ink outline-none focus:border-primary" />
           of {total || "–"}
         </span>
         <span className="mx-1.5 h-5 w-px bg-line" aria-hidden="true" />
-        <button type="button" disabled={!doc} onClick={() => step(-1)} aria-label="Zoom out" title="Zoom out" className={btn}><Minus size={15} aria-hidden="true" /></button>
-        <button type="button" disabled={!doc} onClick={() => setZoom(null)} title="Fit to width" className={`h-8 min-w-[52px] cursor-pointer rounded-lg px-1.5 text-xs font-bold tabular-nums hover:bg-canvas disabled:opacity-40 ${zoom == null ? "text-primary" : "text-ink-soft"}`}>{Math.round(scale * 100)}%</button>
-        <button type="button" disabled={!doc} onClick={() => step(1)} aria-label="Zoom in" title="Zoom in" className={btn}><Plus size={15} aria-hidden="true" /></button>
+        <button type="button" disabled={!doc} onClick={() => step(-1)} aria-label="Zoom out" title="Zoom out" className={btn}><Minus size="0.9375rem" aria-hidden="true" /></button>
+        <button type="button" disabled={!doc} onClick={() => setZoom(null)} title="Fit to width" className={`h-8 min-w-[3.25rem] cursor-pointer rounded-lg px-1.5 text-xs font-bold tabular-nums hover:bg-canvas disabled:opacity-40 ${zoom == null ? "text-primary" : "text-ink-soft"}`}>{Math.round(scale * 100)}%</button>
+        <button type="button" disabled={!doc} onClick={() => step(1)} aria-label="Zoom in" title="Zoom in" className={btn}><Plus size="0.9375rem" aria-hidden="true" /></button>
         <span className="flex-1" />
         {searchOpen ? (
           <span className="inline-flex h-8 items-center gap-1 rounded-lg border-[1.5px] border-line bg-white pl-2 pr-1 focus-within:border-primary">
-            <Search size={13} aria-hidden="true" className="text-ink-faint" />
+            <Search size="0.8125rem" aria-hidden="true" className="text-ink-faint" />
             <input autoFocus value={draft} onChange={(e) => { setDraft(e.target.value); if (!e.target.value.trim()) { setQuery(""); setHits([]); } }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") { if (e.shiftKey) jump(-1); else if (e.currentTarget.value.trim() === query && totalHits) jump(1); else void runSearch(e.currentTarget.value); }
                 if (e.key === "Escape") { e.preventDefault(); closeSearch(); }
               }} placeholder="Search the paper" aria-label="Search the paper" className="w-36 bg-transparent text-xs text-ink outline-none placeholder:text-slate-400" />
-            {query && <span className={`whitespace-nowrap px-1 text-[11px] font-semibold tabular-nums ${totalHits ? "text-ink-muted" : "text-danger-ink"}`}>{totalHits ? `${hitIndex + 1} of ${totalHits}` : "No results"}</span>}
-            <button type="button" disabled={!totalHits} onClick={() => jump(-1)} aria-label="Previous result" className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-ink-soft hover:bg-canvas disabled:opacity-40"><ChevronUp size={14} aria-hidden="true" /></button>
-            <button type="button" disabled={!totalHits} onClick={() => jump(1)} aria-label="Next result" className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-ink-soft hover:bg-canvas disabled:opacity-40"><ChevronDown size={14} aria-hidden="true" /></button>
-            <button type="button" onClick={closeSearch} aria-label="Close search" className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-ink-soft hover:bg-canvas"><X size={14} aria-hidden="true" /></button>
+            {query && <span className={`whitespace-nowrap px-1 text-[0.6875rem] font-semibold tabular-nums ${totalHits ? "text-ink-muted" : "text-danger-ink"}`}>{totalHits ? `${hitIndex + 1} of ${totalHits}` : "No results"}</span>}
+            <button type="button" disabled={!totalHits} onClick={() => jump(-1)} aria-label="Previous result" className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-ink-soft hover:bg-canvas disabled:opacity-40"><ChevronUp size="0.875rem" aria-hidden="true" /></button>
+            <button type="button" disabled={!totalHits} onClick={() => jump(1)} aria-label="Next result" className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-ink-soft hover:bg-canvas disabled:opacity-40"><ChevronDown size="0.875rem" aria-hidden="true" /></button>
+            <button type="button" onClick={closeSearch} aria-label="Close search" className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-ink-soft hover:bg-canvas"><X size="0.875rem" aria-hidden="true" /></button>
           </span>
-        ) : <button type="button" disabled={!doc} onClick={() => setSearchOpen(true)} aria-label="Search the paper" title="Search the paper" className={btn}><Search size={15} aria-hidden="true" /></button>}
+        ) : <button type="button" disabled={!doc} onClick={() => setSearchOpen(true)} aria-label="Search the paper" title="Search the paper" className={btn}><Search size="0.9375rem" aria-hidden="true" /></button>}
       </div>
       <div ref={(el) => { scrollerRef.current = el; if (el !== root) setRoot(el); }} onScroll={onScroll} className="relative min-h-0 flex-1 overflow-auto bg-canvas">
         {!doc ? <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-ink-muted"><Spinner size={14} /> Loading the paper…</div> : (
