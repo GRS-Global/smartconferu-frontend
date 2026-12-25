@@ -87,7 +87,7 @@ export function ImportDialog({ slug, acronym, authorCount, loadRows, onClose, on
         <>
           <Button variant="outline" size="sm" disabled={step.at === "saving"} onClick={() => { setStep({ at: "start" }); setError(""); }}>Choose another file</Button>
           <Button size="sm" disabled={blocked || changes === 0 || step.at === "saving"} onClick={() => { void apply(); }}>
-            {step.at === "saving" ? <><Loader2 size={14} className="animate-spin" aria-hidden="true" />Saving…</> : `Save ${changes} change${changes === 1 ? "" : "s"}`}
+            {step.at === "saving" ? <><Loader2 size="0.875rem" className="animate-spin" aria-hidden="true" />Saving…</> : `Save ${changes} change${changes === 1 ? "" : "s"}`}
           </Button>
         </>
       ) : undefined}>
@@ -96,8 +96,8 @@ export function ImportDialog({ slug, acronym, authorCount, loadRows, onClose, on
           <StepCard n={1} title="Download the template">
             <p className="mb-3 text-xs text-ink-muted">It already lists every author of every accepted paper ({authorCount}) with what is recorded for them. The second sheet explains each column.</p>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" disabled={preparing} onClick={() => { void download("xlsx"); }}>{preparing ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />}Excel template (.xlsx)</Button>
-              <Button size="sm" variant="outline" disabled={preparing} onClick={() => { void download("csv"); }}><Download size={14} aria-hidden="true" />CSV template</Button>
+              <Button size="sm" disabled={preparing} onClick={() => { void download("xlsx"); }}>{preparing ? <Loader2 size="0.875rem" className="animate-spin" aria-hidden="true" /> : <Download size="0.875rem" aria-hidden="true" />}Excel template (.xlsx)</Button>
+              <Button size="sm" variant="outline" disabled={preparing} onClick={() => { void download("csv"); }}><Download size="0.875rem" aria-hidden="true" />CSV template</Button>
             </div>
           </StepCard>
           <StepCard n={2} title="Fill in the payments">
@@ -111,7 +111,7 @@ export function ImportDialog({ slug, acronym, authorCount, loadRows, onClose, on
           <StepCard n={3} title="Upload it and check">
             <p className="mb-3 text-xs text-ink-muted">Excel (.xlsx) or CSV. You will see every change before anything is saved.</p>
             <Button size="sm" disabled={step.at === "checking"} onClick={() => file.current?.click()}>
-              {step.at === "checking" ? <><Loader2 size={14} className="animate-spin" aria-hidden="true" />Checking the file…</> : <><Upload size={14} aria-hidden="true" />Upload the filled sheet</>}
+              {step.at === "checking" ? <><Loader2 size="0.875rem" className="animate-spin" aria-hidden="true" />Checking the file…</> : <><Upload size="0.875rem" aria-hidden="true" />Upload the filled sheet</>}
             </Button>
             <input ref={file} type="file" hidden accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f); }} />
@@ -159,9 +159,9 @@ function Preview({ preview, error }: { preview: { sheet: ReadSheet; fileName: st
         ))}
       </div>
       {counts.error > 0 ? (
-        <p role="alert" className="flex items-start gap-2 rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-danger-ink"><AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />Fix the rows with a problem in your sheet and upload it again. Nothing is saved until every row is right.</p>
+        <p role="alert" className="flex items-start gap-2 rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-danger-ink"><AlertTriangle size="1rem" className="mt-0.5 shrink-0" aria-hidden="true" />Fix the rows with a problem in your sheet and upload it again. Nothing is saved until every row is right.</p>
       ) : counts.new + counts.update === 0 ? (
-        <p className="flex items-center gap-2 rounded-xl bg-canvas px-3.5 py-2.5 text-sm font-semibold text-ink-muted"><CheckCircle2 size={16} aria-hidden="true" />The sheet matches what is recorded: nothing to change.</p>
+        <p className="flex items-center gap-2 rounded-xl bg-canvas px-3.5 py-2.5 text-sm font-semibold text-ink-muted"><CheckCircle2 size="1rem" aria-hidden="true" />The sheet matches what is recorded: nothing to change.</p>
       ) : null}
       {error && <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-danger-ink">{error}</p>}
       {listed.length > 0 && (
@@ -171,7 +171,7 @@ function Preview({ preview, error }: { preview: { sheet: ReadSheet; fileName: st
               <div className="mb-1 flex flex-wrap items-center gap-2">
                 <span className="font-bold text-ink-faint">Line {r.row}</span>
                 <span className="font-bold text-ink">{r.label || r.key}</span>
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${r.status === "error" ? "bg-danger-soft text-danger-ink" : r.status === "new" ? "bg-success-soft text-success-ink" : "bg-primary-soft text-primary"}`}>
+                <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-extrabold ${r.status === "error" ? "bg-danger-soft text-danger-ink" : r.status === "new" ? "bg-success-soft text-success-ink" : "bg-primary-soft text-primary"}`}>
                   {r.status === "error" ? "Problem" : r.status === "new" ? "New" : "Changed"}
                 </span>
               </div>

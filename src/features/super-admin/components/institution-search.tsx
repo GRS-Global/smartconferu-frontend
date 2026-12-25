@@ -28,10 +28,10 @@ export function InstitutionSearchSelect({ value, onChange, excludeId, placeholde
 
   if (value) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-[13.5px] font-semibold" style={{ background: "var(--muted)", color: "var(--text)" }}>
-        <span className="flex min-w-0 items-center gap-2"><Check size={15} aria-hidden="true" style={{ color: "var(--success)" }} /><span className="truncate">{value.name}</span></span>
-        <button type="button" onClick={() => onChange(null)} aria-label="Choose another institution" className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-[12.5px] font-semibold" style={{ color: "var(--primary)" }}>
-          <X size={13} aria-hidden="true" />Change
+      <div className="flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-[0.8438rem] font-semibold" style={{ background: "var(--muted)", color: "var(--text)" }}>
+        <span className="flex min-w-0 items-center gap-2"><Check size="0.9375rem" aria-hidden="true" style={{ color: "var(--success)" }} /><span className="truncate">{value.name}</span></span>
+        <button type="button" onClick={() => onChange(null)} aria-label="Choose another institution" className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-[0.7813rem] font-semibold" style={{ color: "var(--primary)" }}>
+          <X size="0.8125rem" aria-hidden="true" />Change
         </button>
       </div>
     );
@@ -43,16 +43,16 @@ export function InstitutionSearchSelect({ value, onChange, excludeId, placeholde
       <input className="sa-input" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={placeholder} aria-label="Search institutions" />
       <div className="mt-2 max-h-56 overflow-y-auto rounded-xl" style={{ border: typed.trim().length >= 2 ? "1px solid var(--border)" : undefined }} aria-live="polite">
         {typed.trim().length < 2 ? null : waiting ? (
-          <p className="flex items-center gap-2 px-3.5 py-3 text-[13px]" style={{ color: "var(--text-muted)" }}><Loader2 size={14} className="animate-spin" aria-hidden="true" />Searching…</p>
+          <p className="flex items-center gap-2 px-3.5 py-3 text-[0.8125rem]" style={{ color: "var(--text-muted)" }}><Loader2 size="0.875rem" className="animate-spin" aria-hidden="true" />Searching…</p>
         ) : found?.failed ? (
-          <p className="px-3.5 py-3 text-[13px]" style={{ color: "var(--danger)" }}>Couldn&apos;t search. Try again.</p>
+          <p className="px-3.5 py-3 text-[0.8125rem]" style={{ color: "var(--danger)" }}>Couldn&apos;t search. Try again.</p>
         ) : rows.length === 0 ? (
-          <p className="px-3.5 py-3 text-[13px]" style={{ color: "var(--text-muted)" }}>No active institution matches “{typed.trim()}”.</p>
+          <p className="px-3.5 py-3 text-[0.8125rem]" style={{ color: "var(--text-muted)" }}>No active institution matches “{typed.trim()}”.</p>
         ) : (
           rows.map((i) => (
-            <button key={i.id} type="button" onClick={() => onChange({ id: i.id, name: i.name })} className="block w-full cursor-pointer px-3.5 py-2.5 text-left text-[13.5px] hover:bg-[var(--muted)]" style={{ borderBottom: "1px solid var(--border)" }}>
+            <button key={i.id} type="button" onClick={() => onChange({ id: i.id, name: i.name })} className="block w-full cursor-pointer px-3.5 py-2.5 text-left text-[0.8438rem] hover:bg-[var(--muted)]" style={{ borderBottom: "1px solid var(--border)" }}>
               <span className="font-semibold" style={{ color: "var(--text)" }}>{i.name}</span>
-              {(i.city || i.country) && <span className="ml-2 text-[12px]" style={{ color: "var(--text-muted)" }}>{[i.city, i.country].filter(Boolean).join(", ")}</span>}
+              {(i.city || i.country) && <span className="ml-2 text-[0.75rem]" style={{ color: "var(--text-muted)" }}>{[i.city, i.country].filter(Boolean).join(", ")}</span>}
             </button>
           ))
         )}

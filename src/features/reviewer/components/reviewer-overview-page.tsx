@@ -69,13 +69,13 @@ function NextStep({ nextRow, awaitingCount, total, sent, onOpen }: { nextRow: Re
   const t = { primary: ["var(--primary)", "var(--primary-soft)", "var(--primary-soft-border)"], warning: ["#B45309", "var(--warning-soft)", "#FCD9A8"], danger: ["var(--danger)", "var(--danger-soft)", "#FECACA"], success: ["#15803D", "var(--success-soft)", "#BBF7D0"] }[tone];
   return (
     <section aria-label="Your next step" style={{ background: t[1], border: `1px solid ${t[2]}`, ...rise(1) }} className="hd-rise flex flex-wrap items-center gap-4 rounded-2xl px-5 py-4">
-      <span aria-hidden="true" style={{ color: t[0] }} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white"><Icon size={20} /></span>
+      <span aria-hidden="true" style={{ color: t[0] }} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white"><Icon size="1.25rem" /></span>
       <div className="min-w-0 flex-1">
-        <div style={{ color: t[0] }} className="text-[11px] font-bold uppercase tracking-[0.08em]">Your next step</div>
-        <div className="mt-0.5 text-[16px] font-extrabold leading-snug text-navy">{title}</div>
-        {sub && <div className="mt-0.5 text-[13px] text-ink-soft">{sub}</div>}
+        <div style={{ color: t[0] }} className="text-[0.6875rem] font-bold uppercase tracking-[0.08em]">Your next step</div>
+        <div className="mt-0.5 text-[1rem] font-extrabold leading-snug text-navy">{title}</div>
+        {sub && <div className="mt-0.5 text-[0.8125rem] text-ink-soft">{sub}</div>}
       </div>
-      {action && <button type="button" onClick={action.onClick} className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-xl px-5 text-[14px] font-bold text-white ${tone === "danger" ? "bg-danger" : "bg-primary"}`}>{action.label} <ArrowRight size={15} aria-hidden="true" /></button>}
+      {action && <button type="button" onClick={action.onClick} className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-xl px-5 text-[0.875rem] font-bold text-white ${tone === "danger" ? "bg-danger" : "bg-primary"}`}>{action.label} <ArrowRight size="0.9375rem" aria-hidden="true" /></button>}
     </section>
   );
 }
@@ -106,16 +106,16 @@ function PendingCard({ paper, onOpen, onAccept, onDecline }: { paper: ReviewerPa
     <div className="flex flex-wrap items-start gap-4 rounded-xl border-[1.5px] border-primary-soft-border bg-white p-4">
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-semibold text-ink-faint">{showPaperId(paper.id)}</span>
-          <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[10.5px] font-bold text-warning-ink">Waiting for your response</span>
-          {paper.track && <span className="text-[11px] text-ink-faint">{paper.track}</span>}
+          <span className="text-[0.6875rem] font-semibold text-ink-faint">{showPaperId(paper.id)}</span>
+          <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[0.6563rem] font-bold text-warning-ink">Waiting for your response</span>
+          {paper.track && <span className="text-[0.6875rem] text-ink-faint">{paper.track}</span>}
         </div>
         <button type="button" onClick={onOpen} className="text-left text-sm font-semibold leading-snug text-ink hover:underline">{paper.title}</button>
         <p className="mt-1 line-clamp-2 text-xs text-ink-muted">{paper.abstract}</p>
-        <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-ink-faint">
+        <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[0.6875rem] text-ink-faint">
           {paper.assignedOn && <span>Assigned {paper.assignedOn}</span>}
-          {paper.due && <span className="inline-flex items-center gap-1"><Calendar size={11} aria-hidden="true" /> Review due {fmtDay(paper.due, { day: "numeric", month: "short", year: "numeric" })}</span>}
-          <span className="inline-flex items-center gap-1"><EyeOff size={11} aria-hidden="true" /> Authors hidden (double-blind)</span>
+          {paper.due && <span className="inline-flex items-center gap-1"><Calendar size="0.6875rem" aria-hidden="true" /> Review due {fmtDay(paper.due, { day: "numeric", month: "short", year: "numeric" })}</span>}
+          <span className="inline-flex items-center gap-1"><EyeOff size="0.6875rem" aria-hidden="true" /> Authors hidden (double-blind)</span>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
@@ -211,17 +211,17 @@ export function ReviewerOverviewPage({ slug }: { slug: string }) {
         {/* After the conference: the wrap-up */}
         {finished && (
           <section aria-label="Wrap-up" className="hd-rise flex flex-col gap-3">
-            <div className="flex items-center gap-2"><h2 className="text-[15px] font-extrabold text-navy">{conference.acronym} has finished</h2><span className="text-[13px] font-semibold text-ink-muted">· thank you for reviewing</span></div>
+            <div className="flex items-center gap-2"><h2 className="text-[0.9375rem] font-extrabold text-navy">{conference.acronym} has finished</h2><span className="text-[0.8125rem] font-semibold text-ink-muted">· thank you for reviewing</span></div>
             <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
               {WRAP.map((it, i) => {
                 const Icon = it.icon;
                 return (
                   <div key={it.key} style={{ ...CARD, ...rise(i + 1) }} className="hd-rise hd-lift flex flex-col gap-3 rounded-2xl bg-white p-4">
                     <div className="flex items-start gap-3">
-                      <span aria-hidden="true" style={{ background: it.bg, color: it.tone }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><Icon size={18} /></span>
-                      <div className="min-w-0"><div className="text-[14px] font-extrabold leading-tight text-navy">{it.title}</div><div className="mt-0.5 text-[12.5px] leading-snug text-ink-muted">{it.sub}</div></div>
+                      <span aria-hidden="true" style={{ background: it.bg, color: it.tone }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><Icon size="1.125rem" /></span>
+                      <div className="min-w-0"><div className="text-[0.875rem] font-extrabold leading-tight text-navy">{it.title}</div><div className="mt-0.5 text-[0.7813rem] leading-snug text-ink-muted">{it.sub}</div></div>
                     </div>
-                    {it.cta && it.dest && <a href={it.dest.href} className="mt-auto inline-flex items-center gap-1 self-start rounded-lg border border-line bg-white px-3.5 py-2 text-[13px] font-bold text-navy hover:brightness-95">{it.cta}</a>}
+                    {it.cta && it.dest && <a href={it.dest.href} className="mt-auto inline-flex items-center gap-1 self-start rounded-lg border border-line bg-white px-3.5 py-2 text-[0.8125rem] font-bold text-navy hover:brightness-95">{it.cta}</a>}
                   </div>
                 );
               })}
@@ -232,7 +232,7 @@ export function ReviewerOverviewPage({ slug }: { slug: string }) {
         {!tableMode && awaitingCount > 0 && (
           <section aria-label="Waiting for your response" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-[17px] font-extrabold text-navy">Waiting for your response <span className="font-semibold text-ink-faint">({awaitingCount})</span></h2>
+              <h2 className="text-[1.0625rem] font-extrabold text-navy">Waiting for your response <span className="font-semibold text-ink-faint">({awaitingCount})</span></h2>
               <span className="text-xs text-ink-muted">Accept or decline within {ACCEPT_WITHIN_DAYS} days so the chair can plan.</span>
             </div>
             {awaiting.map((r) => <PendingCard key={r.paper.assignmentId} paper={r.paper} onOpen={() => open(r.paper)} onAccept={() => setRespond({ paper: r.paper, kind: "accept" })} onDecline={() => setRespond({ paper: r.paper, kind: "decline" })} />)}
@@ -244,14 +244,14 @@ export function ReviewerOverviewPage({ slug }: { slug: string }) {
         <section aria-label="Papers to review" style={rise(3)} className="hd-rise flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-[17px] font-extrabold text-navy">Papers to review <span className="font-semibold text-ink-faint">({tableMode ? facets.total : acceptedCount})</span></h2>
+              <h2 className="text-[1.0625rem] font-extrabold text-navy">Papers to review <span className="font-semibold text-ink-faint">({tableMode ? facets.total : acceptedCount})</span></h2>
               {acceptedCount > 0 && (
                 <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white py-1 pl-2.5 pr-3">
                   <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"><span style={{ width: `${(sent / acceptedCount) * 100}%`, background: sent === acceptedCount ? "var(--success)" : "var(--gradient-accent)" }} className="hd-fill block h-full rounded-full" /></span>
-                  <span className="text-[12px] font-bold text-ink-soft">{sent} of {acceptedCount} reviewed</span>
+                  <span className="text-[0.75rem] font-bold text-ink-soft">{sent} of {acceptedCount} reviewed</span>
                 </span>
               )}
-              <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-ink-muted"><Lock size={12} aria-hidden="true" /> Double-blind · author names are hidden</span>
+              <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-ink-muted"><Lock size="0.75rem" aria-hidden="true" /> Double-blind · author names are hidden</span>
             </div>
             {facets.total > 0 && (
               <div className="flex flex-wrap items-center gap-2">
@@ -262,12 +262,12 @@ export function ReviewerOverviewPage({ slug }: { slug: string }) {
                       {FILTERS.map((f) => {
                         const n = chipCount(f.key);
                         const on = filter === f.key;
-                        return <button key={f.key} type="button" role="radio" aria-checked={on} onClick={() => setFilter(f.key)} className={`rounded-full border px-3 py-1 text-[12.5px] font-bold transition-colors ${on ? "border-navy bg-navy text-white" : "border-line bg-white text-ink-soft"}`}>{f.label} <span className="opacity-65">{n}</span></button>;
+                        return <button key={f.key} type="button" role="radio" aria-checked={on} onClick={() => setFilter(f.key)} className={`rounded-full border px-3 py-1 text-[0.7813rem] font-bold transition-colors ${on ? "border-navy bg-navy text-white" : "border-line bg-white text-ink-soft"}`}>{f.label} <span className="opacity-65">{n}</span></button>;
                       })}
                     </div>
                     <label className="flex h-9 w-60 items-center gap-2 rounded-lg border border-line bg-white px-3">
-                      <Search size={14} aria-hidden="true" className="text-ink-faint" />
-                      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search ID, title or keyword…" aria-label="Search papers to review" className="flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-slate-400" />
+                      <Search size="0.875rem" aria-hidden="true" className="text-ink-faint" />
+                      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search ID, title or keyword…" aria-label="Search papers to review" className="flex-1 bg-transparent text-[0.8125rem] text-ink outline-none placeholder:text-slate-400" />
                     </label>
                   </>
                 )}
@@ -275,7 +275,7 @@ export function ReviewerOverviewPage({ slug }: { slug: string }) {
                   {([{ key: "cards", label: "Cards", icon: LayoutGrid }, { key: "table", label: "Table", icon: Rows3 }] as const).map((v) => {
                     const on = view === v.key;
                     const Icon = v.icon;
-                    return <button key={v.key} type="button" aria-pressed={on} onClick={() => { setView(v.key); setFilter("all"); setQuery(""); }} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[12.5px] font-bold transition-colors ${on ? "bg-navy text-white" : "text-ink-soft"}`}><Icon size={14} aria-hidden="true" /> {v.label}</button>;
+                    return <button key={v.key} type="button" aria-pressed={on} onClick={() => { setView(v.key); setFilter("all"); setQuery(""); }} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[0.7813rem] font-bold transition-colors ${on ? "bg-navy text-white" : "text-ink-soft"}`}><Icon size="0.875rem" aria-hidden="true" /> {v.label}</button>;
                   })}
                 </div>
               </div>
@@ -284,7 +284,7 @@ export function ReviewerOverviewPage({ slug }: { slug: string }) {
 
           {facets.total === 0 ? (
             <div className="rounded-xl border-[1.5px] border-dashed border-primary bg-primary-soft p-8 text-center">
-              <Eye size={24} aria-hidden="true" className="mx-auto mb-2 text-primary" />
+              <Eye size="1.5rem" aria-hidden="true" className="mx-auto mb-2 text-primary" />
               <p className="mb-1 text-sm font-semibold text-navy">{awaitingCount > 0 ? "Accept a paper above to start reviewing" : "No papers assigned to you yet"}</p>
               <p className="text-xs text-ink-muted">{awaitingCount > 0 ? "Papers you accept appear here with their due dates." : "The chair will assign papers to you. They'll appear here."}</p>
             </div>

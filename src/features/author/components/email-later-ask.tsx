@@ -9,9 +9,9 @@ const GHOST = "inline-flex h-11 items-center justify-center gap-2 rounded-xl bor
 
 /** Why the email matters: one line each, with an icon tile. */
 const REASONS: Array<{ icon: ReactNode; title: string; text: string }> = [
-  { icon: <Check size={16} strokeWidth={3} aria-hidden="true" />, title: "Submission confirmation", text: "A copy goes to this author as soon as the paper is in." },
-  { icon: <Bell size={16} aria-hidden="true" />, title: "Updates and the decision", text: "They hear about the outcome directly, without anyone forwarding it." },
-  { icon: <UserCheck size={16} aria-hidden="true" />, title: "The paper in their account", text: "Once they sign in with this email, the paper shows up there." },
+  { icon: <Check size="1rem" strokeWidth={3} aria-hidden="true" />, title: "Submission confirmation", text: "A copy goes to this author as soon as the paper is in." },
+  { icon: <Bell size="1rem" aria-hidden="true" />, title: "Updates and the decision", text: "They hear about the outcome directly, without anyone forwarding it." },
+  { icon: <UserCheck size="1rem" aria-hidden="true" />, title: "The paper in their account", text: "Once they sign in with this email, the paper shows up there." },
 ];
 
 /** "Will add later" on an author's email: the first time it is ticked, a short note says why the email matters and asks once
@@ -44,19 +44,19 @@ export function useEmailLaterAsk(setLater: (key: number, on: boolean) => void, f
             <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-primary shadow-[0_1px_2px_rgba(15,23,42,0.08)]">{r.icon}</span>
             <span className="min-w-0">
               <span className="block text-sm font-bold text-navy">{r.title}</span>
-              <span className="block text-[13px] leading-snug text-ink-muted">{r.text}</span>
+              <span className="block text-[0.8125rem] leading-snug text-ink-muted">{r.text}</span>
             </span>
           </li>
         ))}
       </ul>
-      <div role="note" className="mt-3.5 flex items-start gap-2.5 rounded-xl bg-warning-soft px-3.5 py-3 text-[13px] leading-snug text-warning-ink">
-        <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+      <div role="note" className="mt-3.5 flex items-start gap-2.5 rounded-xl bg-warning-soft px-3.5 py-3 text-[0.8125rem] leading-snug text-warning-ink">
+        <Info size="1rem" aria-hidden="true" className="mt-0.5 shrink-0" />
         <span>Without an email this author receives nothing until you add it. You can do that any time from <strong>Edit authors</strong> on the paper&apos;s page.</span>
       </div>
       <p className="mt-3 text-center text-xs text-ink-muted">We only ask this once: your choice applies to the other authors too.</p>
       <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
-        <button type="button" onClick={() => choose(true)} className={GHOST}><Clock size={15} aria-hidden="true" /> Add later anyway</button>
-        <button type="button" onClick={() => choose(false)} className={PRIMARY}>Add email now <ArrowRight size={16} aria-hidden="true" /></button>
+        <button type="button" onClick={() => choose(true)} className={GHOST}><Clock size="0.9375rem" aria-hidden="true" /> Add later anyway</button>
+        <button type="button" onClick={() => choose(false)} className={PRIMARY}>Add email now <ArrowRight size="1rem" aria-hidden="true" /></button>
       </div>
     </Dialog>
   );

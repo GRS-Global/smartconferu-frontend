@@ -60,7 +60,7 @@ const setPinned = (v: boolean) => {
 export function ConferenceMonogram({ acronym, size = 40, logoUrl, onTint = false }: { acronym: string; size?: number; /** The conference's own logo, when it has one (drawn instead of the initials). */ logoUrl?: string; /** On a tinted banner the tile is white. */ onTint?: boolean }) {
   const initials = acronym.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || "C";
   // eslint-disable-next-line @next/next/no-img-element
-  if (logoUrl) return <div aria-hidden="true" style={{ width: size, height: size, borderRadius: Math.round(size * 0.26), border: "1px solid var(--border)" }} className="flex shrink-0 items-center justify-center overflow-hidden bg-white p-[3px]"><img src={logoUrl} alt="" className="max-h-full max-w-full object-contain" /></div>;
+  if (logoUrl) return <div aria-hidden="true" style={{ width: size, height: size, borderRadius: Math.round(size * 0.26), border: "1px solid var(--border)" }} className="flex shrink-0 items-center justify-center overflow-hidden bg-white p-[0.1875rem]"><img src={logoUrl} alt="" className="max-h-full max-w-full object-contain" /></div>;
   if (onTint) return <div aria-hidden="true" style={{ width: size, height: size, borderRadius: Math.round(size * 0.26), fontSize: Math.round(size * 0.34), letterSpacing: "-0.02em" }} className="flex shrink-0 items-center justify-center bg-white font-extrabold text-primary shadow-sm">{initials}</div>;
   return (
     <div aria-hidden="true" style={{ width: size, height: size, borderRadius: Math.round(size * 0.26), fontSize: Math.round(size * 0.34), letterSpacing: "-0.02em" }} className="flex shrink-0 items-center justify-center bg-primary-soft font-extrabold text-primary">
@@ -91,7 +91,7 @@ function RoleSwitcher({ roles, active, slug }: { roles: ConferenceRole[]; active
     <div ref={ref} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} className={`${box} justify-between gap-1.5 transition-colors hover:border-primary-soft-border`}>
         <span>Viewing as <span className="font-bold text-navy">{ROLE_LABEL[active]}</span></span>
-        <ChevronDown size={13} aria-hidden="true" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown size="0.8125rem" aria-hidden="true" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
         <div role="menu" className="absolute z-20 mt-1.5 w-full min-w-[12rem] overflow-hidden rounded-xl border border-line bg-white p-1 shadow-pop">
@@ -99,7 +99,7 @@ function RoleSwitcher({ roles, active, slug }: { roles: ConferenceRole[]; active
           {roles.map((r) => {
             const on = r === active;
             const cls = "flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-canvas";
-            if (on) return <span key={r} role="menuitem" aria-current="true" style={{ background: ROLE_COLOR[r].bg, color: ROLE_COLOR[r].color }} className={cls}>{ROLE_LABEL[r]}<Check size={13} aria-hidden="true" /></span>;
+            if (on) return <span key={r} role="menuitem" aria-current="true" style={{ background: ROLE_COLOR[r].bg, color: ROLE_COLOR[r].color }} className={cls}>{ROLE_LABEL[r]}<Check size="0.8125rem" aria-hidden="true" /></span>;
             const { href, external } = roleLanding(slug, r);
             return external
               ? <a key={r} role="menuitem" href={href} className={`${cls} text-ink`}>{ROLE_LABEL[r]}</a>
@@ -118,8 +118,8 @@ function ConferenceSwitcher({ others, role }: { others: Conference[]; role: Work
   return (
     <div ref={ref} className="relative mt-2">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open} className="flex w-full items-center justify-between gap-1.5 rounded-lg border border-primary-soft-border bg-primary-soft px-2.5 py-1.5 text-xs font-bold text-primary-hover transition hover:brightness-95">
-        <span className="inline-flex items-center gap-1.5"><ArrowLeftRight size={13} aria-hidden="true" /> Switch conference</span>
-        <ChevronDown size={13} aria-hidden="true" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+        <span className="inline-flex items-center gap-1.5"><ArrowLeftRight size="0.8125rem" aria-hidden="true" /> Switch conference</span>
+        <ChevronDown size="0.8125rem" aria-hidden="true" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
         <ul role="listbox" aria-label="Your conferences" className="absolute z-30 mt-1.5 max-h-72 w-full min-w-[15rem] overflow-y-auto rounded-xl border border-line bg-white p-1 shadow-pop">
@@ -131,8 +131,8 @@ function ConferenceSwitcher({ others, role }: { others: Conference[]; role: Work
               <>
                 <ConferenceMonogram acronym={c.acronym} size={26} />
                 <span className="min-w-0">
-                  <span className="block truncate text-[13px] font-bold leading-tight text-navy">{c.acronym}</span>
-                  <span className="block truncate text-[11.5px] leading-tight text-ink-muted">{c.name}</span>
+                  <span className="block truncate text-[0.8125rem] font-bold leading-tight text-navy">{c.acronym}</span>
+                  <span className="block truncate text-[0.7188rem] leading-tight text-ink-muted">{c.name}</span>
                 </span>
               </>
             );
@@ -338,13 +338,13 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
   // Rail and menu have their own keys: were one turned into the other, the browser would report the mouse as still over the narrow rail after "Hide menu".
   // On a short screen (a phone or tablet on its side) the whole panel scrolls: the list alone would be a few pixels high.
   const fullMenu = (flyout: boolean) => (
-    <div key="menu" id={flyout ? undefined : "conference-sidebar"} style={PANEL} className={flyout ? "flex h-[calc(100dvh-64px)] w-72 flex-col shadow-2xl [@media(max-height:640px)]:overflow-y-auto" : `h-[calc(100dvh-64px)] w-72 max-w-[86vw] shrink-0 flex-col overscroll-contain [@media(max-height:640px)]:overflow-y-auto lg:sticky lg:top-16 lg:z-auto lg:flex lg:shadow-none ${sideOpen ? "fixed left-0 top-16 z-40 flex shadow-2xl" : "hidden"}`}>
+    <div key="menu" id={flyout ? undefined : "conference-sidebar"} style={PANEL} className={flyout ? "flex h-[calc(100dvh-4rem)] w-72 flex-col shadow-2xl [@media(max-height:640px)]:overflow-y-auto" : `h-[calc(100dvh-4rem)] w-72 max-w-[86vw] shrink-0 flex-col overscroll-contain [@media(max-height:640px)]:overflow-y-auto lg:sticky lg:top-16 lg:z-auto lg:flex lg:shadow-none ${sideOpen ? "fixed left-0 top-16 z-40 flex shadow-2xl" : "hidden"}`}>
       <div className="relative z-20 px-4 pb-2 pt-4">
         <div className="rounded-2xl border border-[#E7E2F5] bg-white px-4 pb-3.5 pt-4 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
           <div className="mb-3 flex items-center gap-3">
             <ConferenceMonogram acronym={conference.acronym} size={40} logoUrl={conference.logoUrl} />
             <div className="min-w-0">
-              <div className="truncate text-[15px] font-extrabold leading-tight tracking-tight text-navy">{conference.acronym}</div>
+              <div className="truncate text-[0.9375rem] font-extrabold leading-tight tracking-tight text-navy">{conference.acronym}</div>
               <div className="line-clamp-2 text-xs leading-snug text-ink-muted" title={conference.name}>{conference.name}</div>
             </div>
           </div>
@@ -355,17 +355,17 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
       {locked && (
         <div className="px-4 pt-1">
           <button type="button" onClick={() => { setSideOpen(false); openSetupGuide(); }} style={{ border: "1px solid var(--primary-soft-border)", boxShadow: "0 1px 3px rgba(15,23,42,0.05)" }} className="w-full cursor-pointer rounded-2xl bg-white px-4 py-3 text-left transition-colors hover:bg-primary-soft">
-            <span className="flex items-center gap-1.5 text-[13px] font-bold text-primary"><Sparkles size={14} aria-hidden="true" /> {readTourState(slug).welcomed ? "Resume setup" : "Finish setup"} <ChevronRight size={14} aria-hidden="true" className="ml-auto" /></span>
+            <span className="flex items-center gap-1.5 text-[0.8125rem] font-bold text-primary"><Sparkles size="0.875rem" aria-hidden="true" /> {readTourState(slug).welcomed ? "Resume setup" : "Finish setup"} <ChevronRight size="0.875rem" aria-hidden="true" className="ml-auto" /></span>
             <span className="mt-0.5 block text-xs text-ink-muted">Required {setup.done} of {setup.total}</span>
-            <span className="mt-0.5 block text-[11px] text-ink-faint">The menu unlocks when the required items are done</span>
+            <span className="mt-0.5 block text-[0.6875rem] text-ink-faint">The menu unlocks when the required items are done</span>
             <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-muted"><span style={{ width: `${Math.round((setup.done / setup.total) * 100)}%` }} className="block h-full rounded-full bg-primary transition-all" /></span>
           </button>
         </div>
       )}
       <div className="flex min-h-10 shrink-0 items-center justify-between gap-2 pb-1 pl-6 pr-4 pt-2">
-        <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#9389B2]">Menu</span>
+        <span className="text-[0.6563rem] font-bold uppercase tracking-wider text-[#9389B2]">Menu</span>
         <button ref={flyout ? undefined : toggleRef} type="button" onClick={() => keepOpen(flyout)} aria-expanded={flyout ? undefined : true} aria-controls="conference-sidebar" className="hidden h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-primary-soft-border bg-white px-2.5 text-xs font-bold text-primary transition-colors hover:bg-primary-soft lg:inline-flex">
-          {flyout ? <Pin size={13} aria-hidden="true" /> : <PinOff size={13} aria-hidden="true" />} {flyout ? "Keep menu open" : "Hide menu"}
+          {flyout ? <Pin size="0.8125rem" aria-hidden="true" /> : <PinOff size="0.8125rem" aria-hidden="true" />} {flyout ? "Keep menu open" : "Hide menu"}
         </button>
       </div>
       <nav aria-label="Conference menu" className="flex-1 space-y-1 overflow-y-auto px-4 pb-4 [@media(max-height:640px)]:flex-none [@media(max-height:640px)]:overflow-visible">
@@ -373,8 +373,8 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
           const Icon = item.icon as LucideIcon;
           if (item.soon) {
             return (
-              <div key={item.key} data-tour={`nav-${item.key}`} title={`${item.label} — coming soon`} aria-disabled="true" className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-2.5 py-2 text-[13.5px] font-semibold text-[#A39AC0]">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/60"><Icon size={16} aria-hidden="true" /></span>
+              <div key={item.key} data-tour={`nav-${item.key}`} title={`${item.label} — coming soon`} aria-disabled="true" className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-2.5 py-2 text-[0.8438rem] font-semibold text-[#A39AC0]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/60"><Icon size="1rem" aria-hidden="true" /></span>
                 <span className="flex-1">{item.label}</span>
                 <SoonBadge />
               </div>
@@ -386,17 +386,17 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
             const gOn = groupOn(active, item) && !lockedGroup;
             return (
               <div key={item.key}>
-                <button type="button" onClick={() => toggle(item)} disabled={lockedGroup} title={lockedGroup ? LOCK_TITLE : undefined} aria-expanded={open} data-tour={`nav-${item.key}`} data-menu-item={item.key} style={gOn ? { color: "var(--primary)", background: "#FFFFFF", boxShadow: "0 1px 3px rgba(15,23,42,0.06)" } : lockedGroup ? { opacity: 0.5 } : undefined} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[13.5px] font-semibold transition-colors ${lockedGroup ? "cursor-not-allowed" : "hover:bg-white"} ${gOn ? "" : "text-[#334155]"}`}>
-                  <span style={TILE_OFF} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"><Icon size={16} aria-hidden="true" /></span>
+                <button type="button" onClick={() => toggle(item)} disabled={lockedGroup} title={lockedGroup ? LOCK_TITLE : undefined} aria-expanded={open} data-tour={`nav-${item.key}`} data-menu-item={item.key} style={gOn ? { color: "var(--primary)", background: "#FFFFFF", boxShadow: "0 1px 3px rgba(15,23,42,0.06)" } : lockedGroup ? { opacity: 0.5 } : undefined} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[0.8438rem] font-semibold transition-colors ${lockedGroup ? "cursor-not-allowed" : "hover:bg-white"} ${gOn ? "" : "text-[#334155]"}`}>
+                  <span style={TILE_OFF} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"><Icon size="1rem" aria-hidden="true" /></span>
                   <span className="flex-1">{item.label}</span>
-                  {lockedGroup ? <Lock size={13} aria-hidden="true" className="shrink-0" /> : open ? <ChevronDown size={15} aria-hidden="true" className="shrink-0 opacity-70" /> : <ChevronRight size={15} aria-hidden="true" className="shrink-0 opacity-70" />}
+                  {lockedGroup ? <Lock size="0.8125rem" aria-hidden="true" className="shrink-0" /> : open ? <ChevronDown size="0.9375rem" aria-hidden="true" className="shrink-0 opacity-70" /> : <ChevronRight size="0.9375rem" aria-hidden="true" className="shrink-0 opacity-70" />}
                 </button>
                 {open && (
-                  <div className="mb-1.5 ml-[26px] mt-1 space-y-0.5 border-l-2 border-[#E2DBF5] pl-3">
+                  <div className="mb-1.5 ml-[1.625rem] mt-1 space-y-0.5 border-l-2 border-[#E2DBF5] pl-3">
                     {item.children.map((child) => {
                       const cOn = isOn(active, item.key, child.key);
                       return (
-                        <ItemLink key={child.key} item={child} slug={slug} on={cOn} tour={`nav-${item.key}-${child.key}`} onNavigate={() => setSideOpen(false)} style={cOn ? { color: "var(--primary)", background: "#FFFFFF", boxShadow: "0 1px 3px rgba(15,23,42,0.08)" } : undefined} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] font-semibold transition-colors hover:bg-white ${cOn ? "" : "text-[#475569]"}`}>
+                        <ItemLink key={child.key} item={child} slug={slug} on={cOn} tour={`nav-${item.key}-${child.key}`} onNavigate={() => setSideOpen(false)} style={cOn ? { color: "var(--primary)", background: "#FFFFFF", boxShadow: "0 1px 3px rgba(15,23,42,0.08)" } : undefined} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[0.8125rem] font-semibold transition-colors hover:bg-white ${cOn ? "" : "text-[#475569]"}`}>
                           <span aria-hidden="true" style={{ background: cOn ? "var(--primary)" : "#CFC5E8" }} className="h-1.5 w-1.5 shrink-0 rounded-full" />
                           {child.label}
                         </ItemLink>
@@ -410,16 +410,16 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
           const on = isOn(active, item.key) && !off(item.key);
           if (off(item.key)) {
             return (
-              <button key={item.key} type="button" disabled data-tour={`nav-${item.key}`} title={LOCK_TITLE} style={{ color: "#334155", opacity: 0.5 }} className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[13.5px] font-semibold">
-                <span style={TILE_OFF} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"><Icon size={16} aria-hidden="true" /></span>
+              <button key={item.key} type="button" disabled data-tour={`nav-${item.key}`} title={LOCK_TITLE} style={{ color: "#334155", opacity: 0.5 }} className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[0.8438rem] font-semibold">
+                <span style={TILE_OFF} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"><Icon size="1rem" aria-hidden="true" /></span>
                 <span className="flex-1">{item.label}</span>
-                <Lock size={13} aria-hidden="true" className="shrink-0" />
+                <Lock size="0.8125rem" aria-hidden="true" className="shrink-0" />
               </button>
             );
           }
           return (
-            <ItemLink key={item.key} item={item} slug={slug} on={on} tour={`nav-${item.key}`} menuKey={item.key} onNavigate={() => setSideOpen(false)} style={on ? ACTIVE : undefined} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[13.5px] font-semibold transition-colors ${on ? "" : "text-[#334155] hover:bg-white"}`}>
-              <span style={on ? TILE_ON : TILE_OFF} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"><Icon size={16} aria-hidden="true" /></span>
+            <ItemLink key={item.key} item={item} slug={slug} on={on} tour={`nav-${item.key}`} menuKey={item.key} onNavigate={() => setSideOpen(false)} style={on ? ACTIVE : undefined} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[0.8438rem] font-semibold transition-colors ${on ? "" : "text-[#334155] hover:bg-white"}`}>
+              <span style={on ? TILE_ON : TILE_OFF} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"><Icon size="1rem" aria-hidden="true" /></span>
               <span className="flex-1">{item.label}</span>
             </ItemLink>
           );
@@ -427,9 +427,9 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
         {soonEntries.length > 0 && (
           <>
             <div className="mx-2 my-3 border-t border-[#E7E2F5]" />
-            <div className="mb-1 px-2.5 text-[10.5px] font-bold uppercase tracking-wider text-[#9389B2]">Coming soon</div>
+            <div className="mb-1 px-2.5 text-[0.6563rem] font-bold uppercase tracking-wider text-[#9389B2]">Coming soon</div>
             {soonEntries.map((s) => (
-              <div key={s.label} data-tour={s.key ? `nav-${s.key}` : undefined} title={`${s.label} — coming soon`} className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-2.5 py-2 text-[13.5px] font-semibold text-[#A39AC0]">
+              <div key={s.label} data-tour={s.key ? `nav-${s.key}` : undefined} title={`${s.label} — coming soon`} className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-2.5 py-2 text-[0.8438rem] font-semibold text-[#A39AC0]">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/60"><s.icon size={16} aria-hidden="true" /></span>
                 <span className="flex-1">{s.label}</span>
                 <SoonBadge />
@@ -439,9 +439,9 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
         )}
       </nav>
       <div className="border-t border-[#E7E2F5] px-4 py-3">
-        {role === "chair" && <button type="button" onClick={() => { setSideOpen(false); startConferenceTour(); }} data-tour="take-tour" data-menu-item="take-tour" className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-bold text-primary transition-colors hover:bg-white"><HelpCircle size={15} className="shrink-0" aria-hidden="true" /> Take a tour</button>}
-        <Link href="/dashboard" data-menu-item="my-conferences" className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-ink-soft transition-colors hover:bg-white hover:text-navy">
-          <ChevronLeft size={15} className="shrink-0" aria-hidden="true" /> My Conferences
+        {role === "chair" && <button type="button" onClick={() => { setSideOpen(false); startConferenceTour(); }} data-tour="take-tour" data-menu-item="take-tour" className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-[0.8125rem] font-bold text-primary transition-colors hover:bg-white"><HelpCircle size="0.9375rem" className="shrink-0" aria-hidden="true" /> Take a tour</button>}
+        <Link href="/dashboard" data-menu-item="my-conferences" className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-[0.8125rem] font-semibold text-ink-soft transition-colors hover:bg-white hover:text-navy">
+          <ChevronLeft size="0.9375rem" className="shrink-0" aria-hidden="true" /> My Conferences
         </Link>
       </div>
     </div>
@@ -450,12 +450,12 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
   return (
     <div data-conference-shell="" className="flex items-start">
       {rail ? (
-        <div key="rail" ref={railRef} id="conference-sidebar" style={PANEL} onPointerOver={onRailPointer} onPointerLeave={(e) => { if (e.pointerType === "mouse") leave(); }} onFocus={onRailFocus} onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) leave(); }} className={`sticky top-16 hidden h-[calc(100dvh-64px)] w-[76px] shrink-0 lg:block ${hover ? "z-[95]" : ""}`}>
+        <div key="rail" ref={railRef} id="conference-sidebar" style={PANEL} onPointerOver={onRailPointer} onPointerLeave={(e) => { if (e.pointerType === "mouse") leave(); }} onFocus={onRailFocus} onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) leave(); }} className={`sticky top-16 hidden h-[calc(100dvh-4rem)] w-[4.75rem] shrink-0 lg:block ${hover ? "z-[95]" : ""}`}>
           {/* Covered by the full menu while that is open, so out of reach of the keyboard and screen readers then. */}
           <div inert={hover} className="flex h-full w-full flex-col items-center">
             <div className="pb-2 pt-4" title={`${conference.acronym} — ${conference.name}`}><ConferenceMonogram acronym={conference.acronym} size={40} logoUrl={conference.logoUrl} /></div>
-            <button ref={toggleRef} type="button" onClick={() => keepOpen(true)} aria-label="Keep menu open" aria-expanded="false" aria-controls="conference-sidebar" title="Keep menu open" className="flex h-11 w-[52px] shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl border border-primary-soft-border bg-white text-primary transition-colors hover:bg-primary-soft">
-              <MenuIcon size={17} aria-hidden="true" /><span className="text-[10.5px] font-bold leading-tight">Menu</span>
+            <button ref={toggleRef} type="button" onClick={() => keepOpen(true)} aria-label="Keep menu open" aria-expanded="false" aria-controls="conference-sidebar" title="Keep menu open" className="flex h-11 w-[3.25rem] shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl border border-primary-soft-border bg-white text-primary transition-colors hover:bg-primary-soft">
+              <MenuIcon size="1.0625rem" aria-hidden="true" /><span className="text-[0.6563rem] font-bold leading-tight">Menu</span>
             </button>
             <nav aria-label="Conference menu" className="flex w-full flex-1 flex-col items-center space-y-1.5 overflow-y-auto px-3 pb-3 pt-2">
               {menuItems.map((item) => {
@@ -463,13 +463,13 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
                 const on = item.children ? groupOn(active, item) : isOn(active, item.key);
                 const cls = `flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${on ? "" : "hover:bg-primary-soft"}`;
                 const style = on ? ACTIVE : TILE_OFF;
-                if (item.soon) return <span key={item.key} role="img" aria-label={`${item.label} — coming soon`} title={`${item.label} — coming soon`} data-tour={`nav-${item.key}`} className="relative flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-xl bg-white/60 text-[#A39AC0]"><Icon size={18} aria-hidden="true" /><SoonDot /></span>;
-                if (off(item.key)) return <button key={item.key} type="button" disabled aria-label={item.label} title={LOCK_TITLE} style={{ ...TILE_OFF, opacity: 0.5 }} className="flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-xl"><Icon size={18} aria-hidden="true" /></button>;
+                if (item.soon) return <span key={item.key} role="img" aria-label={`${item.label} — coming soon`} title={`${item.label} — coming soon`} data-tour={`nav-${item.key}`} className="relative flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-xl bg-white/60 text-[#A39AC0]"><Icon size="1.125rem" aria-hidden="true" /><SoonDot /></span>;
+                if (off(item.key)) return <button key={item.key} type="button" disabled aria-label={item.label} title={LOCK_TITLE} style={{ ...TILE_OFF, opacity: 0.5 }} className="flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-xl"><Icon size="1.125rem" aria-hidden="true" /></button>;
                 // A group's icon opens the full menu with that group expanded.
                 if (item.children) {
-                  return <button key={item.key} type="button" aria-label={item.label} title={item.label} data-tour={`nav-${item.key}`} data-menu-item={item.key} style={style} className={cls} onClick={() => { setToggled((t) => ({ ...t, [item.key]: true })); focusNext.current = item.key; enter(); }}><Icon size={18} aria-hidden="true" /></button>;
+                  return <button key={item.key} type="button" aria-label={item.label} title={item.label} data-tour={`nav-${item.key}`} data-menu-item={item.key} style={style} className={cls} onClick={() => { setToggled((t) => ({ ...t, [item.key]: true })); focusNext.current = item.key; enter(); }}><Icon size="1.125rem" aria-hidden="true" /></button>;
                 }
-                return <ItemLink key={item.key} item={item} slug={slug} on={on} label={item.label} menuKey={item.key} className={cls} style={style}><Icon size={18} aria-hidden="true" /></ItemLink>;
+                return <ItemLink key={item.key} item={item} slug={slug} on={on} label={item.label} menuKey={item.key} className={cls} style={style}><Icon size="1.125rem" aria-hidden="true" /></ItemLink>;
               })}
               {soonEntries.length > 0 && (
                 <>
@@ -479,8 +479,8 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
               )}
             </nav>
             <div className="flex w-full flex-col items-center gap-1.5 border-t border-[#E7E2F5] py-3">
-              {role === "chair" && <button type="button" onClick={() => startConferenceTour()} data-menu-item="take-tour" aria-label="Take a tour" title="Take a tour" className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-primary transition-colors hover:bg-white"><HelpCircle size={18} aria-hidden="true" /></button>}
-              <Link href="/dashboard" data-menu-item="my-conferences" aria-label="My Conferences" title="My Conferences" className="flex h-10 w-10 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-white hover:text-navy"><ChevronLeft size={18} aria-hidden="true" /></Link>
+              {role === "chair" && <button type="button" onClick={() => startConferenceTour()} data-menu-item="take-tour" aria-label="Take a tour" title="Take a tour" className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-primary transition-colors hover:bg-white"><HelpCircle size="1.125rem" aria-hidden="true" /></button>}
+              <Link href="/dashboard" data-menu-item="my-conferences" aria-label="My Conferences" title="My Conferences" className="flex h-10 w-10 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-white hover:text-navy"><ChevronLeft size="1.125rem" aria-hidden="true" /></Link>
             </div>
           </div>
           {hover && <div ref={flyoutRef} className="menu-flyout absolute left-0 top-0 z-40">{fullMenu(true)}</div>}
@@ -493,22 +493,22 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
       <div className="min-w-0 flex-1">
       {/* The tour's "paused" bar takes its own room above the page. */}
       {role === "chair" && tourOn && <Suspense fallback={<TourBarRoom slug={slug} />}><ConferenceTour slug={slug} acronym={conference.acronym} setup={setup} /></Suspense>}
-      <div className="mx-auto w-full max-w-[1920px]">
+      <div className="mx-auto w-full max-w-[120rem]">
         {/* Below lg: which conference and page you're on, and the button that opens its menu. */}
         <button type="button" onClick={() => setSideOpen(true)} aria-controls="conference-sidebar" aria-expanded={sideOpen} style={{ background: "rgba(245,243,255,0.96)", borderBottom: "1px solid #E7E2F5", backdropFilter: "blur(8px)" }} className={`sticky top-[calc(4rem+var(--tour-bar-h,0px))] z-10 flex w-full items-center gap-2.5 px-4 py-2.5 text-left transition-[translate,opacity] duration-200 motion-reduce:transition-none lg:hidden [@media(max-height:500px)]:py-1 ${barAway ? "[@media(max-height:500px)]:not-focus-visible:pointer-events-none [@media(max-height:500px)]:not-focus-visible:-translate-y-full [@media(max-height:500px)]:not-focus-visible:opacity-0" : ""}`}>
           <ConferenceMonogram acronym={conference.acronym} size={28} logoUrl={conference.logoUrl} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-extrabold leading-tight text-navy">{conference.acronym}</span>
-            <span className="block truncate text-[11.5px] font-semibold leading-tight text-ink-muted">{here ? `${here} · ` : ""}{roleName}</span>
+            <span className="block truncate text-[0.8125rem] font-extrabold leading-tight text-navy">{conference.acronym}</span>
+            <span className="block truncate text-[0.7188rem] font-semibold leading-tight text-ink-muted">{here ? `${here} · ` : ""}{roleName}</span>
           </span>
-          <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-primary-soft-border bg-white px-2.5 text-[12.5px] font-bold text-primary"><MenuIcon size={15} aria-hidden="true" /> Menu</span>
+          <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-primary-soft-border bg-white px-2.5 text-[0.7813rem] font-bold text-primary"><MenuIcon size="0.9375rem" aria-hidden="true" /> Menu</span>
         </button>
         {checking ? (
           <div role="status" aria-label="Loading the page" className="p-4 sm:p-8"><div className="h-64 animate-pulse rounded-2xl border border-line bg-white" /></div>
         ) : blocked ? (
           <div role="status" className="p-4 sm:p-8">
             <div style={{ border: "1px solid var(--primary-soft-border)" }} className="mx-auto max-w-xl rounded-2xl bg-white p-8 text-center">
-              <span className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary"><Lock size={20} aria-hidden="true" /></span>
+              <span className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary"><Lock size="1.25rem" aria-hidden="true" /></span>
               <h1 className="text-lg font-extrabold text-navy">This page is locked for now</h1>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">Finish the required setup ({setup.done} of {setup.total} done) to unlock the menu. Taking you to Conference Settings…</p>
               <Link href={`/chair/${encodeURIComponent(slug)}/settings`} className="mt-4 inline-flex rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary-hover">Open Conference Settings</Link>

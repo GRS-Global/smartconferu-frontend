@@ -33,7 +33,7 @@ export function ReviewerHover({ info, children }: { info: ReviewerInfo; children
   const hide = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setRect(null), 140); };
   const keep = () => clearTimeout(timer.current);
   const row = (label: string, value: ReactNode) => (
-    <div className="flex gap-2 text-[12px] leading-snug"><dt className="w-[78px] shrink-0 font-semibold text-ink-faint">{label}</dt><dd className="min-w-0 flex-1 font-medium text-ink [overflow-wrap:anywhere]">{value}</dd></div>
+    <div className="flex gap-2 text-[0.75rem] leading-snug"><dt className="w-[4.875rem] shrink-0 font-semibold text-ink-faint">{label}</dt><dd className="min-w-0 flex-1 font-medium text-ink [overflow-wrap:anywhere]">{value}</dd></div>
   );
   const left = rect ? Math.min(Math.max(8, rect.left), window.innerWidth - WIDTH - 8) : 0;
   const below = rect ? rect.bottom + 8 + 230 < window.innerHeight : true;
@@ -49,8 +49,8 @@ export function ReviewerHover({ info, children }: { info: ReviewerInfo; children
           <div className="flex items-center gap-2.5">
             <span aria-hidden="true" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">{info.name.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase()}</span>
             <div className="min-w-0">
-              <div className="truncate text-[13.5px] font-bold text-navy">{info.name}</div>
-              <a href={`mailto:${info.email}`} className="flex min-w-0 items-center gap-1 text-[12px] font-semibold text-primary hover:underline"><Mail size={11} aria-hidden="true" className="shrink-0" /><span className="truncate">{info.email}</span></a>
+              <div className="truncate text-[0.8438rem] font-bold text-navy">{info.name}</div>
+              <a href={`mailto:${info.email}`} className="flex min-w-0 items-center gap-1 text-[0.75rem] font-semibold text-primary hover:underline"><Mail size="0.6875rem" aria-hidden="true" className="shrink-0" /><span className="truncate">{info.email}</span></a>
             </div>
           </div>
           <dl className="mt-3 space-y-1.5 border-t border-line pt-3">

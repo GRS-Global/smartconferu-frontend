@@ -186,7 +186,7 @@ export function LoginForm() {
 
   if (mfa) {
     return (
-      <div className="relative z-10 w-full max-w-[480px]">
+      <div className="relative z-10 w-full max-w-[30rem]">
         <div className="rounded-2xl bg-white p-8 shadow-2xl"><MfaCodeForm onVerified={finish} onCancel={() => { setMfa(false); setPassword(""); }} /></div>
       </div>
     );
@@ -194,7 +194,7 @@ export function LoginForm() {
 
   if (chooser && !addMode) {
     return (
-      <div className="relative z-10 w-full max-w-[480px]">
+      <div className="relative z-10 w-full max-w-[30rem]">
         <Link href="/" className="mb-8 flex flex-col items-center justify-center gap-3 text-center transition-opacity hover:opacity-90" aria-label="Smartconferu home">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white shadow-lg">
             <Image src="/smartconferu-mark.png" alt="Smartconferu" width={24} height={36} priority className="h-9 w-6" />
@@ -211,7 +211,7 @@ export function LoginForm() {
               <button key={a.id} type="button" onClick={() => void continueAs()} disabled={choosing || done} aria-label={`Continue as ${a.name}`} className="flex w-full cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-line px-4 py-3 text-left transition-colors hover:border-primary hover:bg-primary-soft disabled:cursor-wait disabled:opacity-60">
                 <ProfileAvatar photoUrl="" initials={initialsOf(a.name.split(" ")[0] ?? "", a.name.split(" ").slice(1).join(" "), a.email)} size={40} />
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-navy">Continue as {a.name}</span><span className="block truncate text-xs text-ink-muted">{a.email}</span></span>
-                <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-primary" />
+                <ChevronRight size="1rem" aria-hidden="true" className="shrink-0 text-primary" />
               </button>
             ))}
           </div>
@@ -223,7 +223,7 @@ export function LoginForm() {
   }
 
   return (
-    <div className="relative z-10 w-full max-w-[480px]">
+    <div className="relative z-10 w-full max-w-[30rem]">
       <Link href="/" className="mb-8 flex flex-col items-center justify-center gap-3 text-center transition-opacity hover:opacity-90" aria-label="Smartconferu home">
         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white shadow-lg">
           <Image src="/smartconferu-mark.png" alt="Smartconferu" width={24} height={36} priority className="h-9 w-6" />
@@ -285,13 +285,13 @@ export function LoginForm() {
                 const tone = DEMO_ROLE_TONE[a.role];
                 return (
                   <button key={a.role} type="button" onClick={() => { setEmail(a.email); setPassword(a.password); setError(""); }} className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-line bg-white px-2.5 py-1.5 text-left transition-colors hover:bg-slate-50">
-                    <span style={{ background: tone.bg, color: tone.color }} className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold">{tone.label}</span>
-                    <span className="truncate font-mono text-[11px] text-ink-faint">{a.email}</span>
+                    <span style={{ background: tone.bg, color: tone.color }} className="shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-bold">{tone.label}</span>
+                    <span className="truncate font-mono text-[0.6875rem] text-ink-faint">{a.email}</span>
                   </button>
                 );
               })}
             </div>
-            <p className="mt-2 text-[10px] text-ink-faint">Click a row to fill it in, then hit Sign in.</p>
+            <p className="mt-2 text-[0.625rem] text-ink-faint">Click a row to fill it in, then hit Sign in.</p>
           </div>
         )}
 
@@ -308,7 +308,7 @@ export function LoginForm() {
       </div>
 
       <Link href="/smart-cfp" className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border-[1.5px] border-white/20 bg-white/5 py-2.5 text-sm font-semibold text-white/85 transition-colors hover:bg-white/10 hover:text-white">
-        <Sparkles size={14} aria-hidden="true" /> Browse Smart CFP — coming soon
+        <Sparkles size="0.875rem" aria-hidden="true" /> Browse Smart CFP — coming soon
       </Link>
       {DATA_SOURCE === "api" && (
         <p className="mt-4 text-center text-xs text-white/60">
@@ -317,7 +317,7 @@ export function LoginForm() {
       )}
       <p className="mt-6 text-center text-xs text-white/45">{SAMPLE_UI ? "This is a clickable prototype with sample data — no real accounts required." : "Your account and everything you add are saved for real."}</p>
       <Link href="/" className="tap mt-4 flex items-center justify-center gap-1 text-xs font-semibold text-white/60 transition-colors hover:text-white">
-        <ChevronLeft size={13} aria-hidden="true" /> Back to home
+        <ChevronLeft size="0.8125rem" aria-hidden="true" /> Back to home
       </Link>
     </div>
   );

@@ -20,12 +20,12 @@ export function ReviewerPickLabel({ rev, limit = null }: { rev: PoolReviewer; li
       <ProfileAvatar photoUrl={rev.photoUrl ?? ""} initials={initialsOf(first, last, rev.email)} size={36} />
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[13px] font-semibold text-ink [overflow-wrap:anywhere]">{rev.name}</span>
-          {rev.status === "invited" && <span style={{ background: "var(--warning-soft)", color: "#B45309" }} className="rounded px-1.5 text-[10px] font-bold">Invited</span>}
+          <span className="text-[0.8125rem] font-semibold text-ink [overflow-wrap:anywhere]">{rev.name}</span>
+          {rev.status === "invited" && <span style={{ background: "var(--warning-soft)", color: "#B45309" }} className="rounded px-1.5 text-[0.625rem] font-bold">Invited</span>}
         </span>
-        <span title={rev.email} className="block truncate text-[11px] leading-snug text-ink-muted">{rev.email || "No email"}</span>
-        {limit && <span style={limit.full ? { color: "var(--danger-ink)" } : limit.partial !== undefined ? { color: "#B45309", background: "var(--warning-soft)" } : { color: "var(--ink-muted)" }}  className={`mt-0.5 block text-[11px] font-semibold leading-snug ${limit.partial !== undefined ? "rounded px-1.5 py-0.5" : ""}`}>{limit.note}</span>}
-        <span title={rev.affiliation || undefined} style={{ color: rev.affiliation ? "var(--ink-muted)" : "var(--ink-faint)" }} className="line-clamp-2 block text-[11px] leading-snug [overflow-wrap:anywhere]">{rev.affiliation || "Affiliation not set"}</span>
+        <span title={rev.email} className="block truncate text-[0.6875rem] leading-snug text-ink-muted">{rev.email || "No email"}</span>
+        {limit && <span style={limit.full ? { color: "var(--danger-ink)" } : limit.partial !== undefined ? { color: "#B45309", background: "var(--warning-soft)" } : { color: "var(--ink-muted)" }}  className={`mt-0.5 block text-[0.6875rem] font-semibold leading-snug ${limit.partial !== undefined ? "rounded px-1.5 py-0.5" : ""}`}>{limit.note}</span>}
+        <span title={rev.affiliation || undefined} style={{ color: rev.affiliation ? "var(--ink-muted)" : "var(--ink-faint)" }} className="line-clamp-2 block text-[0.6875rem] leading-snug [overflow-wrap:anywhere]">{rev.affiliation || "Affiliation not set"}</span>
       </span>
     </span>
   );

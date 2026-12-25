@@ -32,7 +32,7 @@ export function RoleChoiceDialog({ row, onClose, onEnter }: RoleChoiceDialogProp
                 className="flex w-full items-center justify-between rounded-xl border border-line px-4 py-3 text-left hover:bg-canvas"
               >
                 <span style={{ background: m.soft, color: m.accent }} className="rounded-full px-2.5 py-1 text-xs font-bold">Continue as {m.chip}</span>
-                <ChevronRight size={16} className="text-line-strong" aria-hidden="true" />
+                <ChevronRight size="1rem" className="text-line-strong" aria-hidden="true" />
               </button>
             </li>
           );

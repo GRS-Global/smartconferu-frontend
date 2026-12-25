@@ -52,7 +52,7 @@ export default function InstitutionsTab({ data }: { data: AnalyticsData }) {
           ].map((k) => (
             <div key={k.label} style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="rounded-lg px-2 py-2.5 text-center">
               <div style={{ color: "var(--navy)" }} className="text-base font-extrabold">{k.value}</div>
-              <div style={{ color: "var(--ink-faint)" }} className="text-[10px] font-semibold uppercase tracking-wide mt-0.5">{k.label}</div>
+              <div style={{ color: "var(--ink-faint)" }} className="text-[0.625rem] font-semibold uppercase tracking-wide mt-0.5">{k.label}</div>
             </div>
           ))}
         </div>

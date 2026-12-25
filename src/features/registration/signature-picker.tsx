@@ -53,21 +53,21 @@ export function SignaturePicker({ slug, signatures, value, onChange, onSignature
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink-faint">Authorized signature</h3>
+        <h3 className="text-[0.6875rem] font-extrabold uppercase tracking-wider text-ink-faint">Authorized signature</h3>
         {signatures.length > 0 && (
-          <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"><Plus size={13} aria-hidden="true" />Add new</button>
+          <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"><Plus size="0.8125rem" aria-hidden="true" />Add new</button>
         )}
       </div>
 
       {signatures.length === 0 ? (
         <div className="flex flex-col items-center rounded-xl border border-dashed border-line-strong bg-canvas px-4 py-6 text-center">
-          <span aria-hidden="true" className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-primary-soft text-primary"><PenLine size={17} /></span>
+          <span aria-hidden="true" className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-primary-soft text-primary"><PenLine size="1.0625rem" /></span>
           <p className="text-sm font-bold text-navy">No signature yet</p>
-          <p className="mb-3 mt-0.5 text-[11.5px] leading-relaxed text-ink-muted">Add it once: it is kept for the next payments.</p>
-          <Button size="sm" onClick={() => setAdding(true)}><Plus size={14} aria-hidden="true" />Add signature</Button>
+          <p className="mb-3 mt-0.5 text-[0.7188rem] leading-relaxed text-ink-muted">Add it once: it is kept for the next payments.</p>
+          <Button size="sm" onClick={() => setAdding(true)}><Plus size="0.875rem" aria-hidden="true" />Add signature</Button>
         </div>
       ) : (
-        <div role="radiogroup" aria-label="Authorized signature" className="max-h-[300px] space-y-2 overflow-y-auto pr-0.5">
+        <div role="radiogroup" aria-label="Authorized signature" className="max-h-[18.75rem] space-y-2 overflow-y-auto pr-0.5">
           {signatures.map((s) => {
             const on = s.id === chosen;
             if (confirmRemove === s.id) {
@@ -75,8 +75,8 @@ export function SignaturePicker({ slug, signatures, value, onChange, onSignature
                 <div key={s.id} className="rounded-xl border border-danger/40 bg-danger-soft p-3">
                   <p className="text-xs font-semibold text-ink">Remove {s.name}&apos;s signature? Payments that use it will print the default one.</p>
                   <div className="mt-2 flex justify-end gap-2">
-                    <button type="button" disabled={busy} onClick={() => setConfirmRemove(null)} className="rounded-md border border-line bg-white px-2.5 py-1 text-[11px] font-bold text-ink-soft">Keep</button>
-                    <button type="button" disabled={busy} onClick={() => { void remove(s.id); }} className="rounded-md bg-danger px-2.5 py-1 text-[11px] font-bold text-white">{busy ? "Removing…" : "Remove"}</button>
+                    <button type="button" disabled={busy} onClick={() => setConfirmRemove(null)} className="rounded-md border border-line bg-white px-2.5 py-1 text-[0.6875rem] font-bold text-ink-soft">Keep</button>
+                    <button type="button" disabled={busy} onClick={() => { void remove(s.id); }} className="rounded-md bg-danger px-2.5 py-1 text-[0.6875rem] font-bold text-white">{busy ? "Removing…" : "Remove"}</button>
                   </div>
                 </div>
               );
@@ -86,16 +86,16 @@ export function SignaturePicker({ slug, signatures, value, onChange, onSignature
                 <button type="button" role="radio" aria-checked={on} onClick={() => pick(s.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                   <span className="flex h-11 w-20 shrink-0 items-center justify-center rounded-lg border border-line bg-white">
                     {/* eslint-disable-next-line @next/next/no-img-element -- a receipt signature, read by its id */}
-                    <img src={s.imageUrl} alt="" className="max-h-9 max-w-[72px] object-contain" />
+                    <img src={s.imageUrl} alt="" className="max-h-9 max-w-[4.5rem] object-contain" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block truncate text-[13px] font-bold text-navy">{s.name}</span>
-                    <span className="block truncate text-[11px] text-ink-muted">{[s.designation, s.isDefault ? "Conference signature" : ""].filter(Boolean).join(" · ") || "—"}</span>
+                    <span className="block truncate text-[0.8125rem] font-bold text-navy">{s.name}</span>
+                    <span className="block truncate text-[0.6875rem] text-ink-muted">{[s.designation, s.isDefault ? "Conference signature" : ""].filter(Boolean).join(" · ") || "—"}</span>
                   </span>
                 </button>
                 {on
-                  ? <Check size={16} aria-hidden="true" className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full bg-primary p-0.5 text-white" />
-                  : <button type="button" aria-label={`Remove the signature of ${s.name}`} title="Remove" onClick={() => setConfirmRemove(s.id)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-ink-faint opacity-0 transition-opacity hover:bg-danger-soft hover:text-danger-ink focus:opacity-100 group-hover:opacity-100"><Trash2 size={13} aria-hidden="true" /></button>}
+                  ? <Check size="1rem" aria-hidden="true" className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full bg-primary p-0.5 text-white" />
+                  : <button type="button" aria-label={`Remove the signature of ${s.name}`} title="Remove" onClick={() => setConfirmRemove(s.id)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-ink-faint opacity-0 transition-opacity hover:bg-danger-soft hover:text-danger-ink focus:opacity-100 group-hover:opacity-100"><Trash2 size="0.8125rem" aria-hidden="true" /></button>}
               </div>
             );
           })}
@@ -174,11 +174,11 @@ export function NewSignatureDialog({ slug, onClose, onAdded }: { slug: string; o
               : <span className="text-xs text-ink-faint">Upload or draw the signature</span>}
           </div>
           <div className="mt-2 flex gap-2">
-            <label htmlFor={`${uid}-file`} className={`${OPTION} cursor-pointer`}><ImagePlus size={14} aria-hidden="true" />{preview ? "Upload another" : "Upload picture"}</label>
-            <button type="button" onClick={() => setDrawing(true)} className={OPTION}><PenLine size={14} aria-hidden="true" />{preview ? "Draw again" : "Draw signature"}</button>
+            <label htmlFor={`${uid}-file`} className={`${OPTION} cursor-pointer`}><ImagePlus size="0.875rem" aria-hidden="true" />{preview ? "Upload another" : "Upload picture"}</label>
+            <button type="button" onClick={() => setDrawing(true)} className={OPTION}><PenLine size="0.875rem" aria-hidden="true" />{preview ? "Draw again" : "Draw signature"}</button>
           </div>
           <input id={`${uid}-file`} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { pick(e.target.files?.[0] ?? null); e.target.value = ""; }} />
-          <p className="mt-1.5 text-[11px] text-ink-muted">PNG (transparent works best), JPG or WebP, up to 1 MB.</p>
+          <p className="mt-1.5 text-[0.6875rem] text-ink-muted">PNG (transparent works best), JPG or WebP, up to 1 MB.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Signatory name" htmlFor={`${uid}-name`} required>

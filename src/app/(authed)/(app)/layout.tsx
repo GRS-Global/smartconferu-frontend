@@ -13,7 +13,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <div className="min-h-screen bg-canvas">
         <AppHeader />
         {/* On a very wide screen (over 1920px) a page stops at 1920px and sits in the middle. A conference page (menu + page) is left to its shell: the menu stays at the screen's left edge and only the page is centred. */}
-        <main className="mx-auto w-full max-w-[1920px] has-[[data-conference-shell]]:max-w-none">
+        <main className="mx-auto w-full max-w-[120rem] has-[[data-conference-shell]]:max-w-none">
           <ProfileGate><PaperIdGate>{children}</PaperIdGate></ProfileGate>
         </main>
       </div>

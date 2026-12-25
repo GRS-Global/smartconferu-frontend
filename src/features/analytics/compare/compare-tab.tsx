@@ -73,7 +73,7 @@ export default function CompareTab({ conference, data, others }: { conference: C
           <span style={{ background: SIDE.b }} className="w-2.5 h-2.5 rounded-full shrink-0" />
           <select
             aria-label="Conference to compare with" value={picked} onChange={(e) => choose(e.target.value)}
-            style={{ borderColor: "var(--border)", color: "var(--navy)" }} className="h-10 min-w-[240px] max-w-full rounded-xl border bg-white px-3 text-sm font-semibold cursor-pointer"
+            style={{ borderColor: "var(--border)", color: "var(--navy)" }} className="h-10 min-w-[15rem] max-w-full rounded-xl border bg-white px-3 text-sm font-semibold cursor-pointer"
           >
             <option value="">Choose a conference…</option>
             {others.map((c) => <option key={c.id} value={c.id}>{nameOf(c)}{c.name && c.acronym && c.name !== c.acronym ? ` — ${c.name}` : ""}</option>)}
@@ -112,7 +112,7 @@ export default function CompareTab({ conference, data, others }: { conference: C
                   style={{ background: active ? "var(--primary-soft)" : "transparent", color: active ? "var(--primary)" : "var(--ink-muted)", border: `1px solid ${active ? "var(--primary-soft-border)" : "var(--border)"}` }}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors hover:bg-[var(--canvas)] cursor-pointer"
                 >
-                  <Icon size={13} /> {mod.label}
+                  <Icon size="0.8125rem" /> {mod.label}
                 </button>
               );
             })}

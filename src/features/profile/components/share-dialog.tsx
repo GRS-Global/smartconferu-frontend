@@ -80,7 +80,7 @@ export function ShareDialog({ profile, onClose, onTogglePublic }: { profile: Pro
           <div className="mb-4 flex items-center gap-2 rounded-lg border border-line bg-canvas p-1.5">
             <span className="flex-1 truncate pl-2 text-xs text-ink-muted" data-share-url="">{shareUrl}</span>
             <button type="button" onClick={() => void copyLink()} className={`flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold text-white transition-colors ${copied ? "bg-success" : "bg-primary"}`}>
-              {copied ? <Check size={13} strokeWidth={2.5} aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />} {copied ? "Copied" : "Copy"}
+              {copied ? <Check size="0.8125rem" strokeWidth={2.5} aria-hidden="true" /> : <Link2 size="0.8125rem" aria-hidden="true" />} {copied ? "Copied" : "Copy"}
             </button>
           </div>
           <div className="mb-5 flex items-center gap-4">
@@ -89,18 +89,18 @@ export function ShareDialog({ profile, onClose, onTogglePublic }: { profile: Pro
               ? <img src={qr} alt="QR code linking to this profile" width={72} height={72} className="shrink-0 rounded-lg border border-line" />
               : <div style={{ width: 72, height: 72 }} className="flex shrink-0 items-center justify-center rounded-lg border border-line"><Spinner size={24} label="Generating QR code" /></div>}
             <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <button type="button" onClick={() => downloadVCard(profile)} className={btn}><Download size={13} aria-hidden="true" /> Save contact (vCard)</button>
-              <a href={qr || undefined} download={`${profile.firstName}-${profile.lastName}-qr.png`} aria-disabled={!qr} className={`${btn} ${qr ? "" : "pointer-events-none opacity-50"}`}><QrCode size={13} aria-hidden="true" /> Save QR code</a>
+              <button type="button" onClick={() => downloadVCard(profile)} className={btn}><Download size="0.8125rem" aria-hidden="true" /> Save contact (vCard)</button>
+              <a href={qr || undefined} download={`${profile.firstName}-${profile.lastName}-qr.png`} aria-disabled={!qr} className={`${btn} ${qr ? "" : "pointer-events-none opacity-50"}`}><QrCode size="0.8125rem" aria-hidden="true" /> Save QR code</a>
             </div>
           </div>
           {connected.length > 0 && (
             <div className="border-t border-muted pt-4">
-              <span className="text-[11px] font-bold uppercase tracking-wide text-ink-muted">Share to a connected account</span>
+              <span className="text-[0.6875rem] font-bold uppercase tracking-wide text-ink-muted">Share to a connected account</span>
               <div className="mt-3 grid grid-cols-4 gap-x-2 gap-y-3">
                 {connected.map((f) => (
                   <button key={f.key} type="button" onClick={() => void shareTo(f)} title={f.label} className="group flex flex-col items-center gap-1.5">
                     <span className="transition-opacity group-hover:opacity-80"><BrandIcon field={f} size={32} /></span>
-                    <span className={`max-w-full truncate text-[10px] font-semibold ${copiedKey === f.key ? "text-success-ink" : "text-ink-muted"}`}>{copiedKey === f.key ? "Copied!" : f.label}</span>
+                    <span className={`max-w-full truncate text-[0.625rem] font-semibold ${copiedKey === f.key ? "text-success-ink" : "text-ink-muted"}`}>{copiedKey === f.key ? "Copied!" : f.label}</span>
                   </button>
                 ))}
               </div>
@@ -109,17 +109,17 @@ export function ShareDialog({ profile, onClose, onTogglePublic }: { profile: Pro
           )}
         </>
       ) : (
-        <div className="rounded-xl border border-dashed border-line-strong p-[18px] text-center text-sm leading-[1.55] text-ink-soft">Your public profile is off, so there’s nothing to share. Turn it on below to get a link.</div>
+        <div className="rounded-xl border border-dashed border-line-strong p-[1.125rem] text-center text-sm leading-[1.55] text-ink-soft">Your public profile is off, so there’s nothing to share. Turn it on below to get a link.</div>
       )}
-      <p className="mt-4 flex items-start gap-1.5 rounded-lg bg-canvas px-3 py-2.5 text-xs leading-normal text-ink-muted"><Info size={14} className="mt-0.5 shrink-0" aria-hidden="true" /> Anyone with the link can see your name, photo, about, links, affiliations, experience, education and memberships. Your email, phone and address stay private.</p>
+      <p className="mt-4 flex items-start gap-1.5 rounded-lg bg-canvas px-3 py-2.5 text-xs leading-normal text-ink-muted"><Info size="0.875rem" className="mt-0.5 shrink-0" aria-hidden="true" /> Anyone with the link can see your name, photo, about, links, affiliations, experience, education and memberships. Your email, phone and address stay private.</p>
       <div className="mt-4 flex items-center justify-between gap-4 rounded-xl bg-canvas px-4 py-3.5">
         <div>
           <div className="text-sm font-semibold text-ink" id="public-profile-label">Public profile</div>
-          <div className="mt-0.5 text-[13px] text-ink-muted">{isPublic ? "On — the link above is active." : "Off — only you can see your profile."}</div>
+          <div className="mt-0.5 text-[0.8125rem] text-ink-muted">{isPublic ? "On — the link above is active." : "Off — only you can see your profile."}</div>
         </div>
         <Switch checked={isPublic} disabled={busy} onChange={(v) => void toggle(v)} labelledBy="public-profile-label" />
       </div>
-      {error && <p role="alert" className="mt-2 text-[11.5px] text-danger-ink">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-[0.7188rem] text-danger-ink">{error}</p>}
     </Dialog>
   );
 }

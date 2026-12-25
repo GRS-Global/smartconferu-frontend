@@ -67,10 +67,10 @@ function Detail({ log, onClose, chair }: { log: ChairActivityLog | null; onClose
           {chair && <Row label="Reviewer" value={log.reviewerName} />}
           {(log.previousValue || log.newValue) && (
             <div style={{ border: "1px solid var(--border)" }} className="mt-1 rounded-xl bg-canvas p-3.5">
-              <div className="mb-2.5 text-[11px] font-bold uppercase tracking-wide text-ink-faint">What changed</div>
+              <div className="mb-2.5 text-[0.6875rem] font-bold uppercase tracking-wide text-ink-faint">What changed</div>
               <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
                 <div className="min-w-0"><div className="mb-0.5 text-xs font-semibold text-ink-faint">Before</div><div className={`break-words text-sm font-medium ${log.previousValue ? "text-ink-soft" : "italic text-ink-faint"}`}>{log.previousValue || "Not set yet"}</div></div>
-                <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-ink-faint" />
+                <ArrowRight size="1rem" aria-hidden="true" className="shrink-0 text-ink-faint" />
                 <div className="min-w-0"><div className="mb-0.5 text-xs font-semibold text-ink-faint">After</div><div style={{ color: (TONE[log.action] ?? TONE.Updated).color }} className={`break-words text-sm font-bold ${log.newValue ? "" : "italic opacity-70"}`}>{log.newValue || "Removed"}</div></div>
               </div>
               <p className="mt-3 border-t border-line pt-2.5 text-xs leading-relaxed text-ink-soft">
@@ -125,7 +125,7 @@ function LogsView({ logs, chair, crumbs, older }: { logs: ChairActivityLog[]; ch
               <input type="date" aria-label="To date" value={to} onChange={(e) => reset(setTo)(e.target.value)} style={{ border: "1px solid var(--border)", color: to ? "var(--ink)" : "var(--ink-faint)" }} className="rounded-lg bg-canvas px-2.5 py-2 text-xs outline-none" />
             </div>
           </div>
-          <div style={{ border: "1px solid var(--border)" }} className="flex items-center gap-2 rounded-lg bg-canvas px-3 py-2"><Search size={15} aria-hidden="true" className="text-ink-faint" /><input value={search} onChange={(e) => reset(setSearch)(e.target.value)} placeholder="Search activity..." aria-label="Search activity" className="-my-2 w-52 bg-transparent py-2 text-sm text-ink outline-none placeholder:text-slate-400" /></div>
+          <div style={{ border: "1px solid var(--border)" }} className="flex items-center gap-2 rounded-lg bg-canvas px-3 py-2"><Search size="0.9375rem" aria-hidden="true" className="text-ink-faint" /><input value={search} onChange={(e) => reset(setSearch)(e.target.value)} placeholder="Search activity..." aria-label="Search activity" className="-my-2 w-52 bg-transparent py-2 text-sm text-ink outline-none placeholder:text-slate-400" /></div>
         </div>
         <div style={CARD} className="overflow-hidden rounded-2xl bg-white">
           {shown.length > 0 ? (
@@ -152,7 +152,7 @@ function LogsView({ logs, chair, crumbs, older }: { logs: ChairActivityLog[]; ch
                           <td className="px-4 py-3.5"><div className="font-semibold text-navy">{l.actorName}</div><div className="text-xs text-ink-faint">{ROLE[l.actorRole]}</div></td>
                           <td className="px-4 py-3.5"><ActionBadge action={l.action} /></td>
                           <td className="px-4 py-3.5 text-ink-muted">{l.module}</td>
-                          <td className="px-4 py-3.5 text-ink max-lg:min-w-[240px]">{l.description}</td>
+                          <td className="px-4 py-3.5 text-ink max-lg:min-w-[15rem]">{l.description}</td>
                           <td className="px-4 py-3.5"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${l.status === "failed" ? "bg-danger-soft text-danger-ink" : "bg-success-soft text-success-ink"}`}>{l.status}</span></td>
                           <td className="px-4 py-3.5 text-center"><button type="button" onClick={() => setOpen(l)} className="cursor-pointer whitespace-nowrap text-xs font-semibold text-primary hover:underline">View Details</button></td>
                         </tr>
@@ -164,15 +164,15 @@ function LogsView({ logs, chair, crumbs, older }: { logs: ChairActivityLog[]; ch
               <div style={{ borderTop: "1px solid var(--border)" }} className="flex items-center justify-between px-5 py-3">
                 <span className="text-xs text-ink-faint">Showing {(safe - 1) * PAGE + 1}–{Math.min(safe * PAGE, filtered.length)} of {filtered.length}</span>
                 <div className="flex items-center gap-1.5">
-                  <button type="button" onClick={() => setPage(Math.max(1, safe - 1))} disabled={safe === 1} style={arrow(safe === 1)} aria-label="Previous page" className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-canvas disabled:cursor-not-allowed"><ChevronLeft size={14} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => setPage(Math.max(1, safe - 1))} disabled={safe === 1} style={arrow(safe === 1)} aria-label="Previous page" className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-canvas disabled:cursor-not-allowed"><ChevronLeft size="0.875rem" aria-hidden="true" /></button>
                   <span className="px-1 text-xs font-semibold text-ink-muted">Page {safe} of {pages}</span>
-                  <button type="button" onClick={() => setPage(Math.min(pages, safe + 1))} disabled={safe === pages} style={arrow(safe === pages)} aria-label="Next page" className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-canvas disabled:cursor-not-allowed"><ChevronRight size={14} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => setPage(Math.min(pages, safe + 1))} disabled={safe === pages} style={arrow(safe === pages)} aria-label="Next page" className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-canvas disabled:cursor-not-allowed"><ChevronRight size="0.875rem" aria-hidden="true" /></button>
                 </div>
               </div>
             </>
           ) : (
             <div className="py-14 text-center">
-              <History size={28} aria-hidden="true" className="mx-auto mb-2 text-line-strong" />
+              <History size="1.75rem" aria-hidden="true" className="mx-auto mb-2 text-line-strong" />
               <p className="mb-1 text-sm font-semibold text-ink">{logs.length ? "No activity matches these filters" : "No activity yet"}</p>
               <p className="text-xs text-ink-faint">{logs.length ? "Change or clear the filters." : chair ? "Conference activities will appear here as users perform actions." : "Relevant changes and actions related to your work will appear here."}</p>
             </div>

@@ -34,7 +34,7 @@ export function screeningTimelineProblems(d: Draft): Problems {
 const reminderWhen = (n: number) => (n === 0 ? "on the last day" : `${n} day${n === 1 ? "" : "s"} before`);
 
 function Chip({ icon: Icon, text, off = false }: { icon: typeof Clock; text: string; off?: boolean }) {
-  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${off ? "bg-muted text-ink-muted" : "bg-primary-soft text-primary-hover"}`}><Icon size={13} aria-hidden="true" /> {text}</span>;
+  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.75rem] font-semibold ${off ? "bg-muted text-ink-muted" : "bg-primary-soft text-primary-hover"}`}><Icon size="0.8125rem" aria-hidden="true" /> {text}</span>;
 }
 
 interface Setup { initialCheck: boolean; plagiarism: boolean; scopeCheck?: boolean; criteria: ScreeningCriteria }
@@ -64,7 +64,7 @@ function Editor({ stage, saved, emailsHref, onSave }: { stage: ScreeningStage; s
   const box = (key: "days" | "reminder1Days" | "reminder2Days", label: string, min: number, max: number) => (
     <input type="number" min={min} max={max} value={draft[key]} onChange={(e) => set({ [key]: e.target.value } as Partial<Draft>)} aria-label={label} aria-invalid={Boolean(problems[key])} className={`h-10 w-20 rounded-lg border bg-white px-3 text-sm font-semibold tabular-nums outline-none focus:border-primary ${problems[key] ? "border-danger" : "border-line"}`} />
   );
-  const err = (m?: string) => m && <p role="alert" className="flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size={12} aria-hidden="true" /> {m}</p>;
+  const err = (m?: string) => m && <p role="alert" className="flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size="0.75rem" aria-hidden="true" /> {m}</p>;
   const card = (children: React.ReactNode) => <div className="space-y-2.5 rounded-xl border border-line p-4">{children}</div>;
   // Straight to that reminder's template, with a way back to this page.
   const emailLinkTo = (suffix: "Reminder" | "LastChance") => <Link href={`${emailsHref}?template=${stage === "plagiarism" ? "screeningRevision" : "screeningCorrection"}${suffix}&back=${encodeURIComponent(typeof window === "undefined" ? "" : window.location.pathname)}&backLabel=${encodeURIComponent(stage === "plagiarism" ? "Plagiarism Check" : "Initial Check")}`} className="font-semibold text-primary hover:underline">Edit these emails</Link>;
@@ -125,7 +125,7 @@ export function ScreeningTimelineStrip({ slug, stage, reminders, setup, onSaved,
   return (
     <section aria-label={copy.title} style={open ? CARD : undefined} className={open ? "mb-3 rounded-2xl bg-white px-5 py-3" : "mb-2"}>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-1 text-[13px] font-bold text-navy">{copy.title}</h2>
+        <h2 className="mr-1 text-[0.8125rem] font-bold text-navy">{copy.title}</h2>
         <Chip icon={Clock} text={`Authors get ${now.days} days to ${copy.verb}`} />
         <Chip icon={Bell} text={r.reminder1Enabled ? `Reminder 1: ${reminderWhen(r.reminder1Days)}` : "Reminder 1 off"} off={!r.reminder1Enabled} />
         <Chip icon={Bell} text={r.reminder2Enabled ? `Reminder 2: ${reminderWhen(r.reminder2Days)}` : "Reminder 2 off"} off={!r.reminder2Enabled} />

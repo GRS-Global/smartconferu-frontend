@@ -12,7 +12,7 @@ import { ATTENDANCE_LABELS, paperPayment, paperPaymentLabel, type AttendanceMode
 const CARD = { border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" } as const;
 const PAYMENT_TONE: Record<PaperPayment, string> = { not_paid: "var(--warning-ink)", paid: "var(--success-ink)", partly_paid: "#0369A1" };
 const ATTENDANCE: Array<AttendanceMode | null> = ["physical", "virtual", null];
-const LABEL = "mb-1.5 block text-[11px] font-extrabold uppercase tracking-wider text-ink-faint";
+const LABEL = "mb-1.5 block text-[0.6875rem] font-extrabold uppercase tracking-wider text-ink-faint";
 
 export interface RegistrationValues { attendance: AttendanceMode | null; presenterEmail: string | null; note: string | null }
 
@@ -53,10 +53,10 @@ export function RegistrationCard({ paper, busy, onSave }: { paper: ChairPaper; b
   return (
     <section id="paper-registration" style={CARD} className="scroll-mt-24 rounded-2xl bg-white p-5" aria-labelledby="registration-title">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <h2 id="registration-title" className="flex items-center gap-2 text-[15px] font-extrabold text-navy"><Ticket size={16} aria-hidden="true" className="text-primary" /> Registration &amp; attendance</h2>
-        <span style={{ color: PAYMENT_TONE[paperPayment(saved)], background: `color-mix(in srgb, ${PAYMENT_TONE[paperPayment(saved)]} 7%, white)` }} className="rounded-full px-2.5 py-0.5 text-[11px] font-bold">{paperPaymentLabel(saved)}</span>
+        <h2 id="registration-title" className="flex items-center gap-2 text-[0.9375rem] font-extrabold text-navy"><Ticket size="1rem" aria-hidden="true" className="text-primary" /> Registration &amp; attendance</h2>
+        <span style={{ color: PAYMENT_TONE[paperPayment(saved)], background: `color-mix(in srgb, ${PAYMENT_TONE[paperPayment(saved)]} 7%, white)` }} className="rounded-full px-2.5 py-0.5 text-[0.6875rem] font-bold">{paperPaymentLabel(saved)}</span>
       </div>
-      <p className="mb-4 text-[11.5px] leading-relaxed text-ink-muted">Recorded by you. Authors see the attendance on their paper; the note stays private. No email is sent.</p>
+      <p className="mb-4 text-[0.7188rem] leading-relaxed text-ink-muted">Recorded by you. Authors see the attendance on their paper; the note stays private. No email is sent.</p>
 
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-canvas px-3.5 py-2.5">
@@ -64,7 +64,7 @@ export function RegistrationCard({ paper, busy, onSave }: { paper: ChairPaper; b
             <span className={LABEL}>Payments</span>
             <span className="text-sm font-semibold text-ink">{saved.payments.paid + saved.payments.waived} of {saved.payments.authors} author{saved.payments.authors === 1 ? "" : "s"} paid · {saved.payments.registered} registered</span>
           </div>
-          <Link href={`/chair/${encodeURIComponent(paper.conferenceId)}/registration`} className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-primary hover:underline">Manage <ArrowRight size={12} aria-hidden="true" /></Link>
+          <Link href={`/chair/${encodeURIComponent(paper.conferenceId)}/registration`} className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-primary hover:underline">Manage <ArrowRight size="0.75rem" aria-hidden="true" /></Link>
         </div>
         <div>
           <span className={LABEL}>Attending</span>
@@ -77,7 +77,7 @@ export function RegistrationCard({ paper, busy, onSave }: { paper: ChairPaper; b
             {paper.authors.filter((a) => a.email).map((a) => <option key={a.email} value={a.email.toLowerCase()}>{a.name}{a.corresponding ? " (corresponding)" : ""}</option>)}
             {presenterGone && <option value={form.presenterEmail!.toLowerCase()}>{form.presenterEmail} (no longer an author)</option>}
           </select>
-          {presenterGone && <p className="mt-1 text-[11px] font-semibold text-warning-ink">This person is no longer on the author list. Pick another presenter.</p>}
+          {presenterGone && <p className="mt-1 text-[0.6875rem] font-semibold text-warning-ink">This person is no longer on the author list. Pick another presenter.</p>}
         </div>
         <div>
           <label htmlFor={ids.note} className={LABEL}>Note <span className="font-semibold normal-case tracking-normal">(private)</span></label>
@@ -86,7 +86,7 @@ export function RegistrationCard({ paper, busy, onSave }: { paper: ChairPaper; b
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-3">
-        <span className="text-[11px] text-ink-faint">{updated ? `Last saved ${updated}` : "Nothing recorded yet"}</span>
+        <span className="text-[0.6875rem] text-ink-faint">{updated ? `Last saved ${updated}` : "Nothing recorded yet"}</span>
         <div className="flex items-center gap-2">
           {dirty && <button type="button" disabled={busy} onClick={() => setForm(valuesOf(saved))} className="text-xs font-semibold text-ink-muted hover:underline disabled:opacity-60">Undo</button>}
           <button type="button" disabled={busy || !dirty || presenterGone} onClick={() => { void onSave({ ...form, note: form.note?.trim() ? form.note.trim() : null }); }} className="h-9 rounded-lg bg-primary px-4 text-xs font-bold text-white transition-colors hover:bg-primary-hover disabled:opacity-50">{busy ? "Saving…" : "Save"}</button>

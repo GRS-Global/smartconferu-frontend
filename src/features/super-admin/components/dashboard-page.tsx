@@ -111,20 +111,20 @@ export function DashboardPage() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[13px] font-medium" style={{ color: "var(--text-muted)" }}>{new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
-          <h1 className="text-[26px] font-extrabold tracking-tight leading-tight mt-0.5" style={{ color: "var(--text)" }}>{greeting()}, {name.split(" ")[0]}</h1>
+          <p className="text-[0.8125rem] font-medium" style={{ color: "var(--text-muted)" }}>{new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+          <h1 className="text-[1.625rem] font-extrabold tracking-tight leading-tight mt-0.5" style={{ color: "var(--text)" }}>{greeting()}, {name.split(" ")[0]}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span role="radiogroup" aria-label="Period" className="flex rounded-[10px] bg-white p-[3px]" style={{ border: "1px solid var(--border)" }}>
+          <span role="radiogroup" aria-label="Period" className="flex rounded-[10px] bg-white p-[0.1875rem]" style={{ border: "1px solid var(--border)" }}>
             {PERIODS.map(([d, label]) => (
-              <button key={d} type="button" role="radio" aria-checked={days === d} onClick={() => setDays(d)} className="rounded-[7px] px-3 py-1.5 text-[12.5px] font-bold" style={days === d ? { background: "var(--primary-soft-hover)", color: "#5B21B6" } : { color: "var(--text-muted)" }}>
+              <button key={d} type="button" role="radio" aria-checked={days === d} onClick={() => setDays(d)} className="rounded-[7px] px-3 py-1.5 text-[0.7813rem] font-bold" style={days === d ? { background: "var(--primary-soft-hover)", color: "#5B21B6" } : { color: "var(--text-muted)" }}>
                 {label}
               </button>
             ))}
           </span>
           {pending[0] && (
-            <Link href={pending[0].href} className="sa-btn inline-flex items-center gap-2 rounded-[10px] px-4 h-10 text-[13.5px] font-bold text-white" style={{ background: "var(--primary)" }}>
-              Review oldest request <ArrowRight size={16} aria-hidden="true" />
+            <Link href={pending[0].href} className="sa-btn inline-flex items-center gap-2 rounded-[10px] px-4 h-10 text-[0.8438rem] font-bold text-white" style={{ background: "var(--primary)" }}>
+              Review oldest request <ArrowRight size="1rem" aria-hidden="true" />
             </Link>
           )}
         </div>
@@ -140,8 +140,8 @@ export function DashboardPage() {
             <>
               <span className="sa-attn-n" style={{ background: a.bg, color: a.fg }}>{num(a.n)}</span>
               <span className="min-w-0 flex flex-col">
-                <b className="text-[13.5px]" style={{ color: "var(--text)" }}>{a.title}</b>
-                <span className="text-[12px] truncate" style={{ color: "var(--text-muted)" }}>{a.note}</span>
+                <b className="text-[0.8438rem]" style={{ color: "var(--text)" }}>{a.title}</b>
+                <span className="text-[0.75rem] truncate" style={{ color: "var(--text-muted)" }}>{a.note}</span>
               </span>
             </>
           );
@@ -153,23 +153,23 @@ export function DashboardPage() {
         {kpis.map((k) => {
           const inner = (
             <>
-              <span className="text-[12.5px] font-semibold" style={{ color: "var(--text-muted)" }}>{k.label}</span>
-              <span className="text-[26px] font-extrabold leading-none tracking-tight tabular-nums truncate" style={{ color: "var(--text)" }}>{k.value}</span>
-              <span className="min-h-[18px] leading-snug">{k.trend}</span>
-              <span className="text-[11.5px] leading-snug" style={{ color: "var(--text-muted)" }}>{k.note}</span>
+              <span className="text-[0.7813rem] font-semibold" style={{ color: "var(--text-muted)" }}>{k.label}</span>
+              <span className="text-[1.625rem] font-extrabold leading-none tracking-tight tabular-nums truncate" style={{ color: "var(--text)" }}>{k.value}</span>
+              <span className="min-h-[1.125rem] leading-snug">{k.trend}</span>
+              <span className="text-[0.7188rem] leading-snug" style={{ color: "var(--text-muted)" }}>{k.note}</span>
             </>
           );
           return k.href ? <Link key={k.label} href={k.href} className="sa-kpi">{inner}</Link> : <div key={k.label} className="sa-kpi">{inner}</div>;
         })}
       </section>
-      {figures.error ? <p role="alert" className="text-[13px] font-semibold" style={{ color: "var(--danger-ink)" }}>Couldn&apos;t load the platform figures. <button type="button" onClick={figures.reload} className="underline">Try again</button></p> : null}
+      {figures.error ? <p role="alert" className="text-[0.8125rem] font-semibold" style={{ color: "var(--danger-ink)" }}>Couldn&apos;t load the platform figures. <button type="button" onClick={figures.reload} className="underline">Try again</button></p> : null}
 
       <div className="grid gap-5 lg:grid-cols-12">
         <div className="lg:col-span-8"><ActivityChart /></div>
         <Card className="lg:col-span-4 !px-0 !pb-2">
           <div className="px-6"><CardTitle title="Waiting the longest" subtitle={`We answer within ${SLA_DAYS} days`} /></div>
           {pending.length === 0 ? (
-            <p className="px-6 pb-4 text-[13.5px]" style={{ color: "var(--text-muted)" }}>Nothing is waiting. Every queue is clear.</p>
+            <p className="px-6 pb-4 text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>Nothing is waiting. Every queue is clear.</p>
           ) : (
             <ul className="-mt-2">
               {pending.slice(0, 6).map((p) => (
@@ -177,8 +177,8 @@ export function DashboardPage() {
                   <Link href={p.href} className="sa-row-link !px-6">
                     <Avatar name={p.person} size={32} />
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[13.5px] font-semibold truncate" style={{ color: "var(--text)" }}>{p.acronym}</span>
-                      <span className="block text-[12px] truncate" style={{ color: "var(--text-muted)" }}>{QUEUE_INFO[p.queue].label} · {p.person}</span>
+                      <span className="block text-[0.8438rem] font-semibold truncate" style={{ color: "var(--text)" }}>{p.acronym}</span>
+                      <span className="block text-[0.75rem] truncate" style={{ color: "var(--text-muted)" }}>{QUEUE_INFO[p.queue].label} · {p.person}</span>
                     </span>
                     <WaitingBadge since={p.since} />
                   </Link>
@@ -195,7 +195,7 @@ export function DashboardPage() {
           <ul className="flex flex-col gap-3">
             {STAGES.map((s) => (
               <li key={s.key}>
-                <div className="flex justify-between text-[13px] mb-1"><span style={{ color: "var(--text-soft)" }}>{s.label}</span><b className="tabular-nums" style={{ color: "var(--text)" }}>{stageCount[s.key]}</b></div>
+                <div className="flex justify-between text-[0.8125rem] mb-1"><span style={{ color: "var(--text-soft)" }}>{s.label}</span><b className="tabular-nums" style={{ color: "var(--text)" }}>{stageCount[s.key]}</b></div>
                 <div className="sa-meter"><span style={{ width: `${(stageCount[s.key] / biggestStage) * 100}%`, background: s.color }} /></div>
               </li>
             ))}
@@ -203,18 +203,18 @@ export function DashboardPage() {
         </Card>
 
         <Card className="!px-0 !pb-2">
-          <div className="px-6"><CardTitle title="Licenses ending soon" right={<Link href="/super-admin/conferences" className="text-[12.5px] font-semibold" style={{ color: "var(--primary)" }}>All conferences</Link>} /></div>
+          <div className="px-6"><CardTitle title="Licenses ending soon" right={<Link href="/super-admin/conferences" className="text-[0.7813rem] font-semibold" style={{ color: "var(--primary)" }}>All conferences</Link>} /></div>
           {expiring.length === 0 ? (
-            <p className="px-6 pb-4 text-[13.5px]" style={{ color: "var(--text-muted)" }}>No live conferences yet.</p>
+            <p className="px-6 pb-4 text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>No live conferences yet.</p>
           ) : (
             <ul className="-mt-2">
               {expiring.slice(0, 5).map((c) => (
                 <li key={c.id} style={{ borderTop: "1px solid var(--muted)" }}>
                   <Link href={`/super-admin/conferences/${c.id}`} className="sa-row-link !px-6">
-                    <span className="w-9 h-9 rounded-[10px] inline-flex items-center justify-center text-[11px] font-extrabold shrink-0" style={{ background: "var(--primary-soft-hover)", color: "#5B21B6" }}>{c.acronym.slice(0, 2).toUpperCase()}</span>
+                    <span className="w-9 h-9 rounded-[10px] inline-flex items-center justify-center text-[0.6875rem] font-extrabold shrink-0" style={{ background: "var(--primary-soft-hover)", color: "#5B21B6" }}>{c.acronym.slice(0, 2).toUpperCase()}</span>
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[13.5px] font-semibold truncate" style={{ color: "var(--text)" }}>{c.acronym}</span>
-                      <span className="block text-[12px] truncate" style={{ color: "var(--text-muted)" }}>{num(c.papers)} papers · {c.onTrial ? "trial" : `ends ${fmtDate(c.licenseExpiry)}`}</span>
+                      <span className="block text-[0.8438rem] font-semibold truncate" style={{ color: "var(--text)" }}>{c.acronym}</span>
+                      <span className="block text-[0.75rem] truncate" style={{ color: "var(--text-muted)" }}>{num(c.papers)} papers · {c.onTrial ? "trial" : `ends ${fmtDate(c.licenseExpiry)}`}</span>
                     </span>
                     <Badge tone={c.left <= 3 ? "danger" : c.left <= 7 ? "warning" : "neutral"}>{c.left <= 0 ? "Ended" : `${c.left} day${c.left === 1 ? "" : "s"}`}</Badge>
                   </Link>
@@ -225,17 +225,17 @@ export function DashboardPage() {
         </Card>
 
         <Card>
-          <CardTitle title="Recent activity" right={<Link href="/super-admin/audit-log" className="text-[12.5px] font-semibold" style={{ color: "var(--primary)" }}>Activity log</Link>} />
+          <CardTitle title="Recent activity" right={<Link href="/super-admin/audit-log" className="text-[0.7813rem] font-semibold" style={{ color: "var(--primary)" }}>Activity log</Link>} />
           {activity.length === 0 ? (
-            <p className="text-[13.5px]" style={{ color: "var(--text-muted)" }}>Nothing yet.</p>
+            <p className="text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>Nothing yet.</p>
           ) : (
             <ul className="flex flex-col gap-3">
               {activity.map((a) => (
                 <li key={a.id} className="flex gap-2.5">
-                  <span className="mt-[6px] h-2 w-2 shrink-0 rounded-full" style={{ background: TONES[activityTone(a.action)].solid }} aria-hidden="true" />
-                  <span className="min-w-0 text-[13px] leading-snug" style={{ color: "var(--text-soft)" }}>
+                  <span className="mt-[0.375rem] h-2 w-2 shrink-0 rounded-full" style={{ background: TONES[activityTone(a.action)].solid }} aria-hidden="true" />
+                  <span className="min-w-0 text-[0.8125rem] leading-snug" style={{ color: "var(--text-soft)" }}>
                     {activityText(a)}
-                    <span className="block text-[11.5px]" style={{ color: "var(--text-muted)" }}>{fmtDateTime(a.occurredAt)}</span>
+                    <span className="block text-[0.7188rem]" style={{ color: "var(--text-muted)" }}>{fmtDateTime(a.occurredAt)}</span>
                   </span>
                 </li>
               ))}
@@ -248,9 +248,9 @@ export function DashboardPage() {
         <Card className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {health.map((h) => (
             <div key={h.label} className="flex flex-col gap-1">
-              <span className="text-[12.5px] font-semibold" style={{ color: "var(--text-muted)" }}>{h.label}{h.period ? ` · ${days === 365 ? "a year" : `${days} days`}` : ""}</span>
-              <b className="text-[19px] tabular-nums" style={{ color: "var(--text)" }}>{h.value}</b>
-              <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>{h.note}</span>
+              <span className="text-[0.7813rem] font-semibold" style={{ color: "var(--text-muted)" }}>{h.label}{h.period ? ` · ${days === 365 ? "a year" : `${days} days`}` : ""}</span>
+              <b className="text-[1.1875rem] tabular-nums" style={{ color: "var(--text)" }}>{h.value}</b>
+              <span className="text-[0.75rem]" style={{ color: "var(--text-muted)" }}>{h.note}</span>
             </div>
           ))}
         </Card>

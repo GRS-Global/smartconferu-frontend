@@ -3,7 +3,7 @@
 import { Globe2, MapPin, Plus, Trash2, type LucideIcon } from "lucide-react";
 import { MAX_RANGES, addMoreRange, eventDays, removeMoreRange, setHybridDate, setMoreRange, type HybridDates } from "@/lib/hybrid-dates";
 
-const SMALL = "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-faint";
+const SMALL = "mb-1 block text-[0.6875rem] font-semibold uppercase tracking-wide text-ink-faint";
 
 type Event = "physical" | "virtual";
 
@@ -27,7 +27,7 @@ export function HybridDateFields({ idPrefix, value, onChange, inputClass, min, d
         return (
           <fieldset key={ev} className="rounded-xl border border-line p-3">
             <legend className="flex w-full items-center justify-between gap-2 px-1 text-xs font-bold text-navy">
-              <span className="inline-flex items-center gap-1.5"><Icon size={13} aria-hidden="true" className="text-primary" /> {label}</span>
+              <span className="inline-flex items-center gap-1.5"><Icon size="0.8125rem" aria-hidden="true" className="text-primary" /> {label}</span>
               {n > 0 && <span className="font-semibold text-primary">{n} day{n > 1 ? "s" : ""}</span>}
             </legend>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -43,8 +43,8 @@ export function HybridDateFields({ idPrefix, value, onChange, inputClass, min, d
             {more.map((r, i) => (
               <div key={i} className="mt-3 border-t border-muted pt-3">
                 <div className="mb-1.5 flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wide text-ink-faint">Another range</span>
-                  {!disabled && <button type="button" onClick={() => onChange(removeMoreRange(value, ev, i))} aria-label={`Remove ${label} range ${i + 2}`} className="inline-flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-danger-ink"><Trash2 size={13} aria-hidden="true" /> Remove</button>}
+                  <span className="text-[0.6875rem] font-bold uppercase tracking-wide text-ink-faint">Another range</span>
+                  {!disabled && <button type="button" onClick={() => onChange(removeMoreRange(value, ev, i))} aria-label={`Remove ${label} range ${i + 2}`} className="inline-flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-danger-ink"><Trash2 size="0.8125rem" aria-hidden="true" /> Remove</button>}
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
@@ -59,8 +59,8 @@ export function HybridDateFields({ idPrefix, value, onChange, inputClass, min, d
               </div>
             ))}
             {!disabled && more.length + 1 < MAX_RANGES && (
-              <button type="button" onClick={() => onChange(addMoreRange(value, ev))} className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary hover:underline">
-                <Plus size={14} aria-hidden="true" /> Add another date range
+              <button type="button" onClick={() => onChange(addMoreRange(value, ev))} className="mt-3 inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-primary hover:underline">
+                <Plus size="0.875rem" aria-hidden="true" /> Add another date range
                 <span className="font-normal text-ink-muted">(if the event skips a day)</span>
               </button>
             )}

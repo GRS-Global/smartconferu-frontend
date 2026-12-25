@@ -152,7 +152,7 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
       value: (
         <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="font-semibold text-navy">{profile.affiliation}</span>
-          {affLocation && <span className="inline-flex items-center gap-1 text-[13px] text-ink-muted"><span aria-hidden="true">·</span><MapPin size={12} className="shrink-0" aria-hidden="true" /> {affLocation}</span>}
+          {affLocation && <span className="inline-flex items-center gap-1 text-[0.8125rem] text-ink-muted"><span aria-hidden="true">·</span><MapPin size="0.75rem" className="shrink-0" aria-hidden="true" /> {affLocation}</span>}
         </span>
       ),
       sub: profile.affiliationDepartment,
@@ -182,25 +182,25 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
           <div className="relative shrink-0">
             <UserAvatar profile={profile} size={112} />
             {!readOnly && (
-              <button type="button" onClick={edit.photo} aria-label="Update profile photo" title="Update profile photo" className="absolute bottom-0 right-0 flex h-[30px] w-[30px] items-center justify-center rounded-full border border-line bg-white text-ink-muted shadow-[0_1px_2px_rgba(15,23,42,0.08)] hover:border-line-strong hover:text-primary">
+              <button type="button" onClick={edit.photo} aria-label="Update profile photo" title="Update profile photo" className="absolute bottom-0 right-0 flex h-[1.875rem] w-[1.875rem] items-center justify-center rounded-full border border-line bg-white text-ink-muted shadow-[0_1px_2px_rgba(15,23,42,0.08)] hover:border-line-strong hover:text-primary">
                 <CameraIcon />
               </button>
             )}
           </div>
 
-          <div className="min-w-0" style={{ flex: "1 1 420px" }}>
+          <div className="min-w-0" style={{ flex: "1 1 26.25rem" }}>
             <div className="flex items-center gap-3">
-              <h1 className="text-[26px] font-bold leading-tight tracking-tight text-navy sm:text-[32px]">{fullName || profile.mainEmail}</h1>
+              <h1 className="text-[1.625rem] font-bold leading-tight tracking-tight text-navy sm:text-[2rem]">{fullName || profile.mainEmail}</h1>
               {trustReasons.length > 0 && (
                 <span className="relative -ml-1 shrink-0">
                   <button type="button" onClick={() => setTrustOpen((o) => !o)} onBlur={() => setTrustOpen(false)} aria-label="Verified researcher — see details" aria-expanded={trustOpen} title="Verified researcher" style={{ color: VERIFIED_GREEN }} className="inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-success-soft">
-                    <BadgeCheck size={22} strokeWidth={2.2} aria-hidden="true" />
+                    <BadgeCheck size="1.375rem" strokeWidth={2.2} aria-hidden="true" />
                   </button>
                   {trustOpen && (
                     <div role="tooltip" className="absolute left-1/2 top-full z-20 mt-2 w-64 -translate-x-1/2 rounded-xl border border-line bg-white p-3.5 shadow-pop">
-                      <div className="flex items-center gap-1.5 text-sm font-bold text-navy"><BadgeCheck size={16} style={{ color: VERIFIED_GREEN }} aria-hidden="true" /> Verified researcher</div>
+                      <div className="flex items-center gap-1.5 text-sm font-bold text-navy"><BadgeCheck size="1rem" style={{ color: VERIFIED_GREEN }} aria-hidden="true" /> Verified researcher</div>
                       <ul className="mt-2 space-y-1">
-                        {trustReasons.map((r) => <li key={r} className="flex items-start gap-1.5 text-[13px] leading-snug text-ink-soft"><Check size={13} strokeWidth={2.5} style={{ color: VERIFIED_GREEN }} className="mt-0.5 shrink-0" aria-hidden="true" /> {r}</li>)}
+                        {trustReasons.map((r) => <li key={r} className="flex items-start gap-1.5 text-[0.8125rem] leading-snug text-ink-soft"><Check size="0.8125rem" strokeWidth={2.5} style={{ color: VERIFIED_GREEN }} className="mt-0.5 shrink-0" aria-hidden="true" /> {r}</li>)}
                       </ul>
                       <p className="mt-2.5 text-xs leading-normal text-ink-muted">Checked by Smartconferu, not self-declared.</p>
                     </div>
@@ -211,7 +211,7 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
                 <span title={profile.country} className="shrink-0 rounded-[2px] leading-none shadow-[0_0_0_1px_var(--border)]"><CountryFlag code={countryCodeOf(profile.country)} size={16} /></span>
               )}
             </div>
-            {profile.designation && <p className="mt-1.5 text-[17px] font-medium leading-normal text-[#334155]">{profile.designation}</p>}
+            {profile.designation && <p className="mt-1.5 text-[1.0625rem] font-medium leading-normal text-[#334155]">{profile.designation}</p>}
             {!readOnly && <VerifyProfile profile={profile} edit={edit} />}
           </div>
 
@@ -229,9 +229,9 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
               const Icon = f.icon;
               return (
                 <li key={f.key} className={cn("flex min-w-0 items-start gap-3", f.wide && "sm:col-span-2 lg:col-span-1")}>
-                  <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size={17} strokeWidth={1.9} /></span>
+                  <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size="1.0625rem" strokeWidth={1.9} /></span>
                   <div className="min-w-0">
-                    <div className="text-[11px] font-bold uppercase leading-4 tracking-wider text-ink-muted">{f.label}</div>
+                    <div className="text-[0.6875rem] font-bold uppercase leading-4 tracking-wider text-ink-muted">{f.label}</div>
                     <div className="mt-0.5 break-words text-sm leading-snug text-[#334155]">{f.value}</div>
                     {f.sub && <div className="mt-0.5 text-xs leading-snug text-ink-muted">{f.sub}</div>}
                   </div>
@@ -245,9 +245,9 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
         <div className={cn("mx-5 mb-6 grid rounded-xl border border-line bg-canvas sm:mx-11", showMems && "lg:grid-cols-[minmax(0,1fr)_auto]")}>
           {showMems && (
             <div className="min-w-0 px-5 py-4">
-              <div className="mb-2.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+              <div className="mb-2.5 flex items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-wider text-ink-muted">
                 Memberships
-                {headerMems.length > 0 && <span className="rounded-full border border-line bg-white px-1.5 text-[10.5px] font-bold normal-case tracking-normal text-ink-soft">{headerMems.length}</span>}
+                {headerMems.length > 0 && <span className="rounded-full border border-line bg-white px-1.5 text-[0.6563rem] font-bold normal-case tracking-normal text-ink-soft">{headerMems.length}</span>}
               </div>
               <ul aria-label="Professional memberships" className="flex flex-wrap gap-2">
                 {memChips.map(({ key, soc, entry, ended }) => {
@@ -257,13 +257,13 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
                       {soc.logo
                         // eslint-disable-next-line @next/next/no-img-element -- a small static logo from /public
                         ? <img src={soc.logo} alt="" aria-hidden="true" style={grey ? { filter: "grayscale(1)", opacity: 0.55 } : undefined} className="h-3.5 w-auto max-w-[1.75rem] object-contain" />
-                        : <span className="text-[9px] font-extrabold text-primary">{mark.slice(0, 3)}</span>}
+                        : <span className="text-[0.5625rem] font-extrabold text-primary">{mark.slice(0, 3)}</span>}
                     </span>
                   );
                   if (!entry && ended) {
                     return (
                       <li key={key} className="min-w-0 max-w-full">
-                        <a href="#sec-memberships" data-society={soc.id} data-joined="ended" onClick={jumpTo("sec-memberships")} title={`${soc.name} · ${ended.title} · ${[ended.startYear, ended.endYear].filter(Boolean).join(" – ")} (ended)`} className="inline-flex h-8 max-w-full items-center gap-2 whitespace-nowrap rounded-lg border border-line bg-white pl-2 pr-3 text-[12.5px] transition-all hover:border-primary-soft-border">
+                        <a href="#sec-memberships" data-society={soc.id} data-joined="ended" onClick={jumpTo("sec-memberships")} title={`${soc.name} · ${ended.title} · ${[ended.startYear, ended.endYear].filter(Boolean).join(" – ")} (ended)`} className="inline-flex h-8 max-w-full items-center gap-2 whitespace-nowrap rounded-lg border border-line bg-white pl-2 pr-3 text-[0.7813rem] transition-all hover:border-primary-soft-border">
                           {logo(false)}
                           <span className="shrink-0 font-bold text-navy">{mark}</span>
                           <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-line" />
@@ -275,17 +275,17 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
                   if (!entry) {
                     return (
                       <li key={key} className="min-w-0 max-w-full">
-                        <button type="button" onClick={() => edit.addSociety(soc.id)} data-society={soc.id} data-joined="false" title={`${soc.name} — not on your profile yet. Click to add it.`} aria-label={`${soc.acronym}: not added. Add your ${soc.acronym} membership`} className="inline-flex h-8 max-w-full items-center gap-2 whitespace-nowrap rounded-lg border border-dashed border-line-strong bg-transparent pl-2 pr-2.5 text-[12.5px] text-ink-muted transition-all hover:border-primary-soft-border hover:text-primary">
+                        <button type="button" onClick={() => edit.addSociety(soc.id)} data-society={soc.id} data-joined="false" title={`${soc.name} — not on your profile yet. Click to add it.`} aria-label={`${soc.acronym}: not added. Add your ${soc.acronym} membership`} className="inline-flex h-8 max-w-full items-center gap-2 whitespace-nowrap rounded-lg border border-dashed border-line-strong bg-transparent pl-2 pr-2.5 text-[0.7813rem] text-ink-muted transition-all hover:border-primary-soft-border hover:text-primary">
                           {logo(true)}
                           <span className="shrink-0 font-bold">{mark}</span>
-                          <Plus size={12} strokeWidth={2.5} className="shrink-0" aria-hidden="true" />
+                          <Plus size="0.75rem" strokeWidth={2.5} className="shrink-0" aria-hidden="true" />
                         </button>
                       </li>
                     );
                   }
                   return (
                     <li key={key} className="min-w-0 max-w-full">
-                      <a href="#sec-memberships" data-society={soc.id} data-joined="true" onClick={jumpTo("sec-memberships")} title={`${soc.name} · ${entry.title}${entry.startYear ? ` · since ${entry.startYear}` : ""}`} className="inline-flex h-8 max-w-full items-center gap-2 whitespace-nowrap rounded-lg border border-line bg-white pl-2 pr-3 text-[12.5px] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-px hover:border-primary-soft-border">
+                      <a href="#sec-memberships" data-society={soc.id} data-joined="true" onClick={jumpTo("sec-memberships")} title={`${soc.name} · ${entry.title}${entry.startYear ? ` · since ${entry.startYear}` : ""}`} className="inline-flex h-8 max-w-full items-center gap-2 whitespace-nowrap rounded-lg border border-line bg-white pl-2 pr-3 text-[0.7813rem] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-px hover:border-primary-soft-border">
                         {logo(false)}
                         <span className="shrink-0 font-bold text-navy">{mark}</span>
                         <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-line" />
@@ -295,13 +295,13 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
                   );
                 })}
                 {moreMems > 0 && (
-                  <li className="min-w-0"><a href="#sec-memberships" onClick={jumpTo("sec-memberships")} className="inline-flex h-8 items-center whitespace-nowrap rounded-lg border border-line bg-white px-3 text-[12.5px] font-bold text-primary transition-colors hover:border-primary-soft-border hover:bg-primary-soft">+{moreMems} more</a></li>
+                  <li className="min-w-0"><a href="#sec-memberships" onClick={jumpTo("sec-memberships")} className="inline-flex h-8 items-center whitespace-nowrap rounded-lg border border-line bg-white px-3 text-[0.7813rem] font-bold text-primary transition-colors hover:border-primary-soft-border hover:bg-primary-soft">+{moreMems} more</a></li>
                 )}
                 {/* Any other society (not one of the featured chips): opens Memberships on its Add form, as the section's own "+" does. */}
                 {!readOnly && (
                   <li className="min-w-0">
-                    <button type="button" onClick={() => edit.add("membership")} title="Add a membership of another society" aria-label="Add another membership" className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-dashed border-line-strong bg-transparent px-3 text-[12.5px] font-bold text-ink-muted transition-all hover:border-primary-soft-border hover:text-primary">
-                      <Plus size={12} strokeWidth={2.5} className="shrink-0" aria-hidden="true" /> Other
+                    <button type="button" onClick={() => edit.add("membership")} title="Add a membership of another society" aria-label="Add another membership" className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-dashed border-line-strong bg-transparent px-3 text-[0.7813rem] font-bold text-ink-muted transition-all hover:border-primary-soft-border hover:text-primary">
+                      <Plus size="0.75rem" strokeWidth={2.5} className="shrink-0" aria-hidden="true" /> Other
                     </button>
                   </li>
                 )}
@@ -310,24 +310,24 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
           )}
 
           <div role="group" aria-label="Find me on" className={cn("px-5 py-4", showMems && "border-t border-line lg:border-l lg:border-t-0")}>
-            <div className="mb-2.5 flex items-center justify-between gap-3 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+            <div className="mb-2.5 flex items-center justify-between gap-3 text-[0.6875rem] font-bold uppercase tracking-wider text-ink-muted">
               Find me on
               <span className="-my-1.5 normal-case tracking-normal"><EditIf show={!readOnly} onClick={edit.links} label="Edit social & profile links" /></span>
             </div>
             <div className="flex flex-col gap-2.5">
               <div role="group" aria-label="Scholar profiles" className="flex items-center gap-3">
-                <span className="w-[84px] shrink-0 text-xs font-semibold text-ink-soft">Scholar</span>
+                <span className="w-[5.25rem] shrink-0 text-xs font-semibold text-ink-soft">Scholar</span>
                 <div className="flex flex-wrap gap-1.5">{linkIcons(SCHOLAR_FIELDS)}</div>
               </div>
               <div role="group" aria-label="Professional profiles" className="flex items-center gap-3">
-                <span className="w-[84px] shrink-0 text-xs font-semibold text-ink-soft">Professional</span>
+                <span className="w-[5.25rem] shrink-0 text-xs font-semibold text-ink-soft">Professional</span>
                 <div className="flex flex-wrap gap-1.5">{linkIcons(PROFESSIONAL_FIELDS)}</div>
               </div>
               {websiteLabel && (
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="w-[84px] shrink-0 text-xs font-semibold text-ink-soft">Website</span>
-                  <a href={websiteHref ?? undefined} target="_blank" rel="noreferrer" title={profile.webPage} className="inline-flex h-8 min-w-0 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-[13px] font-semibold text-primary transition-colors hover:border-primary-soft-border hover:bg-primary-soft">
-                    <Globe2 size={14} className="shrink-0" aria-hidden="true" /> <span className="max-w-[200px] truncate">{websiteLabel}</span> <ExternalLink size={12} className="shrink-0 opacity-70" aria-hidden="true" />
+                  <span className="w-[5.25rem] shrink-0 text-xs font-semibold text-ink-soft">Website</span>
+                  <a href={websiteHref ?? undefined} target="_blank" rel="noreferrer" title={profile.webPage} className="inline-flex h-8 min-w-0 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-[0.8125rem] font-semibold text-primary transition-colors hover:border-primary-soft-border hover:bg-primary-soft">
+                    <Globe2 size="0.875rem" className="shrink-0" aria-hidden="true" /> <span className="max-w-[12.5rem] truncate">{websiteLabel}</span> <ExternalLink size="0.75rem" className="shrink-0 opacity-70" aria-hidden="true" />
                   </a>
                 </div>
               )}
@@ -345,16 +345,16 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
               <span className="min-w-0">
                 <span className="flex items-center gap-1.5 whitespace-nowrap text-sm font-bold leading-tight text-navy">
                   {fullName}
-                  {trustReasons.length > 0 && <BadgeCheck size={15} strokeWidth={2.2} style={{ color: VERIFIED_GREEN }} aria-label="Verified researcher" />}
+                  {trustReasons.length > 0 && <BadgeCheck size="0.9375rem" strokeWidth={2.2} style={{ color: VERIFIED_GREEN }} aria-label="Verified researcher" />}
                 </span>
-                {(profile.designation || profile.affiliation) && <span className="mt-0.5 block max-w-[260px] truncate whitespace-nowrap text-xs text-ink-muted">{[profile.designation, profile.affiliation].filter(Boolean).join(" · ")}</span>}
+                {(profile.designation || profile.affiliation) && <span className="mt-0.5 block max-w-[16.25rem] truncate whitespace-nowrap text-xs text-ink-muted">{[profile.designation, profile.affiliation].filter(Boolean).join(" · ")}</span>}
               </span>
             </button>
           )}
           {SECTIONS.map(([id, label]) => {
             const active = activeSec === id;
             return (
-              <a key={id} href={`#${id}`} onClick={jumpTo(id)} aria-current={active ? "location" : undefined} className={cn("whitespace-nowrap border-b-2 pb-[13px] pt-[15px] text-sm transition-colors hover:text-navy", active ? "border-primary font-semibold text-navy" : "border-transparent font-medium text-ink-muted")}>
+              <a key={id} href={`#${id}`} onClick={jumpTo(id)} aria-current={active ? "location" : undefined} className={cn("whitespace-nowrap border-b-2 pb-[0.8125rem] pt-[0.9375rem] text-sm transition-colors hover:text-navy", active ? "border-primary font-semibold text-navy" : "border-transparent font-medium text-ink-muted")}>
                 {label}
               </a>
             );
@@ -370,23 +370,23 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
 
       {/* ---- Main column + sidebar ---- */}
       <div className="flex flex-wrap items-start gap-6">
-        <div className="flex min-w-0 flex-col gap-6" style={{ flex: "1 1 560px" }}>
+        <div className="flex min-w-0 flex-col gap-6" style={{ flex: "1 1 35rem" }}>
           <ProfileSectionCard id="sec-about" title="About" actions={<EditIf show={!readOnly} onClick={edit.about} label="Edit about" />}>
             <div className="pb-5 pt-4">
-              {profile.bio ? <p className="whitespace-pre-line text-[15px] leading-[1.7] text-[#334155]">{profile.bio}</p> : <p className="text-sm text-ink-muted">Add a short summary of your research focus.</p>}
+              {profile.bio ? <p className="whitespace-pre-line text-[0.9375rem] leading-[1.7] text-[#334155]">{profile.bio}</p> : <p className="text-sm text-ink-muted">Add a short summary of your research focus.</p>}
               {profile.primaryArea && (
                 <div className="mt-5 flex flex-wrap items-end gap-x-2.5 gap-y-4">
                   <div>
                     <h3 className="mb-2 text-sm font-bold text-navy">Primary subject</h3>
-                    <span className="inline-flex h-7 items-center rounded-full bg-primary px-3 text-[13px] font-semibold text-white">{profile.primaryArea}</span>
+                    <span className="inline-flex h-7 items-center rounded-full bg-primary px-3 text-[0.8125rem] font-semibold text-white">{profile.primaryArea}</span>
                   </div>
                   {profile.secondaryAreas.length > 0 && (
                     <>
-                      <div className="flex h-7 items-center px-1" aria-hidden="true"><ChevronRight size={16} strokeWidth={2.4} className="text-ink-muted" /></div>
+                      <div className="flex h-7 items-center px-1" aria-hidden="true"><ChevronRight size="1rem" strokeWidth={2.4} className="text-ink-muted" /></div>
                       <div>
                         <h3 className="mb-2 text-sm font-bold text-navy">Secondary subject</h3>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          {profile.secondaryAreas.map((s) => <span key={s} className="inline-flex h-7 items-center rounded-full bg-primary-soft px-3 text-[13px] font-medium text-primary-hover">{s}</span>)}
+                          {profile.secondaryAreas.map((s) => <span key={s} className="inline-flex h-7 items-center rounded-full bg-primary-soft px-3 text-[0.8125rem] font-medium text-primary-hover">{s}</span>)}
                         </div>
                       </div>
                     </>
@@ -421,9 +421,9 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
             {exp.length === 0 && <EmptyText>No experience added yet.</EmptyText>}
             {shown("exp", exp, 3).map((e, i) => (
               <ProfileEntryRow key={e.id} icon={Briefcase} first={i === 0}>
-                <div className="text-[15px] font-semibold text-navy">{e.title}</div>
+                <div className="text-[0.9375rem] font-semibold text-navy">{e.title}</div>
                 <div className="mt-0.5 text-sm text-ink-soft">{e.org}</div>
-                <div className="mt-2 text-[13px] text-ink-muted">{formatEntryPeriod(e)}</div>
+                <div className="mt-2 text-[0.8125rem] text-ink-muted">{formatEntryPeriod(e)}</div>
               </ProfileEntryRow>
             ))}
             {exp.length > 3 && <ShowMore open={Boolean(more.exp)} count={exp.length} noun="positions" controls="sec-experience" onToggle={() => toggleMore("exp")} />}
@@ -433,8 +433,8 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
             {edu.length === 0 && <EmptyText>No education added yet.</EmptyText>}
             {shown("edu", edu, 3).map((e, i) => (
               <ProfileEntryRow key={e.id} icon={GraduationCap} first={i === 0}>
-                <div className="text-[15px] font-semibold text-navy">{e.org}</div>
-                <div className="mt-2 text-[13px] text-ink-muted">{formatEntryPeriod(e)}</div>
+                <div className="text-[0.9375rem] font-semibold text-navy">{e.org}</div>
+                <div className="mt-2 text-[0.8125rem] text-ink-muted">{formatEntryPeriod(e)}</div>
                 <div className="mt-0.5 text-sm text-[#334155]">{e.title}</div>
               </ProfileEntryRow>
             ))}
@@ -454,7 +454,7 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
                       <div key={e.id} className={cn("flex min-w-0 items-start gap-3 border-muted py-3.5", !isLast && "border-b", inLastRow && !isLast && "sm:border-b-0")}>
                         <OrgMonogram org={e.org} acronym={soc?.acronym} logo={soc?.logo} />
                         <div className="min-w-0 pt-px">
-                          <div className="text-[15px] font-semibold leading-snug text-navy">
+                          <div className="text-[0.9375rem] font-semibold leading-snug text-navy">
                             {soc?.name || e.org}
                             {membershipPending(e) && <span className="ml-2 align-middle text-xs font-semibold text-[#B45309]">Pending review</span>}
                             {e.verification === "rejected" && <span className="ml-2 align-middle text-xs font-semibold text-danger-ink">Not accepted{e.verificationReason ? `: ${e.verificationReason}` : ""}</span>}
@@ -475,7 +475,7 @@ export function ProfileShowcase({ profile, edit, readOnly = false }: { profile: 
           </ProfileSectionCard>
         </div>
 
-        <aside aria-label="Contact" className="flex min-w-0 max-w-full basis-full flex-col gap-4 self-start side-scroll min-[980px]:sticky min-[980px]:top-[88px] min-[980px]:max-h-[calc(100vh-104px)] min-[980px]:overflow-y-auto min-[980px]:overscroll-contain min-[980px]:shrink min-[980px]:grow-0 min-[980px]:basis-[340px]">
+        <aside aria-label="Contact" className="flex min-w-0 max-w-full basis-full flex-col gap-4 self-start side-scroll min-[61.25rem]:sticky min-[61.25rem]:top-[5.5rem] min-[61.25rem]:max-h-[calc(100vh-6.5rem)] min-[61.25rem]:overflow-y-auto min-[61.25rem]:overscroll-contain min-[61.25rem]:shrink min-[61.25rem]:grow-0 min-[61.25rem]:basis-[21.25rem]">
           {!readOnly && <ContactCard profile={profile} onEditEmails={edit.emails} onEditPhone={edit.phone} onEditAddress={edit.address} onShare={edit.share} />}
         </aside>
       </div>

@@ -215,7 +215,7 @@ export function PublishPage() {
         <div className="p-8 flex items-center justify-center" style={{ minHeight: "60vh" }}>
           <div className="text-center max-w-sm">
             <div style={{ background: "var(--success-soft)" }} className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Check size={28} style={{ color: "var(--success-ink)" }} strokeWidth={2.5} />
+              <Check size="1.75rem" style={{ color: "var(--success-ink)" }} strokeWidth={2.5} />
             </div>
             <h2 style={{ color: "var(--navy)" }} className="text-lg font-bold mb-2">Proposal submitted</h2>
             <p style={{ color: "var(--ink-muted)" }} className="text-sm mb-6">
@@ -252,7 +252,7 @@ export function PublishPage() {
                 style={{ background: "var(--primary)" }}
                 className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-white text-sm font-bold hover:bg-[var(--primary-hover)] transition-colors cursor-pointer"
               >
-                <FileUp size={16} /> Submit a Proposal
+                <FileUp size="1rem" /> Submit a Proposal
               </button>
             </div>
 
@@ -260,10 +260,10 @@ export function PublishPage() {
             <div className="grid grid-cols-5 gap-3 mb-10">
               {PUBLISHING_SERIES.map((s) => (
                 <div key={s.name} style={{ background: s.bg }} className="rounded-xl p-4 aspect-square flex flex-col justify-between text-white">
-                  <div className="text-[10px] font-bold opacity-80 tracking-wide">Smartconferu</div>
+                  <div className="text-[0.625rem] font-bold opacity-80 tracking-wide">Smartconferu</div>
                   <div>
                     <div className="text-sm font-bold leading-tight">{s.name.replace("Smartconferu ", "")}</div>
-                    <div className="text-[11px] opacity-80 mt-1">{s.area}</div>
+                    <div className="text-[0.6875rem] opacity-80 mt-1">{s.area}</div>
                   </div>
                 </div>
               ))}
@@ -272,7 +272,7 @@ export function PublishPage() {
                 style={{ border: "1.5px dashed var(--border-strong)", color: "var(--ink-faint)" }}
                 className="rounded-xl p-4 aspect-square flex flex-col items-center justify-center gap-1.5 text-center hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors cursor-pointer"
               >
-                <Plus size={18} />
+                <Plus size="1.125rem" />
                 <span className="text-xs font-semibold leading-tight">Propose a<br />new series</span>
               </button>
             </div>
@@ -288,7 +288,7 @@ export function PublishPage() {
                   <div key={w.title} className="flex items-start gap-4">
                     <div className="flex flex-col items-center shrink-0">
                       <div style={{ background: "var(--primary-soft)", color: "var(--primary)" }} className="w-10 h-10 rounded-full flex items-center justify-center">
-                        <Icon size={17} />
+                        <Icon size="1.0625rem" />
                       </div>
                       {i < PUBLISHING_WORKFLOW.length - 1 && <div style={{ background: "var(--border)" }} className="w-px flex-1 mt-1.5" />}
                     </div>
@@ -326,7 +326,7 @@ export function PublishPage() {
 
             {(conferences ?? []).length > 0 && (
               <div style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="flex items-center gap-2 px-3 py-2 rounded-lg mb-4 w-72">
-                <Search size={15} style={{ color: "var(--ink-faint)" }} />
+                <Search size="0.9375rem" style={{ color: "var(--ink-faint)" }} />
                 <input
                   value={selectSearch}
                   onChange={(e) => { setSelectSearch(e.target.value); setSelectVisibleCount(DASHBOARD_LOAD_MORE_COUNT); setSelectLoadingMore(false); }}
@@ -339,7 +339,7 @@ export function PublishPage() {
 
             {eligibleConferences.length === 0 ? (
               <div style={{ background: "var(--primary-soft)", border: "1.5px dashed var(--primary)" }} className="rounded-xl p-10 text-center mb-6">
-                <Calendar size={26} style={{ color: "var(--primary)" }} className="mx-auto mb-3" />
+                <Calendar size="1.625rem" style={{ color: "var(--primary)" }} className="mx-auto mb-3" />
                 <p style={{ color: "var(--navy)" }} className="text-sm font-semibold mb-1">
                   {selectSearch ? "No conferences match your search" : "No eligible conferences yet"}
                 </p>
@@ -424,7 +424,7 @@ export function PublishPage() {
 
           {form.sourceConference && (
             <div style={{ background: "var(--primary-soft)", border: "1px solid var(--primary-soft-border)" }} className="rounded-xl p-4 mb-5 flex items-start gap-2.5">
-              <Info size={16} style={{ color: "var(--primary)" }} className="shrink-0 mt-0.5" />
+              <Info size="1rem" style={{ color: "var(--primary)" }} className="shrink-0 mt-0.5" />
               <p style={{ color: "var(--navy)" }} className="text-xs leading-relaxed">
                 Pre-filled for <span className="font-bold">{form.sourceConference}</span>'s proceedings — review and adjust anything below before submitting.
               </p>
@@ -708,7 +708,7 @@ function SortHeader({ label, sortKey, sortBy, sortDir, onSort }: { label: string
     >
       <span className="inline-flex items-center gap-1">
         {label}
-        <Icon size={12} style={{ opacity: active ? 1 : 0.4 }} />
+        <Icon size="0.75rem" style={{ opacity: active ? 1 : 0.4 }} />
       </span>
     </th>
   );

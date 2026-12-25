@@ -21,7 +21,7 @@ export function HelpPage() {
       <PageHeader title="Help" />
       <div className="p-4 sm:p-8">
         <div className="mb-6 flex items-center gap-3 rounded-xl border border-line bg-canvas p-5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft"><LifeBuoy size={19} aria-hidden="true" className="text-primary" /></div>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft"><LifeBuoy size="1.1875rem" aria-hidden="true" className="text-primary" /></div>
           <div>
             <p className="text-sm font-semibold text-ink">How can we help?</p>
             <p className="mt-0.5 text-xs text-ink-muted">Quick answers for the most common tasks on Smartconferu.</p>
@@ -31,13 +31,13 @@ export function HelpPage() {
           {TOPICS.map(({ icon: Icon, title, body, link }) => (
             <div key={title} style={CARD} className="rounded-2xl bg-white p-5">
               <div className="mb-2 flex items-center gap-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size={15} aria-hidden="true" /></div>
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size="0.9375rem" aria-hidden="true" /></div>
                 <h3 className="text-sm font-bold text-navy">{title}</h3>
               </div>
               <p className="text-sm leading-relaxed text-ink-muted">{body}</p>
               {link && (link.href.startsWith("/")
-                ? <Link href={link.href} className="mt-3 flex cursor-pointer items-center gap-1 text-xs font-semibold text-primary hover:underline">{link.label} <ChevronRight size={12} aria-hidden="true" /></Link>
-                : <a href={link.href} className="mt-3 flex cursor-pointer items-center gap-1 text-xs font-semibold text-primary hover:underline">{link.label} <ChevronRight size={12} aria-hidden="true" /></a>)}
+                ? <Link href={link.href} className="mt-3 flex cursor-pointer items-center gap-1 text-xs font-semibold text-primary hover:underline">{link.label} <ChevronRight size="0.75rem" aria-hidden="true" /></Link>
+                : <a href={link.href} className="mt-3 flex cursor-pointer items-center gap-1 text-xs font-semibold text-primary hover:underline">{link.label} <ChevronRight size="0.75rem" aria-hidden="true" /></a>)}
             </div>
           ))}
         </div>

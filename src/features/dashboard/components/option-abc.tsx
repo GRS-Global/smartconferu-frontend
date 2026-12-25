@@ -336,7 +336,7 @@ export function OptionABC({ variant, rows, onEnter, onRegister, onOpenCertificat
     if (!row.roles.includes("author")) return <td className="px-4 py-3.5 align-top text-ink-faint">—</td>;
     return (
       <td className="px-4 py-3.5 align-top">
-        <div className="flex max-w-[260px] flex-wrap gap-1.5">
+        <div className="flex max-w-[16.25rem] flex-wrap gap-1.5">
           {PAPER_RESULTS.filter((p) => row.counts[p.key] > 0).map((p) => <ResultChip key={p.key} result={p} count={row.counts[p.key]} />)}
         </div>
       </td>
@@ -345,9 +345,9 @@ export function OptionABC({ variant, rows, onEnter, onRegister, onOpenCertificat
   const nextCell = (row: DashboardRow) => (
     <td className="px-4 py-3.5 align-top">
       {row.next.key === "register" ? (
-        <button type="button" onClick={(e) => { e.stopPropagation(); onRegister(row.conf); }} className="whitespace-nowrap rounded-lg bg-primary px-3 py-1.5 text-[12.5px] font-bold text-white hover:bg-primary-hover">Register now</button>
+        <button type="button" onClick={(e) => { e.stopPropagation(); onRegister(row.conf); }} className="whitespace-nowrap rounded-lg bg-primary px-3 py-1.5 text-[0.7813rem] font-bold text-white hover:bg-primary-hover">Register now</button>
       ) : (
-        <span className={cn("text-[12.5px] font-bold", row.next.tone === "warning" ? "text-warning-ink" : row.next.key === "none" ? "text-ink-faint" : "text-ink-soft")}>{row.next.text}</span>
+        <span className={cn("text-[0.7813rem] font-bold", row.next.tone === "warning" ? "text-warning-ink" : row.next.key === "none" ? "text-ink-faint" : "text-ink-soft")}>{row.next.text}</span>
       )}
     </td>
   );
@@ -361,14 +361,14 @@ export function OptionABC({ variant, rows, onEnter, onRegister, onOpenCertificat
         className="px-2 py-3.5 text-center align-top"
       >
         {v === 0 ? (
-          <span className="text-[15px] font-bold text-ink-faint" aria-label="0">–</span>
+          <span className="text-[0.9375rem] font-bold text-ink-faint" aria-label="0">–</span>
         ) : action ? (
           <button type="button" onClick={(e) => { e.stopPropagation(); onRegister(row.conf); }} className="inline-flex flex-col items-center">
-            <span className="text-[17px] font-extrabold leading-tight text-warning-ink">{v}</span>
-            <span className="text-[11px] font-bold text-[#92400E] underline-offset-2 hover:underline">Register now</span>
+            <span className="text-[1.0625rem] font-extrabold leading-tight text-warning-ink">{v}</span>
+            <span className="text-[0.6875rem] font-bold text-[#92400E] underline-offset-2 hover:underline">Register now</span>
           </button>
         ) : (
-          <span style={{ color: col.color }} className="text-[17px] font-extrabold">{v}</span>
+          <span style={{ color: col.color }} className="text-[1.0625rem] font-extrabold">{v}</span>
         )}
       </td>
     );
@@ -393,20 +393,20 @@ export function OptionABC({ variant, rows, onEnter, onRegister, onOpenCertificat
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-h-[32px] flex-wrap items-center gap-2">
+        <div className="flex min-h-[2rem] flex-wrap items-center gap-2">
           {chips.length > 0 ? (
             <>
-              <span className="text-[12.5px] font-semibold text-ink-muted">Filters on:</span>
+              <span className="text-[0.7813rem] font-semibold text-ink-muted">Filters on:</span>
               {chips.map((c) => (
-                <span key={c.key} className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft py-1 pl-2.5 pr-1.5 text-[12.5px] font-bold text-primary-hover">
+                <span key={c.key} className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft py-1 pl-2.5 pr-1.5 text-[0.7813rem] font-bold text-primary-hover">
                   {c.label}
-                  <button type="button" aria-label={`Remove ${c.label}`} onClick={c.clear} className="inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-white"><X size={12} strokeWidth={3} aria-hidden="true" /></button>
+                  <button type="button" aria-label={`Remove ${c.label}`} onClick={c.clear} className="inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-white"><X size="0.75rem" strokeWidth={3} aria-hidden="true" /></button>
                 </span>
               ))}
-              <button type="button" onClick={() => setFilters(EMPTY)} className="text-[12.5px] font-bold text-primary hover:underline">Clear all</button>
+              <button type="button" onClick={() => setFilters(EMPTY)} className="text-[0.7813rem] font-bold text-primary hover:underline">Clear all</button>
             </>
           ) : (
-            <span className="text-[12.5px] font-medium text-ink-faint">Use the <Funnel size={11} className="-mt-0.5 inline" aria-hidden="true" /> on any column to filter.</span>
+            <span className="text-[0.7813rem] font-medium text-ink-faint">Use the <Funnel size="0.6875rem" className="-mt-0.5 inline" aria-hidden="true" /> on any column to filter.</span>
           )}
         </div>
         <SearchField label="Search conferences" value={search} onChange={setSearch} placeholder="Search by name or short name…" />
@@ -415,9 +415,9 @@ export function OptionABC({ variant, rows, onEnter, onRegister, onOpenCertificat
       {/* Option B: the selected role's numbers as a strip above the list */}
       {variant === "b" && !isAuthorView && roleSummary.length > 0 && (
         <div className="flex overflow-hidden rounded-2xl border border-line bg-white max-xl:flex-col">
-          <div style={{ background: ROLE_META[view].accent }} className="flex w-[200px] shrink-0 flex-col justify-center gap-0.5 px-5 text-white max-xl:w-full max-xl:py-3">
-            <span className="text-[13px] font-extrabold">{ROLE_META[view].label}</span>
-            <span className="text-[11.5px] font-semibold opacity-80">at a glance</span>
+          <div style={{ background: ROLE_META[view].accent }} className="flex w-[12.5rem] shrink-0 flex-col justify-center gap-0.5 px-5 text-white max-xl:w-full max-xl:py-3">
+            <span className="text-[0.8125rem] font-extrabold">{ROLE_META[view].label}</span>
+            <span className="text-[0.7188rem] font-semibold opacity-80">at a glance</span>
           </div>
           <div className={STRIP_CELLS}>
           {roleSummary.map((it) => (
@@ -431,9 +431,9 @@ export function OptionABC({ variant, rows, onEnter, onRegister, onOpenCertificat
       )}
       {variant === "b" && isAuthorView && (
         <div className="flex overflow-hidden rounded-2xl border border-line bg-white max-xl:flex-col">
-          <div className="flex w-[200px] shrink-0 flex-col justify-center gap-0.5 bg-primary px-5 text-white max-xl:w-full max-xl:py-3">
-            <span className="text-[13px] font-extrabold">As Author</span>
-            <span className="text-[11.5px] font-semibold text-[#EDE9FE]">tap to filter</span>
+          <div className="flex w-[12.5rem] shrink-0 flex-col justify-center gap-0.5 bg-primary px-5 text-white max-xl:w-full max-xl:py-3">
+            <span className="text-[0.8125rem] font-extrabold">As Author</span>
+            <span className="text-[0.7188rem] font-semibold text-[#EDE9FE]">tap to filter</span>
           </div>
           <div className={STRIP_CELLS}>
           {authorStrip.map((it) => {
@@ -459,7 +459,7 @@ export function OptionABC({ variant, rows, onEnter, onRegister, onOpenCertificat
       {/* Table */}
       <div className="relative rounded-2xl border border-line bg-white shadow-card">
         <div className="relative overflow-x-auto rounded-2xl lg:overflow-visible">
-          <table className="ui-table ui-table-grouped w-full text-[13.5px]">
+          <table className="ui-table ui-table-grouped w-full text-[0.8438rem]">
             <caption className="sr-only">Your conferences</caption>
             <thead>
               {isC ? (
@@ -468,7 +468,7 @@ export function OptionABC({ variant, rows, onEnter, onRegister, onOpenCertificat
                     <th scope="col" rowSpan={2} className={cn(TH, HEAD_BORDER)}><HeaderCell label="Conference" filter={conferenceFilter} /></th>
                     <th scope="col" rowSpan={2} className={cn(TH, HEAD_BORDER)}><HeaderCell label="Conference dates" filter={datesFilter} /></th>
                     <th scope="col" rowSpan={2} className={cn(TH, HEAD_BORDER)}><HeaderCell label="Location" filter={locationFilter} /></th>
-                    <th colSpan={5} className="border-x border-b border-x-line border-b-primary-soft-border bg-primary-soft px-4 py-2.5 text-center text-[13px] font-extrabold text-primary-hover">Submissions</th>
+                    <th colSpan={5} className="border-x border-b border-x-line border-b-primary-soft-border bg-primary-soft px-4 py-2.5 text-center text-[0.8125rem] font-extrabold text-primary-hover">Submissions</th>
                     <th scope="col" rowSpan={2} className={cn(TH, HEAD_BORDER, "text-center")}><HeaderCell label="Certificate" filter={certFilter} className="justify-center" /></th>
                     <th scope="col" rowSpan={2} className={cn(HEAD_BORDER, "w-10")}><span className="sr-only">Open</span></th>
                   </tr>
@@ -478,7 +478,7 @@ export function OptionABC({ variant, rows, onEnter, onRegister, onOpenCertificat
                         key={col.key}
                         scope="col"
                         style={{ borderLeft: i === 0 ? "1px solid var(--border)" : "1px solid var(--primary-soft)", borderRight: i === SUB_COLUMNS.length - 1 ? "1px solid var(--border)" : "none" }}
-                        className={cn(HEAD_BORDER, "max-w-[110px] px-2 py-2 text-center text-xs font-bold leading-tight")}
+                        className={cn(HEAD_BORDER, "max-w-[6.875rem] px-2 py-2 text-center text-xs font-bold leading-tight")}
                       >
                         <HeaderCell label={col.label} filter={subFilter(col, i)} className="justify-center" />
                       </th>
@@ -522,7 +522,7 @@ export function OptionABC({ variant, rows, onEnter, onRegister, onOpenCertificat
                         ? roleColumns.map((col) => <td key={col.key} className={cn("px-4 py-3.5 align-top", col.center && "text-center")}>{col.render(row)}</td>)
                         : isC ? subCells(row) : <>{papersCell(row)}{nextCell(row)}</>}
                       {showCert && <td className={cn("px-4 py-3.5 align-top", isC && "text-center")}><CertificateBadge certificate={certOf(row)} onOpen={onOpenCertificates} /></td>}
-                      <td className="px-3 py-3.5 align-top"><ChevronRight size={16} className="text-line-strong" aria-hidden="true" /></td>
+                      <td className="px-3 py-3.5 align-top"><ChevronRight size="1rem" className="text-line-strong" aria-hidden="true" /></td>
                     </tr>
                   ))}</PagedRows>
                 </GroupRows>
@@ -541,24 +541,24 @@ export function OptionABC({ variant, rows, onEnter, onRegister, onOpenCertificat
 
       {/* Option B: totals for exactly what's listed */}
       {variant === "b" && filtered.length > 0 && (isAuthorView || roleTotals.length > 0) && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-navy px-5 py-3.5 text-[13px] text-slate-200">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-navy px-5 py-3.5 text-[0.8125rem] text-slate-200">
           <div className="flex items-center gap-2.5">
             <b className="text-sm text-white">Totals for this list</b>
             <span className="text-slate-400">{filtered.length} conference{filtered.length === 1 ? "" : "s"} shown{chips.length ? " · filtered" : ""}</span>
           </div>
           {!isAuthorView ? (
             <div className="flex flex-wrap items-center gap-4 font-semibold">
-              {roleTotals.map((it) => <span key={it.label}><b style={{ color: it.dark || "#FFFFFF" }} className="text-[15px]">{it.value}</b> {it.label.toLowerCase()}</span>)}
+              {roleTotals.map((it) => <span key={it.label}><b style={{ color: it.dark || "#FFFFFF" }} className="text-[0.9375rem]">{it.value}</b> {it.label.toLowerCase()}</span>)}
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-4 font-semibold">
-              <span><b className="text-[15px] text-white">{totalsFiltered.sent}</b> submissions</span>
-              <span><b className="text-[15px] text-[#FCD34D]">{totalsFiltered.not_registered}</b> registration pending</span>
-              <span><b className="text-[15px] text-[#86EFAC]">{totalsFiltered.registered}</b> accepted &amp; registered</span>
-              <span><b className="text-[15px] text-[#CBD5E1]">{totalsFiltered.not_accepted}</b> rejected</span>
-              <span><b className="text-[15px] text-[#FCD34D]">{totalsFiltered.revise}</b> revision required</span>
-              <span><b className="text-[15px] text-[#CBD5E1]">{totalsFiltered.waitlist}</b> waitlisted</span>
-              <span><b className="text-[15px] text-white">{totalsFiltered.no_result}</b> no decision</span>
+              <span><b className="text-[0.9375rem] text-white">{totalsFiltered.sent}</b> submissions</span>
+              <span><b className="text-[0.9375rem] text-[#FCD34D]">{totalsFiltered.not_registered}</b> registration pending</span>
+              <span><b className="text-[0.9375rem] text-[#86EFAC]">{totalsFiltered.registered}</b> accepted &amp; registered</span>
+              <span><b className="text-[0.9375rem] text-[#CBD5E1]">{totalsFiltered.not_accepted}</b> rejected</span>
+              <span><b className="text-[0.9375rem] text-[#FCD34D]">{totalsFiltered.revise}</b> revision required</span>
+              <span><b className="text-[0.9375rem] text-[#CBD5E1]">{totalsFiltered.waitlist}</b> waitlisted</span>
+              <span><b className="text-[0.9375rem] text-white">{totalsFiltered.no_result}</b> no decision</span>
             </div>
           )}
         </div>
@@ -574,11 +574,11 @@ function GroupRows({ group, colCount, collapsed, onToggle, children }: { group: 
     <>
       <tr className={cn("border-b border-muted", past ? "bg-canvas" : "bg-white")}>
         <td colSpan={colCount} className="px-4 py-2.5">
-          <button type="button" onClick={onToggle} aria-expanded={!collapsed} className={cn("flex items-center gap-2 text-[13px] font-extrabold", past ? "text-ink-soft" : "text-navy")}>
-            <ChevronDown size={15} strokeWidth={2.6} aria-hidden="true" style={{ transform: collapsed ? "rotate(-90deg)" : "none", transition: "transform 150ms" }} />
+          <button type="button" onClick={onToggle} aria-expanded={!collapsed} className={cn("flex items-center gap-2 text-[0.8125rem] font-extrabold", past ? "text-ink-soft" : "text-navy")}>
+            <ChevronDown size="0.9375rem" strokeWidth={2.6} aria-hidden="true" style={{ transform: collapsed ? "rotate(-90deg)" : "none", transition: "transform 150ms" }} />
             {group.label}
-            <span className={cn("rounded-full px-2 py-0.5 text-[11.5px] font-bold", past ? "bg-line text-ink-soft" : "bg-success-soft text-[#15803D]")}>{group.rows.length}</span>
-            <span className="text-[12.5px] font-medium text-ink-muted">{group.hint}</span>
+            <span className={cn("rounded-full px-2 py-0.5 text-[0.7188rem] font-bold", past ? "bg-line text-ink-soft" : "bg-success-soft text-[#15803D]")}>{group.rows.length}</span>
+            <span className="text-[0.7813rem] font-medium text-ink-muted">{group.hint}</span>
           </button>
         </td>
       </tr>

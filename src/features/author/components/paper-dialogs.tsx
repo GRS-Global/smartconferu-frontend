@@ -106,12 +106,12 @@ function DetailsForm({ paper, onClose, onSaved, onSessionEnded }: Omit<CommonPro
         <div>
           <label htmlFor="paper-title" className={LABEL}>Title<span className="text-danger-ink" aria-hidden="true"> *</span></label>
           <input id="paper-title" value={title} maxLength={500} onChange={(e) => setTitle(e.target.value)} aria-invalid={Boolean(titleError) || undefined} aria-describedby={titleError ? "paper-title-error" : undefined} className={`${INPUT_CLASS} bg-canvas focus:bg-white`} />
-          {titleError && <p id="paper-title-error" role="alert" className="mt-1 text-[11.5px] font-semibold text-danger-ink">{titleError}</p>}
+          {titleError && <p id="paper-title-error" role="alert" className="mt-1 text-[0.7188rem] font-semibold text-danger-ink">{titleError}</p>}
         </div>
         <div>
           <label htmlFor="paper-keywords" className={LABEL}>Keywords<span className="text-danger-ink" aria-hidden="true"> *</span></label>
           <KeywordTags id="paper-keywords" value={keywords} onChange={setKeywords} invalid={Boolean(keywordsError)} describedBy={keywordsError ? "paper-keywords-error" : undefined} placeholder="e.g. Machine Learning — press Enter to add" />
-          {keywordsError && <p id="paper-keywords-error" role="alert" className="mt-1 text-[11.5px] font-semibold text-danger-ink">{keywordsError}</p>}
+          {keywordsError && <p id="paper-keywords-error" role="alert" className="mt-1 text-[0.7188rem] font-semibold text-danger-ink">{keywordsError}</p>}
         </div>
         {tracks.length > 0 && (
           <div>
@@ -126,8 +126,8 @@ function DetailsForm({ paper, onClose, onSaved, onSessionEnded }: Omit<CommonPro
         <div>
           <label htmlFor="paper-abstract" className={LABEL}>Abstract<span className="text-danger-ink" aria-hidden="true"> *</span></label>
           <textarea id="paper-abstract" value={abstract} maxLength={20000} rows={7} onChange={(e) => setAbstract(e.target.value)} aria-invalid={Boolean(abstractError) || undefined} aria-describedby={abstractError ? "paper-abstract-error" : undefined} className={`${INPUT_CLASS} resize-y bg-canvas leading-relaxed focus:bg-white`} />
-          {abstractError && <p id="paper-abstract-error" role="alert" className="mt-1 text-[11.5px] font-semibold text-danger-ink">{abstractError}</p>}
-          <span className="mt-1 block text-right text-[11px] text-ink-faint">{words} words</span>
+          {abstractError && <p id="paper-abstract-error" role="alert" className="mt-1 text-[0.7188rem] font-semibold text-danger-ink">{abstractError}</p>}
+          <span className="mt-1 block text-right text-[0.6875rem] text-ink-faint">{words} words</span>
         </div>
       </div>
       <Error_ message={error} />
@@ -201,27 +201,27 @@ function AuthorsForm({ paper, asChair = false, onClose, onSaved, onSessionEnded 
           <div key={a.key} style={{ border: `1px solid ${a.corresponding ? "var(--primary-soft-border)" : "var(--border)"}`, background: a.corresponding ? "var(--primary-soft)" : "#FFFFFF" }} className="rounded-xl p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line bg-white text-[11px] font-extrabold text-navy">{i + 1}</span>
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line bg-white text-[0.6875rem] font-extrabold text-navy">{i + 1}</span>
                 <span className="text-xs font-bold text-navy">{i === 0 ? "Main author" : "Co-author"}</span>
-                {mine.has(a.email.trim().toLowerCase()) && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-navy px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white"><User size={10} strokeWidth={2.6} aria-hidden="true" /> You</span>}
+                {mine.has(a.email.trim().toLowerCase()) && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-navy px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-wide text-white"><User size="0.625rem" strokeWidth={2.6} aria-hidden="true" /> You</span>}
               </div>
               <div className="flex items-center gap-1">
-                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up" className={iconBtn}><ArrowUp size={14} aria-hidden="true" /></button>
-                <button type="button" onClick={() => move(i, 1)} disabled={i === rows.length - 1} aria-label="Move down" className={iconBtn}><ArrowDown size={14} aria-hidden="true" /></button>
-                <button type="button" onClick={() => remove(a.key)} disabled={rows.length === 1} aria-label="Remove author" className={`${iconBtn} text-ink-faint hover:text-danger-ink`}><Trash2 size={14} aria-hidden="true" /></button>
+                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up" className={iconBtn}><ArrowUp size="0.875rem" aria-hidden="true" /></button>
+                <button type="button" onClick={() => move(i, 1)} disabled={i === rows.length - 1} aria-label="Move down" className={iconBtn}><ArrowDown size="0.875rem" aria-hidden="true" /></button>
+                <button type="button" onClick={() => remove(a.key)} disabled={rows.length === 1} aria-label="Remove author" className={`${iconBtn} text-ink-faint hover:text-danger-ink`}><Trash2 size="0.875rem" aria-hidden="true" /></button>
               </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor={`author-name-${a.key}`} className={LABEL}>Full name<span className="text-danger-ink" aria-hidden="true"> *</span></label>
                 <input id={`author-name-${a.key}`} value={a.name} maxLength={200} onChange={(e) => update(a.key, { name: e.target.value })} aria-invalid={missing(!a.name.trim())} className={`${INPUT_CLASS} bg-canvas focus:bg-white`} />
-                {tried && !a.name.trim() && <p id={`author-name-${a.key}-error`} role="alert" className="mt-1 text-[11.5px] font-semibold text-danger-ink">Every author needs a name.</p>}
+                {tried && !a.name.trim() && <p id={`author-name-${a.key}-error`} role="alert" className="mt-1 text-[0.7188rem] font-semibold text-danger-ink">Every author needs a name.</p>}
               </div>
               <div>
                 <label htmlFor={`author-email-${a.key}`} className={LABEL}>Email{!(a.later && canLater(a)) && <span className="text-danger-ink" aria-hidden="true"> *</span>}</label>
                 <input id={`author-email-${a.key}`} type="email" value={a.later && canLater(a) ? "" : a.email} maxLength={254} disabled={a.later && canLater(a)} placeholder={a.later && canLater(a) ? "Will be added later" : undefined} onChange={(e) => update(a.key, { email: e.target.value })} aria-invalid={missing(!emailOk(a))} className={`${INPUT_CLASS} bg-canvas focus:bg-white`} />
-                {canLater(a) && (a.later || !a.email.trim()) && <label className="mt-1.5 inline-flex cursor-pointer items-center gap-1.5 text-[11.5px] font-semibold text-ink-soft"><input type="checkbox" checked={a.later} onChange={() => toggleLater(a.key)} /> Will add later</label>}
-                {tried && !emailOk(a) && <p role="alert" className="mt-1 text-[11.5px] font-semibold text-danger-ink">{a.email.trim() ? "That isn't a valid email address." : a.corresponding ? "The corresponding author needs an email." : canLater(a) ? "Enter the email, or tick “Will add later”." : "Enter the email."}</p>}
+                {canLater(a) && (a.later || !a.email.trim()) && <label className="mt-1.5 inline-flex cursor-pointer items-center gap-1.5 text-[0.7188rem] font-semibold text-ink-soft"><input type="checkbox" checked={a.later} onChange={() => toggleLater(a.key)} /> Will add later</label>}
+                {tried && !emailOk(a) && <p role="alert" className="mt-1 text-[0.7188rem] font-semibold text-danger-ink">{a.email.trim() ? "That isn't a valid email address." : a.corresponding ? "The corresponding author needs an email." : canLater(a) ? "Enter the email, or tick “Will add later”." : "Enter the email."}</p>}
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor={`author-dept-${a.key}`} className={LABEL}>Department</label>
@@ -249,7 +249,7 @@ function AuthorsForm({ paper, asChair = false, onClose, onSaved, onSessionEnded 
         ))}
       </div>
       <button type="button" onClick={() => setRows((l) => (l.length < 50 ? [...l, { key: ++rowKey, name: "", email: "", affiliation: "", department: "", city: "", otherAffiliations: [], country: "", corresponding: false, later: false }] : l))} className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-dashed border-line-strong py-2.5 text-sm font-bold text-primary hover:bg-primary-soft">
-        <UserPlus size={15} aria-hidden="true" /> Add co-author
+        <UserPlus size="0.9375rem" aria-hidden="true" /> Add co-author
       </button>
       {tried && rows.some((a) => !placeOk(a)) && <p role="alert" className="mt-2 text-xs font-semibold text-danger-ink">Every author needs an affiliation and a country.</p>}
       {tried && !corresponding && <p role="alert" className="mt-2 text-xs font-semibold text-danger-ink">Choose the corresponding author: tick “Corresponding author” on their card.</p>}
@@ -281,7 +281,7 @@ function WithdrawForm({ paper, registered, asChair = false, onClose, onSaved, on
   return (
     <>
       <div className="flex items-start gap-3">
-        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-danger-soft"><AlertTriangle size={18} className="text-danger-ink" /></span>
+        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-danger-soft"><AlertTriangle size="1.125rem" className="text-danger-ink" /></span>
         <p className="text-sm leading-relaxed text-ink-soft">{message}</p>
       </div>
       <Error_ message={error} />
@@ -359,9 +359,9 @@ function FileField({ id, file, onFile }: { id: string; file: File | null; onFile
         onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f) onFile(f); }}
         className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-dashed px-4 py-7 text-center transition-colors ${over ? "border-primary bg-primary-soft" : "border-line-strong bg-canvas hover:bg-primary-soft"}`}
       >
-        <FileUp size={22} aria-hidden="true" className="text-primary" />
+        <FileUp size="1.375rem" aria-hidden="true" className="text-primary" />
         <span className="text-sm font-semibold text-navy">{file ? file.name : "Drop a file here, or click to choose one"}</span>
-        <span className="text-[11px] text-ink-faint">{file ? mb(file.size) : "PDF or DOCX, up to 100 MB"}</span>
+        <span className="text-[0.6875rem] text-ink-faint">{file ? mb(file.size) : "PDF or DOCX, up to 100 MB"}</span>
       </label>
       <input id={id} type="file" accept={ACCEPT} className="sr-only" onChange={(e) => { onFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
       {file && (
@@ -386,8 +386,8 @@ function FilesForm({ paper, initialTab, onOpenFile, onClose, onSaved, onSessionE
   const icon = "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line bg-white text-primary hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-40";
   const actions = (f: PaperFile) => (
     <>
-      <button type="button" onClick={() => onOpenFile(f, false)} disabled={!f.storagePath} aria-label={`View ${f.name}`} className={icon}><Eye size={14} aria-hidden="true" /></button>
-      <button type="button" onClick={() => onOpenFile(f, true)} disabled={!f.storagePath} aria-label={`Download ${f.name}`} className={icon}><Download size={14} aria-hidden="true" /></button>
+      <button type="button" onClick={() => onOpenFile(f, false)} disabled={!f.storagePath} aria-label={`View ${f.name}`} className={icon}><Eye size="0.875rem" aria-hidden="true" /></button>
+      <button type="button" onClick={() => onOpenFile(f, true)} disabled={!f.storagePath} aria-label={`Download ${f.name}`} className={icon}><Download size="0.875rem" aria-hidden="true" /></button>
     </>
   );
   return (
@@ -407,12 +407,12 @@ function FilesForm({ paper, initialTab, onOpenFile, onClose, onSaved, onSessionE
               <ul className="divide-y divide-muted rounded-xl border border-line">
                 {[...versions].reverse().map((v, i) => (
                   <li key={`${v.name}-${i}`} className="flex items-center gap-2.5 px-3.5 py-2.5">
-                    <FileCheck size={15} aria-hidden="true" className={`shrink-0 ${i === 0 ? "text-primary" : "text-ink-faint"}`} />
+                    <FileCheck size="0.9375rem" aria-hidden="true" className={`shrink-0 ${i === 0 ? "text-primary" : "text-ink-faint"}`} />
                     <div className="min-w-0 flex-1">
                       <div className={`truncate text-xs font-semibold ${i === 0 ? "text-ink" : "text-ink-muted"}`}>{v.name}</div>
-                      <div className="truncate text-[11px] text-ink-faint">Uploaded {v.uploadedAt || "—"}</div>
+                      <div className="truncate text-[0.6875rem] text-ink-faint">Uploaded {v.uploadedAt || "—"}</div>
                     </div>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${i === 0 ? "bg-primary-soft text-primary" : "bg-muted text-ink-muted"}`}>v{versions.length - i}{i === 0 ? " · current" : ""}</span>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.625rem] font-bold ${i === 0 ? "bg-primary-soft text-primary" : "bg-muted text-ink-muted"}`}>v{versions.length - i}{i === 0 ? " · current" : ""}</span>
                     {actions(v)}
                   </li>
                 ))}
@@ -422,7 +422,7 @@ function FilesForm({ paper, initialTab, onOpenFile, onClose, onSaved, onSessionE
           <div>
             <div className={LABEL}>Upload a new version</div>
             <FileField id="files-new" file={file} onFile={setFile} />
-            <p className="mt-1.5 text-[11px] text-ink-faint">PDF or DOCX.{latest ? ` Replaces ${latest.name} as the file reviewers and organisers see.` : ""} Earlier versions are kept.</p>
+            <p className="mt-1.5 text-[0.6875rem] text-ink-faint">PDF or DOCX.{latest ? ` Replaces ${latest.name} as the file reviewers and organisers see.` : ""} Earlier versions are kept.</p>
           </div>
         </div>
       ) : (
@@ -433,10 +433,10 @@ function FilesForm({ paper, initialTab, onOpenFile, onClose, onSaved, onSessionE
             <ul className="divide-y divide-muted rounded-xl border border-line">
               {paper.supporting.map((d, i) => (
                 <li key={`${d.name}-${i}`} className="flex items-center gap-2.5 px-3.5 py-2.5">
-                  <Paperclip size={14} aria-hidden="true" className="shrink-0 text-primary" />
+                  <Paperclip size="0.875rem" aria-hidden="true" className="shrink-0 text-primary" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-xs font-semibold text-ink">{d.name}</div>
-                    <div className="text-[11px] text-ink-faint">{d.type ?? "Supporting document"} · {d.uploadedAt}</div>
+                    <div className="text-[0.6875rem] text-ink-faint">{d.type ?? "Supporting document"} · {d.uploadedAt}</div>
                   </div>
                   {actions(d)}
                 </li>

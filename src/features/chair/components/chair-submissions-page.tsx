@@ -20,7 +20,7 @@ import type { Screening } from "../stage";
 import { useChairConference } from "../use-chair-conference";
 import { useReviewerPool } from "../use-reviewer-pool";
 import { usePagedPapers } from "../use-paged-papers";
-import { AGE_OPTIONS, COLUMNS, COLUMN_WIDTHS, REGISTRATION_COLUMNS, REVIEW_PROGRESS_OPTIONS, SCORE_BAND_OPTIONS, decisionOf, presenterOf, readColumns, readViews, statusOf, writeColumns, writeViews, type SavedView } from "../submission-columns";
+import { AGE_OPTIONS, COLUMNS, TITLE_MIN_REM, columnRem, REGISTRATION_COLUMNS, REVIEW_PROGRESS_OPTIONS, SCORE_BAND_OPTIONS, decisionOf, presenterOf, readColumns, readViews, statusOf, writeColumns, writeViews, type SavedView } from "../submission-columns";
 import { ColumnsPanel } from "./submissions-columns-panel";
 import { AssignReviewersDialog, ContactDialog, EditDecisionsDialog, EditTrackDialog } from "./submissions-bulk-dialogs";
 import { chairPaperHref } from "@/lib/routes";
@@ -51,7 +51,7 @@ const SORT_FIRST_DIR: Record<string, "asc" | "desc"> = { id: "asc", updatedAt: "
 const SORT_KEYS = ["id", "submittedAt", "updatedAt", "reviewProgress", "avgScore"];
 /** The dropdown columns whose options (with counts) the server answers. */
 const SERVER_OPTION_KEYS = ["track", "type", "status", "decision", "payment", "attendance", "presenter"];
-const FCTL = "h-7 w-full rounded-md border-[1.5px] border-line bg-white text-[11px] normal-case tracking-normal outline-none focus:border-primary";
+const FCTL = "h-7 w-full rounded-md border-[1.5px] border-line bg-white text-[0.6875rem] normal-case tracking-normal outline-none focus:border-primary";
 type Opt = [string, string, boolean?];
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 /** One CSV cell. A value an author typed that starts like a formula (=, +, -, @) gets a leading ' so Excel shows it as text. */
@@ -196,7 +196,6 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
     const sortable = SORT_KEYS.includes(key);
     const on = sortable && sort.key === key;
     const Icon = on ? (sort.dir === "asc" ? ChevronUp : ChevronDown) : ChevronsUpDown;
-    const w = COLUMN_WIDTHS[key];
     const options = optionsOf(key);
     let filter: ReactNode = <div className="h-7" />;
     if (key === "id" || key === "title") {
@@ -211,9 +210,9 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
       );
     }
     return (
-      <th key={key} scope="col" aria-sort={sortable ? (on ? (sort.dir === "asc" ? "ascending" : "descending") : "none") : undefined} style={{ color: "var(--ink-muted)", minWidth: w?.min ?? (options || key === "id" || key === "title" ? 120 : undefined), width: w?.width }} className="px-2.5 pb-2.5 pt-3 text-left align-bottom sm:py-2">
-        <div className="mb-1.5 flex items-center gap-1 leading-tight sm:mb-1 text-[10.5px] font-bold uppercase tracking-wider">
-          {sortable ? <button type="button" onClick={() => toggleSort(key)} className={`inline-flex items-center gap-1 text-left font-bold uppercase tracking-wider hover:text-navy ${on ? "text-navy" : ""}`}>{label} <Icon size={12} aria-hidden="true" style={{ opacity: on ? 1 : 0.4 }} /></button> : label}
+      <th key={key} scope="col" aria-sort={sortable ? (on ? (sort.dir === "asc" ? "ascending" : "descending") : "none") : undefined} style={{ color: "var(--ink-muted)", width: key === "title" ? "100%" : `${columnRem(key)}rem` }} className="px-2.5 pb-2.5 pt-3 text-left align-bottom sm:py-2">
+        <div className="mb-1.5 flex items-center gap-1 leading-tight sm:mb-1 text-[0.6563rem] font-bold uppercase tracking-wider">
+          {sortable ? <button type="button" onClick={() => toggleSort(key)} className={`inline-flex items-center gap-1 text-left font-bold uppercase tracking-wider hover:text-navy ${on ? "text-navy" : ""}`}>{label} <Icon size="0.75rem" aria-hidden="true" style={{ opacity: on ? 1 : 0.4 }} /></button> : label}
         </div>
         {filter}
       </th>
@@ -291,7 +290,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
             title={conference.acronym}
             badge={<ConferenceStatusPill conference={conference} />}
             subtitle={conference.name}
-            actions={<Link href={`/chair/${encodeURIComponent(conference.id)}/submit-behalf`} className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 text-[14px] font-bold text-white transition-shadow sm:h-10 sm:px-4 sm:text-[13px] hover:shadow-[0_0_24px_rgba(124,58,237,0.35)]"><PlusCircle size={15} aria-hidden="true" /> Submit on behalf of an author</Link>}
+            actions={<Link href={`/chair/${encodeURIComponent(conference.id)}/submit-behalf`} className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 text-[0.875rem] font-bold text-white transition-shadow sm:h-10 sm:px-4 sm:text-[0.8125rem] hover:shadow-[0_0_24px_rgba(124,58,237,0.35)]"><PlusCircle size="0.9375rem" aria-hidden="true" /> Submit on behalf of an author</Link>}
           />
         </div>
 
@@ -307,7 +306,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
                 <button key={st.key} type="button" aria-pressed={on} onClick={() => { setQuick(on && st.key !== "all" ? "all" : st.key); setActiveViewId(null); }} title={on && st.key !== "all" ? "Click again to show every paper" : `Show ${st.label.toLowerCase()}`}
                   style={{ border: on ? "1.5px solid var(--primary)" : "1px solid var(--border)", boxShadow: on ? "0 0 0 3px var(--primary-soft)" : "var(--shadow-card)", background: on ? "var(--primary-soft)" : "#FFFFFF" }}
                   className="cursor-pointer rounded-2xl p-5 text-left transition-all hover:-translate-y-0.5 hover:border-primary sm:grid sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-x-2 sm:rounded-xl sm:px-2.5 sm:py-2 @min-[1260px]:gap-x-3 @min-[1260px]:px-3.5">
-                  <span aria-hidden="true" style={{ background: `${st.color}18`, color: st.color }} className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg sm:mb-0 sm:h-7 sm:w-7 @min-[1260px]:row-span-2 @min-[1260px]:h-9 @min-[1260px]:w-9"><Icon size={17} strokeWidth={2.2} /></span>
+                  <span aria-hidden="true" style={{ background: `${st.color}18`, color: st.color }} className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg sm:mb-0 sm:h-7 sm:w-7 @min-[1260px]:row-span-2 @min-[1260px]:h-9 @min-[1260px]:w-9"><Icon size="1.0625rem" strokeWidth={2.2} /></span>
                   <div className="text-2xl font-bold text-navy sm:text-xl sm:leading-6"><AnimatedNumber value={value} /></div>
                   <div style={{ color: on ? "var(--primary)" : "var(--ink-muted)" }} className="mt-0.5 text-xs font-medium sm:col-span-2 @min-[1260px]:col-span-1 @min-[1260px]:mt-0">{st.label}</div>
                 </button>
@@ -324,7 +323,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
               return (
                 <span key={v.id} style={{ background: active ? "var(--primary)" : "var(--primary-soft)", color: active ? "#FFFFFF" : "var(--primary)", border: `1px solid ${active ? "var(--primary)" : "var(--primary-soft-border)"}` }} className="flex items-center gap-1.5 rounded-full py-1.5 pl-3.5 pr-2 text-xs font-bold">
                   <button type="button" onClick={() => openView(v)}>{v.name}</button>
-                  <button type="button" onClick={() => removeView(v.id)} aria-label={`Delete view ${v.name}`} className="opacity-60 transition-opacity hover:opacity-100"><X size={12} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => removeView(v.id)} aria-label={`Delete view ${v.name}`} className="opacity-60 transition-opacity hover:opacity-100"><X size="0.75rem" aria-hidden="true" /></button>
                 </span>
               );
             })}
@@ -334,12 +333,12 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
         {/* Registration stage: who paid and how they attend; each count filters the list */}
         {quick === "registration" && !activeViewId && regTotal > 0 && (
           <div role="group" aria-label="Filter by payment and attendance" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-4 py-3 sm:mb-3 sm:py-2">
-            <span className="mr-1 text-[11px] font-extrabold uppercase tracking-wider text-ink-faint">Payment</span>
+            <span className="mr-1 text-[0.6875rem] font-extrabold uppercase tracking-wider text-ink-faint">Payment</span>
             {REG_CHIPS.map((c, i) => {
               const on = colFilters[c.key] === c.value;
               return (
                 <span key={`${c.key}-${c.value}`} className="contents">
-                  {i === 3 && <span className="ml-3 mr-1 text-[11px] font-extrabold uppercase tracking-wider text-ink-faint">Attending</span>}
+                  {i === 3 && <span className="ml-3 mr-1 text-[0.6875rem] font-extrabold uppercase tracking-wider text-ink-faint">Attending</span>}
                   <button type="button" aria-pressed={on} onClick={() => setFilter(c.key, on ? "all" : c.value)}
                     style={{ background: on ? "var(--primary)" : "var(--canvas)", color: on ? "#FFFFFF" : "var(--ink-soft)", border: `1px solid ${on ? "var(--primary)" : "var(--border)"}` }}
                     className="rounded-full px-3 py-1 text-xs font-bold transition-colors">{c.value} <span style={{ opacity: 0.75 }}>{regCount(c.key, c.value)}</span></button>
@@ -359,15 +358,15 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
             <label className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft">to
               <input ref={dateToRef} type="date" value={dateTo} onBlur={(e) => settleTo(e.target.value)} min={dateFrom && !outOfYears(dateFrom) ? dateFrom : "2000-01-01"} onChange={(e) => setDateTo(e.target.value)} aria-label="Submitted to" max="2100-12-31" className="h-8 rounded-lg border border-line bg-white px-2 text-xs text-navy" />
             </label>
-            {(filtersOn || quick !== "all") && <button type="button" onClick={clearAll} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:text-primary"><X size={13} aria-hidden="true" /> Clear filters</button>}
+            {(filtersOn || quick !== "all") && <button type="button" onClick={clearAll} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:text-primary"><X size="0.8125rem" aria-hidden="true" /> Clear filters</button>}
           </div>
           <div className="flex items-center gap-2 sm:ml-auto">
-            <button type="button" onClick={() => void exportCsv()} disabled={filtered.length === 0 || exporting} title="Download the papers listed below (or the ticked ones) as a spreadsheet" className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3.5 py-2 text-xs font-bold text-ink-soft transition-colors hover:text-primary disabled:opacity-50"><Download size={13} aria-hidden="true" /> Export{selected.length ? ` (${selected.length})` : " CSV"}</button>
+            <button type="button" onClick={() => void exportCsv()} disabled={filtered.length === 0 || exporting} title="Download the papers listed below (or the ticked ones) as a spreadsheet" className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3.5 py-2 text-xs font-bold text-ink-soft transition-colors hover:text-primary disabled:opacity-50"><Download size="0.8125rem" aria-hidden="true" /> Export{selected.length ? ` (${selected.length})` : " CSV"}</button>
             <div className="relative">
               <button type="button" onClick={() => setShowColumns((v) => !v)} aria-expanded={showColumns} style={{ background: showColumns ? "var(--primary)" : "#FFFFFF", color: showColumns ? "#FFFFFF" : "var(--ink-soft)", border: `1px solid ${showColumns ? "var(--primary)" : "var(--border)"}` }} className="flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors">
-                <Layers size={13} aria-hidden="true" /> Columns
-                <span style={{ background: showColumns ? "rgba(255,255,255,0.22)" : "var(--muted)", color: showColumns ? "#FFFFFF" : "var(--ink-muted)" }} className="rounded px-1.5 py-0.5 text-[10px]">{shownColumns.length}</span>
-                {showColumns ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
+                <Layers size="0.8125rem" aria-hidden="true" /> Columns
+                <span style={{ background: showColumns ? "rgba(255,255,255,0.22)" : "var(--muted)", color: showColumns ? "#FFFFFF" : "var(--ink-muted)" }} className="rounded px-1.5 py-0.5 text-[0.625rem]">{shownColumns.length}</span>
+                {showColumns ? <ChevronUp size="0.8125rem" aria-hidden="true" /> : <ChevronDown size="0.8125rem" aria-hidden="true" />}
               </button>
               {showColumns && <ColumnsPanel visible={visibleKeys} onApply={applyColumns} onClose={() => setShowColumns(false)} onSaveView={addView} />}
             </div>
@@ -378,29 +377,29 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary-soft-border bg-primary-soft px-4 py-3">
             <span className="shrink-0 text-sm font-semibold text-navy">{selected.length} selected{paged.total > selected.length && paged.hasMore ? <> · <button type="button" onClick={() => void selectAllMatching()} disabled={selecting} className="font-semibold text-primary hover:underline disabled:opacity-60">{selecting ? "Selecting…" : `Select all ${paged.total.toLocaleString("en-US")}`}</button></> : null}</span>
             <div className="flex flex-wrap items-center gap-4">
-              <button type="button" onClick={() => setBulk("contact")} className={bulkBtn}><Mail size={13} aria-hidden="true" /> Contact</button>
-              <button type="button" onClick={() => { setActionError(""); setBulk("assign"); }} className={bulkBtn}><Eye size={13} aria-hidden="true" /> Assign reviewers</button>
-              <button type="button" onClick={() => { setActionError(""); setBulk("decisions"); }} className={bulkBtn}><Pencil size={13} aria-hidden="true" /> Edit decisions</button>
-              <button type="button" onClick={() => { setActionError(""); setBulk("track"); }} className={bulkBtn}><Tag size={13} aria-hidden="true" /> Edit track</button>
-              <button type="button" onClick={() => void downloadPapers()} disabled={zip.busy} title={selected.length > 1 ? "Download the ticked papers as one ZIP" : "Download the ticked paper"} className={`${bulkBtn} disabled:cursor-wait disabled:opacity-60`}><Download size={13} aria-hidden="true" /> {zip.busy ? "Preparing…" : selected.length > 1 ? "Download ZIP" : "Download paper"}</button>
+              <button type="button" onClick={() => setBulk("contact")} className={bulkBtn}><Mail size="0.8125rem" aria-hidden="true" /> Contact</button>
+              <button type="button" onClick={() => { setActionError(""); setBulk("assign"); }} className={bulkBtn}><Eye size="0.8125rem" aria-hidden="true" /> Assign reviewers</button>
+              <button type="button" onClick={() => { setActionError(""); setBulk("decisions"); }} className={bulkBtn}><Pencil size="0.8125rem" aria-hidden="true" /> Edit decisions</button>
+              <button type="button" onClick={() => { setActionError(""); setBulk("track"); }} className={bulkBtn}><Tag size="0.8125rem" aria-hidden="true" /> Edit track</button>
+              <button type="button" onClick={() => void downloadPapers()} disabled={zip.busy} title={selected.length > 1 ? "Download the ticked papers as one ZIP" : "Download the ticked paper"} className={`${bulkBtn} disabled:cursor-wait disabled:opacity-60`}><Download size="0.8125rem" aria-hidden="true" /> {zip.busy ? "Preparing…" : selected.length > 1 ? "Download ZIP" : "Download paper"}</button>
               {zip.note && <span role="status" className="text-xs font-semibold text-ink-muted">{zip.note}</span>}
-              <button type="button" onClick={() => { setActionError(""); setConfirmDelete([...selected]); }} className="flex items-center gap-1.5 text-xs font-semibold text-danger-ink hover:underline"><Trash2 size={13} aria-hidden="true" /> Delete</button>
+              <button type="button" onClick={() => { setActionError(""); setConfirmDelete([...selected]); }} className="flex items-center gap-1.5 text-xs font-semibold text-danger-ink hover:underline"><Trash2 size="0.8125rem" aria-hidden="true" /> Delete</button>
               <button type="button" onClick={() => setSelection({})} className="text-xs font-semibold text-ink-muted hover:underline">Clear</button>
             </div>
           </div>
         )}
 
         <div style={{ ...CARD, opacity: paged.loading && filtered.length > 0 ? 0.55 : 1, transition: "opacity 150ms" }} aria-busy={paged.loading} className="relative overflow-hidden rounded-2xl bg-white">
-          {paged.loading && filtered.length > 0 && <div role="status" className="absolute inset-x-0 top-3 z-10 flex justify-center"><span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-primary shadow-md"><Loader2 size={14} className="animate-spin" aria-hidden="true" /> Updating…</span></div>}
+          {paged.loading && filtered.length > 0 && <div role="status" className="absolute inset-x-0 top-3 z-10 flex justify-center"><span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-primary shadow-md"><Loader2 size="0.875rem" className="animate-spin" aria-hidden="true" /> Updating…</span></div>}
           <div className="overflow-x-auto">
-            <table className="ui-table w-full text-sm">
+            <table style={{ minWidth: `${2.25 + 2.5 + shownColumns.reduce((n, c) => n + (c.key === "title" ? TITLE_MIN_REM : columnRem(c.key)), 0)}rem` }} className="ui-table w-full table-fixed text-sm">
               <thead>
                 <tr style={{ background: "#F8FAFC", borderBottom: "1px solid var(--border)" }}>
                   <th scope="col" className="w-9 pb-2.5 pl-4 pr-1 pt-3 text-left align-top sm:py-2">
                     <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all submissions" style={{ accentColor: "var(--primary)" }} className="h-4 w-4 cursor-pointer rounded" />
                   </th>
                   {shownColumns.map((c) => th(c.key, c.label))}
-                  <th scope="col" className="w-12" />
+                  <th scope="col" className="w-10" />
                 </tr>
               </thead>
               <tbody>
@@ -413,7 +412,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
                       </td>
                       {shownColumns.map((c) => <td key={c.key} className="px-3 py-3.5 align-top sm:py-2.5">{c.render(p, ctx)}</td>)}
                       <td onClick={(e) => e.stopPropagation()} className="px-3 py-3.5 text-right align-top sm:py-2.5">
-                        <button type="button" onClick={() => { setActionError(""); setConfirmDelete([p.dbId]); }} aria-label={`Delete submission ${showPaperId(p.id)}`} className="text-ink-faint transition-colors hover:text-danger-ink"><Trash2 size={15} aria-hidden="true" /></button>
+                        <button type="button" onClick={() => { setActionError(""); setConfirmDelete([p.dbId]); }} aria-label={`Delete submission ${showPaperId(p.id)}`} className="text-ink-faint transition-colors hover:text-danger-ink"><Trash2 size="0.9375rem" aria-hidden="true" /></button>
                       </td>
                     </tr>
                   );
@@ -423,10 +422,10 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
             </table>
           </div>
           {paged.error && <p role="alert" className="px-6 py-4 text-sm font-semibold text-danger-ink">{paged.error} <button type="button" onClick={paged.reload} className="underline">Try again</button></p>}
-          {paged.loading && filtered.length === 0 && <p role="status" className="py-14 text-center text-sm text-ink-faint"><span className="inline-flex items-center gap-2"><Loader2 size={16} className="animate-spin" aria-hidden="true" /> Loading the submissions…</span></p>}
+          {paged.loading && filtered.length === 0 && <p role="status" className="py-14 text-center text-sm text-ink-faint"><span className="inline-flex items-center gap-2"><Loader2 size="1rem" className="animate-spin" aria-hidden="true" /> Loading the submissions…</span></p>}
           {!paged.loading && !paged.error && filtered.length === 0 && (
             <div className="py-14 text-center">
-              <FileText size={28} aria-hidden="true" className="mx-auto mb-2 text-line-strong" />
+              <FileText size="1.75rem" aria-hidden="true" className="mx-auto mb-2 text-line-strong" />
               <p className="text-sm text-ink-faint">{emptyHint}</p>
             </div>
           )}
@@ -440,7 +439,7 @@ export function ChairSubmissionsPage({ slug }: { slug: string }) {
 
       <Dialog open={confirmDelete !== null} onClose={() => { if (!busy) setConfirmDelete(null); }} title="Delete Submission(s)" size="sm">
         <div className="mb-5 flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-danger-soft"><AlertTriangle size={18} aria-hidden="true" className="text-danger-ink" /></div>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-danger-soft"><AlertTriangle size="1.125rem" aria-hidden="true" className="text-danger-ink" /></div>
           <p className="text-sm leading-relaxed text-ink-soft">{(confirmDelete?.length ?? 0) === 1 ? "Are you sure you want to delete this submission? This cannot be undone." : `Are you sure you want to delete these ${confirmDelete?.length ?? 0} submissions? This cannot be undone.`}</p>
         </div>
         {actionError && confirmDelete && <p role="alert" className="mb-3 text-sm font-semibold text-danger-ink">{actionError}</p>}

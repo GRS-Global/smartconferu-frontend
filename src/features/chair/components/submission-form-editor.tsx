@@ -31,9 +31,9 @@ export function SubmissionFormEditor({ initial, stored, onSave, busy }: { initia
   const iconBtn = "flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-primary-soft hover:text-primary disabled:opacity-30";
   return (
     <section style={CARD} className="rounded-2xl bg-white p-6">
-      <h2 className="flex items-center gap-2 text-base font-extrabold text-navy"><ClipboardList size={16} aria-hidden="true" className="text-primary" /> Submission form</h2>
+      <h2 className="flex items-center gap-2 text-base font-extrabold text-navy"><ClipboardList size="1rem" aria-hidden="true" className="text-primary" /> Submission form</h2>
       <p className="mb-4 mt-0.5 text-xs text-ink-faint">What authors fill in when they submit. The fields below are fixed; add your own questions after them.</p>
-      <div className="mb-4 flex flex-wrap gap-1.5">{FIXED.map((f) => <span key={f} className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-ink-soft"><Lock size={10} aria-hidden="true" /> {f}</span>)}</div>
+      <div className="mb-4 flex flex-wrap gap-1.5">{FIXED.map((f) => <span key={f} className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[0.6875rem] font-semibold text-ink-soft"><Lock size="0.625rem" aria-hidden="true" /> {f}</span>)}</div>
       <h3 className="mb-2 text-sm font-extrabold text-navy">Your extra questions</h3>
       {rows.length === 0 && <p className="rounded-xl border-[1.5px] border-dashed border-line py-6 text-center text-sm text-ink-muted">No extra questions.</p>}
       <ul className="space-y-3">
@@ -49,9 +49,9 @@ export function SubmissionFormEditor({ initial, stored, onSave, busy }: { initia
               <label className="mt-2 flex items-center gap-2 text-xs font-semibold text-ink-soft"><input type="checkbox" checked={r.required} onChange={(e) => patch(r.key, { required: e.target.checked })} /> Required</label>
             </div>
             <div className="flex items-start gap-1">
-              <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move question ${i + 1} up`} className={iconBtn}><ArrowUp size={14} aria-hidden="true" /></button>
-              <button type="button" disabled={i === rows.length - 1} onClick={() => move(i, 1)} aria-label={`Move question ${i + 1} down`} className={iconBtn}><ArrowDown size={14} aria-hidden="true" /></button>
-              <button type="button" onClick={() => setRows((l) => l.filter((x) => x.key !== r.key))} aria-label={`Delete question ${i + 1}`} className={`${iconBtn} hover:bg-danger-soft hover:text-danger-ink`}><Trash2 size={14} aria-hidden="true" /></button>
+              <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move question ${i + 1} up`} className={iconBtn}><ArrowUp size="0.875rem" aria-hidden="true" /></button>
+              <button type="button" disabled={i === rows.length - 1} onClick={() => move(i, 1)} aria-label={`Move question ${i + 1} down`} className={iconBtn}><ArrowDown size="0.875rem" aria-hidden="true" /></button>
+              <button type="button" onClick={() => setRows((l) => l.filter((x) => x.key !== r.key))} aria-label={`Delete question ${i + 1}`} className={`${iconBtn} hover:bg-danger-soft hover:text-danger-ink`}><Trash2 size="0.875rem" aria-hidden="true" /></button>
             </div>
           </li>
         ))}
@@ -59,8 +59,8 @@ export function SubmissionFormEditor({ initial, stored, onSave, busy }: { initia
       {bad && <p role="alert" className="mt-3 text-xs font-medium text-danger-ink">Every question needs a name, and a choice needs at least two options.</p>}
       <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
         {!stored && <span className="mr-auto text-xs font-semibold text-warning-ink">Run migration 0028_conference_settings.sql to save the form.</span>}
-        {rows.length > 0 && <Button variant="ghost" onClick={() => setRows([])}><RotateCcw size={14} aria-hidden="true" /> Remove all</Button>}
-        <Button variant="outline" disabled={rows.length >= 30} onClick={() => setRows((l) => [...l, { key: ++uid, id: `q-${Date.now().toString(36)}${uid}`, type: "short_text", label: "", required: false, optionsText: "" }])}><Plus size={14} aria-hidden="true" /> Add question</Button>
+        {rows.length > 0 && <Button variant="ghost" onClick={() => setRows([])}><RotateCcw size="0.875rem" aria-hidden="true" /> Remove all</Button>}
+        <Button variant="outline" disabled={rows.length >= 30} onClick={() => setRows((l) => [...l, { key: ++uid, id: `q-${Date.now().toString(36)}${uid}`, type: "short_text", label: "", required: false, optionsText: "" }])}><Plus size="0.875rem" aria-hidden="true" /> Add question</Button>
         <Button disabled={busy || !stored || bad || !changed} title={changed ? undefined : "No changes to save"} onClick={() => onSave(serialize(rows))}>{busy ? "Saving…" : "Save form"}</Button>
       </div>
     </section>

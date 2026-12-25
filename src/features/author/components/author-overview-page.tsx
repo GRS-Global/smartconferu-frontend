@@ -135,10 +135,10 @@ export function AuthorOverviewPage({ slug }: { slug: string }) {
         {/* 3 · To-do (60%) + key dates (40%), or the wrap-up once it's over */}
         {closed && !finished ? (
           <section style={{ ...CARD, ...rise(2) }} className="hd-rise flex items-center gap-4 rounded-2xl bg-white p-5">
-            <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-ink-soft"><Lock size={18} /></span>
+            <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-ink-soft"><Lock size="1.125rem" /></span>
             <div>
-              <div className="text-[15px] font-extrabold text-navy">{conference.acronym} has been archived by the chairs</div>
-              <p className="mt-0.5 text-[13px] text-ink-muted">New submissions are closed. Your papers stay here, and the chairs can reopen the conference.</p>
+              <div className="text-[0.9375rem] font-extrabold text-navy">{conference.acronym} has been archived by the chairs</div>
+              <p className="mt-0.5 text-[0.8125rem] text-ink-muted">New submissions are closed. Your papers stay here, and the chairs can reopen the conference.</p>
             </div>
           </section>
         ) : finished ? (
@@ -169,16 +169,16 @@ export function AuthorOverviewPage({ slug }: { slug: string }) {
         <section aria-label="Your submissions" style={rise(3)} className="hd-rise flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="text-[17px] font-extrabold text-navy">Your submissions <span className="font-semibold text-ink-faint">({attention.length})</span></h2>
+              <h2 className="text-[1.0625rem] font-extrabold text-navy">Your submissions <span className="font-semibold text-ink-faint">({attention.length})</span></h2>
               {rows.length > 0 && (
-                <p className="mt-0.5 text-[12.5px] text-ink-muted">
+                <p className="mt-0.5 text-[0.7813rem] text-ink-muted">
                   Papers that need you come first{doneCount > 0 ? ` · ${doneCount} finished paper${doneCount === 1 ? "" : "s"} (registered or not accepted) ${doneCount === 1 ? "is" : "are"} in My Submissions` : ""}.
                 </p>
               )}
             </div>
             {rows.length > 0 && allDest && (
-              <Link href={allDest.href} className="inline-flex items-center gap-0.5 text-[13px] font-bold text-primary hover:underline">
-                {rows.length > OVERVIEW_CARDS ? `View all ${rows.length}` : "View all"} <ChevronRight size={14} aria-hidden="true" />
+              <Link href={allDest.href} className="inline-flex items-center gap-0.5 text-[0.8125rem] font-bold text-primary hover:underline">
+                {rows.length > OVERVIEW_CARDS ? `View all ${rows.length}` : "View all"} <ChevronRight size="0.875rem" aria-hidden="true" />
               </Link>
             )}
           </div>
@@ -186,9 +186,9 @@ export function AuthorOverviewPage({ slug }: { slug: string }) {
             <EmptySubmissions acronym={conference.acronym} finished={closed} newHref={newHref} />
           ) : attention.length === 0 ? (
             <div style={CARD} className="flex flex-col items-center gap-2 rounded-2xl bg-white px-6 py-8 text-center">
-              <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-success-soft"><Check size={18} className="text-success-ink" /></span>
+              <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-success-soft"><Check size="1.125rem" className="text-success-ink" /></span>
               <p className="text-sm font-bold text-navy">Nothing needs you here</p>
-              <p className="text-[13px] text-ink-muted">All {rows.length} of your papers are finished. You&apos;ll find them in My Submissions.</p>
+              <p className="text-[0.8125rem] text-ink-muted">All {rows.length} of your papers are finished. You&apos;ll find them in My Submissions.</p>
             </div>
           ) : (
             attention.slice(0, OVERVIEW_CARDS).map((row, i) => <SubmissionCard key={row.sub.dbId} row={row} index={i} />)

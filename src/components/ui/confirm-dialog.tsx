@@ -33,11 +33,11 @@ export function ConfirmDialog({ title, message, confirmLabel = "Delete", tone = 
       >
         <div className="ui-modal-head flex items-center justify-between rounded-t-2xl px-6 py-4">
           <h3 id={`${uid}-title`} className="text-base font-bold text-navy">{title}</h3>
-          <button type="button" onClick={onClose} aria-label="Close" className="cursor-pointer text-ink-faint transition-colors hover:text-slate-600"><X size={18} aria-hidden="true" /></button>
+          <button type="button" onClick={onClose} aria-label="Close" className="cursor-pointer text-ink-faint transition-colors hover:text-slate-600"><X size="1.125rem" aria-hidden="true" /></button>
         </div>
         <div className="p-6">
           <div className="flex items-start gap-3">
-            <div style={{ background: soft }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"><AlertTriangle size={18} aria-hidden="true" style={{ color }} /></div>
+            <div style={{ background: soft }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"><AlertTriangle size="1.125rem" aria-hidden="true" style={{ color }} /></div>
             <p className="text-sm leading-relaxed text-ink-soft">{message}</p>
           </div>
           {children && <div className="mt-5">{children}</div>}

@@ -32,7 +32,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
           >
             {o.label}
             {o.count !== undefined && (
-              <span className={cn("rounded-full px-1.5 py-px text-[10.5px]", on ? "bg-white/20 text-white" : "bg-muted text-ink-muted")}>{o.count}</span>
+              <span className={cn("rounded-full px-1.5 py-px text-[0.6563rem]", on ? "bg-white/20 text-white" : "bg-muted text-ink-muted")}>{o.count}</span>
             )}
           </button>
         );

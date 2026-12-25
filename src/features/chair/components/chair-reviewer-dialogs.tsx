@@ -13,7 +13,7 @@ import type { ChairReviewer } from "@/types/chair";
 export type ReviewerAction = { type: "remind" | "extend" | "message" | "remove"; reviewer: ChairReviewer };
 
 const REMIND_NOTE = "Just a friendly nudge — your review of this paper is still pending. Thank you for your help!";
-const LABEL = "mb-1.5 block text-[13px] font-semibold text-ink-soft";
+const LABEL = "mb-1.5 block text-[0.8125rem] font-semibold text-ink-soft";
 const AREA = "w-full resize-none rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary-soft placeholder:text-ink-faint";
 
 const CFG = {
@@ -57,7 +57,7 @@ function ActionForm({ action, paperLabel, onClose, onConfirm, busy, error }: { a
         <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button className={action.type === "remove" ? "bg-danger hover:bg-danger" : undefined} disabled={busy || !valid} onClick={() => onConfirm({ text: text.trim(), date })}>{busy ? "Saving…" : cfg.confirm}</Button>
       </div>
-      <p className="mt-3 text-[11px] text-ink-faint">{paperLabel} · the reviewer is emailed about this.</p>
+      <p className="mt-3 text-[0.6875rem] text-ink-faint">{paperLabel} · the reviewer is emailed about this.</p>
     </>
   );
 }
@@ -95,7 +95,7 @@ export function FixRequestDialog({ open, paperLabel, onClose, onConfirm, busy, e
             <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
             <Button disabled={busy || !issue.trim() || !fixBy || fixBy < min} onClick={() => onConfirm({ issue: issue.trim(), fixBy })}>{busy ? "Saving…" : "Send request"}</Button>
           </div>
-          <p className="mt-3 text-[11px] text-ink-faint">The paper&apos;s corresponding authors are emailed.</p>
+          <p className="mt-3 text-[0.6875rem] text-ink-faint">The paper&apos;s corresponding authors are emailed.</p>
         </>
       )}
     </Dialog>

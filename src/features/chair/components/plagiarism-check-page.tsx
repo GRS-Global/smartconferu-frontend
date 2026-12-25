@@ -123,7 +123,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
     </ConferenceShell>
   );
   if (!data.screening.plagiarism) {
-    return shell(<div className="p-8"><div style={CARD} className="mx-auto max-w-xl rounded-2xl bg-white px-6 py-14 text-center"><Lock size={26} aria-hidden="true" className="mx-auto mb-3 text-ink-faint" /><h2 className="text-base font-bold text-navy">Plagiarism Check is turned off for this conference</h2><p className="mb-4 mt-1 text-sm text-ink-muted">Turn it on in Conference Settings › Submissions › Paper Screening.</p><a href={`/chair/${e}/settings/submissions`} className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white"><Settings2 size={14} aria-hidden="true" /> Open Screening Settings</a></div></div>);
+    return shell(<div className="p-8"><div style={CARD} className="mx-auto max-w-xl rounded-2xl bg-white px-6 py-14 text-center"><Lock size="1.625rem" aria-hidden="true" className="mx-auto mb-3 text-ink-faint" /><h2 className="text-base font-bold text-navy">Plagiarism Check is turned off for this conference</h2><p className="mb-4 mt-1 text-sm text-ink-muted">Turn it on in Conference Settings › Submissions › Paper Screening.</p><a href={`/chair/${e}/settings/submissions`} className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white"><Settings2 size="0.875rem" aria-hidden="true" /> Open Screening Settings</a></div></div>);
   }
 
   const versionsOf = (p: ChairPaper) => Math.max(p.versions, (files[p.dbId] ?? []).length, 1);
@@ -414,7 +414,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
         onClick={(ev) => { if (latest && count > 1 && !isControl(ev.target)) toggleRow(p.dbId); }}
         {...(latest ? pick.row(p.dbId) : {})}
         style={{ background: !latest ? "var(--canvas)" : isSel ? "var(--primary-soft)" : isMoved(p) ? "#FFFBEB" : "#FFFFFF", cursor: latest && count > 1 ? "pointer" : "default" }}
-        className="[&>td]:border-b [&>td]:border-line [&>td]:px-2 min-[1500px]:[&>td]:px-3 [&>td]:py-3 [&>td]:align-middle hover:[&>td]:bg-[#FAFAFF]"
+        className="[&>td]:border-b [&>td]:border-line [&>td]:px-2 min-[93.75rem]:[&>td]:px-3 [&>td]:py-3 [&>td]:align-middle hover:[&>td]:bg-[#FAFAFF]"
       >
         <td className="text-center">{latest && selectable(x) && <SelectBox label={`Select ${showPaperId(p.id)}`} checked={isSel} {...pick.box(p.dbId)} />}</td>
         <td><IdCell numberOnly paper={p} n={n} latest={latest} count={count} open={open.has(p.dbId)} onToggle={() => toggleRow(p.dbId)} onOpenCheck={() => router.push(checkHref(p))} openTitle="Open this paper's plagiarism check" /></td>
@@ -425,14 +425,14 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
             ? <span className="text-xs text-ink-faint">Not required</span>
             : (
               <button type="button" onClick={() => setReportOf({ paper: p, n })} title="See the initial check report" style={{ color: ic.color, background: ic.bg }} className="inline-flex min-h-7 max-w-full cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-left text-xs font-bold leading-tight hover:opacity-80">
-                {ic.key === "passed" ? <Check size={12} strokeWidth={3} aria-hidden="true" /> : <Clock size={12} aria-hidden="true" />} {ic.key === "pending" ? "Not decided" : ic.label} <Info size={11} aria-hidden="true" className="opacity-70" />
+                {ic.key === "passed" ? <Check size="0.75rem" strokeWidth={3} aria-hidden="true" /> : <Clock size="0.75rem" aria-hidden="true" />} {ic.key === "pending" ? "Not decided" : ic.label} <Info size="0.6875rem" aria-hidden="true" className="opacity-70" />
               </button>
             )}
         </td>
         {v.waiting ? (
           <td colSpan={4}>
-            <span className="inline-flex items-center gap-1.5 text-xs text-ink-faint"><Clock size={12} aria-hidden="true" /> {waitingText}</span>
-            {initialSent && <span className="mt-1 block pl-[18px] text-[11px] font-semibold text-ink-muted">Author emailed {initialSent}{initialDue ? ` · new version due ${initialDue}` : ""}</span>}
+            <span className="inline-flex items-center gap-1.5 text-xs text-ink-faint"><Clock size="0.75rem" aria-hidden="true" /> {waitingText}</span>
+            {initialSent && <span className="mt-1 block pl-[1.125rem] text-[0.6875rem] font-semibold text-ink-muted">Author emailed {initialSent}{initialDue ? ` · new version due ${initialDue}` : ""}</span>}
           </td>
         ) : (
           <>
@@ -443,15 +443,15 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
                 {editable && !working[p.dbId] && v.reports.length < MAX_REPORT_FILES && (
                   <label style={{ border: "1.5px dashed var(--border-strong)" }} className="relative flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold text-ink-soft hover:border-primary hover:text-primary">
                     <input type="file" accept=".pdf,application/pdf" multiple={MAX_REPORT_FILES - v.reports.length > 1} aria-label={`Upload report for ${showPaperId(p.id)}`} className="sr-only" onChange={chooseFiles} />
-                    <Upload size={13} aria-hidden="true" /> {v.reports.length ? "Add another file" : "Upload report"} <span className="font-normal text-ink-faint">({v.reports.length}/{MAX_REPORT_FILES})</span>
+                    <Upload size="0.8125rem" aria-hidden="true" /> {v.reports.length ? "Add another file" : "Upload report"} <span className="font-normal text-ink-faint">({v.reports.length}/{MAX_REPORT_FILES})</span>
                   </label>
                 )}
                 {shownReports.map((name) => (
                   <span key={name} style={{ border: "1px solid var(--border)" }} className="flex w-full items-center rounded-md bg-white">
-                    <span title={name} className="flex h-8 min-w-0 flex-1 items-center gap-1.5 pl-2.5 pr-1 text-xs font-semibold text-primary"><FileText size={13} aria-hidden="true" className="hidden shrink-0 min-[1280px]:block" /> <span className="flex-1 truncate text-left">{reportShortName(name)}</span></span>
-                    <button type="button" onClick={() => viewReport(p, n, name)} aria-label={`View ${reportShortName(name)}`} title="View" className="inline-flex h-8 w-6 min-[1280px]:w-7 cursor-pointer items-center justify-center text-ink-muted hover:text-primary"><Eye size={13} aria-hidden="true" /></button>
-                    <button type="button" onClick={() => void openReport(p, n, name)} aria-label={`Download ${reportShortName(name)}`} title="Download" className="inline-flex h-8 w-6 min-[1280px]:w-7 cursor-pointer items-center justify-center text-ink-muted hover:text-primary"><Download size={13} aria-hidden="true" /></button>
-                    {editable && v.decision === "pending" && <button type="button" onClick={() => removeReport(p, n, name)} aria-label={`Remove ${reportShortName(name)}`} title="Remove this file" className="h-8 cursor-pointer px-1 min-[1280px]:px-1.5 text-ink-faint hover:text-danger-ink"><X size={13} aria-hidden="true" /></button>}
+                    <span title={name} className="flex h-8 min-w-0 flex-1 items-center gap-1.5 pl-2.5 pr-1 text-xs font-semibold text-primary"><FileText size="0.8125rem" aria-hidden="true" className="hidden shrink-0 min-[80rem]:block" /> <span className="flex-1 truncate text-left">{reportShortName(name)}</span></span>
+                    <button type="button" onClick={() => viewReport(p, n, name)} aria-label={`View ${reportShortName(name)}`} title="View" className="inline-flex h-8 w-6 min-[80rem]:w-7 cursor-pointer items-center justify-center text-ink-muted hover:text-primary"><Eye size="0.8125rem" aria-hidden="true" /></button>
+                    <button type="button" onClick={() => void openReport(p, n, name)} aria-label={`Download ${reportShortName(name)}`} title="Download" className="inline-flex h-8 w-6 min-[80rem]:w-7 cursor-pointer items-center justify-center text-ink-muted hover:text-primary"><Download size="0.8125rem" aria-hidden="true" /></button>
+                    {editable && v.decision === "pending" && <button type="button" onClick={() => removeReport(p, n, name)} aria-label={`Remove ${reportShortName(name)}`} title="Remove this file" className="h-8 cursor-pointer px-1 min-[80rem]:px-1.5 text-ink-faint hover:text-danger-ink"><X size="0.8125rem" aria-hidden="true" /></button>}
                   </span>
                 ))}
                 {!editable && !v.reports.length && <span className="block text-center text-xs text-ink-faint">—</span>}
@@ -462,7 +462,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
               {editable ? (
                 <>
                   <DecisionSelect label={`Decision for ${showPaperId(p.id)}`} value={v.decision} options={PLAG_DECISIONS} onChange={(d) => decide(p, n, d)} />
-                  {!v.has && v.decision === "pending" && <div className="mt-1 text-[11px] text-ink-faint">Upload the report first</div>}
+                  {!v.has && v.decision === "pending" && <div className="mt-1 text-[0.6875rem] text-ink-faint">Upload the report first</div>}
                   <DecisionWarning decision={v.decision} noReport={!v.has} />
                   {isMoved(p) && <MovedNote />}
                 </>
@@ -499,7 +499,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
         )}
       />
       <BulkBar count={selected.length} options={PLAG_DECISIONS} onPick={planBulk} onClear={() => setSelected([])}>
-        <button type="button" onClick={() => void downloadSelected()} className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg bg-white/15 px-2.5 text-xs font-bold hover:bg-white/25"><Download size={13} aria-hidden="true" /> Download for iThenticate (ZIP)</button>
+        <button type="button" onClick={() => void downloadSelected()} className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg bg-white/15 px-2.5 text-xs font-bold hover:bg-white/25"><Download size="0.8125rem" aria-hidden="true" /> Download for iThenticate (ZIP)</button>
       </BulkBar>
       {paged.loading && list.length > 0 && <div role="status" className="px-1 pb-1 text-xs font-semibold text-primary">Updating…</div>}
       {/* eslint-disable-next-line react-hooks/refs -- the jobs only run later, in an effect */}
@@ -530,7 +530,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
           {/* Papers that haven't cleared the initial check: hidden until the chair opens them, with their check status. */}
           {(notPassedShown.length > 0 || (notPassedCount > 0 && !showNot && f.initial === "all" && f.decision === "all" && f.report === "all" && f.figures === "all" && f.email === "all")) && (
             <>
-              <tr><td colSpan={9} style={{ background: "var(--canvas)" }} className="border-y border-line px-3 py-2.5"><button type="button" onClick={() => setShowNot((o) => !o)} aria-expanded={showNot} className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-navy"><ChevronRight size={14} aria-hidden="true" style={{ transform: showNot ? "rotate(90deg)" : "none" }} className="transition-transform" /> Initial check not cleared <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-ink-soft">{showNot || f.initial !== "all" ? notPassedShown.length : notPassedCount}</span><span className="font-medium text-ink-faint">With the author, on hold, rejected or still waiting · {showNot ? "click to hide" : "click to show"}</span></button></td></tr>
+              <tr><td colSpan={9} style={{ background: "var(--canvas)" }} className="border-y border-line px-3 py-2.5"><button type="button" onClick={() => setShowNot((o) => !o)} aria-expanded={showNot} className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-navy"><ChevronRight size="0.875rem" aria-hidden="true" style={{ transform: showNot ? "rotate(90deg)" : "none" }} className="transition-transform" /> Initial check not cleared <span className="rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] text-ink-soft">{showNot || f.initial !== "all" ? notPassedShown.length : notPassedCount}</span><span className="font-medium text-ink-faint">With the author, on hold, rejected or still waiting · {showNot ? "click to hide" : "click to show"}</span></button></td></tr>
               {(showNot || f.initial !== "all") && notPassedShown.map((x) => (
                 <Fragment key={`np-${x.p.dbId}`}>
                   {row(x, x.count)}

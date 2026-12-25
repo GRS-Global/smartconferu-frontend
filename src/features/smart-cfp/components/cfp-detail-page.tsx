@@ -24,9 +24,9 @@ import "./smart-cfp.css";
    need the backend (submit, register, report) do nothing yet. */
 
 const CARD = "rounded-[22px] border border-border bg-white";
-const LABEL = "sc-mono text-[10px] font-bold tracking-[0.14em] text-ink-faint";
+const LABEL = "sc-mono text-[0.625rem] font-bold tracking-[0.14em] text-ink-faint";
 const STAMP_TILT = [-7, 5, -3, 8, -5];
-const SCROLL = "scroll-mt-[calc(var(--site-nav-h,72px)+80px)]";
+const SCROLL = "scroll-mt-[calc(var(--site-nav-h,4.5rem)+80px)]";
 const AVATAR_TONES = ["from-violet-500 to-indigo-600", "from-fuchsia-500 to-violet-600", "from-sky-500 to-indigo-600", "from-emerald-500 to-teal-600", "from-amber-500 to-orange-600", "from-rose-500 to-pink-600"];
 const TOPICS_SHOWN = 3;
 const PROGRAMME_SHOWN = 4;
@@ -69,7 +69,7 @@ function SectionHead({ n, title, children }: { n: number; title: string; childre
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="flex flex-col gap-1.5">
         <span className="sc-index">{String(n).padStart(2, "0")} —</span>
-        <h2 className="sc-display m-0 text-[28px] font-semibold leading-tight">{title}</h2>
+        <h2 className="sc-display m-0 text-[1.75rem] font-semibold leading-tight">{title}</h2>
       </div>
       {children}
     </div>
@@ -92,8 +92,8 @@ function PersonCard({ p, i, speaker }: { p: Person; i: number; speaker: boolean 
       <Avatar name={p.name} i={i} size={speaker ? 64 : 52} />
       <div className="min-w-0">
         <div className="truncate font-semibold">{p.name}</div>
-        <div className="truncate text-[13px] text-ink-soft">{p.affiliation}</div>
-        {p.role && <div className={`mt-1 text-[13px] ${speaker ? "italic text-ink" : "sc-mono text-[11px] font-bold tracking-[0.08em] text-primary"}`}>{speaker ? `“${p.role}”` : p.role.toUpperCase()}</div>}
+        <div className="truncate text-[0.8125rem] text-ink-soft">{p.affiliation}</div>
+        {p.role && <div className={`mt-1 text-[0.8125rem] ${speaker ? "italic text-ink" : "sc-mono text-[0.6875rem] font-bold tracking-[0.08em] text-primary"}`}>{speaker ? `“${p.role}”` : p.role.toUpperCase()}</div>}
       </div>
     </li>
   );
@@ -111,8 +111,8 @@ function RemindCard({ call }: { call: SmartCall }) {
 
   if (done) {
     return (
-      <div id="remind" className={`${CARD} flex scroll-mt-[calc(var(--site-nav-h,72px)+80px)] flex-col items-start gap-3 px-6 py-5`}>
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-success-soft text-success-ink"><Check size={20} aria-hidden="true" /></span>
+      <div id="remind" className={`${CARD} flex scroll-mt-[calc(var(--site-nav-h,4.5rem)+80px)] flex-col items-start gap-3 px-6 py-5`}>
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-success-soft text-success-ink"><Check size="1.25rem" aria-hidden="true" /></span>
         <div className="font-semibold">You&apos;re on the list</div>
         <p className="m-0 text-sm leading-relaxed text-ink-soft">We&apos;ll email {email} 3 days before: {picked.join(", ").toLowerCase()}.{digest ? " You'll also get the monthly CFP digest." : ""}</p>
         <button type="button" onClick={() => setDone(false)} className="text-sm font-semibold text-primary hover:underline">Change reminders</button>
@@ -120,26 +120,26 @@ function RemindCard({ call }: { call: SmartCall }) {
     );
   }
   return (
-    <form id="remind" onSubmit={submit} className={`${CARD} flex scroll-mt-[calc(var(--site-nav-h,72px)+80px)] flex-col gap-4 px-6 py-5`}>
-      <div className="flex items-center gap-2.5"><Bell size={18} className="text-primary" aria-hidden="true" /><span className="font-semibold">Remind me about</span></div>
+    <form id="remind" onSubmit={submit} className={`${CARD} flex scroll-mt-[calc(var(--site-nav-h,4.5rem)+80px)] flex-col gap-4 px-6 py-5`}>
+      <div className="flex items-center gap-2.5"><Bell size="1.125rem" className="text-primary" aria-hidden="true" /><span className="font-semibold">Remind me about</span></div>
       {upcoming.length === 0 ? <p className="m-0 text-sm text-ink-soft">All of this call&apos;s dates have passed.</p> : (
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
           <legend className="sr-only">Dates to be reminded about</legend>
           {upcoming.map((d) => (
-            <label key={d.label} className="flex items-start gap-2.5 text-[14px]">
-              <input type="checkbox" checked={picked.includes(d.label)} onChange={() => setPicked(picked.includes(d.label) ? picked.filter((x) => x !== d.label) : [...picked, d.label])} className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[var(--primary)]" />
-              <span><span className="font-medium">{d.label}</span><span className="block text-[12px] text-ink-soft">{shortDate(d.date)}</span></span>
+            <label key={d.label} className="flex items-start gap-2.5 text-[0.875rem]">
+              <input type="checkbox" checked={picked.includes(d.label)} onChange={() => setPicked(picked.includes(d.label) ? picked.filter((x) => x !== d.label) : [...picked, d.label])} className="mt-0.5 h-[1.125rem] w-[1.125rem] shrink-0 accent-[var(--primary)]" />
+              <span><span className="font-medium">{d.label}</span><span className="block text-[0.75rem] text-ink-soft">{shortDate(d.date)}</span></span>
             </label>
           ))}
         </fieldset>
       )}
-      <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-ink-soft">Your email
+      <label className="flex flex-col gap-1.5 text-[0.8125rem] font-semibold text-ink-soft">Your email
         <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@university.edu" className="sc-field !h-11 font-normal" />
       </label>
-      <label className="flex items-start gap-2.5 text-[13px] text-ink-soft"><input type="checkbox" checked={digest} onChange={(e) => setDigest(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--primary)]" />Send me the monthly digest of new calls in {call.subject}</label>
-      <label className="flex items-start gap-2.5 text-[13px] text-ink-soft"><input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--primary)]" />Send me conference news and offers</label>
+      <label className="flex items-start gap-2.5 text-[0.8125rem] text-ink-soft"><input type="checkbox" checked={digest} onChange={(e) => setDigest(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--primary)]" />Send me the monthly digest of new calls in {call.subject}</label>
+      <label className="flex items-start gap-2.5 text-[0.8125rem] text-ink-soft"><input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--primary)]" />Send me conference news and offers</label>
       <button type="submit" disabled={upcoming.length === 0 || picked.length === 0} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-navy text-sm font-semibold text-white transition-colors hover:bg-primary disabled:opacity-40 disabled:hover:bg-navy">
-        <Bell size={16} aria-hidden="true" /> Remind me 3 days before
+        <Bell size="1rem" aria-hidden="true" /> Remind me 3 days before
       </button>
     </form>
   );
@@ -167,12 +167,12 @@ function Route({ dates, multiDay, call }: { dates: KeyDate[]; multiDay: boolean;
     <>
       {/* wide screens: a horizontal line */}
       <div className="relative mx-6 hidden pb-2 pt-14 md:block">
-        <div className="absolute left-0 right-0 top-[67px] h-[3px] rounded-full bg-border" />
-        <div className="rt-fill absolute left-0 top-[67px] h-[3px] rounded-full" style={{ "--to": `${pct}%`, background: "linear-gradient(90deg, var(--primary), var(--primary-light))" } as CSSProperties} />
-        <div className="rt-fly absolute top-[34px] -translate-x-1/2" style={{ "--to": `${pct}%` } as CSSProperties}>
+        <div className="absolute left-0 right-0 top-[4.1875rem] h-[0.1875rem] rounded-full bg-border" />
+        <div className="rt-fill absolute left-0 top-[4.1875rem] h-[0.1875rem] rounded-full" style={{ "--to": `${pct}%`, background: "linear-gradient(90deg, var(--primary), var(--primary-light))" } as CSSProperties} />
+        <div className="rt-fly absolute top-[2.125rem] -translate-x-1/2" style={{ "--to": `${pct}%` } as CSSProperties}>
           <span className="rt-plane flex flex-col items-center">
-            <span className="sc-mono mb-1 whitespace-nowrap rounded-md bg-navy px-1.5 py-0.5 text-[10px] font-bold tracking-[0.1em] text-white">TODAY</span>
-            <Send size={20} className="rotate-45 text-primary" aria-hidden="true" />
+            <span className="sc-mono mb-1 whitespace-nowrap rounded-md bg-navy px-1.5 py-0.5 text-[0.625rem] font-bold tracking-[0.1em] text-white">TODAY</span>
+            <Send size="1.25rem" className="rotate-45 text-primary" aria-hidden="true" />
           </span>
         </div>
         <ol className="relative m-0 flex list-none justify-between p-0">
@@ -182,12 +182,12 @@ function Route({ dates, multiDay, call }: { dates: KeyDate[]; multiDay: boolean;
             return (
               <li key={d.label} className="flex w-0 flex-col items-center" style={{ zIndex: 1 }}>
                 <span className={`flex h-7 w-7 items-center justify-center rounded-full border-[3px] bg-white ${d.event ? "border-navy bg-navy text-white" : done ? "border-primary bg-primary text-white" : isNext ? "border-amber-500 text-amber-600" : "border-border-strong text-ink-faint"}`}>
-                  {d.event ? <Flag size={12} aria-hidden="true" /> : done ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : <span className="h-2 w-2 rounded-full bg-current" />}
+                  {d.event ? <Flag size="0.75rem" aria-hidden="true" /> : done ? <Check size="0.8125rem" strokeWidth={3} aria-hidden="true" /> : <span className="h-2 w-2 rounded-full bg-current" />}
                 </span>
-                <div className={`mt-3 flex w-[150px] flex-col gap-1 ${i === 0 ? "translate-x-[61px] text-left" : i === n - 1 ? "-translate-x-[61px] text-right" : "text-center"}`}>
-                  <span className={`sc-mono text-[10px] font-bold tracking-[0.12em] ${done ? "text-primary" : isNext ? "text-warning-ink" : d.event ? "text-ink" : "text-ink-faint"}`}>{state(d).toUpperCase()}</span>
-                  <span className="text-[14px] font-semibold leading-snug">{d.label}</span>
-                  <span className="text-[13px] text-ink-soft">{when(d)}</span>
+                <div className={`mt-3 flex w-[9.375rem] flex-col gap-1 ${i === 0 ? "translate-x-[61px] text-left" : i === n - 1 ? "-translate-x-[61px] text-right" : "text-center"}`}>
+                  <span className={`sc-mono text-[0.625rem] font-bold tracking-[0.12em] ${done ? "text-primary" : isNext ? "text-warning-ink" : d.event ? "text-ink" : "text-ink-faint"}`}>{state(d).toUpperCase()}</span>
+                  <span className="text-[0.875rem] font-semibold leading-snug">{d.label}</span>
+                  <span className="text-[0.8125rem] text-ink-soft">{when(d)}</span>
                 </div>
               </li>
             );
@@ -196,18 +196,18 @@ function Route({ dates, multiDay, call }: { dates: KeyDate[]; multiDay: boolean;
       </div>
       {/* narrow screens: a vertical line */}
       <ol className="relative m-0 flex list-none flex-col gap-5 p-0 pl-10 md:hidden">
-        <span className="absolute bottom-3 left-[13px] top-3 w-[3px] rounded-full bg-border" aria-hidden="true" />
+        <span className="absolute bottom-3 left-[0.8125rem] top-3 w-[0.1875rem] rounded-full bg-border" aria-hidden="true" />
         {dates.map((d) => {
           const done = daysLeft(d.date) < 0;
           const isNext = d === next;
           return (
             <li key={d.label} className="relative">
               <span className={`absolute -left-10 top-0 flex h-7 w-7 items-center justify-center rounded-full border-[3px] bg-white ${d.event ? "border-navy bg-navy text-white" : done ? "border-primary bg-primary text-white" : isNext ? "border-amber-500 text-amber-600" : "border-border-strong text-ink-faint"}`}>
-                {d.event ? <Flag size={12} aria-hidden="true" /> : done ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : <span className="h-2 w-2 rounded-full bg-current" />}
+                {d.event ? <Flag size="0.75rem" aria-hidden="true" /> : done ? <Check size="0.8125rem" strokeWidth={3} aria-hidden="true" /> : <span className="h-2 w-2 rounded-full bg-current" />}
               </span>
-              <span className={`sc-mono text-[10px] font-bold tracking-[0.12em] ${done ? "text-primary" : isNext ? "text-warning-ink" : "text-ink-faint"}`}>{state(d).toUpperCase()}</span>
+              <span className={`sc-mono text-[0.625rem] font-bold tracking-[0.12em] ${done ? "text-primary" : isNext ? "text-warning-ink" : "text-ink-faint"}`}>{state(d).toUpperCase()}</span>
               <div className="font-semibold">{d.label}</div>
-              <div className="text-[13px] text-ink-soft">{when(d)}</div>
+              <div className="text-[0.8125rem] text-ink-soft">{when(d)}</div>
             </li>
           );
         })}
@@ -235,7 +235,7 @@ export function CfpDetailPage({ slug, fontClass }: { slug: string; fontClass: st
     });
   }, [slug]);
 
-  if (call === undefined) return <div className={`${fontClass} min-h-screen bg-canvas`}><SiteHeader /><div className="sc-night h-[520px]" /></div>;
+  if (call === undefined) return <div className={`${fontClass} min-h-screen bg-canvas`}><SiteHeader /><div className="sc-night h-[32.5rem]" /></div>;
   if (call === null) {
     return (
       <div className={`${fontClass} min-h-screen bg-canvas text-ink`}>
@@ -285,20 +285,20 @@ function LookSwitcher({ value, onChange, colour, onColour, background, onBackgro
   return (
     <>
     {open && (
-      <div className="fixed bottom-[76px] left-1/2 z-40 w-[min(560px,calc(100vw-24px))] -translate-x-1/2 rounded-[20px] border border-white/10 bg-[#0b1020]/95 p-4 text-white shadow-[0_20px_40px_-12px_rgba(0,0,0,.6)] backdrop-blur">
-        <div className="mb-3 text-[13px] font-semibold text-slate-200">Page colour <span className="font-normal text-slate-400">· organizers pick this when posting</span></div>
+      <div className="fixed bottom-[4.75rem] left-1/2 z-40 w-[min(560px,calc(100vw-1.5rem))] -translate-x-1/2 rounded-[20px] border border-white/10 bg-[#0b1020]/95 p-4 text-white shadow-[0_20px_40px_-12px_rgba(0,0,0,.6)] backdrop-blur">
+        <div className="mb-3 text-[0.8125rem] font-semibold text-slate-200">Page colour <span className="font-normal text-slate-400">· organizers pick this when posting</span></div>
         <ColourPicker value={colour} background={background} look={value} onChange={onColour} dark />
-        <div className="mb-3 mt-4 text-[13px] font-semibold text-slate-200">Page background</div>
+        <div className="mb-3 mt-4 text-[0.8125rem] font-semibold text-slate-200">Page background</div>
         <BackgroundPicker value={background} look={value} onChange={onBackground} dark />
       </div>
     )}
-    <div role="group" aria-label="Design preview: page look" className="fixed bottom-4 left-1/2 z-40 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-full border border-white/10 bg-[#0b1020]/95 p-1.5 pl-4 text-white shadow-[0_20px_40px_-12px_rgba(0,0,0,.6)] backdrop-blur">
-      <span className="sc-mono mr-1 hidden text-[10px] font-bold tracking-[0.16em] text-violet-200 sm:inline">PREVIEW LOOK</span>
+    <div role="group" aria-label="Design preview: page look" className="fixed bottom-4 left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-full border border-white/10 bg-[#0b1020]/95 p-1.5 pl-4 text-white shadow-[0_20px_40px_-12px_rgba(0,0,0,.6)] backdrop-blur">
+      <span className="sc-mono mr-1 hidden text-[0.625rem] font-bold tracking-[0.16em] text-violet-200 sm:inline">PREVIEW LOOK</span>
       {TEMPLATES.map((t) => (
-        <button key={t.id} type="button" aria-pressed={value === t.id} onClick={() => onChange(t.id)} className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold transition-colors ${value === t.id ? "bg-white text-[#2e1065]" : "text-slate-300 hover:bg-white/10 hover:text-white"}`}>{t.name}</button>
+        <button key={t.id} type="button" aria-pressed={value === t.id} onClick={() => onChange(t.id)} className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[0.8125rem] font-semibold transition-colors ${value === t.id ? "bg-white text-[#2e1065]" : "text-slate-300 hover:bg-white/10 hover:text-white"}`}>{t.name}</button>
       ))}
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`ml-1 inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-white/15 px-3.5 text-[13px] font-semibold transition-colors ${open ? "bg-white text-[#0b1020]" : "text-slate-200 hover:bg-white/10"}`}>
-        <Palette size={15} aria-hidden="true" />Colour<span className="h-3.5 w-3.5 rounded-full border border-white/50" style={{ background: colour ?? LOOK_COLOUR[value] }} aria-hidden="true" /><span className="-ml-1 h-3.5 w-3.5 rounded-full border border-slate-400" style={{ background: pageBackground(background, value) }} aria-hidden="true" />
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`ml-1 inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-white/15 px-3.5 text-[0.8125rem] font-semibold transition-colors ${open ? "bg-white text-[#0b1020]" : "text-slate-200 hover:bg-white/10"}`}>
+        <Palette size="0.9375rem" aria-hidden="true" />Colour<span className="h-3.5 w-3.5 rounded-full border border-white/50" style={{ background: colour ?? LOOK_COLOUR[value] }} aria-hidden="true" /><span className="-ml-1 h-3.5 w-3.5 rounded-full border border-slate-400" style={{ background: pageBackground(background, value) }} aria-hidden="true" />
       </button>
     </div>
     </>
@@ -371,7 +371,7 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
       {template === "spotlight" ? <SpotlightHero {...hero} /> : template === "classic" ? <ClassicHero {...hero} /> : template === "tech" ? <TechHero {...hero} /> : template === "life" ? <LifeHero {...hero} /> : template === "editorial" ? <EditorialHero {...hero} /> : <BoardingHero {...hero} />}
 
       {/* The route */}
-      <div className={template === "classic" || template === "editorial" ? "mx-auto mt-10 max-w-[1240px] px-6 sm:px-8" : "relative z-[1] mx-auto -mt-20 max-w-[1240px] px-6 sm:px-8"}>
+      <div className={template === "classic" || template === "editorial" ? "mx-auto mt-10 max-w-[77.5rem] px-6 sm:px-8" : "relative z-[1] mx-auto -mt-20 max-w-[77.5rem] px-6 sm:px-8"}>
         <section data-rise className={`${CARD} px-6 pb-8 pt-7 shadow-[0_30px_60px_-30px_rgba(11,16,32,.35)] sm:px-8`}>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="sc-display m-0 text-2xl font-semibold">Where this call is now</h2>
@@ -383,40 +383,40 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
 
       {/* Section nav (sticks to the top while you read) */}
       <nav aria-label="Sections" className="sticky top-[var(--site-nav-h,72px)] z-20 mt-8 border-y border-border bg-canvas/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1240px] gap-1 overflow-x-auto px-6 py-2 sm:px-8">
+        <div className="mx-auto flex max-w-[77.5rem] gap-1 overflow-x-auto px-6 py-2 sm:px-8">
           {sections.map(([id, label], i) => (
             <a key={id} href={`#${id}`} aria-current={active === id ? "true" : undefined} className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${active === id ? "bg-navy text-white" : "text-ink-soft hover:bg-white hover:text-ink"}`}>
-              <span className="sc-mono text-[10px] opacity-60">{String(i + 1).padStart(2, "0")}</span>{label}
+              <span className="sc-mono text-[0.625rem] opacity-60">{String(i + 1).padStart(2, "0")}</span>{label}
             </a>
           ))}
         </div>
       </nav>
 
-      <main className="mx-auto flex max-w-[1240px] flex-wrap items-start gap-10 px-6 pb-16 pt-10 sm:px-8">
-        <div className="flex min-w-0 flex-[999_1_620px] flex-col gap-16">
+      <main className="mx-auto flex max-w-[77.5rem] flex-wrap items-start gap-10 px-6 pb-16 pt-10 sm:px-8">
+        <div className="flex min-w-0 flex-[999_1_38.75rem] flex-col gap-16">
           {/* 01 About */}
           <section id="overview" data-rise className={`flex ${SCROLL} flex-col gap-6`}>
             <SectionHead n={ids.indexOf("overview") + 1} title="About the conference" />
-            <p className="sc-display m-0 text-[22px] leading-[1.5] text-ink">{call.about[0]}</p>
+            <p className="sc-display m-0 text-[1.375rem] leading-[1.5] text-ink">{call.about[0]}</p>
             {call.about.length > 1 && (aboutOpen
-              ? call.about.slice(1).map((p) => <p key={p.slice(0, 24)} className="m-0 text-[17px] leading-[1.75] text-ink-soft">{p}</p>)
-              : <button type="button" onClick={() => setAboutOpen(true)} className="inline-flex items-center gap-1 self-start text-[15px] font-semibold text-primary hover:underline">Read more <ChevronDown size={16} aria-hidden="true" /></button>)}
+              ? call.about.slice(1).map((p) => <p key={p.slice(0, 24)} className="m-0 text-[1.0625rem] leading-[1.75] text-ink-soft">{p}</p>)
+              : <button type="button" onClick={() => setAboutOpen(true)} className="inline-flex items-center gap-1 self-start text-[0.9375rem] font-semibold text-primary hover:underline">Read more <ChevronDown size="1rem" aria-hidden="true" /></button>)}
             <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-[18px] border border-border bg-border sm:grid-cols-4">
               {[[String(days), days === 1 ? "Day" : "Days"], [String(call.tracks.length), call.tracks.length === 1 ? "Session track" : "Session tracks"], [String(topicCount), "Research topics"], [String(call.indexing.length), call.indexing.length === 1 ? "Index" : "Indexes"]].map(([v, k]) => (
-                <div key={k} className="flex flex-col-reverse bg-white px-5 py-4"><dt className="text-[13px] text-ink-soft">{k}</dt><dd className="sc-display m-0 text-[30px] font-semibold text-primary">{v}</dd></div>
+                <div key={k} className="flex flex-col-reverse bg-white px-5 py-4"><dt className="text-[0.8125rem] text-ink-soft">{k}</dt><dd className="sc-display m-0 text-[1.875rem] font-semibold text-primary">{v}</dd></div>
               ))}
             </dl>
             <div className="flex flex-col gap-2.5">
               <span className={LABEL}>FIELDS & TOPICS</span>
               <div className="flex flex-wrap gap-2">
-                <Link href={list({ subject: call.subject })} className="rounded-full bg-navy px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-primary">{call.subject}</Link>
-                {call.topics.map((t) => <Link key={t} href={list({ topic: t })} className="rounded-full border border-border-strong bg-white px-3 py-1.5 text-[13px] font-medium text-ink hover:border-primary hover:text-primary">{t}</Link>)}
+                <Link href={list({ subject: call.subject })} className="rounded-full bg-navy px-3 py-1.5 text-[0.8125rem] font-semibold text-white hover:bg-primary">{call.subject}</Link>
+                {call.topics.map((t) => <Link key={t} href={list({ topic: t })} className="rounded-full border border-border-strong bg-white px-3 py-1.5 text-[0.8125rem] font-medium text-ink hover:border-primary hover:text-primary">{t}</Link>)}
               </div>
             </div>
             <div className="flex flex-wrap gap-2.5">
-              <a href={call.website} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-xl bg-navy px-4 text-sm font-semibold text-white hover:bg-primary"><Globe size={16} aria-hidden="true" /> Official website</a>
-              <a href="#remind" className="inline-flex h-11 items-center gap-2 rounded-xl border border-border-strong bg-white px-4 text-sm font-semibold hover:border-primary hover:text-primary"><Bell size={16} aria-hidden="true" /> Subscribe to this event</a>
-              <button type="button" onClick={addConference} className="inline-flex h-11 items-center gap-2 rounded-xl border border-border-strong bg-white px-4 text-sm font-semibold hover:border-primary hover:text-primary"><CalendarPlus size={16} aria-hidden="true" /> Add to calendar</button>
+              <a href={call.website} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-xl bg-navy px-4 text-sm font-semibold text-white hover:bg-primary"><Globe size="1rem" aria-hidden="true" /> Official website</a>
+              <a href="#remind" className="inline-flex h-11 items-center gap-2 rounded-xl border border-border-strong bg-white px-4 text-sm font-semibold hover:border-primary hover:text-primary"><Bell size="1rem" aria-hidden="true" /> Subscribe to this event</a>
+              <button type="button" onClick={addConference} className="inline-flex h-11 items-center gap-2 rounded-xl border border-border-strong bg-white px-4 text-sm font-semibold hover:border-primary hover:text-primary"><CalendarPlus size="1rem" aria-hidden="true" /> Add to calendar</button>
             </div>
           </section>
 
@@ -432,13 +432,13 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
                 const tag = d.event ? "Conference" : d.kind === "registration" || d.kind === "earlybird" ? "Registration" : d.kind === "notification" ? "Result" : "Submission";
                 return (
                   <li key={d.label} className={`flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-border px-5 py-4 last:border-b-0 ${past ? "opacity-55" : ""}`}>
-                    <span className="sc-mono w-[92px] shrink-0 text-[13px] font-bold text-ink">{shortDate(d.date)}</span>
-                    <span className="min-w-[180px] flex-1">
+                    <span className="sc-mono w-[5.75rem] shrink-0 text-[0.8125rem] font-bold text-ink">{shortDate(d.date)}</span>
+                    <span className="min-w-[11.25rem] flex-1">
                       <span className="block font-semibold">{d.label}</span>
-                      <span className={`sc-mono text-[10px] font-bold tracking-[0.12em] ${d.event ? "text-ink" : "text-primary"}`}>{tag.toUpperCase()}</span>
+                      <span className={`sc-mono text-[0.625rem] font-bold tracking-[0.12em] ${d.event ? "text-ink" : "text-primary"}`}>{tag.toUpperCase()}</span>
                     </span>
-                    <span className={`text-[13px] font-semibold ${past ? "text-ink-faint" : dl <= 15 ? "text-danger-ink" : "text-ink-soft"}`}>{past ? "Passed" : dl === 0 ? "Today" : `In ${dl} ${dl === 1 ? "day" : "days"}`}</span>
-                    {!past && <button type="button" onClick={() => addDate(d)} aria-label={`Add ${d.label} to your calendar`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-strong px-3 text-[13px] font-semibold text-ink hover:border-primary hover:text-primary"><CalendarPlus size={14} aria-hidden="true" /> Add</button>}
+                    <span className={`text-[0.8125rem] font-semibold ${past ? "text-ink-faint" : dl <= 15 ? "text-danger-ink" : "text-ink-soft"}`}>{past ? "Passed" : dl === 0 ? "Today" : `In ${dl} ${dl === 1 ? "day" : "days"}`}</span>
+                    {!past && <button type="button" onClick={() => addDate(d)} aria-label={`Add ${d.label} to your calendar`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-strong px-3 text-[0.8125rem] font-semibold text-ink hover:border-primary hover:text-primary"><CalendarPlus size="0.875rem" aria-hidden="true" /> Add</button>}
                   </li>
                 );
               })}
@@ -448,16 +448,16 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
           {/* 03 Call for papers & tracks */}
           <section id="tracks" data-rise className={`flex ${SCROLL} flex-col gap-6`}>
             <SectionHead n={ids.indexOf("tracks") + 1} title="Call for papers & session tracks" />
-            <p className="m-0 text-[17px] leading-[1.75] text-ink-soft">We invite original research in {call.topics.slice(0, -1).join(", ")}{call.topics.length > 1 ? " and " : ""}{call.topics[call.topics.length - 1]}, across {call.tracks.length} {call.tracks.length === 1 ? "track" : "tracks"} and {topicCount} topics.</p>
+            <p className="m-0 text-[1.0625rem] leading-[1.75] text-ink-soft">We invite original research in {call.topics.slice(0, -1).join(", ")}{call.topics.length > 1 ? " and " : ""}{call.topics[call.topics.length - 1]}, across {call.tracks.length} {call.tracks.length === 1 ? "track" : "tracks"} and {topicCount} topics.</p>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {shownTracks.map((t, i) => {
                 const extra = t.topics.length - TOPICS_SHOWN;
                 return (
                   <div key={t.name} className="track relative flex flex-col gap-3 overflow-hidden rounded-[18px] border border-border bg-white p-6">
-                    <span className="sc-mono pointer-events-none absolute -right-2 -top-4 text-[84px] font-bold leading-none text-primary/[0.07]" aria-hidden="true">T{i + 1}</span>
-                    <span className="sc-mono text-[11px] font-bold tracking-[0.14em] text-primary">TRACK {i + 1}</span>
+                    <span className="sc-mono pointer-events-none absolute -right-2 -top-4 text-[5.25rem] font-bold leading-none text-primary/[0.07]" aria-hidden="true">T{i + 1}</span>
+                    <span className="sc-mono text-[0.6875rem] font-bold tracking-[0.14em] text-primary">TRACK {i + 1}</span>
                     <span className="sc-display text-xl font-semibold">{t.name}</span>
-                    <div className="flex flex-wrap gap-1.5 text-[13px]">
+                    <div className="flex flex-wrap gap-1.5 text-[0.8125rem]">
                       {(allTracks ? t.topics : t.topics.slice(0, TOPICS_SHOWN)).map((x) => <span key={x} className="rounded-full bg-primary-soft px-2.5 py-1 font-medium text-primary">{x}</span>)}
                       {!allTracks && extra > 0 && <span className="rounded-full border border-dashed border-primary-soft-border px-2.5 py-1 font-semibold text-ink-soft">+{extra} more</span>}
                     </div>
@@ -467,7 +467,7 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
             </div>
             {(call.tracks.length > 4 || hiddenTopics > 0) && (
               <button type="button" onClick={() => setAllTracks(!allTracks)} className="inline-flex h-11 items-center gap-2 self-start rounded-xl border border-border-strong bg-white px-4 text-sm font-semibold hover:border-primary hover:text-primary">
-                {allTracks ? "Show fewer topics" : "View all tracks & topics"}<ChevronDown size={16} className={allTracks ? "rotate-180" : ""} aria-hidden="true" />
+                {allTracks ? "Show fewer topics" : "View all tracks & topics"}<ChevronDown size="1rem" className={allTracks ? "rotate-180" : ""} aria-hidden="true" />
               </button>
             )}
           </section>
@@ -479,7 +479,7 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
               <ol className="m-0 flex list-none flex-col gap-0 rounded-[20px] border border-border bg-white p-0 px-5 py-2">
                 {(fullProgramme ? call.programme : call.programme.slice(0, PROGRAMME_SHOWN)).map((p) => (
                   <li key={p.title} className="flex items-center gap-4 border-b border-dashed border-border py-3 last:border-b-0">
-                    <span className="sc-mono inline-flex w-[58px] shrink-0 items-center gap-1 text-[13px] font-bold text-primary"><Clock size={13} aria-hidden="true" />{p.time}</span>
+                    <span className="sc-mono inline-flex w-[3.625rem] shrink-0 items-center gap-1 text-[0.8125rem] font-bold text-primary"><Clock size="0.8125rem" aria-hidden="true" />{p.time}</span>
                     <span className="font-medium">{p.title}</span>
                   </li>
                 ))}
@@ -489,10 +489,10 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
               </ol>
               <div className="flex flex-col gap-4">
                 <div className="sc-night flex flex-col gap-3 rounded-[20px] p-5 text-white">
-                  <span className="sc-mono text-[11px] font-bold tracking-[0.14em] text-[var(--primary-light)]">AT A GLANCE</span>
+                  <span className="sc-mono text-[0.6875rem] font-bold tracking-[0.14em] text-[var(--primary-light)]">AT A GLANCE</span>
                   <div className="grid grid-cols-3 gap-2 text-center">
                     {[[days, days === 1 ? "day" : "days"], [call.tracks.length, call.tracks.length === 1 ? "track" : "tracks"], [topicCount, "topics"]].map(([v, k]) => (
-                      <div key={String(k)} className="rounded-xl bg-white/5 py-3"><div className="sc-display text-[28px] font-semibold leading-none">{v}</div><div className="mt-1 text-[12px] text-slate-400">{k}</div></div>
+                      <div key={String(k)} className="rounded-xl bg-white/5 py-3"><div className="sc-display text-[1.75rem] font-semibold leading-none">{v}</div><div className="mt-1 text-[0.75rem] text-slate-400">{k}</div></div>
                     ))}
                   </div>
                 </div>
@@ -501,8 +501,8 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
                     <span className={LABEL}>SUSTAINABLE DEVELOPMENT GOALS</span>
                     <ul className="m-0 mt-3 flex list-none flex-wrap gap-2 p-0">
                       {call.sdgs.map((g) => (
-                        <li key={g} className="inline-flex items-center gap-2 rounded-full border border-border py-1 pl-1 pr-3 text-[13px] font-medium">
-                          <span className="sc-mono flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[12px] font-bold text-white">{g}</span>{SDG_NAMES[g]}
+                        <li key={g} className="inline-flex items-center gap-2 rounded-full border border-border py-1 pl-1 pr-3 text-[0.8125rem] font-medium">
+                          <span className="sc-mono flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[0.75rem] font-bold text-white">{g}</span>{SDG_NAMES[g]}
                         </li>
                       ))}
                     </ul>
@@ -540,12 +540,12 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
               ))}
             </div>
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
-              {call.rules.map((r) => <li key={r} className="flex gap-3 text-[16px] leading-relaxed text-ink-soft"><CircleCheck size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />{r}</li>)}
+              {call.rules.map((r) => <li key={r} className="flex gap-3 text-[1rem] leading-relaxed text-ink-soft"><CircleCheck size="1.25rem" className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />{r}</li>)}
             </ul>
             <div className="flex flex-wrap gap-2.5">
               {[["Paper template", ".docx"], ["LaTeX template", ".zip"], ["Full CFP brochure", ".pdf"]].map(([f, ext]) => (
                 <a key={f} href="#" data-cursor="Get" className="group inline-flex h-12 items-center gap-3 rounded-[14px] border border-border-strong bg-white pl-3 pr-4 text-sm font-semibold text-ink transition-colors hover:border-primary">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-soft text-primary"><FileText size={16} aria-hidden="true" /></span>{f}<span className="sc-mono text-[11px] text-ink-faint">{ext}</span><Download size={15} className="text-ink-faint transition-transform group-hover:translate-y-0.5" aria-hidden="true" />
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-soft text-primary"><FileText size="1rem" aria-hidden="true" /></span>{f}<span className="sc-mono text-[0.6875rem] text-ink-faint">{ext}</span><Download size="0.9375rem" className="text-ink-faint transition-transform group-hover:translate-y-0.5" aria-hidden="true" />
                 </a>
               ))}
             </div>
@@ -554,13 +554,13 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
           {/* Publication & indexing */}
           <section id="publication" data-rise className={`flex ${SCROLL} flex-col gap-6`}>
             <SectionHead n={ids.indexOf("publication") + 1} title="Indexed in" />
-            <p className="m-0 text-[17px] leading-[1.75] text-ink-soft">{call.publication}</p>
+            <p className="m-0 text-[1.0625rem] leading-[1.75] text-ink-soft">{call.publication}</p>
             <div className="flex flex-wrap gap-5 py-2">
               {call.indexing.map((ix, i) => (
-                <span key={ix} className="flex h-[118px] w-[118px] flex-col items-center justify-center rounded-full border-[3px] border-double border-primary/70 text-center text-primary" style={{ transform: `rotate(${STAMP_TILT[i % STAMP_TILT.length]}deg)` }}>
-                  <span className="sc-mono text-[9px] font-bold tracking-[0.2em] opacity-70">INDEXED</span>
-                  <span className="sc-mono px-2 text-[14px] font-bold leading-tight">{ix.toUpperCase()}</span>
-                  <span className="sc-mono text-[9px] font-bold tracking-[0.2em] opacity-70">★ {call.start.slice(0, 4)} ★</span>
+                <span key={ix} className="flex h-[7.375rem] w-[7.375rem] flex-col items-center justify-center rounded-full border-[3px] border-double border-primary/70 text-center text-primary" style={{ transform: `rotate(${STAMP_TILT[i % STAMP_TILT.length]}deg)` }}>
+                  <span className="sc-mono text-[0.5625rem] font-bold tracking-[0.2em] opacity-70">INDEXED</span>
+                  <span className="sc-mono px-2 text-[0.875rem] font-bold leading-tight">{ix.toUpperCase()}</span>
+                  <span className="sc-mono text-[0.5625rem] font-bold tracking-[0.2em] opacity-70">★ {call.start.slice(0, 4)} ★</span>
                 </span>
               ))}
             </div>
@@ -585,22 +585,22 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
                 const early = currency === "inr" ? f.earlyInr : f.earlyUsd;
                 return (
                   <div key={f.category} className={`fare flex flex-col gap-2 rounded-[18px] border bg-white p-6 ${i === 0 ? "border-primary-soft-border" : "border-border"}`}>
-                    <div className="flex items-center justify-between gap-2"><span className="font-semibold">{f.category}</span>{i === 0 && <span className="sc-mono rounded bg-primary-soft px-1.5 py-0.5 text-[10px] font-bold tracking-[0.1em] text-primary">MOST COMMON</span>}</div>
+                    <div className="flex items-center justify-between gap-2"><span className="font-semibold">{f.category}</span>{i === 0 && <span className="sc-mono rounded bg-primary-soft px-1.5 py-0.5 text-[0.625rem] font-bold tracking-[0.1em] text-primary">MOST COMMON</span>}</div>
                     {early && earlyBird ? (
                       <div className="flex flex-wrap items-end gap-x-3">
-                        <span className="sc-display text-[36px] font-semibold leading-none">{early}</span>
-                        <span className="pb-1 text-[15px] text-ink-faint line-through">{regular}</span>
-                        <span className="sc-mono w-full pt-1 text-[10px] font-bold tracking-[0.1em] text-warning-ink">EARLY BIRD · THEN {regular}</span>
+                        <span className="sc-display text-[2.25rem] font-semibold leading-none">{early}</span>
+                        <span className="pb-1 text-[0.9375rem] text-ink-faint line-through">{regular}</span>
+                        <span className="sc-mono w-full pt-1 text-[0.625rem] font-bold tracking-[0.1em] text-warning-ink">EARLY BIRD · THEN {regular}</span>
                       </div>
-                    ) : <span className="sc-display text-[36px] font-semibold leading-none">{regular}</span>}
-                    <span className="text-[13px] text-ink-soft">{f.mode}</span>
+                    ) : <span className="sc-display text-[2.25rem] font-semibold leading-none">{regular}</span>}
+                    <span className="text-[0.8125rem] text-ink-soft">{f.mode}</span>
                   </div>
                 );
               })}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="m-0 text-sm text-ink-soft">{call.feeNote}</p>
-              {regOpen && <a href="#" data-cursor="Register" className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"><Ticket size={16} aria-hidden="true" /> Register to attend</a>}
+              {regOpen && <a href="#" data-cursor="Register" className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"><Ticket size="1rem" aria-hidden="true" /> Register to attend</a>}
             </div>
           </section>
 
@@ -610,19 +610,19 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
             <div className="grid overflow-hidden rounded-[22px] border border-border bg-white md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
               <div className="flex flex-col gap-2.5 p-7">
                 <span className="sc-display text-xl font-semibold">{call.venue.name}</span>
-                <span className="text-[15px] leading-relaxed text-ink-soft">{call.venue.address}</span>
-                <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold"><MapPin size={15} className="text-primary" aria-hidden="true" /><span><PlaceName parts={[call.city]} country={call.country} empty="Online" /></span></span>
-                <span className="text-[15px] text-ink-soft">{call.venue.note}</span>
-                {call.mode !== "Online" && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${call.venue.name}, ${call.venue.address}`)}`} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary hover:underline">Open in Maps <ArrowUpRight size={15} aria-hidden="true" /></a>}
+                <span className="text-[0.9375rem] leading-relaxed text-ink-soft">{call.venue.address}</span>
+                <span className="inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold"><MapPin size="0.9375rem" className="text-primary" aria-hidden="true" /><span><PlaceName parts={[call.city]} country={call.country} empty="Online" /></span></span>
+                <span className="text-[0.9375rem] text-ink-soft">{call.venue.note}</span>
+                {call.mode !== "Online" && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${call.venue.name}, ${call.venue.address}`)}`} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-primary hover:underline">Open in Maps <ArrowUpRight size="0.9375rem" aria-hidden="true" /></a>}
               </div>
               {/* a drawn map: streets, a river, and the pin */}
-              <div aria-hidden="true" className="sc-map relative min-h-[220px] overflow-hidden bg-[#eef0f7]" style={{ backgroundImage: "linear-gradient(#fff 3px, transparent 3px), linear-gradient(90deg, #fff 3px, transparent 3px)", backgroundSize: "56px 56px" }}>
+              <div aria-hidden="true" className="sc-map relative min-h-[13.75rem] overflow-hidden bg-[#eef0f7]" style={{ backgroundImage: "linear-gradient(#fff 3px, transparent 3px), linear-gradient(90deg, #fff 3px, transparent 3px)", backgroundSize: "56px 56px" }}>
                 <div className="absolute -left-10 top-[58%] h-10 w-[140%] -rotate-12 bg-[#dbe4ff]" />
                 <div className="absolute left-[18%] top-0 h-full w-3 rotate-[20deg] bg-white" />
                 <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full">
                   <span className="absolute left-1/2 top-full h-3 w-8 -translate-x-1/2 rounded-full bg-black/15 blur-[2px]" />
                   <span className="sc-live absolute left-1/2 top-full h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/25" />
-                  <MapPin size={44} className="relative fill-primary text-white drop-shadow-lg" />
+                  <MapPin size="2.75rem" className="relative fill-primary text-white drop-shadow-lg" />
                 </div>
               </div>
             </div>
@@ -630,19 +630,19 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
         </div>
 
         {/* Side: deadline, reminders, quick info, organizer */}
-        <aside className="flex w-full flex-col gap-5 lg:w-[340px] lg:shrink-0">
+        <aside className="flex w-full flex-col gap-5 lg:w-[21.25rem] lg:shrink-0">
           <div className="sc-night flex flex-col gap-4 rounded-[22px] p-6 text-white">
-            <span className="sc-mono text-[11px] font-bold tracking-[0.16em] text-amber-300">{call.deadlineFor.toUpperCase()} DEADLINE</span>
+            <span className="sc-mono text-[0.6875rem] font-bold tracking-[0.16em] text-amber-300">{call.deadlineFor.toUpperCase()} DEADLINE</span>
             <div className="grid grid-cols-3 gap-2 text-center">
               {([["DAYS", countdown?.d], ["HRS", countdown?.h], ["MIN", countdown?.m]] as const).map(([k, v]) => (
                 <div key={k} className="flex flex-col items-center gap-1.5 rounded-xl bg-white/5 py-3">
                   <SplitFlap text={v === undefined ? "" : String(v).padStart(2, "0")} length={2} size="md" tone={k === "DAYS" ? "amber" : "light"} />
-                  <span className="sc-mono text-[10px] tracking-[0.14em] text-slate-400">{k}</span>
+                  <span className="sc-mono text-[0.625rem] tracking-[0.14em] text-slate-400">{k}</span>
                 </div>
               ))}
             </div>
             <div className="text-sm text-slate-300">{shortDate(call.deadline)} · 23:59 {call.timeZone}</div>
-            <a href="#" data-cursor="Submit" className="sc-keep-light flex h-12 items-center justify-center gap-2 rounded-xl bg-white font-bold text-[var(--primary-deep)] transition-colors hover:bg-[var(--primary-soft)]"><Send size={16} aria-hidden="true" /> Submit via Smartconferu</a>
+            <a href="#" data-cursor="Submit" className="sc-keep-light flex h-12 items-center justify-center gap-2 rounded-xl bg-white font-bold text-[var(--primary-deep)] transition-colors hover:bg-[var(--primary-soft)]"><Send size="1rem" aria-hidden="true" /> Submit via Smartconferu</a>
           </div>
 
           <RemindCard call={call} />
@@ -660,19 +660,19 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
             <span className={LABEL}>ORGANIZER</span>
             <div className="flex items-center gap-3">
               <span className="sc-display flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-soft text-lg font-semibold text-primary">{call.organizer.charAt(0)}</span>
-              <div className="min-w-0 flex-1"><div className="font-semibold leading-snug">{call.organizer}</div>{call.verified && <div className="inline-flex items-center gap-1 text-[13px] text-success-ink"><BadgeCheck size={14} aria-hidden="true" /> Verified</div>}</div>
+              <div className="min-w-0 flex-1"><div className="font-semibold leading-snug">{call.organizer}</div>{call.verified && <div className="inline-flex items-center gap-1 text-[0.8125rem] text-success-ink"><BadgeCheck size="0.875rem" aria-hidden="true" /> Verified</div>}</div>
             </div>
             <div className="flex flex-col gap-2 border-t border-border pt-4 text-sm">
-              <span className="inline-flex items-center gap-2"><User size={15} className="text-ink-faint" aria-hidden="true" /><span className="text-ink-soft">Contact:</span><span className="font-semibold">{call.contact.name}</span></span>
-              <a href={`mailto:${call.contact.email}?subject=${encodeURIComponent(`Enquiry about ${call.acronym}`)}`} className="inline-flex min-w-0 items-center gap-2 font-semibold text-primary hover:underline"><Mail size={15} className="shrink-0" aria-hidden="true" /><span className="truncate">{call.contact.email}</span></a>
+              <span className="inline-flex items-center gap-2"><User size="0.9375rem" className="text-ink-faint" aria-hidden="true" /><span className="text-ink-soft">Contact:</span><span className="font-semibold">{call.contact.name}</span></span>
+              <a href={`mailto:${call.contact.email}?subject=${encodeURIComponent(`Enquiry about ${call.acronym}`)}`} className="inline-flex min-w-0 items-center gap-2 font-semibold text-primary hover:underline"><Mail size="0.9375rem" className="shrink-0" aria-hidden="true" /><span className="truncate">{call.contact.email}</span></a>
             </div>
           </div>
 
-          <div className="flex flex-col items-center gap-1.5 text-[13px] text-ink-soft">
+          <div className="flex flex-col items-center gap-1.5 text-[0.8125rem] text-ink-soft">
             <span>Last updated {shortDate(call.updated)}</span>
             <span className="flex gap-3">
-              <a href="#" className="inline-flex items-center gap-1 hover:text-primary hover:underline"><Pencil size={12} aria-hidden="true" /> Suggest an edit</a>
-              <a href="#" className="inline-flex items-center gap-1 hover:text-primary hover:underline"><Flag size={12} aria-hidden="true" /> Report an issue</a>
+              <a href="#" className="inline-flex items-center gap-1 hover:text-primary hover:underline"><Pencil size="0.75rem" aria-hidden="true" /> Suggest an edit</a>
+              <a href="#" className="inline-flex items-center gap-1 hover:text-primary hover:underline"><Flag size="0.75rem" aria-hidden="true" /> Report an issue</a>
             </span>
           </div>
         </aside>
@@ -680,10 +680,10 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
 
       {/* Keep exploring: what next, similar events, browse pages */}
       <section aria-labelledby="explore-title" className="border-t border-border bg-white">
-        <div className="mx-auto flex max-w-[1240px] flex-col gap-10 px-6 py-14 sm:px-8">
+        <div className="mx-auto flex max-w-[77.5rem] flex-col gap-10 px-6 py-14 sm:px-8">
           <div className="flex flex-col gap-1.5">
-            <span className="sc-mono text-[11px] font-bold tracking-[0.16em] text-primary">KEEP EXPLORING</span>
-            <h2 id="explore-title" className="sc-display m-0 text-[30px] font-semibold leading-tight">Find what&apos;s next</h2>
+            <span className="sc-mono text-[0.6875rem] font-bold tracking-[0.16em] text-primary">KEEP EXPLORING</span>
+            <h2 id="explore-title" className="sc-display m-0 text-[1.875rem] font-semibold leading-tight">Find what&apos;s next</h2>
           </div>
 
           <div className="flex flex-wrap gap-2.5">
@@ -694,7 +694,7 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
               [`Happening in ${monthLabel(month)}`, list({ month })],
               ["All open calls", "/smart-cfp#results"],
             ].map(([label, href, country]) => (
-              <Link key={href} href={href} className="group inline-flex h-11 items-center gap-2 rounded-full border border-border-strong px-4 text-sm font-semibold transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary"><span>{country ? <>Conferences in <CountryName country={country} /></> : label}</span><ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></Link>
+              <Link key={href} href={href} className="group inline-flex h-11 items-center gap-2 rounded-full border border-border-strong px-4 text-sm font-semibold transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary"><span>{country ? <>Conferences in <CountryName country={country} /></> : label}</span><ArrowRight size="0.9375rem" className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></Link>
             ))}
           </div>
 
@@ -710,12 +710,12 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
                         <span className="rounded-md bg-white px-2 py-1 text-ink">{s.type}</span>
                         <span className={`sc-mono ${sl <= 15 ? "text-danger-ink" : "text-primary"}`}>{sl} DAYS LEFT</span>
                       </div>
-                      <h4 className="sc-display m-0 line-clamp-2 text-[18px] font-semibold leading-snug"><Link href={`/smart-cfp/${s.slug}`} data-cursor="View" className="hover:text-primary">{s.title}</Link></h4>
-                      <div className="flex flex-col gap-1 text-[13px] text-ink-soft">
-                        <span className="inline-flex items-center gap-1.5"><CalendarPlus size={14} aria-hidden="true" />{dateSpan(s)}</span>
-                        <span className="inline-flex items-center gap-1.5"><MapPin size={14} aria-hidden="true" /><span><PlaceName parts={[s.city]} country={s.country} empty="Online" /></span></span>
+                      <h4 className="sc-display m-0 line-clamp-2 text-[1.125rem] font-semibold leading-snug"><Link href={`/smart-cfp/${s.slug}`} data-cursor="View" className="hover:text-primary">{s.title}</Link></h4>
+                      <div className="flex flex-col gap-1 text-[0.8125rem] text-ink-soft">
+                        <span className="inline-flex items-center gap-1.5"><CalendarPlus size="0.875rem" aria-hidden="true" />{dateSpan(s)}</span>
+                        <span className="inline-flex items-center gap-1.5"><MapPin size="0.875rem" aria-hidden="true" /><span><PlaceName parts={[s.city]} country={s.country} empty="Online" /></span></span>
                       </div>
-                      <Link href={`/smart-cfp/${s.slug}`} className="mt-auto inline-flex h-10 items-center justify-center gap-1.5 rounded-[11px] bg-navy text-sm font-semibold text-white hover:bg-primary">View details <ArrowRight size={14} aria-hidden="true" /></Link>
+                      <Link href={`/smart-cfp/${s.slug}`} className="mt-auto inline-flex h-10 items-center justify-center gap-1.5 rounded-[11px] bg-navy text-sm font-semibold text-white hover:bg-primary">View details <ArrowRight size="0.875rem" aria-hidden="true" /></Link>
                     </article>
                   );
                 })}

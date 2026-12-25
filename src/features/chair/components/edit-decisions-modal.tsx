@@ -20,9 +20,9 @@ function TypeButton({ type, active, onClick }: { type: DecisionType; active: boo
       <span aria-hidden="true" style={{ background: active ? "#FFFFFF" : type.color }} className="h-2.5 w-2.5 shrink-0 rounded-full" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-bold">{type.label}</span>
-        <span style={{ color: active ? "rgba(255,255,255,0.85)" : "var(--ink-faint)" }} className="mt-0.5 block text-[10px] font-semibold">{OUTCOME_LABEL[type.outcome]}</span>
+        <span style={{ color: active ? "rgba(255,255,255,0.85)" : "var(--ink-faint)" }} className="mt-0.5 block text-[0.625rem] font-semibold">{OUTCOME_LABEL[type.outcome]}</span>
       </span>
-      {active && <Check size={14} aria-hidden="true" className="shrink-0" />}
+      {active && <Check size="0.875rem" aria-hidden="true" className="shrink-0" />}
     </button>
   );
 }
@@ -57,8 +57,8 @@ export function EditDecisionsModal({ types, papers, currentTypeOf, settingsHref,
         {types.map((t) => <TypeButton key={t.id} type={t} active={typeId === t.id} onClick={() => setTypeId(t.id)} />)}
         {types.length === 0 && <p className="rounded-lg bg-canvas px-3 py-2.5 text-xs leading-relaxed text-ink-faint">No decision types set up yet. <Link href={settingsHref} className="font-semibold text-primary hover:underline">Add them in Settings › Decision</Link></p>}
       </div>
-      {picked && STAGE.includes(picked.outcome) && <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-canvas px-3 py-2.5 text-xs text-ink-muted"><Info size={13} aria-hidden="true" className="shrink-0" /> This only moves the selected papers to “{picked.label}”. No email is sent.</p>}
-      {picked && !STAGE.includes(picked.outcome) && <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-canvas px-3 py-2.5 text-xs text-ink-muted"><Info size={13} aria-hidden="true" className="shrink-0" /> No email is sent. The decision is recorded for you only; the authors are told when you notify them.</p>}
+      {picked && STAGE.includes(picked.outcome) && <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-canvas px-3 py-2.5 text-xs text-ink-muted"><Info size="0.8125rem" aria-hidden="true" className="shrink-0" /> This only moves the selected papers to “{picked.label}”. No email is sent.</p>}
+      {picked && !STAGE.includes(picked.outcome) && <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-canvas px-3 py-2.5 text-xs text-ink-muted"><Info size="0.8125rem" aria-hidden="true" className="shrink-0" /> No email is sent. The decision is recorded for you only; the authors are told when you notify them.</p>}
       <button type="button" onClick={() => setConfirming(true)} disabled={!picked} style={{ background: picked ? "var(--primary)" : "var(--muted)", color: picked ? "#FFFFFF" : "var(--ink-faint)" }} className="w-full cursor-pointer rounded-lg py-2.5 text-sm font-bold transition-colors disabled:cursor-not-allowed">Apply</button>
     </Modal>
   );

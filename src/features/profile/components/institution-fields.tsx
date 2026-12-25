@@ -46,7 +46,7 @@ export function InstitutionPicker({ id, ariaLabel, value, onChange, placeholder 
         inputClassName={inputClassName}
         emptyHint="Not in our list — it will be used as typed and checked by our team."
       />
-      {unknown && options.length === 0 && <p className="mt-1 text-[11px] text-ink-muted">Not in our list — it will be used as typed and checked by our team.</p>}
+      {unknown && options.length === 0 && <p className="mt-1 text-[0.6875rem] text-ink-muted">Not in our list — it will be used as typed and checked by our team.</p>}
     </div>
   );
 }
@@ -123,14 +123,14 @@ export function DepartmentsPicker({ id, ariaLabel = "Departments", institution, 
     <div>
       <div className="relative">
         <div
-          className={cn("flex min-h-[46px] w-full cursor-text flex-wrap items-center gap-1.5 rounded-lg border-[1.5px] border-line bg-white px-2.5 py-1.5 text-sm focus-within:border-primary", boxClassName)}
+          className={cn("flex min-h-[2.875rem] w-full cursor-text flex-wrap items-center gap-1.5 rounded-lg border-[1.5px] border-line bg-white px-2.5 py-1.5 text-sm focus-within:border-primary", boxClassName)}
           onClick={() => { inputRef.current?.focus(); setOpen(true); }}
         >
           {value.map((d) => (
-            <span key={d} className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-full bg-primary-soft py-1 pl-2.5 pr-1.5 text-[12.5px] font-medium text-primary">
+            <span key={d} className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-full bg-primary-soft py-1 pl-2.5 pr-1.5 text-[0.7813rem] font-medium text-primary">
               <span className="truncate" title={d}>{d}</span>
               <button type="button" aria-label={`Remove ${d}`} className="shrink-0 rounded-full p-0.5 hover:bg-white/60" onMouseDown={(e) => e.preventDefault()} onClick={(e) => { e.stopPropagation(); onChange(value.filter((x) => x !== d)); }}>
-                <X size={12} aria-hidden="true" />
+                <X size="0.75rem" aria-hidden="true" />
               </button>
             </span>
           ))}
@@ -150,12 +150,12 @@ export function DepartmentsPicker({ id, ariaLabel = "Departments", institution, 
             onFocus={() => { if (closeTimer.current) clearTimeout(closeTimer.current); setOpen(true); }}
             onBlur={() => { closeTimer.current = setTimeout(() => { setOpen(false); addTyped(); }, 120); }}
             onKeyDown={onKeyDown}
-            className="min-w-[140px] flex-1 bg-transparent px-1 py-1 text-sm text-ink outline-none placeholder:text-slate-400"
+            className="min-w-[8.75rem] flex-1 bg-transparent px-1 py-1 text-sm text-ink outline-none placeholder:text-slate-400"
           />
         </div>
         {shown && (
           <ul id={listId} role="listbox" aria-multiselectable="true" className="absolute left-0 right-0 top-full z-30 mt-1 max-h-60 overflow-y-auto rounded-xl border border-line bg-white p-1 shadow-pop">
-            {options.length > 0 && !typed && <li role="presentation" className="px-3 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-[0.04em] text-ink-muted">{inst.name ? `${inst.name}’s departments` : "Departments"}</li>}
+            {options.length > 0 && !typed && <li role="presentation" className="px-3 pb-1 pt-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-ink-muted">{inst.name ? `${inst.name}’s departments` : "Departments"}</li>}
             {options.map((d, i) => {
               const on = chosen.has(normalizeDepartment(d));
               return (
@@ -166,25 +166,25 @@ export function DepartmentsPicker({ id, ariaLabel = "Departments", institution, 
                   aria-selected={on}
                   onMouseDown={(e) => { e.preventDefault(); toggle(d); }}
                   onMouseEnter={() => setActive(i)}
-                  className={cn("flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[13px]", i === activeIndex ? "bg-primary-soft text-primary" : "text-ink-soft")}
+                  className={cn("flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[0.8125rem]", i === activeIndex ? "bg-primary-soft text-primary" : "text-ink-soft")}
                 >
                   <span className={cn("flex h-4 w-4 shrink-0 items-center justify-center rounded border-[1.5px]", on ? "border-primary bg-primary text-white" : "border-line bg-white")} aria-hidden="true">
-                    {on && <Check size={11} strokeWidth={3} />}
+                    {on && <Check size="0.6875rem" strokeWidth={3} />}
                   </span>
                   <span className="min-w-0 flex-1 truncate font-semibold">{d}</span>
                 </li>
               );
             })}
             {canAddTyped && (
-              <li role="presentation" onMouseDown={(e) => { e.preventDefault(); addTyped(); }} className="cursor-pointer rounded-lg px-3 py-2 text-[13px] text-ink-soft hover:bg-primary-soft hover:text-primary">
-                Add “{typed}” <span className="text-[11px] text-ink-muted">— press Enter</span>
+              <li role="presentation" onMouseDown={(e) => { e.preventDefault(); addTyped(); }} className="cursor-pointer rounded-lg px-3 py-2 text-[0.8125rem] text-ink-soft hover:bg-primary-soft hover:text-primary">
+                Add “{typed}” <span className="text-[0.6875rem] text-ink-muted">— press Enter</span>
               </li>
             )}
           </ul>
         )}
       </div>
       {unlisted.length > 0 && inst.institutionId && (
-        <p className="mt-1 text-[11px] text-ink-muted">
+        <p className="mt-1 text-[0.6875rem] text-ink-muted">
           {unlisted.length === 1 ? `“${unlisted[0]}” is not one of this institute’s listed departments` : `${unlisted.length} are not on this institute’s list`} — used as typed and checked by our team.
         </p>
       )}

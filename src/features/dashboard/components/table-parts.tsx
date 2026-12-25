@@ -11,7 +11,7 @@ export interface Sort {
   dir: "asc" | "desc";
 }
 
-export const TH = "whitespace-nowrap px-4 py-3 text-left text-[12.5px] font-bold";
+export const TH = "whitespace-nowrap px-4 py-3 text-left text-[0.7813rem] font-bold";
 export const HEAD_BORDER = "border-b border-line";
 
 export function HeaderCell({ label, filter, className }: { label: ReactNode; filter?: ReactNode; className?: string }) {
@@ -35,7 +35,7 @@ export function SortHeader({ label, sortKey, sort, onSort, labels = ["Highest fi
       className={cn("inline-flex items-center gap-1 hover:text-navy", on && "text-primary")}
     >
       {label}
-      <Icon size={12} strokeWidth={2.6} aria-hidden="true" className={cn("shrink-0", on ? "opacity-100" : "opacity-45")} />
+      <Icon size="0.75rem" strokeWidth={2.6} aria-hidden="true" className={cn("shrink-0", on ? "opacity-100" : "opacity-45")} />
     </button>
   );
 }
@@ -45,8 +45,8 @@ export function NumberCell({ value, color, className, style }: { value: number; 
   return (
     <td style={style} className={cn("px-2 py-3.5 text-center align-top", className)}>
       {value === 0
-        ? <span className="text-[15px] font-bold text-ink-faint" aria-label="0">–</span>
-        : <span style={{ color }} className="text-[17px] font-extrabold">{value}</span>}
+        ? <span className="text-[0.9375rem] font-bold text-ink-faint" aria-label="0">–</span>
+        : <span style={{ color }} className="text-[1.0625rem] font-extrabold">{value}</span>}
     </td>
   );
 }
@@ -57,9 +57,9 @@ export function ConferenceCell({ row, note }: { row: DashboardRow; note?: ReactN
     <td className="px-4 py-3.5 align-top">
       <div className="flex flex-wrap items-center gap-2">
         <span className={cn("font-extrabold", past ? "text-ink-soft" : "text-navy")}>{row.conf.acronym}</span>
-        {row.hint.tone === "live" && <span className="rounded-full bg-danger px-1.5 py-0.5 text-[11px] font-bold text-white">Live now</span>}
+        {row.hint.tone === "live" && <span className="rounded-full bg-danger px-1.5 py-0.5 text-[0.6875rem] font-bold text-white">Live now</span>}
       </div>
-      <div className="max-w-[200px] text-[12.5px] leading-snug text-ink-muted sm:max-w-[340px]">{row.conf.name}</div>
+      <div className="max-w-[12.5rem] text-[0.7813rem] leading-snug text-ink-muted sm:max-w-[21.25rem]">{row.conf.name}</div>
       {note}
     </td>
   );
@@ -69,7 +69,7 @@ export function ConferenceCell({ row, note }: { row: DashboardRow; note?: ReactN
 export function LocationCell({ row, countryOnly }: { row: DashboardRow; countryOnly?: boolean }) {
   const c = row.conf;
   return (
-    <td className={cn("px-4 py-3.5 align-top text-ink-soft", !countryOnly && "max-w-[170px]")}>
+    <td className={cn("px-4 py-3.5 align-top text-ink-soft", !countryOnly && "max-w-[10.625rem]")}>
       <span className={cn("gap-1.5", countryOnly ? "inline-flex items-center whitespace-nowrap" : "flex items-start")}>
         <span className={cn("shrink-0", !countryOnly && "mt-0.5")}><CountryFlag code={countryCodeOf(c.country)} /></span>
         <span className="min-w-0">{!countryOnly && c.city ? `${c.city}, ${c.country}` : c.country}</span>
@@ -87,7 +87,7 @@ export function DatesCell({ row, withStatusPill }: { row: DashboardRow; withStat
       {formatDateRange(row.conf.startDate, row.conf.endDate)}
       {withStatusPill ? (
         <div className="mt-1">
-          <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", active ? "bg-success-soft text-[#15803D]" : "bg-muted text-ink-soft")}>{active ? "Active" : "Archived"}</span>
+          <span className={cn("rounded-full px-2 py-0.5 text-[0.6875rem] font-bold", active ? "bg-success-soft text-[#15803D]" : "bg-muted text-ink-soft")}>{active ? "Active" : "Archived"}</span>
         </div>
       ) : (
         <div style={{ color: TONE_COLOR[row.hint.tone] }} className="text-xs font-semibold">{row.hint.text}</div>

@@ -23,15 +23,15 @@ export function ProfileProgress() {
   const { percent } = getProfileCompleteness(ctx.state.profile);
   return percent === 100 ? (
     <Link href="/profile" title="Your profile is complete" className="hidden items-center gap-1.5 text-xs font-semibold text-success-ink hover:opacity-80 md:flex">
-      <Check size={14} strokeWidth={2.5} aria-hidden="true" /> Profile complete
+      <Check size="0.875rem" strokeWidth={2.5} aria-hidden="true" /> Profile complete
     </Link>
   ) : (
     <Link href="/profile" title="Complete your profile in My Profile" aria-label={`Profile ${percent}% complete. Complete your profile`} className="hidden items-center gap-2 rounded-full border border-primary-soft-border bg-primary-soft py-1.5 pl-3 pr-2.5 text-xs font-semibold text-navy transition-colors hover:border-primary md:flex">
       <span aria-hidden="true" className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-white"><span className="block h-full rounded-full bg-primary" style={{ width: `${percent}%` }} /></span>
       {/* Under 1280px the top bar is tight (menu + account side by side): just the bar and the percentage; the words come back on a wider screen. */}
-      <span className="min-[1280px]:hidden" aria-hidden="true">{percent}%</span>
-      <span className="hidden min-[1280px]:inline">Profile {percent}% complete</span>
-      <span className="hidden items-center gap-0.5 text-primary min-[1280px]:flex">Complete <ChevronRight size={12} aria-hidden="true" /></span>
+      <span className="min-[80rem]:hidden" aria-hidden="true">{percent}%</span>
+      <span className="hidden min-[80rem]:inline">Profile {percent}% complete</span>
+      <span className="hidden items-center gap-0.5 text-primary min-[80rem]:flex">Complete <ChevronRight size="0.75rem" aria-hidden="true" /></span>
     </Link>
   );
 }
@@ -158,7 +158,7 @@ function SignedInMenu() {
       >
         <ProfileAvatar photoUrl={profile?.photoUrl ?? ""} initials={initials} size={34} />
         {/* The ▾ that says this opens a menu; it turns over while the menu is open. */}
-        <ChevronDown size={14} aria-hidden="true" className={cn("shrink-0 text-primary transition-transform", open && "rotate-180")} />
+        <ChevronDown size="0.875rem" aria-hidden="true" className={cn("shrink-0 text-primary transition-transform", open && "rotate-180")} />
       </button>
       {open && (
         <div role="menu" aria-label="Account" className="absolute right-0 top-full z-40 mt-2 w-72 rounded-2xl border border-line bg-white p-4 shadow-xl">
@@ -167,12 +167,12 @@ function SignedInMenu() {
             <div className="min-w-0">
               <div className="truncate text-sm font-bold text-navy">{fullName || "Your account"}</div>
               <div className="truncate text-xs text-ink-muted">{email}</div>
-              {profile?.designation && <div className="truncate text-[11px] text-ink-faint">{profile.designation}</div>}
+              {profile?.designation && <div className="truncate text-[0.6875rem] text-ink-faint">{profile.designation}</div>}
             </div>
           </div>
           {AUTH_API && multi && (
             <div className="border-b border-line py-2">
-              <div className="px-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-ink-faint">Accounts</div>
+              <div className="px-2 pb-1 text-[0.6875rem] font-bold uppercase tracking-wider text-ink-faint">Accounts</div>
               {accounts.filter((a) => !a.active).map((a) => (
                 <button key={a.id} type="button" role="menuitem" onClick={() => void switchTo()} disabled={switching} title={`Switch to ${a.name}`} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-canvas disabled:cursor-wait disabled:opacity-60">
                   <ProfileAvatar photoUrl="" initials={initialsOf(a.name.split(" ")[0] ?? "", a.name.split(" ").slice(1).join(" "), a.email)} size={32} />
@@ -182,31 +182,31 @@ function SignedInMenu() {
               ))}
               {accounts.length < MAX_ACCOUNTS ? (
                 <button type="button" role="menuitem" onClick={addAccount} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-canvas">
-                  <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-line-strong text-ink-muted"><Plus size={15} /></span> Add another account
+                  <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-line-strong text-ink-muted"><Plus size="0.9375rem" /></span> Add another account
                 </button>
               ) : (
-                <p className="px-2 py-1.5 text-[11px] leading-snug text-ink-faint">You are signed in to {MAX_ACCOUNTS} accounts, the most one browser keeps. Log out of one to add another.</p>
+                <p className="px-2 py-1.5 text-[0.6875rem] leading-snug text-ink-faint">You are signed in to {MAX_ACCOUNTS} accounts, the most one browser keeps. Log out of one to add another.</p>
               )}
               {switchError && <p role="alert" className="px-2 pt-1 text-xs font-medium text-danger-ink">{switchError}</p>}
             </div>
           )}
           <div className="border-b border-line py-2">
             <Link href="/profile" role="menuitem" onClick={close} className={cn("flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-sm font-medium transition-colors hover:bg-canvas", pathname.startsWith("/profile") ? "text-primary" : "text-ink")}>
-              <UserCog size={17} aria-hidden="true" className={cn("shrink-0", pathname.startsWith("/profile") ? "text-primary" : "text-ink-muted")} /> My Profile
+              <UserCog size="1.0625rem" aria-hidden="true" className={cn("shrink-0", pathname.startsWith("/profile") ? "text-primary" : "text-ink-muted")} /> My Profile
             </Link>
             <Link href="/settings" role="menuitem" onClick={close} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-canvas">
-              <ShieldCheck size={17} aria-hidden="true" className="shrink-0 text-ink-muted" /> Security &amp; Settings
+              <ShieldCheck size="1.0625rem" aria-hidden="true" className="shrink-0 text-ink-muted" /> Security &amp; Settings
             </Link>
             <Link href="/help" role="menuitem" onClick={close} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-canvas">
-              <LifeBuoy size={17} aria-hidden="true" className="shrink-0 text-ink-muted" /> Help
+              <LifeBuoy size="1.0625rem" aria-hidden="true" className="shrink-0 text-ink-muted" /> Help
             </Link>
           </div>
           <button type="button" role="menuitem" onClick={signOut} disabled={busy} className="mt-2 flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-left text-sm font-medium text-ink transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-60">
-            <Power size={17} aria-hidden="true" className="shrink-0" /> {busy ? "Logging out…" : "Log Out"}
+            <Power size="1.0625rem" aria-hidden="true" className="shrink-0" /> {busy ? "Logging out…" : "Log Out"}
           </button>
           {AUTH_API && multi && accounts.length > 1 && (
             <button type="button" role="menuitem" onClick={() => void signOutEverywhereHere()} disabled={busy} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-left text-sm font-medium text-ink-muted transition-colors hover:bg-canvas disabled:cursor-wait disabled:opacity-60">
-              <Power size={17} aria-hidden="true" className="shrink-0 opacity-60" /> Log out of all accounts
+              <Power size="1.0625rem" aria-hidden="true" className="shrink-0 opacity-60" /> Log out of all accounts
             </button>
           )}
         </div>

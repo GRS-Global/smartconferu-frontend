@@ -68,7 +68,7 @@ export function ReviewAuthorPicker({ paperDbId, allowMe, other, author, disabled
 
       {other && author && !adding && (
         <div className="mt-3 flex items-center gap-3 rounded-xl border border-line bg-canvas px-4 py-3">
-          <Check size={16} aria-hidden="true" className="shrink-0 text-primary" />
+          <Check size="1rem" aria-hidden="true" className="shrink-0 text-primary" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold text-ink">{authorName(author)}</span>
             <span className="block truncate text-xs text-ink-muted">{author.email}</span>
@@ -80,7 +80,7 @@ export function ReviewAuthorPicker({ paperDbId, allowMe, other, author, disabled
       {other && !author && (
         <div className="mt-3">
           <div className="relative">
-            <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
+            <Search size="0.9375rem" aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" placeholder="Search by name or email" aria-label="Search people by name or email" className={`${FIELD} pl-10`} />
           </div>
           {full && <p className="mt-2 text-xs font-medium text-warning-ink">{full}</p>}
@@ -97,14 +97,14 @@ export function ReviewAuthorPicker({ paperDbId, allowMe, other, author, disabled
                           <span className="block truncate text-sm font-semibold text-ink">{p.name}</span>
                           <span className="block truncate text-xs text-ink-muted">{p.email}{p.affiliation ? ` · ${p.affiliation}` : ""}</span>
                         </span>
-                        {p.blocked ? <span className="max-w-full text-[11px] font-semibold text-danger-ink">This person {p.blocked}</span> : !p.onCommittee && <span className="text-[11px] text-ink-faint">Not a reviewer of this conference yet</span>}
+                        {p.blocked ? <span className="max-w-full text-[0.6875rem] font-semibold text-danger-ink">This person {p.blocked}</span> : !p.onCommittee && <span className="text-[0.6875rem] text-ink-faint">Not a reviewer of this conference yet</span>}
                       </button>
                     </li>
                   ))}
                 </ul>
               )}
           </div>
-          {!full && <button type="button" onClick={addNew} className="mt-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-primary hover:underline"><UserPlus size={13} aria-hidden="true" /> Add a new person</button>}
+          {!full && <button type="button" onClick={addNew} className="mt-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-primary hover:underline"><UserPlus size="0.8125rem" aria-hidden="true" /> Add a new person</button>}
         </div>
       )}
 
@@ -112,15 +112,15 @@ export function ReviewAuthorPicker({ paperDbId, allowMe, other, author, disabled
         <div className="mt-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="rev-first" className="mb-1.5 block text-[13px] font-semibold text-ink-soft">First name <span className="text-danger-ink">*</span></label>
+              <label htmlFor="rev-first" className="mb-1.5 block text-[0.8125rem] font-semibold text-ink-soft">First name <span className="text-danger-ink">*</span></label>
               <input id="rev-first" value={author.firstName} maxLength={100} autoComplete="off" onChange={(e) => set("firstName", e.target.value)} className={FIELD} />
             </div>
             <div>
-              <label htmlFor="rev-last" className="mb-1.5 block text-[13px] font-semibold text-ink-soft">Last name</label>
+              <label htmlFor="rev-last" className="mb-1.5 block text-[0.8125rem] font-semibold text-ink-soft">Last name</label>
               <input id="rev-last" value={author.lastName} maxLength={100} autoComplete="off" onChange={(e) => set("lastName", e.target.value)} className={FIELD} />
             </div>
             <div className="sm:col-span-2">
-              <label htmlFor="rev-email" className="mb-1.5 block text-[13px] font-semibold text-ink-soft">Email <span className="text-danger-ink">*</span></label>
+              <label htmlFor="rev-email" className="mb-1.5 block text-[0.8125rem] font-semibold text-ink-soft">Email <span className="text-danger-ink">*</span></label>
               <input id="rev-email" type="email" value={author.email} maxLength={254} autoComplete="off" onChange={(e) => set("email", e.target.value)} placeholder="name@university.edu" className={FIELD} />
             </div>
           </div>

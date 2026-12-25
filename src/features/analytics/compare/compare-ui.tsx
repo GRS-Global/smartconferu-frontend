@@ -19,7 +19,7 @@ export const showValue = (v: number | null | undefined, unit: Unit = "") => (v =
 export function Delta({ a, b, unit = "", better }: { a: number | null | undefined; b: number | null | undefined; unit?: Unit; better?: "up" | "down" }) {
   if (a == null || b == null) return <span style={{ color: "var(--ink-faint)" }}>–</span>;
   const diff = round1(a - b);
-  if (diff === 0) return <span style={{ color: "var(--ink-muted)" }} className="inline-flex items-center gap-1 font-semibold"><Minus size={12} /> Same</span>;
+  if (diff === 0) return <span style={{ color: "var(--ink-muted)" }} className="inline-flex items-center gap-1 font-semibold"><Minus size="0.75rem" /> Same</span>;
   const up = diff > 0;
   const good = better ? up === (better === "up") : null;
   const color = good == null ? "var(--primary)" : good ? "var(--success)" : "var(--danger)";
@@ -28,7 +28,7 @@ export function Delta({ a, b, unit = "", better }: { a: number | null | undefine
   const rel = unit === "" && b ? ` (${up ? "+" : "−"}${Math.abs(round1((diff / b) * 100))}%)` : "";
   return (
     <span style={{ color }} className="inline-flex items-center gap-1 font-bold whitespace-nowrap tabular-nums">
-      <Icon size={13} /> {up ? "+" : "−"}{abs}{unit === "%" ? " pp" : unit === "d" ? " d" : ""}{rel}
+      <Icon size="0.8125rem" /> {up ? "+" : "−"}{abs}{unit === "%" ? " pp" : unit === "d" ? " d" : ""}{rel}
     </span>
   );
 }
@@ -51,7 +51,7 @@ export function HeadlineCard({ metric, aName, bName }: { metric: Metric; aName: 
         {([[aName, metric.a, SIDE.a], [bName, metric.b, SIDE.b]] as const).map(([name, v, color]) => (
           <div key={name} style={{ borderLeft: `3px solid ${color}` }} className="pl-2.5 min-w-0">
             <div style={{ color: "var(--navy)" }} className="text-xl font-extrabold leading-none tabular-nums truncate">{showValue(v, metric.unit)}</div>
-            <div style={{ color: "var(--ink-faint)" }} className="text-[10.5px] font-semibold mt-1 truncate">{name}</div>
+            <div style={{ color: "var(--ink-faint)" }} className="text-[0.6563rem] font-semibold mt-1 truncate">{name}</div>
           </div>
         ))}
       </div>

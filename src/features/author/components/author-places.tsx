@@ -27,17 +27,17 @@ export function AuthorPlaces({ idPrefix, primary, others, onChange }: {
         <div className="rounded-lg border border-line bg-white p-3">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="font-bold text-ink-soft">Affiliations ({others.length + 1})</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 font-semibold text-primary"><Star size={11} aria-hidden="true" /> Primary: {primary.affiliation.trim() || "not filled in yet"}</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 font-semibold text-primary"><Star size="0.6875rem" aria-hidden="true" /> Primary: {primary.affiliation.trim() || "not filled in yet"}</span>
             <span className="text-ink-muted">The fields above are the primary affiliation.</span>
           </div>
           {others.map((p, i) => (
             <fieldset key={i} className="mt-3 border-t border-muted pt-3">
               <legend className="sr-only">Affiliation {i + 2}</legend>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wide text-ink-faint">Affiliation {i + 2}</span>
+                <span className="text-[0.6875rem] font-bold uppercase tracking-wide text-ink-faint">Affiliation {i + 2}</span>
                 <span className="inline-flex items-center gap-3">
-                  <button type="button" onClick={() => makePrimary(i)} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><Star size={12} aria-hidden="true" /> Make primary</button>
-                  <button type="button" onClick={() => remove(i)} className="inline-flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-danger-ink"><Trash2 size={12} aria-hidden="true" /> Remove</button>
+                  <button type="button" onClick={() => makePrimary(i)} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><Star size="0.75rem" aria-hidden="true" /> Make primary</button>
+                  <button type="button" onClick={() => remove(i)} className="inline-flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-danger-ink"><Trash2 size="0.75rem" aria-hidden="true" /> Remove</button>
                 </span>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -51,8 +51,8 @@ export function AuthorPlaces({ idPrefix, primary, others, onChange }: {
         </div>
       )}
       {others.length < MAX_OTHERS && (
-        <button type="button" onClick={() => onChange({ primary, others: [...others, { ...EMPTY_PLACE }] })} className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-primary hover:underline">
-          <Plus size={13} aria-hidden="true" /> Add another affiliation
+        <button type="button" onClick={() => onChange({ primary, others: [...others, { ...EMPTY_PLACE }] })} className="mt-2 inline-flex items-center gap-1.5 text-[0.7813rem] font-semibold text-primary hover:underline">
+          <Plus size="0.8125rem" aria-hidden="true" /> Add another affiliation
         </button>
       )}
     </div>

@@ -41,12 +41,12 @@ export function InstructionsPreview({ text, pdf = null, mode = "html", defaultOp
   return (
     <section style={{ border: "1px solid var(--primary-soft-border)", boxShadow: "var(--shadow-card)" }} className={`overflow-hidden rounded-2xl bg-white ${className}`}>
       <button type="button" onClick={() => setShow(!show)} aria-expanded={show} className="flex w-full cursor-pointer items-center gap-3 bg-primary-soft px-5 py-3.5 text-left">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-primary"><FileText size={15} aria-hidden="true" /></span>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-primary"><FileText size="0.9375rem" aria-hidden="true" /></span>
         <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-navy">Reviewer instructions</span><span className="block text-xs text-ink-muted">Please read before you start your review</span></span>
         <span className="shrink-0 text-xs font-semibold text-primary">{show ? "Hide" : "Show"}</span>
-        <ChevronDown size={16} aria-hidden="true" className={`shrink-0 text-ink-muted transition-transform ${show ? "rotate-180" : ""}`} />
+        <ChevronDown size="1rem" aria-hidden="true" className={`shrink-0 text-ink-muted transition-transform ${show ? "rotate-180" : ""}`} />
       </button>
-      {show && <div className="space-y-3 px-5 py-4">{mode === "pdf" ? (pdf ? <InstructionsPdfRow pdf={pdf} /> : <p className="text-sm text-ink-faint">No PDF attached yet.</p>) : <div className="max-h-[360px] overflow-y-auto"><RichTextContent value={text.trim() ? text : standardInstructionsHtml()} /></div>}</div>}
+      {show && <div className="space-y-3 px-5 py-4">{mode === "pdf" ? (pdf ? <InstructionsPdfRow pdf={pdf} /> : <p className="text-sm text-ink-faint">No PDF attached yet.</p>) : <div className="max-h-[22.5rem] overflow-y-auto"><RichTextContent value={text.trim() ? text : standardInstructionsHtml()} /></div>}</div>}
     </section>
   );
 }
@@ -70,12 +70,12 @@ export function InstructionsPdfRow({ pdf }: { pdf: InstructionsPdf }) {
   };
   return (
     <div className="flex items-center gap-3 rounded-xl border border-line bg-canvas px-3.5 py-2.5">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-danger-soft text-[10px] font-extrabold text-[#B91C1C]">PDF</span>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-danger-soft text-[0.625rem] font-extrabold text-[#B91C1C]">PDF</span>
       <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-ink">{pdf.name}</span><span className="block text-xs text-ink-faint">Attached document</span></span>
-      <button type="button" onClick={() => viewPdf({ load: () => pdfAddress(pdf), title: pdf.name, name: pdf.name })} className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-bold text-primary hover:bg-canvas"><Eye size={13} aria-hidden="true" /> View</button>
+      <button type="button" onClick={() => viewPdf({ load: () => pdfAddress(pdf), title: pdf.name, name: pdf.name })} className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-bold text-primary hover:bg-canvas"><Eye size="0.8125rem" aria-hidden="true" /> View</button>
       {pdf.load
-        ? <button type="button" onClick={download} disabled={saving} className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-bold text-primary hover:bg-canvas disabled:cursor-wait disabled:opacity-60"><Download size={13} aria-hidden="true" /> {saving ? "Downloading…" : "Download"}</button>
-        : <a href={pdf.url} target="_blank" rel="noopener noreferrer" download={pdf.name} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-bold text-primary hover:bg-canvas"><Download size={13} aria-hidden="true" /> Download</a>}
+        ? <button type="button" onClick={download} disabled={saving} className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-bold text-primary hover:bg-canvas disabled:cursor-wait disabled:opacity-60"><Download size="0.8125rem" aria-hidden="true" /> {saving ? "Downloading…" : "Download"}</button>
+        : <a href={pdf.url} target="_blank" rel="noopener noreferrer" download={pdf.name} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-bold text-primary hover:bg-canvas"><Download size="0.8125rem" aria-hidden="true" /> Download</a>}
     </div>
   );
 }
@@ -105,7 +105,7 @@ export function StarRating({ value = 0, onChange, size = 22, max = 5, disabled =
         })}
       </div>
       <span className="ml-1.5 text-xs text-ink-faint">{value ? `${value} / ${max}` : `/ ${max}`}</span>
-      {!readOnly && value > 0 && <button type="button" onClick={() => onChange(0)} className="ml-1 cursor-pointer text-[11px] font-semibold text-ink-faint hover:underline">Clear</button>}
+      {!readOnly && value > 0 && <button type="button" onClick={() => onChange(0)} className="ml-1 cursor-pointer text-[0.6875rem] font-semibold text-ink-faint hover:underline">Clear</button>}
     </div>
   );
 }
@@ -113,7 +113,7 @@ export function StarRating({ value = 0, onChange, size = 22, max = 5, disabled =
 /** The review form's body (the prototype's ReviewFormBody): numbered section cards, long answers, the grouped ratings table (half stars), choice buttons and
  *  "Confidential" badges, in the order the form lists them. Shared by the reviewer's review page, the chair's "Add your review" and the form preview. */
 export function ReviewFormBody({ form, hiddenFields = [], values, onChange, disabled = false, onPolish }: { form: ReviewSection[]; hiddenFields?: string[]; values: Record<string, string | number | boolean | string[] | null | undefined>; onChange: (id: string, v: string | number) => void; disabled?: boolean; onPolish?: () => void }) {
-  const badge = (f: ReviewField) => CONFIDENTIAL.includes(f.id) && <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] font-bold text-ink-muted"><KeyRound size={9} aria-hidden="true" /> Confidential</span>;
+  const badge = (f: ReviewField) => CONFIDENTIAL.includes(f.id) && <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[0.6875rem] font-bold text-ink-muted"><KeyRound size="0.5625rem" aria-hidden="true" /> Confidential</span>;
   const num = (f: ReviewField) => Number(values[f.id] ?? 0) || 0;
   return (
     <>
@@ -146,7 +146,7 @@ export function ReviewFormBody({ form, hiddenFields = [], values, onChange, disa
                         <div key={f.id} className={cn("flex flex-wrap items-center justify-between gap-4 px-4 py-3.5", i > 0 && "border-t border-muted")}>
                           <div className="min-w-0 flex-1 max-sm:basis-full">
                             <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink"><span>{f.label}{f.required && <span className="text-danger-ink"> *</span>}</span>{badge(f)}</div>
-                            {f.description && <p className="mt-0.5 text-[11px] text-ink-faint">{f.description}</p>}
+                            {f.description && <p className="mt-0.5 text-[0.6875rem] text-ink-faint">{f.description}</p>}
                           </div>
                           <StarRating value={num(f)} max={f.max ?? 5} label={f.label} disabled={disabled} onChange={(v) => onChange(f.id, v)} />
                         </div>
@@ -160,15 +160,15 @@ export function ReviewFormBody({ form, hiddenFields = [], values, onChange, disa
                   <div key={f.id}>
                     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                       <label htmlFor={f.type === "long_text" ? `rfp-${f.id}` : undefined} className="flex items-center gap-2 text-sm font-semibold text-ink"><span>{f.label}{f.required && <span className="text-danger-ink"> *</span>}</span>{badge(f)}</label>
-                      {onPolish && f.id === "f-summary" && <button type="button" onClick={onPolish} disabled={disabled || !text.trim()} title={text.trim() ? "Improve the wording, clarity and tone of your review — you approve the result before it replaces your text" : "Write your review first, then polish it with Smart Assist"} className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border-[1.5px] border-[var(--primary-soft-border)] bg-primary-soft px-2.5 py-1 text-[11px] font-bold text-primary transition-opacity disabled:cursor-not-allowed disabled:opacity-50"><Sparkles size={12} aria-hidden="true" /> Polish with Smart Assist</button>}
+                      {onPolish && f.id === "f-summary" && <button type="button" onClick={onPolish} disabled={disabled || !text.trim()} title={text.trim() ? "Improve the wording, clarity and tone of your review — you approve the result before it replaces your text" : "Write your review first, then polish it with Smart Assist"} className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border-[1.5px] border-[var(--primary-soft-border)] bg-primary-soft px-2.5 py-1 text-[0.6875rem] font-bold text-primary transition-opacity disabled:cursor-not-allowed disabled:opacity-50"><Sparkles size="0.75rem" aria-hidden="true" /> Polish with Smart Assist</button>}
                     </div>
-                    {f.description && <p className="mb-2 text-[11px] text-ink-faint">{f.description}</p>}
-                    {f.type === "long_text" && <textarea id={`rfp-${f.id}`} disabled={disabled} rows={8} value={text} onChange={(e) => onChange(f.id, e.target.value)} placeholder={`Write your ${f.label.toLowerCase()}…`} className="min-h-[180px] w-full resize-y rounded-lg border-[1.5px] border-line bg-transparent px-3.5 py-2.5 text-sm leading-relaxed text-ink outline-none transition-colors placeholder:text-slate-400 focus:border-primary" />}
+                    {f.description && <p className="mb-2 text-[0.6875rem] text-ink-faint">{f.description}</p>}
+                    {f.type === "long_text" && <textarea id={`rfp-${f.id}`} disabled={disabled} rows={8} value={text} onChange={(e) => onChange(f.id, e.target.value)} placeholder={`Write your ${f.label.toLowerCase()}…`} className="min-h-[11.25rem] w-full resize-y rounded-lg border-[1.5px] border-line bg-transparent px-3.5 py-2.5 text-sm leading-relaxed text-ink outline-none transition-colors placeholder:text-slate-400 focus:border-primary" />}
                     {f.type === "single_choice" && (
                       <div role="group" aria-label={f.label} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                         {(f.options ?? []).map((o) => {
                           const on = values[f.id] === o;
-                          return <button key={o} type="button" disabled={disabled} aria-pressed={on} onClick={() => onChange(f.id, on ? "" : o)} className={cn("flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2.5 text-[13px] font-semibold transition-colors", on ? "border-primary bg-primary-soft text-primary" : "border-line bg-white text-ink-soft")}>{on && <Check size={14} aria-hidden="true" className="shrink-0" />} {o}</button>;
+                          return <button key={o} type="button" disabled={disabled} aria-pressed={on} onClick={() => onChange(f.id, on ? "" : o)} className={cn("flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2.5 text-[0.8125rem] font-semibold transition-colors", on ? "border-primary bg-primary-soft text-primary" : "border-line bg-white text-ink-soft")}>{on && <Check size="0.875rem" aria-hidden="true" className="shrink-0" />} {o}</button>;
                         })}
                       </div>
                     )}
@@ -193,9 +193,9 @@ export function ReviewFormPreview({ acronym, instructions, form, hiddenFields, e
   const done = req.filter((f) => a[f.id] !== undefined && String(a[f.id]).trim() !== "").length;
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   return (
-    <div className="mx-auto max-w-[1064px]">
+    <div className="mx-auto max-w-[66.5rem]">
       <div style={CARD} className="ui-accent-card mb-5 overflow-hidden rounded-2xl bg-gradient-to-r from-[#EEF2FF] via-[#F1ECFF] to-[#E6F6FB] px-6 py-5">
-        <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--primary-soft-border)] bg-white/70 px-2.5 py-1 text-[11px] font-bold text-primary"><Eye size={11} aria-hidden="true" /> Reviewer&apos;s view</span>
+        <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--primary-soft-border)] bg-white/70 px-2.5 py-1 text-[0.6875rem] font-bold text-primary"><Eye size="0.6875rem" aria-hidden="true" /> Reviewer&apos;s view</span>
         <h2 className="text-xl font-extrabold tracking-tight text-navy">Review a {acronym} paper</h2>
         <p className="mt-1 text-xs text-ink-muted">This is exactly how reviewers see the form.</p>
       </div>
@@ -203,31 +203,31 @@ export function ReviewFormPreview({ acronym, instructions, form, hiddenFields, e
         <div className="min-w-0 space-y-5">
           <section style={CARD} className="overflow-hidden rounded-2xl bg-white">
             <div className="flex items-center gap-3 bg-primary-soft/60 px-5 py-3.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-primary"><FileText size={15} aria-hidden="true" /></span>
-              <div className="flex-1"><div className="text-sm font-bold text-navy">Reviewer instructions</div><div className="text-[11px] text-ink-faint">Please read before you start your review</div></div>
-              <button type="button" onClick={() => setShow(!show)} aria-expanded={show} className="tap inline-flex items-center gap-1 text-xs font-bold text-primary">{show ? "Hide" : "Show"} <ChevronUp size={13} className={show ? "" : "rotate-180"} aria-hidden="true" /></button>
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-primary"><FileText size="0.9375rem" aria-hidden="true" /></span>
+              <div className="flex-1"><div className="text-sm font-bold text-navy">Reviewer instructions</div><div className="text-[0.6875rem] text-ink-faint">Please read before you start your review</div></div>
+              <button type="button" onClick={() => setShow(!show)} aria-expanded={show} className="tap inline-flex items-center gap-1 text-xs font-bold text-primary">{show ? "Hide" : "Show"} <ChevronUp size="0.8125rem" className={show ? "" : "rotate-180"} aria-hidden="true" /></button>
             </div>
-            {show && <div className="space-y-3 px-5 py-4"><div className="max-h-[360px] overflow-y-auto"><RichTextContent value={instructions.trim() ? instructions : standardInstructionsHtml()} /></div></div>}
+            {show && <div className="space-y-3 px-5 py-4"><div className="max-h-[22.5rem] overflow-y-auto"><RichTextContent value={instructions.trim() ? instructions : standardInstructionsHtml()} /></div></div>}
           </section>
           <ReviewFormBody form={form} hiddenFields={hiddenFields} values={a} onChange={(id, v) => setA((x) => ({ ...x, [id]: v }))} />
         </div>
         <aside className={`space-y-4 ${STICKY_SIDE_XL}`} aria-label="Form summary">
-          <div style={CARD} className="rounded-2xl bg-white px-[18px] py-5">
-            <div className="flex items-center gap-2.5"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-soft text-primary"><Eye size={15} aria-hidden="true" /></span><div><div className="text-sm font-bold text-navy">Reviewer&apos;s view</div><div className="text-[11px] text-ink-faint">What reviewers see</div></div></div>
+          <div style={CARD} className="rounded-2xl bg-white px-[1.125rem] py-5">
+            <div className="flex items-center gap-2.5"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-soft text-primary"><Eye size="0.9375rem" aria-hidden="true" /></span><div><div className="text-sm font-bold text-navy">Reviewer&apos;s view</div><div className="text-[0.6875rem] text-ink-faint">What reviewers see</div></div></div>
             <div className="mt-4 flex items-center justify-between text-xs"><span className="text-ink-muted">Required answered</span><b className="text-navy">{done} of {req.length}</b></div>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted"><div style={{ width: `${req.length ? (done / req.length) * 100 : 0}%` }} className="h-full rounded-full bg-primary transition-all" /></div>
-            <p className="mb-4 mt-3 text-[11px] text-ink-faint">Exactly what reviewers see. Try filling it in — nothing is saved.</p>
-            {onEdit ? <button type="button" onClick={onEdit} className="flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary text-xs font-bold text-white hover:bg-primary-hover"><Pencil size={13} aria-hidden="true" /> Edit form</button> : <Link href={editHref ?? "#"} className="flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-primary text-xs font-bold text-white hover:bg-primary-hover"><Pencil size={13} aria-hidden="true" /> Edit form</Link>}
+            <p className="mb-4 mt-3 text-[0.6875rem] text-ink-faint">Exactly what reviewers see. Try filling it in — nothing is saved.</p>
+            {onEdit ? <button type="button" onClick={onEdit} className="flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary text-xs font-bold text-white hover:bg-primary-hover"><Pencil size="0.8125rem" aria-hidden="true" /> Edit form</button> : <Link href={editHref ?? "#"} className="flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-primary text-xs font-bold text-white hover:bg-primary-hover"><Pencil size="0.8125rem" aria-hidden="true" /> Edit form</Link>}
           </div>
           <nav style={CARD} className="rounded-2xl bg-white p-5" aria-label="Sections">
-            <div className="mb-2 flex items-center justify-between text-[10.5px] font-bold uppercase tracking-wider text-ink-faint"><span>Sections</span><span className="normal-case tracking-normal">{fields.length} fields · {req.length} required</span></div>
-            <ul className="space-y-1">{form.map((s, i) => <li key={s.id}><button type="button" onClick={() => jump(`rfp-${s.id}`)} className="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left text-xs font-semibold text-ink hover:bg-canvas"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted text-[10px] text-ink-muted">{i + 1}</span>{s.name}</button></li>)}</ul>
+            <div className="mb-2 flex items-center justify-between text-[0.6563rem] font-bold uppercase tracking-wider text-ink-faint"><span>Sections</span><span className="normal-case tracking-normal">{fields.length} fields · {req.length} required</span></div>
+            <ul className="space-y-1">{form.map((s, i) => <li key={s.id}><button type="button" onClick={() => jump(`rfp-${s.id}`)} className="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left text-xs font-semibold text-ink hover:bg-canvas"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted text-[0.625rem] text-ink-muted">{i + 1}</span>{s.name}</button></li>)}</ul>
           </nav>
           {tryHref && (
             <div style={CARD} className="rounded-2xl bg-white p-5">
-              <div className="flex items-center gap-2 text-xs font-bold text-navy"><FileText size={13} className="text-primary" aria-hidden="true" /> Try it on a real paper</div>
-              <p className="mt-1 text-[11px] leading-relaxed text-ink-faint">Opens the full review page for {tryLabel}, with the paper header and details.</p>
-              <Link href={tryHref} className="mt-3 flex h-9 w-full items-center justify-center rounded-lg border border-line text-xs font-bold text-navy gap-1 hover:bg-canvas">Open review page <ChevronRight size={13} aria-hidden="true" /></Link>
+              <div className="flex items-center gap-2 text-xs font-bold text-navy"><FileText size="0.8125rem" className="text-primary" aria-hidden="true" /> Try it on a real paper</div>
+              <p className="mt-1 text-[0.6875rem] leading-relaxed text-ink-faint">Opens the full review page for {tryLabel}, with the paper header and details.</p>
+              <Link href={tryHref} className="mt-3 flex h-9 w-full items-center justify-center rounded-lg border border-line text-xs font-bold text-navy gap-1 hover:bg-canvas">Open review page <ChevronRight size="0.8125rem" aria-hidden="true" /></Link>
             </div>
           )}
         </aside>

@@ -100,8 +100,8 @@ const inReview = (r: PrRow) => !r.decided && !inScreening(r) && !short(r) && !is
 export const PR_FILTERS: PrFilter[] = [
   { key: "all", label: "All papers", match: () => true },
   { key: "needs", label: "Needs reviewers", match: needsReviewers, chips: [{ text: "declined", tone: "warning", filter: "declined", test: (r) => needsReviewers(r) && declinedShort(r) }] },
-  { key: "waiting", label: "Reviews in progress", match: inReview, chips: [{ text: "overdue", tone: "danger", filter: "overdue", test: (r) => inReview(r) && overdueNow(r) }, { text: "asking for time", tone: "warning", filter: "extensions", test: (r) => inReview(r) && askingForTime(r) }] },
-  { key: "ready", label: "Needs my decision", match: isReady },
+  { key: "waiting", label: "In progress", match: inReview, chips: [{ text: "overdue", tone: "danger", filter: "overdue", test: (r) => inReview(r) && overdueNow(r) }, { text: "asking for time", tone: "warning", filter: "extensions", test: (r) => inReview(r) && askingForTime(r) }] },
+  { key: "ready", label: "Needs decision", match: isReady },
   { key: "decided", label: "Decided", match: (r) => r.decided, chips: [{ text: "not sent to authors", tone: "warning", filter: "unsent", test: (r) => r.unsent }] },
   { key: "declined", parent: "needs", label: "A reviewer declined", hidden: true, match: (r) => needsReviewers(r) && declinedShort(r) },
   { key: "overdue", parent: "waiting", label: "Overdue reviews", hidden: true, match: (r) => inReview(r) && overdueNow(r) },

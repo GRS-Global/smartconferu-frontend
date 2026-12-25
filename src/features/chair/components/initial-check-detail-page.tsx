@@ -66,7 +66,7 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
     </ConferenceShell>
   );
   if (!data.screening.initialCheck) {
-    return shell("Initial Check", <div className="p-8 sm:pt-4"><div style={CARD} className="mx-auto max-w-xl rounded-2xl bg-white px-6 py-14 text-center"><h2 className="text-base font-bold text-navy">Initial Check is turned off for this conference</h2><p className="mb-4 mt-1 text-sm text-ink-muted">Turn it on in Conference Settings › Submissions › Paper Screening.</p><a href={`/chair/${e}/settings/submissions`} className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white"><Settings2 size={14} aria-hidden="true" /> Open Screening Settings</a></div></div>);
+    return shell("Initial Check", <div className="p-8 sm:pt-4"><div style={CARD} className="mx-auto max-w-xl rounded-2xl bg-white px-6 py-14 text-center"><h2 className="text-base font-bold text-navy">Initial Check is turned off for this conference</h2><p className="mb-4 mt-1 text-sm text-ink-muted">Turn it on in Conference Settings › Submissions › Paper Screening.</p><a href={`/chair/${e}/settings/submissions`} className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white"><Settings2 size="0.875rem" aria-hidden="true" /> Open Screening Settings</a></div></div>);
   }
   const paper = data.papers.find((p) => p.id === paperLabel && !p.withdrawn && p.outcome !== "upload_pending");
   if (!paper) {
@@ -141,7 +141,7 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
       <div className="mb-5">
         <PageHero
           label="Initial check"
-          tile={String(conference.acronym || "IC").replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || <FileText size={34} aria-hidden="true" />}
+          tile={String(conference.acronym || "IC").replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || <FileText size="2.125rem" aria-hidden="true" />}
           title={paper.title}
           badge={<span style={{ color: decisionMeta.color, background: decisionMeta.bg }} className="rounded-full px-3 py-1 text-xs font-bold">{decisionMeta.label}</span>}
           chips={(
@@ -162,15 +162,15 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
         />
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_23.75rem]">
         <div className="min-w-0 space-y-5">
           <SectionCard
             title="Initial check"
             hint={locked ? "Reviewers are assigned, so the initial check is final. Use Peer Review to change anything." : "Set each value from the PDF. The page range follows the paper's layout."}
             pad={false}
             action={failing.length
-              ? <span style={{ color: "var(--danger-ink)", background: "var(--danger-soft)" }} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold"><AlertTriangle size={12} aria-hidden="true" /> {failing.length} need{failing.length === 1 ? "s" : ""} attention</span>
-              : <span style={{ color: "var(--success-ink)", background: "var(--success-soft)" }} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold"><Check size={12} strokeWidth={3} aria-hidden="true" /> All requirements met</span>}
+              ? <span style={{ color: "var(--danger-ink)", background: "var(--danger-soft)" }} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.7188rem] font-bold"><AlertTriangle size="0.75rem" aria-hidden="true" /> {failing.length} need{failing.length === 1 ? "s" : ""} attention</span>
+              : <span style={{ color: "var(--success-ink)", background: "var(--success-soft)" }} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.7188rem] font-bold"><Check size="0.75rem" strokeWidth={3} aria-hidden="true" /> All requirements met</span>}
           >
             <ul style={{ borderTop: "1px solid var(--border)" }} className="divide-y divide-line">
               <CheckRow state={check.editable ? "ok" : "bad"} title="PDF editable" need="Text can be selected and copied — a scanned or image-only PDF can't be checked for plagiarism.">
@@ -210,18 +210,18 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
             ) : auto.status === "running" ? (
               <p className="inline-flex items-center gap-2 text-sm text-ink-muted"><Spinner size={14} /> Reading the PDF…</p>
             ) : auto.status === "failed" ? (
-              <div style={{ background: "#FFF4E5", color: "#92400E" }} className="inline-flex items-start gap-2 rounded-lg px-3.5 py-2.5 text-sm"><AlertTriangle size={15} aria-hidden="true" className="mt-0.5 shrink-0" /> <span>The PDF couldn&apos;t be read{auto.error ? ` (${auto.error})` : ""}. Check its values by hand from the PDF.</span></div>
+              <div style={{ background: "#FFF4E5", color: "#92400E" }} className="inline-flex items-start gap-2 rounded-lg px-3.5 py-2.5 text-sm"><AlertTriangle size="0.9375rem" aria-hidden="true" className="mt-0.5 shrink-0" /> <span>The PDF couldn&apos;t be read{auto.error ? ` (${auto.error})` : ""}. Check its values by hand from the PDF.</span></div>
             ) : (
               <div className="space-y-3">
-                <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-success-ink"><Check size={14} strokeWidth={3} aria-hidden="true" /> The PDF was read and the values above were filled in from it.</div>
+                <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-success-ink"><Check size="0.875rem" strokeWidth={3} aria-hidden="true" /> The PDF was read and the values above were filled in from it.</div>
                 <div>
-                  <div className="mb-1.5 text-[10.5px] font-bold uppercase tracking-wide text-ink-faint">Parts of the paper</div>
+                  <div className="mb-1.5 text-[0.6563rem] font-bold uppercase tracking-wide text-ink-faint">Parts of the paper</div>
                   <div className="flex flex-wrap gap-1.5">
                     {Object.entries(MISSING_LABEL).filter(([k]) => !(doubleBlind && (k === "author_names" || k === "affiliations"))).map(([k, label]) => {
                       const gone = missing.includes(label);
                       return (
-                        <span key={k} style={gone ? { color: "#B45309", background: "#FFF4E5" } : { color: "var(--success-ink)", background: "var(--success-soft)" }} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold">
-                          {gone ? <AlertTriangle size={11} aria-hidden="true" /> : <Check size={11} strokeWidth={3} aria-hidden="true" />} {label.charAt(0).toUpperCase() + label.slice(1)}{gone ? " — missing" : ""}
+                        <span key={k} style={gone ? { color: "#B45309", background: "#FFF4E5" } : { color: "var(--success-ink)", background: "var(--success-soft)" }} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.7188rem] font-bold">
+                          {gone ? <AlertTriangle size="0.6875rem" aria-hidden="true" /> : <Check size="0.6875rem" strokeWidth={3} aria-hidden="true" />} {label.charAt(0).toUpperCase() + label.slice(1)}{gone ? " — missing" : ""}
                         </span>
                       );
                     })}
@@ -240,12 +240,12 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
                 const vf = fileOf(paper, vn);
                 return (
                   <li key={vn} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                    <span style={{ background: vn === n ? "var(--primary-soft)" : "var(--muted)", color: vn === n ? "var(--primary)" : "var(--ink-muted)" }} className="shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-extrabold">V{vn}</span>
+                    <span style={{ background: vn === n ? "var(--primary-soft)" : "var(--muted)", color: vn === n ? "var(--primary)" : "var(--ink-muted)" }} className="shrink-0 rounded px-1.5 py-0.5 text-[0.6563rem] font-extrabold">V{vn}</span>
                     <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-3.5rem)]">
-                      <div className="truncate text-[13px] font-semibold text-ink">{vf?.name ?? `${paper.id}_v${vn}.pdf`}</div>
-                      <div className="text-[11px] text-ink-faint">Uploaded {vf?.uploadedAt || (vn === n ? paper.submittedAt : null) || "—"}{sent ? ` · email sent ${sent}` : ""}{vn === n ? " · latest" : ""}</div>
+                      <div className="truncate text-[0.8125rem] font-semibold text-ink">{vf?.name ?? `${paper.id}_v${vn}.pdf`}</div>
+                      <div className="text-[0.6875rem] text-ink-faint">Uploaded {vf?.uploadedAt || (vn === n ? paper.submittedAt : null) || "—"}{sent ? ` · email sent ${sent}` : ""}{vn === n ? " · latest" : ""}</div>
                     </div>
-                    <span style={{ color: dm.color, background: dm.bg }} className="rounded-full px-2.5 py-1 text-[11.5px] font-bold">{dm.label}</span>
+                    <span style={{ color: dm.color, background: dm.bg }} className="rounded-full px-2.5 py-1 text-[0.7188rem] font-bold">{dm.label}</span>
                     <VersionActions onView={() => void openFile(vn, false)} onDownload={() => void openFile(vn, true)} />
                   </li>
                 );
@@ -262,9 +262,9 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
               <DecisionSelect label="Decision" value={check.decision} options={CHECK_DECISIONS} onChange={(d) => decide(d)} />
             )}
             <p className="mt-2.5 text-xs text-ink-muted">{decisionMeta.hint}</p>
-            {check.autoSet && <div title="The system decided this from the paper's own check. You can change it." className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-bold text-primary"><Sparkles size={12} aria-hidden="true" /> Set automatically</div>}
+            {check.autoSet && <div title="The system decided this from the paper's own check. You can change it." className="mt-2 inline-flex items-center gap-1 text-[0.7188rem] font-bold text-primary"><Sparkles size="0.75rem" aria-hidden="true" /> Set automatically</div>}
             <DecisionWarning decision={check.decision} failing={failing} lengthBlank={length === "blank"} />
-            {rec?.check?.at && <p className="mt-2.5 text-[11px] text-ink-faint">{check.autoSet ? "Set automatically" : `Decided by ${rec.check.by || "Conference Chair"}`} · {rec.check.at}</p>}
+            {rec?.check?.at && <p className="mt-2.5 text-[0.6875rem] text-ink-faint">{check.autoSet ? "Set automatically" : `Decided by ${rec.check.by || "Conference Chair"}`} · {rec.check.at}</p>}
           </SectionCard>
 
           <SectionCard title="Email to the author">
@@ -284,7 +284,7 @@ export function InitialCheckDetailPage({ slug, paperLabel }: { slug: string; pap
             )}
           </SectionCard>
 
-          <SectionCard title="Requirements" hint="From Paper Screening settings." action={<a href={settingsHref} className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline"><Settings2 size={12} aria-hidden="true" /> Change</a>}>
+          <SectionCard title="Requirements" hint="From Paper Screening settings." action={<a href={settingsHref} className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-primary hover:underline"><Settings2 size="0.75rem" aria-hidden="true" /> Change</a>}>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-xs">
               <dt className="text-ink-muted">Layout</dt><dd className="text-right font-semibold text-ink">{layoutNeed}</dd>
               <dt className="text-ink-muted">Single column</dt><dd className="text-right font-semibold text-ink">{criteria.minPages}–{criteria.maxPages} pages</dd>

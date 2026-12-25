@@ -139,8 +139,8 @@ export function RegistrationPage({ slug }: { slug: string }) {
         <div role="tablist" aria-label="Registration" className="mb-6 flex flex-wrap items-center gap-2 max-sm:gap-1 sm:mb-3">
           {TABS.map(([key, label, Icon]) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-              className={`inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-bold transition-colors max-sm:gap-1.5 max-sm:px-2 max-sm:text-[13px] ${tab === key ? "bg-navy text-white" : "text-ink-soft hover:bg-canvas hover:text-navy"}`}>
-              <Icon size={15} aria-hidden="true" />{label}
+              className={`inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-bold transition-colors max-sm:gap-1.5 max-sm:px-2 max-sm:text-[0.8125rem] ${tab === key ? "bg-navy text-white" : "text-ink-soft hover:bg-canvas hover:text-navy"}`}>
+              <Icon size="0.9375rem" aria-hidden="true" />{label}
             </button>
           ))}
         </div>
@@ -154,13 +154,13 @@ export function RegistrationPage({ slug }: { slug: string }) {
               <div className="grid gap-3 @min-[520px]:grid-cols-3 @min-[880px]:grid-cols-[1fr_1fr_1fr_1.85fr_1.2fr]">
                 {tiles.map(({ icon: Icon, label, value, note }) => (
                   <div key={label} style={CARD} className={`flex min-w-0 items-start gap-3 rounded-2xl bg-white px-4 py-3.5 sm:py-2.5 ${label === "Received" ? "@min-[520px]:col-span-2 @min-[880px]:col-span-1" : ""}`}>
-                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size={16} aria-hidden="true" /></span>
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size="1rem" aria-hidden="true" /></span>
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-ink-muted">{label}</div>
                       <div className="break-words text-lg font-extrabold leading-6 text-navy">
                         {value.split(" · ").map((v, i, all) => <Fragment key={v}><span className="inline-block max-w-full">{v}{i < all.length - 1 ? " ·" : ""}</span>{" "}</Fragment>)}
                       </div>
-                      <div className="text-[11.5px] text-ink-faint">{note}</div>
+                      <div className="text-[0.7188rem] text-ink-faint">{note}</div>
                     </div>
                   </div>
                 ))}
@@ -170,7 +170,7 @@ export function RegistrationPage({ slug }: { slug: string }) {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-3">
               <div className="flex flex-wrap items-center gap-2">
                 <label className="flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 focus-within:border-primary">
-                  <Search size={15} aria-hidden="true" className="text-ink-faint" />
+                  <Search size="0.9375rem" aria-hidden="true" className="text-ink-faint" />
                   <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search paper, author or email…" aria-label="Search paper, author or email" className="w-52 bg-transparent text-sm outline-none" />
                 </label>
                 <select aria-label="Payment" value={payment} onChange={(e) => setPayment(e.target.value as PaymentFilter)} className={`${SELECT} pr-7`}>
@@ -187,7 +187,7 @@ export function RegistrationPage({ slug }: { slug: string }) {
                   <option value="unknown">Not known yet</option>
                 </select>
                 <span className={`flex items-center gap-1.5 rounded-lg border bg-white pl-2.5 ${dates !== "any" ? "border-primary" : "border-line"}`}>
-                  <CalendarDays size={14} aria-hidden="true" className={dates !== "any" ? "text-primary" : "text-ink-faint"} />
+                  <CalendarDays size="0.875rem" aria-hidden="true" className={dates !== "any" ? "text-primary" : "text-ink-faint"} />
                   <select aria-label="Registered on" value={dates} onChange={(e) => setDates(e.target.value as DateFilter)} className="cursor-pointer bg-transparent py-2 pr-7 text-xs font-semibold text-ink outline-none">
                     <option value="any">Registered: any date</option>
                     <option value="today">Registered today</option>
@@ -205,7 +205,7 @@ export function RegistrationPage({ slug }: { slug: string }) {
                 )}
                 {filtering && (
                   <button type="button" onClick={clearFilters} className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-bold text-primary hover:bg-primary-soft">
-                    <X size={13} aria-hidden="true" />Clear filters
+                    <X size="0.8125rem" aria-hidden="true" />Clear filters
                   </button>
                 )}
               </div>

@@ -70,7 +70,7 @@ export function AddReviewersModal({ paperLabel, candidates, poolEmails, acronym,
       {tab === "pool" ? (
         <>
           <div className="relative mb-3">
-            <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
+            <Search size="0.9375rem" aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
             <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name or email" aria-label="Search the reviewer pool" className={`${FIELD} pl-10`} />
           </div>
           {candidates.length === 0 ? (
@@ -78,7 +78,7 @@ export function AddReviewersModal({ paperLabel, candidates, poolEmails, acronym,
           ) : rows.length === 0 ? (
             <div className="rounded-xl bg-canvas px-4 py-6 text-center">
               <p className="text-xs text-ink-faint">No reviewer in the pool matches “{query}”.</p>
-              {query.trim() && <button type="button" onClick={fromSearch} className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-primary hover:underline"><UserPlus size={13} aria-hidden="true" /> Add “{query.trim()}” as a new {acronym} reviewer and assign to this paper</button>}
+              {query.trim() && <button type="button" onClick={fromSearch} className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-primary hover:underline"><UserPlus size="0.8125rem" aria-hidden="true" /> Add “{query.trim()}” as a new {acronym} reviewer and assign to this paper</button>}
             </div>
           ) : (
             <div className="max-h-[22rem] divide-y divide-muted overflow-y-auto rounded-xl border border-line">
@@ -91,15 +91,15 @@ export function AddReviewersModal({ paperLabel, candidates, poolEmails, acronym,
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold text-ink">{c.rev.name}</span>
-                        {block && <span className="rounded-full bg-danger-soft px-1.5 py-0.5 text-[10px] font-bold text-danger-ink">Author of this paper — can&apos;t review</span>}
-                        {!block && c.conflict && <span className="rounded-full bg-danger-soft px-1.5 py-0.5 text-[10px] font-bold text-danger-ink">{c.conflict}</span>}
-                        {!block && c.rev.status === "invited" && <span className="rounded-full bg-warning-soft px-1.5 py-0.5 text-[10px] font-bold text-warning-ink">Invite not accepted yet</span>}
+                        {block && <span className="rounded-full bg-danger-soft px-1.5 py-0.5 text-[0.625rem] font-bold text-danger-ink">Author of this paper — can&apos;t review</span>}
+                        {!block && c.conflict && <span className="rounded-full bg-danger-soft px-1.5 py-0.5 text-[0.625rem] font-bold text-danger-ink">{c.conflict}</span>}
+                        {!block && c.rev.status === "invited" && <span className="rounded-full bg-warning-soft px-1.5 py-0.5 text-[0.625rem] font-bold text-warning-ink">Invite not accepted yet</span>}
                       </span>
                       <span className="block truncate text-xs text-ink-faint">{c.rev.email}</span>
                     </span>
-                    <span title={maxLoad ? `Maximum papers per reviewer: ${maxLoad}` : undefined} className={`shrink-0 whitespace-nowrap pt-0.5 text-right text-[11px] font-semibold ${c.full ? "text-warning-ink" : "text-ink-muted"}`}>
+                    <span title={maxLoad ? `Maximum papers per reviewer: ${maxLoad}` : undefined} className={`shrink-0 whitespace-nowrap pt-0.5 text-right text-[0.6875rem] font-semibold ${c.full ? "text-warning-ink" : "text-ink-muted"}`}>
                       {c.load}{maxLoad ? ` / ${maxLoad}` : ""} paper{c.load === 1 && !maxLoad ? "" : "s"}
-                      {c.full && <span className="block text-[10px]">At limit</span>}
+                      {c.full && <span className="block text-[0.625rem]">At limit</span>}
                     </span>
                   </label>
                 );
@@ -108,7 +108,7 @@ export function AddReviewersModal({ paperLabel, candidates, poolEmails, acronym,
           )}
           {/* Someone who isn't a reviewer of this conference yet: one step adds them to the pool and to this paper. */}
           <button type="button" onClick={fromSearch} className="mt-3 inline-flex cursor-pointer items-center gap-1.5 text-left text-xs font-semibold text-ink-muted hover:text-primary">
-            <Mail size={13} aria-hidden="true" className="shrink-0" /> Not in the pool yet? <span className="font-bold text-primary hover:underline">Add a new reviewer</span> — they join {acronym}&apos;s reviewers and get this paper.
+            <Mail size="0.8125rem" aria-hidden="true" className="shrink-0" /> Not in the pool yet? <span className="font-bold text-primary hover:underline">Add a new reviewer</span> — they join {acronym}&apos;s reviewers and get this paper.
           </button>
         </>
       ) : (
@@ -116,33 +116,33 @@ export function AddReviewersModal({ paperLabel, candidates, poolEmails, acronym,
           <p className="text-xs leading-relaxed text-ink-muted">They&apos;re added to {acronym}&apos;s reviewer pool, and this paper is held for them. The invitation email asks them to accept and set up their account; once they have, the paper reaches their dashboard as a request they can accept or decline.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="add-rev-name" className="mb-1.5 block text-[13px] font-semibold text-ink-soft">Full name <span className="text-danger-ink">*</span></label>
+              <label htmlFor="add-rev-name" className="mb-1.5 block text-[0.8125rem] font-semibold text-ink-soft">Full name <span className="text-danger-ink">*</span></label>
               <input id="add-rev-name" autoFocus value={invite.name} onChange={(e) => setInvite((v) => ({ ...v, name: e.target.value }))} placeholder="Dr. Anika Rao" className={FIELD} />
             </div>
             <div>
-              <label htmlFor="add-rev-email" className="mb-1.5 block text-[13px] font-semibold text-ink-soft">Email <span className="text-danger-ink">*</span></label>
+              <label htmlFor="add-rev-email" className="mb-1.5 block text-[0.8125rem] font-semibold text-ink-soft">Email <span className="text-danger-ink">*</span></label>
               <input id="add-rev-email" type="email" value={invite.email} onChange={(e) => setInvite((v) => ({ ...v, email: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter") submit(); }} placeholder="name@university.edu" className={FIELD} />
             </div>
           </div>
-          {invite.touched && inviteError && <p className="flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size={12} aria-hidden="true" /> {inviteError}</p>}
+          {invite.touched && inviteError && <p className="flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size="0.75rem" aria-hidden="true" /> {inviteError}</p>}
         </div>
       )}
 
       {tab === "pool" && warnings.length > 0 && (
         <div className="mt-3 space-y-1 rounded-xl border border-line bg-danger-soft px-3.5 py-2.5">
-          {warnings.map((w) => <p key={w} className="flex items-start gap-1.5 text-xs font-medium text-danger-ink"><AlertTriangle size={12} aria-hidden="true" className="mt-0.5 shrink-0" /> {w}</p>)}
+          {warnings.map((w) => <p key={w} className="flex items-start gap-1.5 text-xs font-medium text-danger-ink"><AlertTriangle size="0.75rem" aria-hidden="true" className="mt-0.5 shrink-0" /> {w}</p>)}
         </div>
       )}
-      {tab === "invite" && <p className="mt-3 text-[11px] text-ink-faint">They must accept the committee invitation and then this paper before reviewing it.</p>}
+      {tab === "invite" && <p className="mt-3 text-[0.6875rem] text-ink-faint">They must accept the committee invitation and then this paper before reviewing it.</p>}
       {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{error}</p>}
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <div className="mr-auto flex min-w-0 flex-col gap-1">
-          <label className="flex items-center gap-2 text-xs font-semibold text-ink-soft">Review due <input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="h-9 rounded-lg border-[1.5px] border-line px-2 text-[13px] outline-none focus:border-primary" /></label>
+          <label className="flex items-center gap-2 text-xs font-semibold text-ink-soft">Review due <input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="h-9 rounded-lg border-[1.5px] border-line px-2 text-[0.8125rem] outline-none focus:border-primary" /></label>
           <span className="text-xs text-ink-faint">{chosen ? `${chosen} selected · each gets an assignment email` : tab === "pool" ? "Select one or more reviewers" : ""}</span>
         </div>
         <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
-        <Button onClick={submit} disabled={busy || !due || (tab === "pool" && !chosen)}><UserPlus size={15} aria-hidden="true" /> {busy ? "Adding…" : tab === "invite" ? "Add & assign" : `Add ${chosen > 1 ? `${chosen} reviewers` : "reviewer"}`}</Button>
+        <Button onClick={submit} disabled={busy || !due || (tab === "pool" && !chosen)}><UserPlus size="0.9375rem" aria-hidden="true" /> {busy ? "Adding…" : tab === "invite" ? "Add & assign" : `Add ${chosen > 1 ? `${chosen} reviewers` : "reviewer"}`}</Button>
       </div>
     </>
   );

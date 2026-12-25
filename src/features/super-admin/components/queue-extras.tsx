@@ -43,7 +43,7 @@ export function ClaimMarks({ claim, notes }: { claim: { admin: { name: string } 
       )}
       {notes > 0 && (
         <span title={`${notes} internal note${notes > 1 ? "s" : ""}`} style={{ color: "var(--text-faint)" }}>
-          <StickyNote size={14} />
+          <StickyNote size="0.875rem" />
         </span>
       )}
     </>
@@ -60,7 +60,7 @@ export function ClaimBar({ queue, itemId, since, waiting, claim: claimed, onChan
   const mine = claim?.admin.id === me.id;
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-5 text-[13px]" style={{ color: "var(--text-muted)" }}>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-5 text-[0.8125rem]" style={{ color: "var(--text-muted)" }}>
         {waiting ? (
           <span className="inline-flex items-center gap-2">
             Submitted {fmtDate(since)} · waiting {waiting}
@@ -68,14 +68,14 @@ export function ClaimBar({ queue, itemId, since, waiting, claim: claimed, onChan
         ) : <span />}
         {SHOW_CLAIMS_AND_NOTES && !claim && (
           <button onClick={() => run(claimQueueItem(queue, itemId))} className="inline-flex items-center gap-1.5 font-semibold cursor-pointer" style={{ color: "var(--primary)" }}>
-            <UserCheck size={15} />
+            <UserCheck size="0.9375rem" />
             Assign to me
           </button>
         )}
         {mine && (
           <span className="inline-flex items-center gap-2">
             <Badge tone="primary">
-              <UserCheck size={12} />
+              <UserCheck size="0.75rem" />
               You&apos;re reviewing this
             </Badge>
             <button onClick={() => run(releaseQueueItem(queue, itemId))} className="font-semibold cursor-pointer" style={{ color: "var(--text-muted)" }}>
@@ -85,7 +85,7 @@ export function ClaimBar({ queue, itemId, since, waiting, claim: claimed, onChan
         )}
       </div>
       {claim && !mine && (
-        <div className="flex items-start gap-3 rounded-xl p-3.5 mb-5 text-[13px]" style={{ background: "var(--warning-soft)" }}>
+        <div className="flex items-start gap-3 rounded-xl p-3.5 mb-5 text-[0.8125rem]" style={{ background: "var(--warning-soft)" }}>
           <Avatar name={claim.admin.name} size={28} />
           <div className="flex-1">
             <p style={{ color: "var(--text)" }}>
@@ -99,7 +99,7 @@ export function ClaimBar({ queue, itemId, since, waiting, claim: claimed, onChan
         </div>
       )}
       {error && (
-        <p role="alert" className="text-[13px] -mt-3 mb-4" style={{ color: "var(--danger-ink)" }}>
+        <p role="alert" className="text-[0.8125rem] -mt-3 mb-4" style={{ color: "var(--danger-ink)" }}>
           {error}
         </p>
       )}
@@ -113,7 +113,7 @@ export function MessageThread({ notes }: { notes: AdminNote[] }) {
   return (
     <Section title="Messages">
       {messages.length === 0 ? (
-        <p className="text-[13px]" style={{ color: "var(--text-muted)" }}>
+        <p className="text-[0.8125rem]" style={{ color: "var(--text-muted)" }}>
           No messages yet.
         </p>
       ) : (
@@ -121,8 +121,8 @@ export function MessageThread({ notes }: { notes: AdminNote[] }) {
           {messages.map((m) => (
             <li key={m.id} className="flex gap-2.5">
               <Avatar name={m.author?.name ?? "Admin"} size={28} />
-              <div className="flex-1 rounded-xl px-3 py-2 text-[13px]" style={{ background: "var(--primary-soft)" }}>
-                <p className="text-[11.5px] mb-0.5" style={{ color: "var(--text-muted)" }}>
+              <div className="flex-1 rounded-xl px-3 py-2 text-[0.8125rem]" style={{ background: "var(--primary-soft)" }}>
+                <p className="text-[0.7188rem] mb-0.5" style={{ color: "var(--text-muted)" }}>
                   <b style={{ color: "var(--text)" }}>{m.author?.name ?? "Admin"}</b> · {fmtDate(m.createdAt)} {timeOf(m.createdAt)}
                 </p>
                 <p style={{ color: "var(--text)" }}>{m.text}</p>
@@ -162,14 +162,14 @@ function InternalNotesBox({ queue, itemId, notes, onChanged }: { queue: QueueKey
   };
   return (
     <section className="mt-2 pt-5 border-t" style={{ borderColor: "var(--border)" }}>
-      <h4 className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-wider mb-3" style={{ color: "var(--text-faint)" }}>
-        <StickyNote size={13} /> Internal notes <span className="normal-case font-medium tracking-normal">· only admins see these</span>
+      <h4 className="flex items-center gap-2 text-[0.75rem] font-bold uppercase tracking-wider mb-3" style={{ color: "var(--text-faint)" }}>
+        <StickyNote size="0.8125rem" /> Internal notes <span className="normal-case font-medium tracking-normal">· only admins see these</span>
       </h4>
       {own.map((n) => (
         <div key={n.id} className="flex gap-2.5 mb-3">
           <Avatar name={n.author?.name ?? "Admin"} size={28} />
-          <div className="flex-1 rounded-xl px-3 py-2 text-[13px]" style={{ background: "var(--warning-soft)" }}>
-            <p className="text-[11.5px] mb-0.5" style={{ color: "var(--text-muted)" }}>
+          <div className="flex-1 rounded-xl px-3 py-2 text-[0.8125rem]" style={{ background: "var(--warning-soft)" }}>
+            <p className="text-[0.7188rem] mb-0.5" style={{ color: "var(--text-muted)" }}>
               <b style={{ color: "var(--text)" }}>{n.author?.name ?? "Admin"}</b> · {fmtDate(n.createdAt)} {timeOf(n.createdAt)}
             </p>
             <p style={{ color: "var(--text)" }}>{n.text}</p>
@@ -183,7 +183,7 @@ function InternalNotesBox({ queue, itemId, notes, onChanged }: { queue: QueueKey
         </Button>
       </div>
       {error && (
-        <p role="alert" className="text-[13px] mt-2" style={{ color: "var(--danger-ink)" }}>
+        <p role="alert" className="text-[0.8125rem] mt-2" style={{ color: "var(--danger-ink)" }}>
           {error}
         </p>
       )}

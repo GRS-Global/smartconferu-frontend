@@ -103,30 +103,30 @@ export function AdminNotificationsPage() {
         description="Everything the platform told you: new requests, CFPs waiting for approval, and what chairs did with their requests."
         actions={unread > 0 ? (
           <Button tone="neutral" variant="outline" disabled={markingAll} onClick={() => void markAll()}>
-            <CheckCheck size={16} /> {markingAll ? "Marking…" : "Mark all as read"}
+            <CheckCheck size="1rem" /> {markingAll ? "Marking…" : "Mark all as read"}
           </Button>
         ) : undefined}
       />
       <Card className="!p-0 overflow-hidden">
         <div role="tablist" aria-label="Notifications" className="flex items-center gap-1 px-4 pt-4 pb-3" style={{ borderBottom: "1px solid var(--border)" }}>
           {([["all", "All", visible.length], ["unread", "Unread", unread]] as const).map(([key, label, n]) => (
-            <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-[13.5px] font-semibold cursor-pointer" style={tab === key ? { background: "var(--primary-soft)", color: "var(--primary)" } : { color: "var(--text-soft)" }}>
+            <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-[0.8438rem] font-semibold cursor-pointer" style={tab === key ? { background: "var(--primary-soft)", color: "var(--primary)" } : { color: "var(--text-soft)" }}>
               {label}
-              <span className="rounded-full px-1.5 text-[11.5px] font-bold" style={{ background: tab === key ? "#fff" : "var(--muted, #F1F5F9)" }}>{n}</span>
+              <span className="rounded-full px-1.5 text-[0.7188rem] font-bold" style={{ background: tab === key ? "#fff" : "var(--muted, #F1F5F9)" }}>{n}</span>
             </button>
           ))}
         </div>
-        {actionError && <p role="alert" className="px-5 py-3 text-[13px]" style={{ color: "var(--danger-ink)", background: "var(--danger-soft)" }}>{actionError}</p>}
+        {actionError && <p role="alert" className="px-5 py-3 text-[0.8125rem]" style={{ color: "var(--danger-ink)", background: "var(--danger-soft)" }}>{actionError}</p>}
         {groups.length === 0 ? (
           <div className="px-6 py-14 text-center">
-            <Bell size={26} className="mx-auto mb-3" style={{ color: "var(--text-faint)" }} />
-            <p className="text-[14px] font-semibold" style={{ color: "var(--text)" }}>{tab === "unread" ? "You're all caught up" : "No notifications yet"}</p>
-            <p className="mt-1 text-[13px]" style={{ color: "var(--text-muted)" }}>{tab === "unread" ? "Nothing new since you last looked." : "New requests and CFPs waiting for approval will show up here."}</p>
+            <Bell size="1.625rem" className="mx-auto mb-3" style={{ color: "var(--text-faint)" }} />
+            <p className="text-[0.875rem] font-semibold" style={{ color: "var(--text)" }}>{tab === "unread" ? "You're all caught up" : "No notifications yet"}</p>
+            <p className="mt-1 text-[0.8125rem]" style={{ color: "var(--text-muted)" }}>{tab === "unread" ? "Nothing new since you last looked." : "New requests and CFPs waiting for approval will show up here."}</p>
           </div>
         ) : (
           groups.map(({ g, rows }) => (
             <div key={g}>
-              <h2 className="px-5 py-2.5 text-[11.5px] font-extrabold uppercase tracking-wide" style={{ color: "var(--text-muted)", background: "var(--canvas, #F8FAFC)", borderBottom: "1px solid var(--border)" }}>{g}</h2>
+              <h2 className="px-5 py-2.5 text-[0.7188rem] font-extrabold uppercase tracking-wide" style={{ color: "var(--text-muted)", background: "var(--canvas, #F8FAFC)", borderBottom: "1px solid var(--border)" }}>{g}</h2>
               <ul>
                 {rows.map((item) => {
                   const action = actionOf(item, NO_CHAIRS);

@@ -139,7 +139,7 @@ export function VenueMapPicker({ onLocationChange, initialAddress = "", venue = 
   if (status === "no-key" || status === "error") {
     return (
       <div style={{ border: "1.5px dashed var(--warning-border)" }} className="flex items-start gap-2.5 rounded-xl bg-warning-soft px-4 py-3.5">
-        <AlertTriangle size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-warning-ink" />
+        <AlertTriangle size="0.9375rem" aria-hidden="true" className="mt-0.5 shrink-0 text-warning-ink" />
         <p className="text-xs leading-relaxed text-warning-ink">
           {status === "no-key"
             ? <>Map address picker isn&apos;t configured yet — add <code className="[font-family:inherit]">NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code> to <code className="[font-family:inherit]">.env.local</code> to enable it.</>
@@ -151,11 +151,11 @@ export function VenueMapPicker({ onLocationChange, initialAddress = "", venue = 
   return (
     <div className="space-y-3">
       <div className="relative">
-        <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
+        <Search size="0.9375rem" aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
         <input ref={searchRef} defaultValue={initialAddress} onChange={(e) => setAddressLine(e.target.value)} placeholder={status === "loading" ? "Loading map…" : "Search for an address or place…"} disabled={status === "loading"} aria-label="Venue address" className="w-full rounded-lg border-[1.5px] border-line py-2.5 pl-9 pr-3.5 text-sm text-ink outline-none placeholder:text-slate-400 focus:border-primary disabled:bg-slate-50" />
       </div>
       <div style={{ border: "1px solid var(--border)" }} className="relative overflow-hidden rounded-lg">
-        <div ref={mapDiv} style={{ height: "clamp(360px, 60vh, 560px)", background: "var(--canvas)" }} />
+        <div ref={mapDiv} style={{ height: "clamp(22.5rem, 60vh, 35rem)", background: "var(--canvas)" }} />
         {status === "ready" && (
           <div style={{ border: "1px solid var(--border)" }} className="absolute left-2.5 top-2.5 flex overflow-hidden rounded-md bg-white text-xs font-semibold shadow-sm">
             {(["roadmap", "satellite"] as const).map((t) => (
@@ -164,20 +164,20 @@ export function VenueMapPicker({ onLocationChange, initialAddress = "", venue = 
           </div>
         )}
         {(status === "loading" || firstFix) && (
-          <div className="absolute inset-0 flex items-center justify-center bg-canvas text-xs font-medium text-ink-faint">{status === "loading" ? <><Layers size={14} aria-hidden="true" className="mr-1.5" /> Loading map…</> : <><MapPin size={14} aria-hidden="true" className="mr-1.5" /> Locating venue…</>}</div>
+          <div className="absolute inset-0 flex items-center justify-center bg-canvas text-xs font-medium text-ink-faint">{status === "loading" ? <><Layers size="0.875rem" aria-hidden="true" className="mr-1.5" /> Loading map…</> : <><MapPin size="0.875rem" aria-hidden="true" className="mr-1.5" /> Locating venue…</>}</div>
         )}
       </div>
       {geocodingOff && (
-        <div className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs leading-snug text-warning-ink"><AlertTriangle size={13} aria-hidden="true" className="mt-px shrink-0" /><span>Clicking or dragging the pin can&apos;t fill in the address yet — enable the <b>Geocoding API</b> for this Google Maps key. Searching an address works.</span></div>
+        <div className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs leading-snug text-warning-ink"><AlertTriangle size="0.8125rem" aria-hidden="true" className="mt-px shrink-0" /><span>Clicking or dragging the pin can&apos;t fill in the address yet — enable the <b>Geocoding API</b> for this Google Maps key. Searching an address works.</span></div>
       )}
       {suggestion && !liveAddress && suggestion.venue === venueName && (
         <div style={{ border: "1px solid var(--primary-soft-border)" }} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-primary-soft px-3 py-2.5">
-          <MapPin size={14} aria-hidden="true" className="shrink-0 text-primary" />
+          <MapPin size="0.875rem" aria-hidden="true" className="shrink-0 text-primary" />
           <div className="min-w-0 flex-1 text-xs leading-snug"><span className="font-semibold text-navy">Found “{suggestion.venue}” on the map</span><span className="block truncate text-ink-soft">{suggestion.formatted}</span></div>
           <button type="button" onClick={() => accept(suggestion)} className="h-8 shrink-0 cursor-pointer rounded-lg bg-primary px-3 text-xs font-semibold text-white hover:bg-primary-hover">Use this address</button>
         </div>
       )}
-      {addressLine && <div className="flex items-start gap-1.5 text-xs text-ink-faint"><MapPin size={12} aria-hidden="true" className="mt-0.5 shrink-0" /> {addressLine}</div>}
+      {addressLine && <div className="flex items-start gap-1.5 text-xs text-ink-faint"><MapPin size="0.75rem" aria-hidden="true" className="mt-0.5 shrink-0" /> {addressLine}</div>}
       <p className="text-xs text-ink-faint">The map follows the venue you enter. Search an address, or click the map to drop a pin (drag it to adjust) — city, country and other fields fill in automatically.</p>
     </div>
   );

@@ -141,19 +141,19 @@ function ConferenceCard({ conf, at }: { conf: Conference; at: Point }) {
     >
       <div className="flex items-center gap-2">
         <span className="w-7 h-7 rounded-lg inline-flex items-center justify-center text-white shrink-0" style={{ background: conf.tile }}>
-          <Icon size={15} strokeWidth={2} />
+          <Icon size="0.9375rem" strokeWidth={2} />
         </span>
         <div className="min-w-0">
-          <p className="text-[12px] font-semibold leading-tight truncate" style={{ color: "var(--text)" }}>
+          <p className="text-[0.75rem] font-semibold leading-tight truncate" style={{ color: "var(--text)" }}>
             {conf.name}
           </p>
-          <p className="flex items-center gap-1 text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+          <p className="flex items-center gap-1 text-[0.6563rem] mt-0.5" style={{ color: "var(--text-muted)" }}>
             <span className="w-1.5 h-1.5 rounded-full" style={{ background: conf.tone }} />
             {conf.status}
           </p>
         </div>
       </div>
-      <p className="text-[10.5px] pt-1.5 border-t" style={{ color: "var(--text-muted)", borderColor: "var(--border)" }}>
+      <p className="text-[0.6563rem] pt-1.5 border-t" style={{ color: "var(--text-muted)", borderColor: "var(--border)" }}>
         <span className="font-semibold" style={{ color: "var(--text)" }}>
           {conf.papers}
         </span>{" "}
@@ -178,8 +178,8 @@ function OverviewCard({ at }: { at: Point }) {
       }}
     >
       <div className="flex items-center justify-between">
-        <p className="text-[12px] font-semibold">Platform overview</p>
-        <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: "rgba(22,163,74,0.18)", color: "#4ADE80" }}>
+        <p className="text-[0.75rem] font-semibold">Platform overview</p>
+        <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.625rem] font-semibold" style={{ background: "rgba(22,163,74,0.18)", color: "#4ADE80" }}>
           <span className="w-1.5 h-1.5 rounded-full" style={{ background: "#4ADE80" }} />
           Live
         </span>
@@ -191,10 +191,10 @@ function OverviewCard({ at }: { at: Point }) {
           ["99.9%", "Uptime"],
         ].map(([n, label]) => (
           <div key={label} className="flex flex-col">
-            <dt className="text-[10.5px] leading-tight" style={{ color: "rgba(255,255,255,0.58)" }}>
+            <dt className="text-[0.6563rem] leading-tight" style={{ color: "rgba(255,255,255,0.58)" }}>
               {label}
             </dt>
-            <dd className="order-first text-[16px] font-semibold tracking-tight">{n}</dd>
+            <dd className="order-first text-[1rem] font-semibold tracking-tight">{n}</dd>
           </div>
         ))}
       </dl>
@@ -306,13 +306,13 @@ const MODULES: [LucideIcon, string][] = [
 export function ModuleStrip() {
   return (
     <div className="relative flex justify-between" aria-hidden="true">
-      <span className="absolute left-[10%] right-[10%] top-[17px] border-t border-dashed" style={{ borderColor: "rgba(165,180,252,0.28)" }} />
+      <span className="absolute left-[10%] right-[10%] top-[1.0625rem] border-t border-dashed" style={{ borderColor: "rgba(165,180,252,0.28)" }} />
       {MODULES.map(([Icon, label]) => (
         <div key={label} className="relative flex flex-col items-center gap-1.5 w-[20%]">
           <span className="w-9 h-9 rounded-full inline-flex items-center justify-center" style={{ background: ART.deep, border: "1px solid rgba(165,180,252,0.35)", color: ART.light }}>
-            <Icon size={16} strokeWidth={1.8} />
+            <Icon size="1rem" strokeWidth={1.8} />
           </span>
-          <span className="text-[11.5px] text-center leading-tight" style={{ color: "rgba(255,255,255,0.72)" }}>
+          <span className="text-[0.7188rem] text-center leading-tight" style={{ color: "rgba(255,255,255,0.72)" }}>
             {label}
           </span>
         </div>

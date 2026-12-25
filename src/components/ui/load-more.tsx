@@ -65,13 +65,13 @@ export function LoadingOverlay({ open = true, label = "Please wait…", hint = "
   if (!open) return null;
   return (
     <div className="sl-fade fixed inset-0 z-[90] flex items-center justify-center p-4" style={{ background: "rgba(15,23,42,0.38)", backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)" }}>
-      <div role="alertdialog" aria-modal="true" aria-busy="true" aria-label={label} style={{ boxShadow: "0 24px 60px -12px rgba(15,23,42,0.35)" }} className="sl-pop w-full max-w-[360px] rounded-2xl bg-white px-7 pb-6 pt-8 text-center">
+      <div role="alertdialog" aria-modal="true" aria-busy="true" aria-label={label} style={{ boxShadow: "0 24px 60px -12px rgba(15,23,42,0.35)" }} className="sl-pop w-full max-w-[22.5rem] rounded-2xl bg-white px-7 pb-6 pt-8 text-center">
         <span className="relative mb-4 inline-flex items-center justify-center" style={{ width: 80, height: 80 }}>
           <span aria-hidden="true" className="sl-halo absolute inset-0 rounded-full" style={{ background: "var(--primary-soft)" }} />
           <Spinner size={60} />
         </span>
         <p className="text-base font-extrabold text-navy">{label}</p>
-        {hint && <p className="mt-1.5 text-[13px] leading-relaxed text-ink-muted">{hint}</p>}
+        {hint && <p className="mt-1.5 text-[0.8125rem] leading-relaxed text-ink-muted">{hint}</p>}
         <div aria-hidden="true" style={{ background: "var(--primary-soft)" }} className="relative mt-5 h-1.5 overflow-hidden rounded-full">
           <span className="sl-bar absolute inset-y-0 rounded-full" style={{ background: "linear-gradient(90deg, var(--primary), var(--accent))" }} />
         </div>

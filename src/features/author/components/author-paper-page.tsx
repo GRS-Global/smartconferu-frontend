@@ -144,8 +144,8 @@ export function AuthorPaperPage({ label }: { label: string }) {
                 {CERTIFICATES_ENABLED && certificates > 0 && certificatesDest ? (
                   <HeroLink icon={Award} primary href={certificatesDest.href}>Certificate</HeroLink>
                 ) : (
-                  <button type="button" disabled title={certificateTitle} aria-label={certificateTitle} className="inline-flex h-12 cursor-not-allowed items-center gap-2 rounded-xl border border-line bg-white px-5 text-[14px] font-bold text-ink-faint sm:h-10 sm:px-4 sm:text-[13px]">
-                    <Award size={15} aria-hidden="true" /> Certificate
+                  <button type="button" disabled title={certificateTitle} aria-label={certificateTitle} className="inline-flex h-12 cursor-not-allowed items-center gap-2 rounded-xl border border-line bg-white px-5 text-[0.875rem] font-bold text-ink-faint sm:h-10 sm:px-4 sm:text-[0.8125rem]">
+                    <Award size="0.9375rem" aria-hidden="true" /> Certificate
                   </button>
                 )}
                 <HeroButton icon={Pencil} onClick={() => setDialog("details")} disabled={Boolean(lock)} title={lock ?? "Edit title, abstract & keywords"}>Edit</HeroButton>

@@ -78,17 +78,17 @@ export function MySubmissionsPage({ slug }: { slug: string }) {
       />
       <div className="hd-page flex flex-col gap-4 p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-[17px] font-extrabold text-navy">Your submissions <span className="font-semibold text-ink-faint">({rows.length})</span></h2>
+          <h2 className="text-[1.0625rem] font-extrabold text-navy">Your submissions <span className="font-semibold text-ink-faint">({rows.length})</span></h2>
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex h-9 w-60 items-center gap-2 rounded-lg border border-line bg-white px-3">
-              <Search size={14} aria-hidden="true" className="text-ink-faint" />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search ID, title or author…" aria-label="Search your submissions" className="-my-2 flex-1 bg-transparent py-2 text-[13px] text-ink outline-none placeholder:text-slate-400" />
+              <Search size="0.875rem" aria-hidden="true" className="text-ink-faint" />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search ID, title or author…" aria-label="Search your submissions" className="-my-2 flex-1 bg-transparent py-2 text-[0.8125rem] text-ink outline-none placeholder:text-slate-400" />
             </label>
             {view === "cards" && (
               <label className="flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white pl-3 pr-1">
-                <ArrowUpDown size={13} aria-hidden="true" className="text-ink-faint" />
-                <span className="text-[12px] font-semibold text-ink-faint">Sort</span>
-                <select value={cardSort} onChange={(e) => setCardSort(e.target.value as CardSortKey)} aria-label="Sort submissions" className="h-8 cursor-pointer bg-transparent pr-1 text-[12.5px] font-bold text-navy outline-none">
+                <ArrowUpDown size="0.8125rem" aria-hidden="true" className="text-ink-faint" />
+                <span className="text-[0.75rem] font-semibold text-ink-faint">Sort</span>
+                <select value={cardSort} onChange={(e) => setCardSort(e.target.value as CardSortKey)} aria-label="Sort submissions" className="h-8 cursor-pointer bg-transparent pr-1 text-[0.7813rem] font-bold text-navy outline-none">
                   {CARD_SORTS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
                 </select>
               </label>
@@ -98,8 +98,8 @@ export function MySubmissionsPage({ slug }: { slug: string }) {
                 const on = view === v.key;
                 const Icon = v.icon;
                 return (
-                  <button key={v.key} type="button" aria-pressed={on} onClick={() => setView(v.key)} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[12.5px] font-bold transition-colors ${on ? "bg-navy text-white" : "text-ink-soft"}`}>
-                    <Icon size={14} aria-hidden="true" /> {v.label}
+                  <button key={v.key} type="button" aria-pressed={on} onClick={() => setView(v.key)} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[0.7813rem] font-bold transition-colors ${on ? "bg-navy text-white" : "text-ink-soft"}`}>
+                    <Icon size="0.875rem" aria-hidden="true" /> {v.label}
                   </button>
                 );
               })}

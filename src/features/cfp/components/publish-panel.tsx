@@ -84,7 +84,7 @@ export function PublishPanel({ slug, acronym, chosen, missing, preview, onCancel
     return (
       <div role="status" className="flex items-center justify-center p-8" style={{ minHeight: "60vh" }}>
         <div className="max-w-md text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-warning-soft"><ShieldCheck size={28} aria-hidden="true" className="text-warning-ink" /></div>
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-warning-soft"><ShieldCheck size="1.75rem" aria-hidden="true" className="text-warning-ink" /></div>
           <h2 className="mb-2 text-lg font-bold text-navy">Call for Papers sent for approval</h2>
           <p className="mb-4 text-sm text-ink-muted">A Super Admin will review it. Submissions open as soon as it is approved — you will get a notification and an email. If it is not approved, you will see why and can send it again.</p>
           {pageAddress && <p className="mb-6 text-xs text-ink-soft">CFP page once approved: <span className="break-all font-semibold text-ink">{pageAddress}</span></p>}
@@ -97,7 +97,7 @@ export function PublishPanel({ slug, acronym, chosen, missing, preview, onCancel
     return (
       <div className="flex items-center justify-center p-8" style={{ minHeight: "60vh" }}>
         <div className="max-w-md text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success-soft"><Check size={28} strokeWidth={2.5} aria-hidden="true" className="text-success-ink" /></div>
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success-soft"><Check size="1.75rem" strokeWidth={2.5} aria-hidden="true" className="text-success-ink" /></div>
           <h2 className="mb-2 text-lg font-bold text-navy">Call for Papers published</h2>
           <div className="mb-6">
             <p className="mb-3 text-sm text-ink-muted">Submissions are open. Share this link with authors — they sign in (or register) and submit their paper:</p>
@@ -117,7 +117,7 @@ export function PublishPanel({ slug, acronym, chosen, missing, preview, onCancel
     <div className="mx-auto max-w-6xl space-y-6">
       {!awaiting && missing.length > 0 && notice("danger", (
         <>
-          <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-danger-ink" />
+          <AlertTriangle size="1rem" aria-hidden="true" className="mt-0.5 shrink-0 text-danger-ink" />
           <div className="min-w-[16rem] flex-1">
             <p className="text-sm font-bold text-danger-ink">Finish setting up {acronym} before you publish</p>
             <p className="mt-0.5 text-xs text-ink-soft">{missing.length} thing{plural(missing.length)} still missing: {missing.map(lower).join(", ")}.</p>
@@ -127,14 +127,14 @@ export function PublishPanel({ slug, acronym, chosen, missing, preview, onCancel
       ))}
       {!awaiting && notice("warning", (
         <>
-          <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-warning-ink" />
+          <AlertTriangle size="1rem" aria-hidden="true" className="mt-0.5 shrink-0 text-warning-ink" />
           <p className="text-xs leading-relaxed text-warning-ink">{CFP_NEEDS_APPROVAL ? <><strong>Note:</strong> your CFP goes to the Super Admin for approval. Submissions open only once it is approved. Please make sure the CFP is ready — check the preview alongside.</> : <><strong>Warning:</strong> publishing opens submissions straight away: authors can use the submission link as soon as you publish. Please make sure the CFP is ready — check the preview alongside.</>}</p>
         </>
       ))}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
         <div className={`space-y-6 lg:col-span-2 ${STICKY_SIDE_LG}`}>
           <div style={CARD} className="rounded-2xl bg-white p-6">
-            <h2 className="mb-4 flex items-center gap-2 text-[15px] font-extrabold text-navy"><Globe2 size={16} aria-hidden="true" className="text-primary" /> Choose the CFP web page</h2>
+            <h2 className="mb-4 flex items-center gap-2 text-[0.9375rem] font-extrabold text-navy"><Globe2 size="1rem" aria-hidden="true" className="text-primary" /> Choose the CFP web page</h2>
             <p className="-mt-1 mb-4 text-xs text-ink-faint">This is the page authors will visit to view your published CFP — it&apos;ll live at <strong className="text-ink-soft">/cfp/&lt;the part you choose below&gt;</strong>.</p>
             {!locked && suggestions.length > 0 && (
               <div className="mb-4">
@@ -170,7 +170,7 @@ export function PublishPanel({ slug, acronym, chosen, missing, preview, onCancel
           </div>
           <div className="flex items-center justify-between">
             <Button variant="outline" onClick={onCancel} disabled={busy}>Cancel</Button>
-            <button type="button" onClick={() => void publish()} disabled={!canPublish || busy} title={awaiting ? "Already sent for approval" : canPublish ? undefined : `${missing.length} thing${plural(missing.length)} left to fill in before you can publish`} className="flex cursor-pointer items-center gap-2 rounded-lg bg-success px-6 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">{awaiting ? <><Clock size={16} aria-hidden="true" /> Awaiting approval</> : <><ShieldCheck size={16} aria-hidden="true" /> {busy ? (CFP_NEEDS_APPROVAL ? "Sending…" : "Publishing…") : CFP_NEEDS_APPROVAL ? "Select Page and Send for Approval" : "Select Page and Publish"}</>}</button>
+            <button type="button" onClick={() => void publish()} disabled={!canPublish || busy} title={awaiting ? "Already sent for approval" : canPublish ? undefined : `${missing.length} thing${plural(missing.length)} left to fill in before you can publish`} className="flex cursor-pointer items-center gap-2 rounded-lg bg-success px-6 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">{awaiting ? <><Clock size="1rem" aria-hidden="true" /> Awaiting approval</> : <><ShieldCheck size="1rem" aria-hidden="true" /> {busy ? (CFP_NEEDS_APPROVAL ? "Sending…" : "Publishing…") : CFP_NEEDS_APPROVAL ? "Select Page and Send for Approval" : "Select Page and Publish"}</>}</button>
           </div>
         </div>
         <div className="lg:col-span-3">

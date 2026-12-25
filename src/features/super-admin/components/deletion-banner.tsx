@@ -18,17 +18,17 @@ export function DeletionRequestsBanner({ requests }: { requests: DeletionRequest
           <li key={d.id} style={{ borderTop: "1px solid var(--muted)" }}>
             <Link href={`/super-admin/conferences/${d.conferenceId}`} className="sa-row-link">
               <span className="w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0" style={{ background: "var(--danger-soft)", color: "var(--danger-ink)" }}>
-                <Trash2 size={17} />
+                <Trash2 size="1.0625rem" />
               </span>
               <span className="flex-1 min-w-0 text-left">
-                <span className="block text-[14px] font-semibold truncate" style={{ color: "var(--text)" }}>
+                <span className="block text-[0.875rem] font-semibold truncate" style={{ color: "var(--text)" }}>
                   {d.acronym}
                 </span>
-                <span className="block text-[12.5px] truncate" style={{ color: "var(--text-muted)" }}>
+                <span className="block text-[0.7813rem] truncate" style={{ color: "var(--text-muted)" }}>
                   {d.requestedBy.name} · {fmtDate(d.createdAt)} · “{d.reason}”
                 </span>
               </span>
-              <ArrowRight size={16} style={{ color: "var(--text-faint)" }} />
+              <ArrowRight size="1rem" style={{ color: "var(--text-faint)" }} />
             </Link>
           </li>
         ))}

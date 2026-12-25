@@ -26,7 +26,7 @@ export const FILTERS = [
 export type FilterKey = (typeof FILTERS)[number]["key"];
 
 export function BlindNote({ compact = false }: { compact?: boolean }) {
-  return <div className={`inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-muted ${compact ? "mt-1" : "mt-2.5"}`}><Lock size={12} aria-hidden="true" /> Authors hidden · double-blind</div>;
+  return <div className={`inline-flex items-center gap-1.5 text-[0.75rem] font-semibold text-ink-muted ${compact ? "mt-1" : "mt-2.5"}`}><Lock size="0.75rem" aria-hidden="true" /> Authors hidden · double-blind</div>;
 }
 
 /** A reviewer gets a Certificate of Appreciation for each paper once its review is sent. There is no certificates table yet, so none is
@@ -65,23 +65,23 @@ export function ReviewCard({ row, index, onOpen }: { row: ReviewRow; index: numb
   return (
     <div {...activate(() => onOpen(paper))} aria-label={`${showPaperId(paper.id)}: ${paper.title}`} style={{ ...CARD, borderLeft: `3px solid ${step.tone}`, ["--edge" as string]: step.tone, ...rise(index + 4) }} className="hd-rise hd-card group w-full cursor-pointer flex-col rounded-2xl bg-white text-left flex">
       <div style={{ background: status.bg, borderBottom: `1px solid ${status.border}`, color: status.color }} className="flex items-center gap-2.5 rounded-tl-xl rounded-tr-2xl py-2.5 pl-6 pr-5">
-        <span style={{ background: "#FFFFFF", border: `1px solid ${status.border}` }} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"><Icon size={15} strokeWidth={2.4} aria-hidden="true" /></span>
-        <span className="text-[13px] font-extrabold uppercase tracking-wide">{status.label}</span>
+        <span style={{ background: "#FFFFFF", border: `1px solid ${status.border}` }} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"><Icon size="0.9375rem" strokeWidth={2.4} aria-hidden="true" /></span>
+        <span className="text-[0.8125rem] font-extrabold uppercase tracking-wide">{status.label}</span>
         <span className="ml-auto"><PaperCertificate row={row} /></span>
       </div>
       <div className="ui-card-split flex items-center gap-5 py-5 pl-6 pr-5">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <IdTag id={paper.id} />
-            {paper.presentationType && <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-ink-muted">{paper.presentationType}</span>}
+            {paper.presentationType && <span className="rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] font-bold text-ink-muted">{paper.presentationType}</span>}
           </div>
-          <div className="mt-2 text-[16px] font-bold leading-snug text-navy transition-colors group-hover:text-primary">{paper.title}</div>
+          <div className="mt-2 text-[1rem] font-bold leading-snug text-navy transition-colors group-hover:text-primary">{paper.title}</div>
           <BlindNote />
           <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-dashed border-line pt-3">
             {metaOf(row).map((m) => {
               const MetaIcon = m.icon;
               return (
-                <span key={m.label} className="inline-flex items-center gap-1.5 whitespace-nowrap text-[12px]">
+                <span key={m.label} className="inline-flex items-center gap-1.5 whitespace-nowrap text-[0.75rem]">
                   <MetaIcon size={13} aria-hidden="true" style={{ color: m.tone || "var(--ink-faint)" }} />
                   <span className="font-semibold text-ink-faint">{m.label}</span>
                   <span style={{ color: m.tone || "var(--ink-soft)" }} className="font-bold">{m.value}</span>
@@ -90,12 +90,12 @@ export function ReviewCard({ row, index, onOpen }: { row: ReviewRow; index: numb
             })}
           </div>
         </div>
-        <div className="ui-card-next flex w-[210px] shrink-0 flex-col justify-center self-stretch border-l border-muted pl-5 text-right">
-          <div className="text-[10.5px] font-extrabold tracking-wider text-ink-faint">NEXT STEP</div>
-          <div style={{ color: step.tone }} className="mt-1 text-[14px] font-extrabold leading-snug">{step.label}</div>
-          <span className="hd-open mt-1.5 inline-flex items-center justify-end gap-1 text-[12px] font-bold text-primary">{step.cta} <ChevronRight size={13} aria-hidden="true" /></span>
+        <div className="ui-card-next flex w-[13.125rem] shrink-0 flex-col justify-center self-stretch border-l border-muted pl-5 text-right">
+          <div className="text-[0.6563rem] font-extrabold tracking-wider text-ink-faint">NEXT STEP</div>
+          <div style={{ color: step.tone }} className="mt-1 text-[0.875rem] font-extrabold leading-snug">{step.label}</div>
+          <span className="hd-open mt-1.5 inline-flex items-center justify-end gap-1 text-[0.75rem] font-bold text-primary">{step.cta} <ChevronRight size="0.8125rem" aria-hidden="true" /></span>
         </div>
-        <span aria-hidden="true" className="hd-arrow flex h-9 w-9 shrink-0 items-center justify-center rounded-full"><ChevronRight size={17} /></span>
+        <span aria-hidden="true" className="hd-arrow flex h-9 w-9 shrink-0 items-center justify-center rounded-full"><ChevronRight size="1.0625rem" /></span>
       </div>
     </div>
   );
@@ -131,14 +131,14 @@ export function useReviewsTable(): TableControls {
 }
 
 const SORT_FIRST_DIR: Record<SortKey, "asc" | "desc"> = { id: "asc", due: "asc", score: "desc" };
-const FILTER_CTL = "h-7 w-full rounded-md border-[1.5px] border-line bg-white text-[11px] normal-case tracking-normal outline-none focus:border-primary";
+const FILTER_CTL = "h-7 w-full rounded-md border-[1.5px] border-line bg-white text-[0.6875rem] normal-case tracking-normal outline-none focus:border-primary";
 
 function StatusPill({ status }: { status: ReviewStatus }) {
   const Icon = status.icon;
   return (
-    <span style={{ color: status.color, background: status.bg }} className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-bold">
+    <span style={{ color: status.color, background: status.bg }} className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[0.6875rem] font-bold">
       {/* The score has its own column, so a sent review just says "Review sent". */}
-      <Icon size={11} strokeWidth={2.6} aria-hidden="true" /> {status.key === "sent" ? REVIEW_STATUS.sent.label : status.label}
+      <Icon size="0.6875rem" strokeWidth={2.6} aria-hidden="true" /> {status.key === "sent" ? REVIEW_STATUS.sent.label : status.label}
     </span>
   );
 }
@@ -165,8 +165,8 @@ export function ReviewsTable({ rows, controls, counts, total, onOpen, onAccept, 
     const Icon = on ? (sort.dir === "asc" ? ChevronUp : ChevronDown) : ChevronsUpDown;
     return (
       <th scope="col" aria-sort={opts.sortKey ? (on ? (sort.dir === "asc" ? "ascending" : "descending") : "none") : undefined} style={{ background: "#F8FAFC", boxShadow: "inset 0 -1px 0 var(--border)", color: "var(--ink-muted)", ...opts.style }} className={`px-2.5 pb-2 pt-2.5 text-left align-top ${opts.className ?? ""}`}>
-        <div className="mb-1.5 flex items-center gap-1 whitespace-nowrap text-[10.5px] font-bold uppercase tracking-wider">
-          {opts.sortKey ? <button type="button" onClick={() => toggleSort(opts.sortKey!)} className={`inline-flex items-center gap-1 font-bold uppercase tracking-wider hover:text-navy ${on ? "text-navy" : ""}`}>{label} <Icon size={12} aria-hidden="true" style={{ opacity: on ? 1 : 0.4 }} /></button> : label}
+        <div className="mb-1.5 flex items-center gap-1 whitespace-nowrap text-[0.6563rem] font-bold uppercase tracking-wider">
+          {opts.sortKey ? <button type="button" onClick={() => toggleSort(opts.sortKey!)} className={`inline-flex items-center gap-1 font-bold uppercase tracking-wider hover:text-navy ${on ? "text-navy" : ""}`}>{label} <Icon size="0.75rem" aria-hidden="true" style={{ opacity: on ? 1 : 0.4 }} /></button> : label}
         </div>
         {opts.filter ?? <div className="h-7" />}
       </th>
@@ -176,17 +176,17 @@ export function ReviewsTable({ rows, controls, counts, total, onOpen, onAccept, 
 
   return (
     <div style={CARD} className="overflow-x-auto rounded-2xl bg-white">
-      <table className="w-full text-[13px]">
+      <table className="w-full text-[0.8125rem]">
         <thead>
           <tr>
-            {th("ID", { sortKey: "id", className: "min-w-[110px]", filter: <Text label="Search ID" value={f.id} onChange={set("id")} placeholder="Search ID" /> })}
-            {th("Paper", { className: "min-w-[240px]", filter: <Text label="Search title or track" value={f.title} onChange={set("title")} placeholder="Search title or track" /> })}
+            {th("ID", { sortKey: "id", className: "min-w-[6.875rem]", filter: <Text label="Search ID" value={f.id} onChange={set("id")} placeholder="Search ID" /> })}
+            {th("Paper", { className: "min-w-[15rem]", filter: <Text label="Search title or track" value={f.title} onChange={set("title")} placeholder="Search title or track" /> })}
             {th("Assigned")}
-            {th("Review due", { sortKey: "due", className: "min-w-[130px]", filter: <Select label="Review due" value={f.due} onChange={set("due")} options={dueOptions} /> })}
-            {th("Status", { className: "min-w-[170px]", filter: <Select label="Status" value={f.status} onChange={set("status")} options={statusOptions} /> })}
-            {th("Score", { sortKey: "score", className: "min-w-[110px]", filter: <Select label="Score" value={f.score} onChange={set("score")} options={scoreOptions} /> })}
+            {th("Review due", { sortKey: "due", className: "min-w-[8.125rem]", filter: <Select label="Review due" value={f.due} onChange={set("due")} options={dueOptions} /> })}
+            {th("Status", { className: "min-w-[10.625rem]", filter: <Select label="Status" value={f.status} onChange={set("status")} options={statusOptions} /> })}
+            {th("Score", { sortKey: "score", className: "min-w-[6.875rem]", filter: <Select label="Score" value={f.score} onChange={set("score")} options={scoreOptions} /> })}
             {th("Certificate", { className: "text-center" })}
-            {th("Action", { className: "min-w-[150px]", style: { position: "sticky", right: 0, zIndex: 12, borderLeft: "1px solid var(--border)", boxShadow: "-8px 0 12px -10px rgba(11,16,32,0.25), inset 0 -1px 0 var(--border)" } })}
+            {th("Action", { className: "min-w-[9.375rem]", style: { position: "sticky", right: 0, zIndex: 12, borderLeft: "1px solid var(--border)", boxShadow: "-8px 0 12px -10px rgba(11,16,32,0.25), inset 0 -1px 0 var(--border)" } })}
           </tr>
         </thead>
         <tbody>
@@ -194,30 +194,30 @@ export function ReviewsTable({ rows, controls, counts, total, onOpen, onAccept, 
             const p = r.paper;
             return (
               <tr key={p.assignmentId} onClick={() => onOpen(p)} className={`cursor-pointer border-b border-muted align-top transition-colors hover:bg-canvas ${i % 2 ? "ui-row-alt" : ""}`}>
-                <td className="whitespace-nowrap px-3 py-3 font-semibold text-ink-muted">{paperNo(p.id)}{(p.round ?? 1) > 1 && <div className="mt-1"><span title={`The author revised the paper: review version ${p.paperVersion ?? ""} again`} className="rounded bg-primary-soft px-1.5 py-0.5 text-[10.5px] font-extrabold text-primary">Round {p.round}</span></div>}</td>
-                <td className="px-3 py-3"><div title={p.title} className="line-clamp-2 max-w-[420px] font-semibold leading-snug text-navy">{p.title}</div><BlindNote compact /></td>
+                <td className="whitespace-nowrap px-3 py-3 font-semibold text-ink-muted">{paperNo(p.id)}{(p.round ?? 1) > 1 && <div className="mt-1"><span title={`The author revised the paper: review version ${p.paperVersion ?? ""} again`} className="rounded bg-primary-soft px-1.5 py-0.5 text-[0.6563rem] font-extrabold text-primary">Round {p.round}</span></div>}</td>
+                <td className="px-3 py-3"><div title={p.title} className="line-clamp-2 max-w-[26.25rem] font-semibold leading-snug text-navy">{p.title}</div><BlindNote compact /></td>
                 <td className="whitespace-nowrap px-3 py-3 text-ink-soft">{p.assignedOn || "—"}</td>
                 <td style={{ color: r.late ? "var(--danger-ink)" : "var(--ink-soft)" }} className={`whitespace-nowrap px-3 py-3 text-xs ${r.late ? "font-bold" : "font-semibold"}`}>{p.due && p.response !== "pending" ? fmtFull(p.due) : "—"}</td>
                 <td className="whitespace-nowrap px-3 py-3"><StatusPill status={r.status} /></td>
                 <td className="whitespace-nowrap px-3 py-3">
-                  {typeof p.review?.score === "number" ? <span className="text-[13px] font-extrabold text-navy">{p.review.score}<span className="text-[10.5px] font-semibold text-ink-faint">/5</span></span> : <span className="text-ink-faint">—</span>}
+                  {typeof p.review?.score === "number" ? <span className="text-[0.8125rem] font-extrabold text-navy">{p.review.score}<span className="text-[0.6563rem] font-semibold text-ink-faint">/5</span></span> : <span className="text-ink-faint">—</span>}
                 </td>
                 <td className="px-3 py-3 text-center"><PaperCertificate row={r} /></td>
                 <td style={STICKY} className="whitespace-nowrap py-3 pl-3 pr-4">
                   {/* Says what the paper needs next: Respond · Start review · Continue review · Edit review · View paper. */}
                   {r.status.key === "respond" && onAccept && onDecline ? (
                     <span className="inline-flex items-center gap-1">
-                      <button type="button" onClick={(e) => { e.stopPropagation(); onDecline(p); }} title="Decline this paper — the chair is told so they can reassign it" className="h-8 w-[74px] rounded-lg border border-line bg-white text-xs font-bold text-ink-soft transition-colors hover:bg-canvas hover:text-navy">Decline</button>
-                      <button type="button" onClick={(e) => { e.stopPropagation(); onAccept(p); }} title="Accept this paper and start reviewing" className="inline-flex h-8 w-[74px] items-center justify-center gap-1 rounded-lg border border-primary bg-primary text-xs font-bold text-white hover:brightness-95"><Check size={13} strokeWidth={3} aria-hidden="true" /> Accept</button>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); onDecline(p); }} title="Decline this paper — the chair is told so they can reassign it" className="h-8 w-[4.625rem] rounded-lg border border-line bg-white text-xs font-bold text-ink-soft transition-colors hover:bg-canvas hover:text-navy">Decline</button>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); onAccept(p); }} title="Accept this paper and start reviewing" className="inline-flex h-8 w-[4.625rem] items-center justify-center gap-1 rounded-lg border border-primary bg-primary text-xs font-bold text-white hover:brightness-95"><Check size="0.8125rem" strokeWidth={3} aria-hidden="true" /> Accept</button>
                     </span>
                   ) : onDecline && (r.status.key === "todo" || r.status.key === "draft" || r.status.key === "overdue") ? (
                     // Given by the chair, so already accepted: the reviewer can still hand it back, with a reason.
                     <span className="inline-flex items-center gap-1">
-                      <button type="button" onClick={(e) => { e.stopPropagation(); onDecline(p); }} title="Can't review this paper? Decline it and tell the chair why" className="h-8 w-[74px] rounded-lg border border-line bg-white text-xs font-bold text-ink-soft transition-colors hover:border-danger hover:text-danger-ink">Decline</button>
-                      <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(p); }} className="h-8 w-[104px] rounded-lg border border-primary bg-primary text-xs font-bold text-white hover:brightness-95">{r.step.cta}</button>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); onDecline(p); }} title="Can't review this paper? Decline it and tell the chair why" className="h-8 w-[4.625rem] rounded-lg border border-line bg-white text-xs font-bold text-ink-soft transition-colors hover:border-danger hover:text-danger-ink">Decline</button>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(p); }} className="h-8 w-[6.5rem] rounded-lg border border-primary bg-primary text-xs font-bold text-white hover:brightness-95">{r.step.cta}</button>
                     </span>
                   ) : (
-                    <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(p); }} className={`h-8 w-[152px] rounded-lg border text-xs font-bold hover:brightness-95 ${r.status.key === "sent" || r.status.key === "closed" ? "border-line bg-white text-navy" : "border-primary bg-primary text-white"}`}>{r.step.cta}</button>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(p); }} className={`h-8 w-[9.5rem] rounded-lg border text-xs font-bold hover:brightness-95 ${r.status.key === "sent" || r.status.key === "closed" ? "border-line bg-white text-navy" : "border-primary bg-primary text-white"}`}>{r.step.cta}</button>
                   )}
                 </td>
               </tr>
@@ -258,7 +258,7 @@ export function ReviewerFilterStrip({ facets, filter, onChange }: { facets: Revi
           </>
         );
         const common = { borderLeft: i ? "1px solid var(--muted)" : "none", background: on ? "var(--primary-soft)" : it.warn && it.n ? (overdue ? "var(--danger-soft)" : "var(--warning-soft)") : "#FFFFFF", boxShadow: on ? "inset 0 -3px 0 var(--primary)" : "none" };
-        const cls = "flex min-w-[120px] flex-1 basis-0 flex-col items-start justify-center gap-0.5 px-3.5 py-3 text-left";
+        const cls = "flex min-w-[7.5rem] flex-1 basis-0 flex-col items-start justify-center gap-0.5 px-3.5 py-3 text-left";
         return it.fixed || it.key === null
           ? <div key={it.label} title="Rejected invitations are no longer on your list" style={common} className={cls}>{body}</div>
           : (

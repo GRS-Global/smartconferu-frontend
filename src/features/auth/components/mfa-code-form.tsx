@@ -38,7 +38,7 @@ export function MfaCodeForm({ onVerified, onCancel }: { onVerified: () => void; 
 
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-primary-soft text-primary"><ShieldCheck size={20} aria-hidden="true" /></div>
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-primary-soft text-primary"><ShieldCheck size="1.25rem" aria-hidden="true" /></div>
       <h1 className="mb-1 text-xl font-bold text-navy">Two-step verification</h1>
       <p className="mb-5 text-sm text-ink-muted">Enter the 6-digit code from your authenticator app. Lost your phone? Use one of your recovery codes instead.</p>
       {error && <AuthMessage tone="error">{error}</AuthMessage>}

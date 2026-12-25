@@ -88,8 +88,8 @@ export function EmailAuthorsDialog({ open, paper, conferenceSlug, onClose, onSen
           <div className="flex flex-wrap gap-2">
             {authors.map((a) => { const on = picked.includes(a.email); return (
               <button key={a.email} type="button" aria-pressed={on} onClick={() => toggle(a.email)} style={on ? { background: "var(--primary-soft)", borderColor: "var(--primary)" } : undefined} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left ${on ? "" : "border-line bg-white hover:bg-canvas"}`}>
-                <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[10px] font-bold text-primary">{initials(a.name)}</span>
-                <span className="min-w-0"><span className="block text-xs font-bold text-navy">{a.name}{a.corresponding && <span className="ml-1.5 text-[10px] font-semibold text-primary">Corresponding</span>}</span><span className="block text-[11px] text-ink-faint">{a.email}</span></span>
+                <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[0.625rem] font-bold text-primary">{initials(a.name)}</span>
+                <span className="min-w-0"><span className="block text-xs font-bold text-navy">{a.name}{a.corresponding && <span className="ml-1.5 text-[0.625rem] font-semibold text-primary">Corresponding</span>}</span><span className="block text-[0.6875rem] text-ink-faint">{a.email}</span></span>
               </button>
             ); })}
           </div>
@@ -105,14 +105,14 @@ export function EmailAuthorsDialog({ open, paper, conferenceSlug, onClose, onSen
         <div>
           <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
             <label htmlFor="ea-body" className="text-xs font-bold text-navy">Message <span className="font-normal text-ink-faint">· greeted by first name, signed off by the email&apos;s frame</span></label>
-            <button type="button" onClick={() => setPreview((p) => !p)} aria-pressed={preview} className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-primary hover:underline">{preview ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />} {preview ? "Edit" : "Preview"}</button>
+            <button type="button" onClick={() => setPreview((p) => !p)} aria-pressed={preview} className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-primary hover:underline">{preview ? <EyeOff size="0.8125rem" aria-hidden="true" /> : <Eye size="0.8125rem" aria-hidden="true" />} {preview ? "Edit" : "Preview"}</button>
           </div>
           {preview
-            ? <iframe title="Email preview" sandbox="" srcDoc={previewDoc()} className="block h-[360px] w-full rounded-xl border border-line bg-canvas" />
+            ? <iframe title="Email preview" sandbox="" srcDoc={previewDoc()} className="block h-[22.5rem] w-full rounded-xl border border-line bg-canvas" />
             : (
               <>
                 <textarea id="ea-body" ref={area} rows={9} maxLength={20000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write your message…" className={`${INPUT_CLASS} resize-y leading-relaxed`} />
-                <div className="mt-2 flex flex-wrap items-center gap-2"><span className="text-[11px] text-ink-faint">Insert:</span>{INSERTS.map(([l, t]) => <button key={t} type="button" onClick={() => insert(t)} className="cursor-pointer rounded-full border border-[var(--primary-soft-border)] bg-primary-soft px-2.5 py-0.5 text-[11px] font-semibold text-primary hover:bg-white">{l}</button>)}</div>
+                <div className="mt-2 flex flex-wrap items-center gap-2"><span className="text-[0.6875rem] text-ink-faint">Insert:</span>{INSERTS.map(([l, t]) => <button key={t} type="button" onClick={() => insert(t)} className="cursor-pointer rounded-full border border-[var(--primary-soft-border)] bg-primary-soft px-2.5 py-0.5 text-[0.6875rem] font-semibold text-primary hover:bg-white">{l}</button>)}</div>
               </>
             )}
         </div>
@@ -121,7 +121,7 @@ export function EmailAuthorsDialog({ open, paper, conferenceSlug, onClose, onSen
         <span style={{ color: error ? "var(--danger-ink)" : "var(--ink-muted)" }} className="min-w-0 truncate text-xs font-semibold">{error || (canSend ? `Goes to ${picked.length} author${picked.length === 1 ? "" : "s"} · each gets their own copy` : why)}</span>
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <button type="button" onClick={onClose} disabled={sending} className="h-10 cursor-pointer rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink-soft hover:bg-canvas disabled:opacity-50">Cancel</button>
-          <button type="button" disabled={!canSend} onClick={() => void send()} title={why} className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"><Send size={14} aria-hidden="true" /> {sending ? "Sending…" : picked.length > 1 ? `Send to ${picked.length} authors` : "Send email"}</button>
+          <button type="button" disabled={!canSend} onClick={() => void send()} title={why} className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"><Send size="0.875rem" aria-hidden="true" /> {sending ? "Sending…" : picked.length > 1 ? `Send to ${picked.length} authors` : "Send email"}</button>
         </div>
       </div>
     </Dialog>

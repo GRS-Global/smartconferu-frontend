@@ -60,12 +60,12 @@ export function FindDialog({ field, profile, onPicked, onClose }: { field: LinkF
       <form onSubmit={run} className="mb-4 flex items-center gap-2">
         <input value={query} onChange={(e) => { setQuery(e.target.value); if (state.status !== "loading") setState({ status: "idle" }); }} placeholder="Your name" aria-label="Name to search for" className={INPUT_CLASS} />
         <button type="submit" disabled={!query.trim() || state.status === "loading"} className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50">
-          {inApp ? <><Search size={14} aria-hidden="true" /> Search</> : <><ExternalLink size={14} aria-hidden="true" /> Search on {field.label}</>}
+          {inApp ? <><Search size="0.875rem" aria-hidden="true" /> Search</> : <><ExternalLink size="0.875rem" aria-hidden="true" /> Search on {field.label}</>}
         </button>
       </form>
       {!inApp && <p className="text-sm leading-relaxed text-ink-muted">{field.label} can&apos;t be searched from here. Search opens {field.label} in a new tab with your name filled in — open your profile there, copy its link and paste it below.</p>}
       {inApp && state.status === "loading" && <Loader label={`Searching ${field.label}…`} className="py-6" />}
-      {inApp && state.status === "error" && <p role="alert" className="flex items-start gap-1.5 text-sm text-danger-ink"><AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" /> We couldn&apos;t reach {field.label} just now. {siteLink(`Search on ${field.label}`)} instead and paste the link below.</p>}
+      {inApp && state.status === "error" && <p role="alert" className="flex items-start gap-1.5 text-sm text-danger-ink"><AlertTriangle size="0.875rem" className="mt-0.5 shrink-0" aria-hidden="true" /> We couldn&apos;t reach {field.label} just now. {siteLink(`Search on ${field.label}`)} instead and paste the link below.</p>}
       {inApp && state.status === "done" && (state.results.length === 0 ? (
         <p className="text-sm text-ink-muted">No one called “{query.trim()}” on {field.label}. Try another spelling, or {siteLink(`search on ${field.label}`)}.</p>
       ) : (
@@ -115,20 +115,20 @@ export function ConfirmDialog({ field, value, profile, onYes, onNo, onSignIn, on
         <div className="flex items-center gap-3.5 p-4">
           <UserAvatar profile={profile} size={52} />
           <div className="min-w-0">
-            <div className="truncate text-[15px] font-bold text-navy">{fullNameOf(profile) || "Unknown name"}</div>
-            <a href={href} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex max-w-full items-center gap-1 text-xs font-medium text-primary hover:underline"><span className="truncate">{value}</span> <ExternalLink size={11} className="shrink-0" aria-hidden="true" /></a>
+            <div className="truncate text-[0.9375rem] font-bold text-navy">{fullNameOf(profile) || "Unknown name"}</div>
+            <a href={href} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex max-w-full items-center gap-1 text-xs font-medium text-primary hover:underline"><span className="truncate">{value}</span> <ExternalLink size="0.6875rem" className="shrink-0" aria-hidden="true" /></a>
           </div>
         </div>
       </div>
-      <p className="mt-3.5 text-[13px] leading-normal text-ink-muted">Open the link to check it. Organizers and reviewers use it to recognise your work, so only confirm a profile that belongs to you.</p>
+      <p className="mt-3.5 text-[0.8125rem] leading-normal text-ink-muted">Open the link to check it. Organizers and reviewers use it to recognise your work, so only confirm a profile that belongs to you.</p>
       {field.signIn ? (
-        <p className="mt-3 flex items-start gap-1.5 text-[13px] leading-normal text-ink-muted"><BadgeCheck size={14} style={{ color: VERIFIED_GREEN }} className="mt-0.5 shrink-0" aria-hidden="true" /> Signing in with {field.signIn} to get a <b>Verified</b> badge isn&apos;t available yet. <button type="button" onClick={onSignIn} className="font-semibold text-primary hover:underline">Learn more</button></p>
+        <p className="mt-3 flex items-start gap-1.5 text-[0.8125rem] leading-normal text-ink-muted"><BadgeCheck size="0.875rem" style={{ color: VERIFIED_GREEN }} className="mt-0.5 shrink-0" aria-hidden="true" /> Signing in with {field.signIn} to get a <b>Verified</b> badge isn&apos;t available yet. <button type="button" onClick={onSignIn} className="font-semibold text-primary hover:underline">Learn more</button></p>
       ) : (
-        <p className="mt-3 flex items-start gap-1.5 text-[13px] leading-normal text-ink-muted"><BadgeCheck size={14} style={{ color: VERIFIED_GREEN }} className="mt-0.5 shrink-0" aria-hidden="true" /> {field.label} has no sign-in. After confirming, you can ask our team to verify it.</p>
+        <p className="mt-3 flex items-start gap-1.5 text-[0.8125rem] leading-normal text-ink-muted"><BadgeCheck size="0.875rem" style={{ color: VERIFIED_GREEN }} className="mt-0.5 shrink-0" aria-hidden="true" /> {field.label} has no sign-in. After confirming, you can ask our team to verify it.</p>
       )}
       <div className="mt-5 flex flex-wrap justify-end gap-2">
         <button type="button" onClick={onNo} className={GHOST_BTN}>No, that&apos;s not me</button>
-        <button type="button" onClick={onYes} className={`${PRIMARY_BTN} inline-flex items-center gap-1.5`}><Check size={15} strokeWidth={2.5} aria-hidden="true" /> Yes, this is me</button>
+        <button type="button" onClick={onYes} className={`${PRIMARY_BTN} inline-flex items-center gap-1.5`}><Check size="0.9375rem" strokeWidth={2.5} aria-hidden="true" /> Yes, this is me</button>
       </div>
     </Dialog>
   );
@@ -141,12 +141,12 @@ export function RequestDialog({ field, value, onSend, onClose }: { field: LinkFi
   const [note, setNote] = useState("");
   return (
     <Dialog open onClose={onClose} size="md" title={`Verify your ${field.label} profile`} description={`${field.label} has no sign-in, so our team would check it by hand.`}>
-      <div className="flex items-center gap-2.5 rounded-lg border border-line px-3 py-2.5"><BrandIcon field={field} size={28} /><span className="truncate text-[13px] font-medium text-ink-soft">{value}</span></div>
-      <div className="mt-4 text-[13px] font-semibold text-navy">What we check</div>
-      <ul className="mt-2 space-y-1.5">{CHECKS.map((c) => <li key={c} className="flex items-start gap-2 text-[13px] leading-normal text-ink-soft"><Check size={14} strokeWidth={2.5} style={{ color: VERIFIED_GREEN }} className="mt-0.5 shrink-0" aria-hidden="true" /> {c}</li>)}</ul>
-      <label htmlFor="verify-note" className="mt-4 block text-[13px] font-semibold text-[#334155]">Anything that helps? <span className="font-normal text-ink-muted">(optional)</span></label>
+      <div className="flex items-center gap-2.5 rounded-lg border border-line px-3 py-2.5"><BrandIcon field={field} size={28} /><span className="truncate text-[0.8125rem] font-medium text-ink-soft">{value}</span></div>
+      <div className="mt-4 text-[0.8125rem] font-semibold text-navy">What we check</div>
+      <ul className="mt-2 space-y-1.5">{CHECKS.map((c) => <li key={c} className="flex items-start gap-2 text-[0.8125rem] leading-normal text-ink-soft"><Check size="0.875rem" strokeWidth={2.5} style={{ color: VERIFIED_GREEN }} className="mt-0.5 shrink-0" aria-hidden="true" /> {c}</li>)}</ul>
+      <label htmlFor="verify-note" className="mt-4 block text-[0.8125rem] font-semibold text-[#334155]">Anything that helps? <span className="font-normal text-ink-muted">(optional)</span></label>
       <textarea id="verify-note" value={note} rows={3} placeholder="e.g. My university email is listed on the profile" onChange={(e) => setNote(e.target.value.slice(0, 300))} className={`${INPUT_CLASS} mt-1.5 resize-y`} />
-      <p className="mt-3 flex items-start gap-1.5 text-[13px] leading-normal text-ink-muted"><Clock size={14} style={{ color: PENDING_AMBER }} className="mt-0.5 shrink-0" aria-hidden="true" /> The request is saved on your profile as “Verification pending”. The team review that turns it into a green Verified badge isn&apos;t connected yet.</p>
+      <p className="mt-3 flex items-start gap-1.5 text-[0.8125rem] leading-normal text-ink-muted"><Clock size="0.875rem" style={{ color: PENDING_AMBER }} className="mt-0.5 shrink-0" aria-hidden="true" /> The request is saved on your profile as “Verification pending”. The team review that turns it into a green Verified badge isn&apos;t connected yet.</p>
       <div className="mt-5 flex justify-end gap-2">
         <button type="button" onClick={onClose} className={GHOST_BTN}>Cancel</button>
         <button type="button" onClick={() => onSend(note.trim())} className={PRIMARY_BTN}>Send request</button>

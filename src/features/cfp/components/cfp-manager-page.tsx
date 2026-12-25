@@ -53,7 +53,7 @@ function DeadlineChip({ iso }: { iso: string }) {
   if (days === null) return null;
   const tone = days < 0 ? { bg: "var(--danger-soft)", color: "var(--danger-ink)" } : days === 0 ? { bg: "var(--danger-soft)", color: "var(--danger-ink)" } : days <= 14 ? { bg: "var(--warning-soft)", color: "var(--warning-ink)" } : { bg: "var(--primary-soft)", color: "var(--primary)" };
   const text = days < 0 ? "Submission deadline has passed" : days === 0 ? "Submissions close today" : `Submissions close ${showDate(iso)} · ${days} day${days === 1 ? "" : "s"} left`;
-  return <span style={{ background: tone.bg, color: tone.color }} className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"><Clock size={11} aria-hidden="true" /> {text}</span>;
+  return <span style={{ background: tone.bg, color: tone.color }} className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"><Clock size="0.6875rem" aria-hidden="true" /> {text}</span>;
 }
 
 type Tab = "overview" | "preview" | "publish" | "content" | "details" | "theme" | "logo" | "managers" | "add-manager";
@@ -147,7 +147,7 @@ export function CfpManagerPage({ slug }: { slug: string }) {
           {draft ? row("Contact", info.contactEmail ? <a href={`mailto:${info.contactEmail}`} className="truncate text-sm font-medium text-primary hover:underline">{info.contactEmail}</a> : <span className="text-sm text-ink-faint">Not set</span>) : row("Submission deadline", <span className="text-sm font-medium text-ink">{showDate(info.submissionDeadline) || "Not set"}</span>)}
         </div>
         <div style={CARD} className="rounded-2xl bg-white p-6">
-          <h2 className="mb-4 flex items-center gap-2.5 text-[15px] font-extrabold text-navy"><FileText size={16} aria-hidden="true" className="text-primary" /> CFP Content</h2>
+          <h2 className="mb-4 flex items-center gap-2.5 text-[0.9375rem] font-extrabold text-navy"><FileText size="1rem" aria-hidden="true" className="text-primary" /> CFP Content</h2>
           <CfpDoc html={html} accent="var(--navy)" />
         </div>
       </div>
@@ -188,7 +188,7 @@ export function CfpManagerPage({ slug }: { slug: string }) {
             </div>
           ) : <p className="text-xs text-ink-faint">No co-managers added yet — add some from Managers.</p>}
         </div>
-        <Link href="/cfp" className="flex w-full items-center justify-center gap-2 rounded-lg border-[1.5px] border-line px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft">{draft ? "Back to My CFPs" : "View All My CFPs"} <ChevronRight size={14} aria-hidden="true" /></Link>
+        <Link href="/cfp" className="flex w-full items-center justify-center gap-2 rounded-lg border-[1.5px] border-line px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft">{draft ? "Back to My CFPs" : "View All My CFPs"} <ChevronRight size="0.875rem" aria-hidden="true" /></Link>
       </div>
     </div>
   );
@@ -196,7 +196,7 @@ export function CfpManagerPage({ slug }: { slug: string }) {
   const body = (
     <>
       <PageHero
-        tile={<Send size={34} aria-hidden="true" />} title={`${conference.acronym} CFP`}
+        tile={<Send size="2.125rem" aria-hidden="true" />} title={`${conference.acronym} CFP`}
         badge={<span style={{ color: st.color, background: st.bg }} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"><span style={{ background: st.color }} className="h-1.5 w-1.5 shrink-0 rounded-full" />{st.label}</span>}
         subtitle={conference.name}
         chips={draft ? <HeroChip icon={Lock}>Not yet published — visible only to CFP managers</HeroChip> : <DeadlineChip iso={info.submissionDeadline} />}

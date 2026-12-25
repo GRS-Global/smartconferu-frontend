@@ -90,11 +90,11 @@ function SocietyFields({ entry, onChange, idPrefix }: { entry: Entry; onChange: 
             <Field label="Society name" htmlFor={`${idPrefix}-org`}><input id={`${idPrefix}-org`} value={entry.org} placeholder="e.g. International Association of Engineers" onChange={(e) => onChange({ ...entry, org: e.target.value })} className={INPUT_CLASS} /></Field>
             {similar.length > 0 && (
               <div className="rounded-lg border border-primary-soft-border bg-primary-soft px-3 py-2.5">
-                <div className="text-[13px] font-semibold text-navy">Already in our list — use it instead?</div>
+                <div className="text-[0.8125rem] font-semibold text-navy">Already in our list — use it instead?</div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {similar.map((s) => (
-                    <button key={s.id} type="button" onClick={() => pick(s.id)} className="inline-flex h-8 items-center gap-2 rounded-lg border border-line-strong bg-white pl-1 pr-2.5 text-[13px] font-semibold text-navy hover:border-primary">
-                      <span className="rounded bg-canvas px-1.5 py-0.5 text-[11px] font-bold">{s.acronym}</span>{s.name}
+                    <button key={s.id} type="button" onClick={() => pick(s.id)} className="inline-flex h-8 items-center gap-2 rounded-lg border border-line-strong bg-white pl-1 pr-2.5 text-[0.8125rem] font-semibold text-navy hover:border-primary">
+                      <span className="rounded bg-canvas px-1.5 py-0.5 text-[0.6875rem] font-bold">{s.acronym}</span>{s.name}
                     </button>
                   ))}
                 </div>
@@ -106,7 +106,7 @@ function SocietyFields({ entry, onChange, idPrefix }: { entry: Entry; onChange: 
         </div>
       )}
       <GradeFields entry={entry} onChange={onChange} idPrefix={idPrefix} part="select" />
-      <Field label="Membership number" htmlFor={`${idPrefix}-number`} hint={<span className="inline-flex items-center gap-1"><Lock size={11} aria-hidden="true" /> Private — only you and our team</span>}>
+      <Field label="Membership number" htmlFor={`${idPrefix}-number`} hint={<span className="inline-flex items-center gap-1"><Lock size="0.6875rem" aria-hidden="true" /> Private — only you and our team</span>}>
         <input id={`${idPrefix}-number`} value={entry.memberNumber ?? ""} placeholder="e.g. 94512873" onChange={(e) => onChange({ ...entry, memberNumber: e.target.value })} className={INPUT_CLASS} />
       </Field>
       <GradeFields entry={entry} onChange={onChange} idPrefix={idPrefix} part="other" />
@@ -220,14 +220,14 @@ export function ListEditor({ kind, profile, save, onDone, onCancel, startSociety
           const society = copy.society ? membershipSociety({ societyId: e.societyId, org: e.org }) : null;
           return (
             <div key={e.id} className={`my-1.5 flex gap-2.5 rounded-xl border py-2.5 pl-2 pr-2 transition-colors hover:border-primary-soft-border ${isEditing ? "items-start border-primary-soft-border bg-[#F5F7FF]" : "items-center border-line bg-white"}`}>
-              <span aria-hidden="true" className="flex h-9 w-6 shrink-0 items-center justify-center text-ink-muted"><GripVertical size={16} /></span>
-              <span className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md bg-muted text-xs font-bold text-ink-soft ${isEditing ? "mt-2" : ""}`}>{i + 1}</span>
+              <span aria-hidden="true" className="flex h-9 w-6 shrink-0 items-center justify-center text-ink-muted"><GripVertical size="1rem" /></span>
+              <span className={`flex h-[1.375rem] w-[1.375rem] shrink-0 items-center justify-center rounded-md bg-muted text-xs font-bold text-ink-soft ${isEditing ? "mt-2" : ""}`}>{i + 1}</span>
               {isEditing ? (
                 <div className="min-w-0 flex-1 pb-1.5 pr-1 pt-1">
                   <Grid>
                     <EntryFields copy={copy} entry={e} onChange={(next) => setList((l) => l.map((x) => (x.id === e.id ? { ...x, ...next } as TimelineEntry & Entry : x)))} error={editError} idPrefix={`row-${e.id}`} />
                     <div className="flex justify-end sm:col-span-2">
-                      <button type="button" onClick={() => { if (!editError) setEditId(null); }} disabled={Boolean(editError)} className="h-9 rounded-lg bg-primary px-4 text-[13px] font-semibold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-ink-muted">Done</button>
+                      <button type="button" onClick={() => { if (!editError) setEditId(null); }} disabled={Boolean(editError)} className="h-9 rounded-lg bg-primary px-4 text-[0.8125rem] font-semibold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-ink-muted">Done</button>
                     </div>
                   </Grid>
                 </div>
@@ -236,16 +236,16 @@ export function ListEditor({ kind, profile, save, onDone, onCancel, startSociety
                   {copy.society && <OrgMonogram org={e.org} acronym={society?.acronym} logo={society?.logo} />}
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold text-navy">{e.title}</div>
-                    <div className="mt-0.5 truncate text-[13px] text-ink-muted">{[society?.name || e.org, e.memberNumber && `No. ${e.memberNumber}`, formatEntryPeriod(e)].filter(Boolean).join(" · ")}</div>
-                    {copy.society && membershipPending(e) && <div style={{ color: PENDING_AMBER }} className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold"><Clock size={12} strokeWidth={2.2} aria-hidden="true" /> Pending review</div>}
+                    <div className="mt-0.5 truncate text-[0.8125rem] text-ink-muted">{[society?.name || e.org, e.memberNumber && `No. ${e.memberNumber}`, formatEntryPeriod(e)].filter(Boolean).join(" · ")}</div>
+                    {copy.society && membershipPending(e) && <div style={{ color: PENDING_AMBER }} className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold"><Clock size="0.75rem" strokeWidth={2.2} aria-hidden="true" /> Pending review</div>}
                     {copy.society && e.verification === "rejected" && <div className="mt-0.5 text-xs font-semibold text-danger-ink">Not accepted{e.verificationReason ? `: ${e.verificationReason}` : ""}</div>}
                   </div>
                   <div role="group" aria-label={`Edit or reorder ${e.title}`} className="flex shrink-0 gap-0.5">
-                    <button type="button" onClick={() => setEditId(e.id)} disabled={editId !== null} aria-label={`Edit ${e.title}`} title="Edit" className={rowBtn}><Pencil size={14} aria-hidden="true" /></button>
-                    <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={`Move ${e.title} up`} title="Move up" className={rowBtn}><ChevronUp size={16} aria-hidden="true" /></button>
-                    <button type="button" onClick={() => move(i, i + 1)} disabled={i === list.length - 1} aria-label={`Move ${e.title} down`} title="Move down" className={rowBtn}><ChevronDown size={16} aria-hidden="true" /></button>
+                    <button type="button" onClick={() => setEditId(e.id)} disabled={editId !== null} aria-label={`Edit ${e.title}`} title="Edit" className={rowBtn}><Pencil size="0.875rem" aria-hidden="true" /></button>
+                    <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={`Move ${e.title} up`} title="Move up" className={rowBtn}><ChevronUp size="1rem" aria-hidden="true" /></button>
+                    <button type="button" onClick={() => move(i, i + 1)} disabled={i === list.length - 1} aria-label={`Move ${e.title} down`} title="Move down" className={rowBtn}><ChevronDown size="1rem" aria-hidden="true" /></button>
                   </div>
-                  <button type="button" onClick={() => setList((l) => l.filter((x) => x.id !== e.id))} aria-label={`Remove ${e.title}`} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger-ink"><Trash2 size={16} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => setList((l) => l.filter((x) => x.id !== e.id))} aria-label={`Remove ${e.title}`} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger-ink"><Trash2 size="1rem" aria-hidden="true" /></button>
                 </>
               )}
             </div>
@@ -257,7 +257,7 @@ export function ListEditor({ kind, profile, save, onDone, onCancel, startSociety
         <div className="text-sm font-bold text-navy">{copy.add}</div>
         <div className="mt-3.5"><Grid><EntryFields copy={copy} entry={newEntry} onChange={(next) => { setNewEntry(next); setNewError(""); }} error={newError} idPrefix="new-entry" /></Grid></div>
         <div className="mt-3.5 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={addEntry} className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3.5 text-sm font-semibold text-ink hover:bg-canvas"><Plus size={14} aria-hidden="true" /> Add to list</button>
+          <button type="button" onClick={addEntry} className="inline-flex h-[2.375rem] items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3.5 text-sm font-semibold text-ink hover:bg-canvas"><Plus size="0.875rem" aria-hidden="true" /> Add to list</button>
           {formStarted && !newError && <span data-form-pending="" className="text-xs text-ink-muted">Not in the list yet — it&apos;s added when you click Add to list or Save.</span>}
         </div>
       </div>

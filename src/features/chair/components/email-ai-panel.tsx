@@ -25,10 +25,10 @@ function WritingLoader({ improving }: { improving: boolean }) {
       <div className="flex items-center gap-3 bg-gradient-to-r from-primary-soft to-white px-4 py-3">
         <span className="relative flex h-9 w-9 shrink-0 items-center justify-center">
           <span className="absolute inset-0 animate-ping rounded-full bg-primary/20" aria-hidden="true" />
-          <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-primary/25"><Sparkles size={17} className="animate-pulse text-primary" aria-hidden="true" /></span>
+          <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-primary/25"><Sparkles size="1.0625rem" className="animate-pulse text-primary" aria-hidden="true" /></span>
         </span>
         <div className="min-w-0">
-          <p className="text-[13px] font-bold text-navy">{improving ? "Smart Assist is improving your email" : "Smart Assist is writing your email"}</p>
+          <p className="text-[0.8125rem] font-bold text-navy">{improving ? "Smart Assist is improving your email" : "Smart Assist is writing your email"}</p>
           <p key={i} className="mt-0.5 truncate text-xs text-ink-muted">{steps[i]}</p>
         </div>
       </div>
@@ -47,8 +47,8 @@ const TONES: Array<[EmailTone, string]> = [["formal", "Formal"], ["friendly", "F
 export function EmailAiButton({ open, hasText, onClick }: { open: boolean; hasText: boolean; onClick: () => void }) {
   if (DATA_SOURCE !== "api") return null;
   return (
-    <button type="button" onClick={onClick} aria-expanded={open} className="group inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-[#9b5cf6] px-4 text-[13px] font-bold text-white shadow-md shadow-primary/30 transition-all hover:-translate-y-px hover:shadow-lg hover:shadow-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-      <Sparkles size={15} aria-hidden="true" className="transition-transform group-hover:rotate-12" /> {open ? "Hide AI writer" : hasText ? "Improve or write with AI" : "Write with AI"}
+    <button type="button" onClick={onClick} aria-expanded={open} className="group inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-[#9b5cf6] px-4 text-[0.8125rem] font-bold text-white shadow-md shadow-primary/30 transition-all hover:-translate-y-px hover:shadow-lg hover:shadow-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+      <Sparkles size="0.9375rem" aria-hidden="true" className="transition-transform group-hover:rotate-12" /> {open ? "Hide AI writer" : hasText ? "Improve or write with AI" : "Write with AI"}
     </button>
   );
 }
@@ -87,12 +87,12 @@ export function EmailAiPanel({ open, onOpenChange, conferenceId, emailKey, label
   return (
     <div className="mb-4 rounded-xl border border-primary/25 bg-primary-soft/40 p-3.5">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-navy"><Sparkles size={13} aria-hidden="true" className="text-primary" /> Write with AI</div>
-        <button type="button" onClick={close} aria-label="Close Write with AI" className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-ink-faint hover:bg-white hover:text-navy"><X size={14} aria-hidden="true" /></button>
+        <div className="flex items-center gap-1.5 text-xs font-bold text-navy"><Sparkles size="0.8125rem" aria-hidden="true" className="text-primary" /> Write with AI</div>
+        <button type="button" onClick={close} aria-label="Close Write with AI" className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-ink-faint hover:bg-white hover:text-navy"><X size="0.875rem" aria-hidden="true" /></button>
       </div>
       {hasText && (
         <div role="group" aria-label="What to do" className="mt-2.5 inline-flex gap-1 rounded-lg border border-line bg-white p-0.5">
-          {([[true, "Improve what I have"], [false, "Write a new one"]] as const).map(([v, t]) => <button key={t} type="button" aria-pressed={improve === v} onClick={() => setImprove(v)} className={`h-6 cursor-pointer rounded-md px-3 text-[11.5px] font-bold ${improve === v ? "bg-navy text-white" : "text-ink-muted hover:text-navy"}`}>{t}</button>)}
+          {([[true, "Improve what I have"], [false, "Write a new one"]] as const).map(([v, t]) => <button key={t} type="button" aria-pressed={improve === v} onClick={() => setImprove(v)} className={`h-6 cursor-pointer rounded-md px-3 text-[0.7188rem] font-bold ${improve === v ? "bg-navy text-white" : "text-ink-muted hover:text-navy"}`}>{t}</button>)}
         </div>
       )}
       <label htmlFor="et-ai-ask" className="mb-1.5 mt-2.5 block text-xs font-semibold text-ink-muted">{improving ? "What should be better?" : "What is this email for?"} <span className="font-normal text-ink-faint">{improving ? "(optional)" : "— who gets it, why, what they must do"}</span></label>
@@ -100,17 +100,17 @@ export function EmailAiPanel({ open, onOpenChange, conferenceId, emailKey, label
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold text-ink-muted">Tone</span>
         <div role="group" aria-label="Tone" className="inline-flex flex-wrap gap-1 rounded-lg border border-line bg-white p-0.5">
-          {TONES.map(([v, t]) => <button key={v} type="button" aria-pressed={tone === v} onClick={() => setTone(v)} className={`h-6 cursor-pointer rounded-md px-3 text-[11.5px] font-bold ${tone === v ? "bg-navy text-white" : "text-ink-muted hover:text-navy"}`}>{t}</button>)}
+          {TONES.map(([v, t]) => <button key={v} type="button" aria-pressed={tone === v} onClick={() => setTone(v)} className={`h-6 cursor-pointer rounded-md px-3 text-[0.7188rem] font-bold ${tone === v ? "bg-navy text-white" : "text-ink-muted hover:text-navy"}`}>{t}</button>)}
         </div>
-        <Button onClick={() => void generate()} disabled={loading || needsText} className="ml-auto">{loading ? <><Loader2 size={14} className="animate-spin" aria-hidden="true" /> {improving ? "Improving…" : "Writing…"}</> : draft ? "Write again" : improving ? "Improve" : "Write email"}</Button>
+        <Button onClick={() => void generate()} disabled={loading || needsText} className="ml-auto">{loading ? <><Loader2 size="0.875rem" className="animate-spin" aria-hidden="true" /> {improving ? "Improving…" : "Writing…"}</> : draft ? "Write again" : improving ? "Improve" : "Write email"}</Button>
       </div>
-      <p className="mt-2 text-[11.5px] text-ink-faint">Only this email&apos;s merge fields are used. Nothing changes until you click “Use this email”, and nothing is saved until you press Save.</p>
+      <p className="mt-2 text-[0.7188rem] text-ink-faint">Only this email&apos;s merge fields are used. Nothing changes until you click “Use this email”, and nothing is saved until you press Save.</p>
       {loading && <WritingLoader improving={improving} />}
       {state.status === "error" && <p role="alert" className="mt-2 text-xs font-semibold text-danger-ink">{state.message}</p>}
       {draft && !loading && (
         <div className="mt-3">
-          <iframe title="Email written by AI" sandbox="" srcDoc={emailPreviewDoc(draft.subject, draft.body, conferenceName, acronym, {})} className="block h-[360px] w-full rounded-xl border border-line bg-canvas" />
-          {draft.removedFields.length > 0 && <p className="mt-2 text-[11.5px] text-ink-muted">Left out because this email has no value for {draft.removedFields.map((f) => `{{${f}}}`).join(", ")}.</p>}
+          <iframe title="Email written by AI" sandbox="" srcDoc={emailPreviewDoc(draft.subject, draft.body, conferenceName, acronym, {})} className="block h-[22.5rem] w-full rounded-xl border border-line bg-canvas" />
+          {draft.removedFields.length > 0 && <p className="mt-2 text-[0.7188rem] text-ink-muted">Left out because this email has no value for {draft.removedFields.map((f) => `{{${f}}}`).join(", ")}.</p>}
           <div className="mt-2.5 flex flex-wrap justify-end gap-2">
             <Button variant="outline" onClick={() => setDraft(null)}>Discard</Button>
             <Button onClick={() => { onUse({ subject: draft.subject, body: draft.body }); close(); }}>Use this email</Button>

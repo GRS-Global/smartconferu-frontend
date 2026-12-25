@@ -44,7 +44,7 @@ export function AdminsPage() {
         actions={
           canManage ? (
             <Button onClick={() => setAdding(true)}>
-              <UserPlus size={15} aria-hidden="true" />
+              <UserPlus size="0.9375rem" aria-hidden="true" />
               Add admin
             </Button>
           ) : undefined
@@ -52,7 +52,7 @@ export function AdminsPage() {
       />
 
       {!canManage && (
-        <div className="mb-5 rounded-xl px-4 py-3 text-[13.5px]" style={{ background: "var(--muted)", color: "var(--text-soft)" }}>
+        <div className="mb-5 rounded-xl px-4 py-3 text-[0.8438rem]" style={{ background: "var(--muted)", color: "var(--text-soft)" }}>
           Only a main admin can add admins or take access away. Ask one of the main admins below if someone needs access.
         </div>
       )}
@@ -89,7 +89,7 @@ export function AdminsPage() {
                         <span className="truncate">{a.name}</span>
                         {a.id === me.id && <Badge tone="primary">You</Badge>}
                       </p>
-                      <p className="text-[12.5px] truncate" style={{ color: "var(--text-muted)" }} title={a.email ?? undefined}>
+                      <p className="text-[0.7813rem] truncate" style={{ color: "var(--text-muted)" }} title={a.email ?? undefined}>
                         {a.email ?? "No email"}
                       </p>
                     </div>
@@ -97,18 +97,18 @@ export function AdminsPage() {
                 </td>
                 <td>
                   {a.mainAdmin ? <Badge tone="primary" solid>Main admin</Badge> : <Badge tone="neutral">Admin</Badge>}
-                  <p className="text-[12px] mt-1" style={{ color: "var(--text-muted)" }}>
+                  <p className="text-[0.75rem] mt-1" style={{ color: "var(--text-muted)" }}>
                     {[a.alsoUser ? "Also uses the user app" : "Console only", a.status === "disabled" ? "Suspended" : null].filter(Boolean).join(" · ")}
                   </p>
                 </td>
-                <td className="text-[13px]" style={{ color: a.lastSignInAt ? "var(--text-soft)" : "var(--text-faint)" }}>
+                <td className="text-[0.8125rem]" style={{ color: a.lastSignInAt ? "var(--text-soft)" : "var(--text-faint)" }}>
                   {seenLabel(a.lastSignInAt)}
                 </td>
-                <td className="text-[13px]">
+                <td className="text-[0.8125rem]">
                   {a.adminSince ? (
                     <>
                       <span style={{ color: "var(--text)" }}>{fmtDate(a.adminSince)}</span>
-                      {a.addedBy && <span className="block text-[12px] truncate" style={{ color: "var(--text-muted)" }}>by {a.addedBy}</span>}
+                      {a.addedBy && <span className="block text-[0.75rem] truncate" style={{ color: "var(--text-muted)" }}>by {a.addedBy}</span>}
                     </>
                   ) : (
                     <span style={{ color: "var(--text-muted)" }}>From the start</span>
@@ -116,8 +116,8 @@ export function AdminsPage() {
                 </td>
                 <td className="!pr-5 text-right">
                   {canManage && !a.mainAdmin && a.id !== me.id && (
-                    <Button tone="neutral" variant="outline" className="!px-3 !py-1.5 !text-[12.5px] hover:!text-[var(--danger)] hover:!border-[var(--danger)]" onClick={() => setRemoving(a)} title={`Take ${a.name}'s admin access away`}>
-                      <UserMinus size={14} aria-hidden="true" />
+                    <Button tone="neutral" variant="outline" className="!px-3 !py-1.5 !text-[0.7813rem] hover:!text-[var(--danger)] hover:!border-[var(--danger)]" onClick={() => setRemoving(a)} title={`Take ${a.name}'s admin access away`}>
+                      <UserMinus size="0.875rem" aria-hidden="true" />
                       Remove
                     </Button>
                   )}
@@ -133,7 +133,7 @@ export function AdminsPage() {
           <CardTitle title="Invitations waiting" subtitle="They become admins when they open the emailed link. Links expire after 7 days." />
         </div>
         {invites.length === 0 ? (
-          <p className="px-5 pb-5 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
+          <p className="px-5 pb-5 text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>
             No invitations waiting.
           </p>
         ) : (
@@ -157,26 +157,26 @@ export function AdminsPage() {
                 <tr key={i.id}>
                   <td className="!pl-5">
                     <p className="font-semibold truncate" style={{ color: "var(--text)" }}>{i.name}</p>
-                    <p className="text-[12.5px] truncate" style={{ color: "var(--text-muted)" }} title={i.email}>{i.email}</p>
+                    <p className="text-[0.7813rem] truncate" style={{ color: "var(--text-muted)" }} title={i.email}>{i.email}</p>
                   </td>
                   <td>
                     <Badge tone={i.existingUser ? "accent" : "neutral"}>{i.existingUser ? "Existing user" : "New account"}</Badge>
                   </td>
-                  <td className="text-[13px]">
+                  <td className="text-[0.8125rem]">
                     <span style={{ color: "var(--text)" }}>{fmtDate(i.sentAt)}</span>
-                    <span className="block text-[12px] truncate" style={{ color: i.expired ? "var(--danger-ink)" : "var(--text-muted)" }}>
+                    <span className="block text-[0.75rem] truncate" style={{ color: i.expired ? "var(--danger-ink)" : "var(--text-muted)" }}>
                       {i.expired ? "Link expired" : `${i.invitedBy ? `By ${i.invitedBy} · ` : ""}expires ${fmtDate(i.expiresAt)}`}
                     </span>
                   </td>
                   <td className="!pr-5 text-right">
                     {canManage && (
                       <div className="inline-flex flex-wrap justify-end gap-2">
-                        <Button variant="soft" className="!px-3 !py-1.5 !text-[12.5px]" busy={busy === `r-${i.id}`} onClick={() => void run(`r-${i.id}`, () => resendAdminInvite(i.id), `Invitation sent again to ${i.email}`)}>
-                          <RotateCcw size={14} aria-hidden="true" />
+                        <Button variant="soft" className="!px-3 !py-1.5 !text-[0.7813rem]" busy={busy === `r-${i.id}`} onClick={() => void run(`r-${i.id}`, () => resendAdminInvite(i.id), `Invitation sent again to ${i.email}`)}>
+                          <RotateCcw size="0.875rem" aria-hidden="true" />
                           Resend
                         </Button>
-                        <Button tone="neutral" variant="outline" className="!px-3 !py-1.5 !text-[12.5px]" busy={busy === `c-${i.id}`} onClick={() => void run(`c-${i.id}`, () => cancelAdminInvite(i.id), `Invitation to ${i.email} cancelled`)}>
-                          <X size={14} aria-hidden="true" />
+                        <Button tone="neutral" variant="outline" className="!px-3 !py-1.5 !text-[0.7813rem]" busy={busy === `c-${i.id}`} onClick={() => void run(`c-${i.id}`, () => cancelAdminInvite(i.id), `Invitation to ${i.email} cancelled`)}>
+                          <X size="0.875rem" aria-hidden="true" />
                           Cancel
                         </Button>
                       </div>
@@ -215,13 +215,13 @@ export function AdminsPage() {
                   void run("remove", () => removeAdmin(removing.id), `${removing.name} is no longer an admin`).then(() => setRemoving(null))
                 }
               >
-                <UserMinus size={15} aria-hidden="true" />
+                <UserMinus size="0.9375rem" aria-hidden="true" />
                 Remove admin access
               </Button>
             </div>
           }
         >
-          <p className="text-[13.5px]" style={{ color: "var(--text-soft)" }}>
+          <p className="text-[0.8438rem]" style={{ color: "var(--text-soft)" }}>
             They can no longer open the admin console, and they are signed out everywhere. We email them to say so.{" "}
             {removing.alsoUser ? "Their Smartconferu account stays, with their conferences and papers." : "Their account stays, without admin access."}
           </p>
@@ -264,7 +264,7 @@ function AddAdminDialog({ onClose, onDone }: { onClose: () => void; onDone: (tea
             Cancel
           </Button>
           <Button busy={busy} onClick={() => void send()}>
-            <Mail size={15} aria-hidden="true" />
+            <Mail size="0.9375rem" aria-hidden="true" />
             Send invitation
           </Button>
         </div>
@@ -277,26 +277,26 @@ function AddAdminDialog({ onClose, onDone }: { onClose: () => void; onDone: (tea
           <TextField label="Last name" value={last} onChange={setLast} />
         </div>
       </div>
-      <ul className="mt-4 grid gap-2 text-[13px]" style={{ color: "var(--text-soft)" }}>
+      <ul className="mt-4 grid gap-2 text-[0.8125rem]" style={{ color: "var(--text-soft)" }}>
         <li className="flex gap-2">
-          <ShieldCheck size={16} className="shrink-0 mt-px" style={{ color: "var(--primary)" }} aria-hidden="true" />
+          <ShieldCheck size="1rem" className="shrink-0 mt-px" style={{ color: "var(--primary)" }} aria-hidden="true" />
           <span>
             <b>Already on Smartconferu?</b> Their account is made admin and keeps its name, conferences and papers. They sign in to the console with their usual password.
           </span>
         </li>
         <li className="flex gap-2">
-          <UserPlus size={16} className="shrink-0 mt-px" style={{ color: "var(--primary)" }} aria-hidden="true" />
+          <UserPlus size="1rem" className="shrink-0 mt-px" style={{ color: "var(--primary)" }} aria-hidden="true" />
           <span>
             <b>New to Smartconferu?</b> Enter their name. They choose their password from the link, and that also confirms their email.
           </span>
         </li>
         <li className="flex gap-2">
-          <UserCog size={16} className="shrink-0 mt-px" style={{ color: "var(--text-faint)" }} aria-hidden="true" />
+          <UserCog size="1rem" className="shrink-0 mt-px" style={{ color: "var(--text-faint)" }} aria-hidden="true" />
           <span>Admins you add see the same data as you, but can&apos;t add or remove admins.</span>
         </li>
       </ul>
       {error && (
-        <p role="alert" className="mt-3 text-[13px] font-semibold" style={{ color: "var(--danger-ink)" }}>
+        <p role="alert" className="mt-3 text-[0.8125rem] font-semibold" style={{ color: "var(--danger-ink)" }}>
           {error}
         </p>
       )}

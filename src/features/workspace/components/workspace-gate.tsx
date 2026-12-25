@@ -14,7 +14,7 @@ export function BackLinks({ retry }: { retry?: () => void }) {
     <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
       {retry && <Button size="sm" onClick={retry}>Try again</Button>}
       <Link href="/dashboard" className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-bold text-white transition-colors hover:bg-primary-hover">My Conferences</Link>
-      <Link href="/" className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-3 text-xs font-bold text-navy transition-colors hover:bg-canvas"><Home size={13} aria-hidden="true" /> Home</Link>
+      <Link href="/" className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-3 text-xs font-bold text-navy transition-colors hover:bg-canvas"><Home size="0.8125rem" aria-hidden="true" /> Home</Link>
     </div>
   );
 }

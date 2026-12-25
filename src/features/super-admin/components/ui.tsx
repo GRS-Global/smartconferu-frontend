@@ -71,11 +71,11 @@ export function CardTitle({ title, subtitle, right }: { title: ReactNode; subtit
   return (
     <div className="flex items-start justify-between gap-3 mb-5">
       <div>
-        <h3 className="text-[17px] font-semibold" style={{ color: "var(--text)" }}>
+        <h3 className="text-[1.0625rem] font-semibold" style={{ color: "var(--text)" }}>
           {title}
         </h3>
         {subtitle && (
-          <p className="text-[13px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+          <p className="text-[0.8125rem] mt-0.5" style={{ color: "var(--text-muted)" }}>
             {subtitle}
           </p>
         )}
@@ -89,7 +89,7 @@ export function Badge({ tone = "primary", solid = false, children, className = "
   const t = TONES[tone];
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.75rem] font-semibold whitespace-nowrap ${className}`}
       style={solid ? { background: t.solid, color: "#FFFFFF" } : { background: t.bg, color: t.fg }}
     >
       {children}
@@ -128,13 +128,13 @@ export function PageTitle({ title, crumb, icon: IconC, description, actions, par
           </Link>
           {parent && (
             <>
-              <ChevronRight size={13} style={{ color: "var(--text-faint)" }} />
+              <ChevronRight size="0.8125rem" style={{ color: "var(--text-faint)" }} />
               <Link href={parent.href} className="hover:underline hover:text-[var(--primary)]">
                 {parent.label}
               </Link>
             </>
           )}
-          <ChevronRight size={13} style={{ color: "var(--text-faint)" }} />
+          <ChevronRight size="0.8125rem" style={{ color: "var(--text-faint)" }} />
           <span className="truncate" style={{ color: "var(--text-soft)" }}>
             {crumb || title}
           </span>
@@ -146,11 +146,11 @@ export function PageTitle({ title, crumb, icon: IconC, description, actions, par
             </span>
           )}
           <div className="min-w-0">
-            <h1 className="text-[24px] font-bold leading-tight tracking-tight truncate" style={{ color: "var(--text)" }}>
+            <h1 className="text-[1.5rem] font-bold leading-tight tracking-tight truncate" style={{ color: "var(--text)" }}>
               {title}
             </h1>
             {description && (
-              <p className="text-[13.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+              <p className="text-[0.8438rem] mt-0.5" style={{ color: "var(--text-muted)" }}>
                 {description}
               </p>
             )}
@@ -181,8 +181,8 @@ export function Button({ tone = "primary", variant = "solid", busy = false, chil
   const t = TONES[tone];
   const style = variant === "solid" ? { background: t.solid, color: "#FFFFFF" } : variant === "soft" ? { background: t.bg, color: t.fg } : { background: "transparent", color: t.fg, border: `1px solid ${t.fg}` };
   return (
-    <button className={`sa-btn inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-[13.5px] font-semibold disabled:opacity-50 ${className}`} style={style} disabled={disabled || busy} aria-busy={busy || undefined} {...rest}>
-      {busy && <Loader2 size={15} className="sa-spin" />}
+    <button className={`sa-btn inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-[0.8438rem] font-semibold disabled:opacity-50 ${className}`} style={style} disabled={disabled || busy} aria-busy={busy || undefined} {...rest}>
+      {busy && <Loader2 size="0.9375rem" className="sa-spin" />}
       {children}
     </button>
   );
@@ -214,20 +214,20 @@ function DrawerBody({ onClose, title, subtitle, children, footer }: { onClose: (
   return (
     <div className="fixed inset-0 z-50">
       <div className="absolute inset-0" style={{ background: "rgba(11,16,32,0.35)" }} onClick={onClose} />
-      <aside className="absolute top-0 right-0 bottom-0 w-full max-w-[560px] bg-white flex flex-col" style={{ boxShadow: "var(--shadow-pop)" }} role="dialog" aria-modal="true" aria-label={title}>
+      <aside className="absolute top-0 right-0 bottom-0 w-full max-w-[35rem] bg-white flex flex-col" style={{ boxShadow: "var(--shadow-pop)" }} role="dialog" aria-modal="true" aria-label={title}>
         <header className="flex items-start justify-between gap-3 px-6 py-5" style={{ borderBottom: "1px solid var(--border)" }}>
           <div className="min-w-0">
-            <h3 className="text-[17px] font-semibold leading-snug" style={{ color: "var(--text)" }}>
+            <h3 className="text-[1.0625rem] font-semibold leading-snug" style={{ color: "var(--text)" }}>
               {title}
             </h3>
             {subtitle && (
-              <p className="text-[13px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+              <p className="text-[0.8125rem] mt-0.5" style={{ color: "var(--text-muted)" }}>
                 {subtitle}
               </p>
             )}
           </div>
           <button onClick={onClose} className="sa-icon-btn shrink-0" aria-label="Close">
-            <X size={18} />
+            <X size="1.125rem" />
           </button>
         </header>
         <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
@@ -247,20 +247,20 @@ export function Modal({ title, subtitle, children, footer, onClose, wide }: { ti
   return createPortal(
     <div className="sa-root fixed inset-0 z-[60] flex items-center justify-center p-4" style={{ background: "transparent", minHeight: 0 }}>
       <div className="absolute inset-0" style={{ background: "rgba(11,16,32,0.45)" }} onClick={onClose} />
-      <div className={`relative w-full ${wide ? "max-w-[720px]" : "max-w-[520px]"} max-h-[calc(100vh-2rem)] bg-white rounded-2xl flex flex-col`} style={{ boxShadow: "var(--shadow-pop)" }} role="dialog" aria-modal="true" aria-label={title}>
+      <div className={`relative w-full ${wide ? "max-w-[45rem]" : "max-w-[32.5rem]"} max-h-[calc(100vh-2rem)] bg-white rounded-2xl flex flex-col`} style={{ boxShadow: "var(--shadow-pop)" }} role="dialog" aria-modal="true" aria-label={title}>
         <header className="flex items-start justify-between gap-3 px-6 py-4" style={{ borderBottom: "1px solid var(--border)" }}>
           <div className="min-w-0">
-            <h3 className="text-[16px] font-semibold leading-snug" style={{ color: "var(--text)" }}>
+            <h3 className="text-[1rem] font-semibold leading-snug" style={{ color: "var(--text)" }}>
               {title}
             </h3>
             {subtitle && (
-              <p className="text-[13px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+              <p className="text-[0.8125rem] mt-0.5" style={{ color: "var(--text-muted)" }}>
                 {subtitle}
               </p>
             )}
           </div>
           <button onClick={onClose} className="sa-icon-btn shrink-0" aria-label="Close">
-            <X size={18} />
+            <X size="1.125rem" />
           </button>
         </header>
         <div className="overflow-y-auto px-6 py-5">{children}</div>
@@ -288,11 +288,11 @@ export function Toast({ text, onDone, undo }: { text: string | null; onDone: () 
   if (!text) return null;
   return (
     <div className="fixed bottom-6 right-6 z-[60] sa-rise" role="status">
-      <div className="flex items-center gap-2.5 rounded-xl pl-4 pr-2 py-2 min-h-[46px] text-[13.5px] font-medium text-white" style={{ background: "var(--navy)", boxShadow: "var(--shadow-pop)" }}>
-        <CheckCircle2 size={18} className="shrink-0" style={{ color: "#4ADE80" }} />
+      <div className="flex items-center gap-2.5 rounded-xl pl-4 pr-2 py-2 min-h-[2.875rem] text-[0.8438rem] font-medium text-white" style={{ background: "var(--navy)", boxShadow: "var(--shadow-pop)" }}>
+        <CheckCircle2 size="1.125rem" className="shrink-0" style={{ color: "#4ADE80" }} />
         <span className="pr-2">{text}</span>
         {undo && (
-          <button type="button" onClick={undo} className="shrink-0 rounded-lg px-3 py-1.5 text-[13px] font-semibold hover:bg-white/10 cursor-pointer" style={{ color: "#C4B5FD" }}>
+          <button type="button" onClick={undo} className="shrink-0 rounded-lg px-3 py-1.5 text-[0.8125rem] font-semibold hover:bg-white/10 cursor-pointer" style={{ color: "#C4B5FD" }}>
             Undo
           </button>
         )}
@@ -303,7 +303,7 @@ export function Toast({ text, onDone, undo }: { text: string | null; onDone: () 
 
 export function Fields({ rows }: { rows: ([string, ReactNode] | false | null)[] }) {
   return (
-    <dl className="grid grid-cols-[140px_1fr] gap-x-4 gap-y-3 text-[13.5px]">
+    <dl className="grid grid-cols-[140px_1fr] gap-x-4 gap-y-3 text-[0.8438rem]">
       {rows.filter((r): r is [string, ReactNode] => Boolean(r)).map(([k, v]) => (
         <div key={k} className="contents">
           <dt style={{ color: "var(--text-muted)" }}>{k}</dt>
@@ -319,7 +319,7 @@ export function Fields({ rows }: { rows: ([string, ReactNode] | false | null)[] 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mb-6">
-      <h4 className="text-[12px] font-bold uppercase tracking-wider mb-3" style={{ color: "var(--text-faint)" }}>
+      <h4 className="text-[0.75rem] font-bold uppercase tracking-wider mb-3" style={{ color: "var(--text-faint)" }}>
         {title}
       </h4>
       {children}
@@ -340,13 +340,13 @@ export function ExtLink({ href }: { href: string | null }) {
 export function TextField({ label, value, onChange, placeholder, hint, required, type = "text" }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; hint?: ReactNode; required?: boolean; type?: string }) {
   return (
     <label className="block mb-4">
-      <span className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
+      <span className="block text-[0.8125rem] font-semibold mb-1.5" style={{ color: "var(--text)" }}>
         {label}
         {required && <span style={{ color: "var(--danger-ink)" }}> *</span>}
       </span>
       <input className="sa-input" type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
       {hint && (
-        <span className="block text-[12px] mt-1" style={{ color: "var(--text-muted)" }}>
+        <span className="block text-[0.75rem] mt-1" style={{ color: "var(--text-muted)" }}>
           {hint}
         </span>
       )}
@@ -357,18 +357,18 @@ export function TextField({ label, value, onChange, placeholder, hint, required,
 /** Loading / failed / empty states, so a page never shows invented data. */
 export function Loading({ label = "Loading…" }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-16 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
-      <Loader2 size={18} className="sa-spin" /> {label}
+    <div className="flex items-center justify-center gap-2 py-16 text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>
+      <Loader2 size="1.125rem" className="sa-spin" /> {label}
     </div>
   );
 }
 export function Failed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
     <Card className="text-center">
-      <p className="text-[14px] font-semibold" style={{ color: "var(--text)" }}>
+      <p className="text-[0.875rem] font-semibold" style={{ color: "var(--text)" }}>
         Couldn&apos;t load this page
       </p>
-      <p className="text-[13px] mt-1 mb-4" style={{ color: "var(--text-muted)" }}>
+      <p className="text-[0.8125rem] mt-1 mb-4" style={{ color: "var(--text-muted)" }}>
         {errorText(error)}
       </p>
       <Button variant="soft" onClick={onRetry}>
@@ -379,7 +379,7 @@ export function Failed({ error, onRetry }: { error: unknown; onRetry: () => void
 }
 export function Empty({ children }: { children: ReactNode }) {
   return (
-    <p className="text-center py-12 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
+    <p className="text-center py-12 text-[0.8438rem]" style={{ color: "var(--text-muted)" }}>
       {children}
     </p>
   );
@@ -397,8 +397,8 @@ export function Toolbar<K extends string>({ tabs, tab, setTab, query, setQuery, 
         ))}
       </div>
       <div className="flex items-center gap-2 max-lg:flex-wrap">
-        <label className="relative flex-1 max-lg:min-w-[180px] md:w-72">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-faint)" }} />
+        <label className="relative flex-1 max-lg:min-w-[11.25rem] md:w-72">
+          <Search size="1rem" className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-faint)" }} />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={placeholder} aria-label={placeholder} className="sa-input !pl-9" />
         </label>
         {right}
@@ -431,10 +431,10 @@ export function ScrollMore({ shown, total, hasMore, onMore, busy = false, noun =
   }, [hasMore, busy, onMore, shown]);
   if (shown === 0) return null;
   return (
-    <div ref={ref} className="flex items-center justify-center gap-3 px-6 py-4 text-[13px]" style={{ borderTop: "1px solid var(--border)", color: "var(--text-muted)" }}>
+    <div ref={ref} className="flex items-center justify-center gap-3 px-6 py-4 text-[0.8125rem]" style={{ borderTop: "1px solid var(--border)", color: "var(--text-muted)" }}>
       {hasMore ? (
         <button type="button" onClick={onMore} disabled={busy} className="inline-flex items-center gap-2 font-semibold cursor-pointer disabled:cursor-default" style={{ color: "var(--primary)" }}>
-          <Loader2 size={14} className={busy ? "animate-spin" : ""} aria-hidden="true" />
+          <Loader2 size="0.875rem" className={busy ? "animate-spin" : ""} aria-hidden="true" />
           {busy ? "Loading more…" : `Showing ${shown.toLocaleString("en-US")}${total !== undefined ? ` of ${total.toLocaleString("en-US")}` : ""} · load more`}
         </button>
       ) : (
@@ -479,9 +479,9 @@ export const fmtMoney = (n: number, currency: string) => `${currency} ${n.toLoca
 export function FilterTile({ label, n, note, active, onClick }: { label: string; n: ReactNode; note?: ReactNode; active: boolean; onClick: () => void }) {
   return (
     <button type="button" aria-pressed={active} onClick={onClick} className={`sa-tile ${active ? "active" : ""}`}>
-      <span className="text-[12.5px] font-semibold" style={{ color: "var(--text-muted)" }}>{label}</span>
-      <span className="text-[24px] font-extrabold leading-tight" style={{ color: "var(--text)" }}>{n}</span>
-      {note && <span className="text-[12px] truncate max-w-full" style={{ color: "var(--text-muted)" }}>{note}</span>}
+      <span className="text-[0.7813rem] font-semibold" style={{ color: "var(--text-muted)" }}>{label}</span>
+      <span className="text-[1.5rem] font-extrabold leading-tight" style={{ color: "var(--text)" }}>{n}</span>
+      {note && <span className="text-[0.75rem] truncate max-w-full" style={{ color: "var(--text-muted)" }}>{note}</span>}
     </button>
   );
 }

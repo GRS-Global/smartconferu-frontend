@@ -1,3 +1,4 @@
+import { score1 } from "@/lib/score";
 import { api, apiBlob, ApiError, privateFile, publicFileUrl, writeVersion } from "@/lib/api-client";
 import type { ReviewValues } from "@/types/reviewer";
 import { PEER_REVIEW_FORM, PROTECTED_FIELD_IDS, sectionsFromStored } from "@/features/reviewer/form-schema";
@@ -103,7 +104,7 @@ function toChairPaper(p: OverviewPaper, slug: string): ChairPaper {
     id: p.paperId, dbId: p.id, conferenceId: slug, title: p.title, track: p.track ?? "", presentationType: p.presentationType ?? "", authors, keywords: p.keywords,
     submittedAt: label(p.submittedAt), lastUpdate: label(p.updatedAt), withdrawn: p.status === "withdrawn", withdrawnAt: label(p.withdrawnAt || p.updatedAt), withdrawnBy: p.withdrawnBy === "chair" ? "chair" : "author",
     outcome: p.outcome as Outcome, decisionTypeId: p.decisionTypeId, notifiedOutcome: (p.notifiedOutcome as Outcome | null) ?? null,
-    reviewersAssigned: p.reviewersAssigned, reviewsReceived: p.reviewsReceived, averageScore: p.averageScore,
+    reviewersAssigned: p.reviewersAssigned, reviewsReceived: p.reviewsReceived, averageScore: score1(p.averageScore),
     reviewRound: p.reviewRound ?? 1, reviewRoundVersion: p.reviewRoundVersion ?? null, roundPending: p.roundPending ?? false,
     versions: p.files.filter((f) => f.kind !== "supplementary").length, screening: (p.screening ?? {}) as Record<string, ScreeningRecord>,
     registration: p.registration ?? null,
@@ -167,7 +168,7 @@ function toPastRounds(rounds: RoundDto[] | undefined): PastRound[] {
   return (rounds ?? []).map((r) => ({
     round: r.round, paperVersion: r.paperVersion, endedAt: label(r.endedAt),
     decision: r.decisionLabel ?? (r.outcome ? DECISION_WORDS[r.outcome] ?? r.outcome : ""), decisionNote: r.decisionNote ?? "",
-    averageScore: r.averageScore, submitted: r.submitted,
+    averageScore: score1(r.averageScore), submitted: r.submitted,
     reviewers: r.reviewers.map((x) => ({
       name: x.name, email: x.email ?? "", status: x.assignmentStatus, sent: x.review?.status === "submitted", score: x.review?.score ?? null,
       recommendation: x.review?.recommendation ?? "", confidence: x.review?.confidence ?? "", commentsToAuthor: x.review?.commentsToAuthor ?? "", commentsToChair: x.review?.commentsToChair ?? "",

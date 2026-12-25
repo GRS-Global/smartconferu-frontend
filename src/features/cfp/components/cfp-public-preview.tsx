@@ -23,7 +23,7 @@ export interface CfpPreviewProps {
   heading?: string;
 }
 
-const CSS = ".cfp-doc{font-size:14px;line-height:1.65;color:var(--ink-soft)}.cfp-doc h2{color:var(--cfp-accent);border-bottom:2px solid var(--cfp-accent);font-size:16px;font-weight:700;padding-bottom:6px;margin:24px 0 8px}.cfp-doc h2:first-child{margin-top:0}.cfp-doc h3{color:var(--ink-muted);font-size:12px;font-weight:700;margin:12px 0 6px}.cfp-doc p{margin:0 0 12px}.cfp-doc ul,.cfp-doc ol{margin:0 0 12px;padding-left:20px}.cfp-doc ul{list-style:disc}.cfp-doc ol{list-style:decimal}.cfp-doc li{margin:3px 0}.cfp-doc a{color:var(--cfp-accent);text-decoration:underline}.cfp-doc strong,.cfp-doc b{color:var(--ink);font-weight:700}";
+const CSS = ".cfp-doc{font-size:0.875rem;line-height:1.65;color:var(--ink-soft)}.cfp-doc h2{color:var(--cfp-accent);border-bottom:2px solid var(--cfp-accent);font-size:1rem;font-weight:700;padding-bottom:0.375rem;margin:1.5rem 0 0.5rem}.cfp-doc h2:first-child{margin-top:0}.cfp-doc h3{color:var(--ink-muted);font-size:0.75rem;font-weight:700;margin:0.75rem 0 0.375rem}.cfp-doc p{margin:0 0 0.75rem}.cfp-doc ul,.cfp-doc ol{margin:0 0 0.75rem;padding-left:1.25rem}.cfp-doc ul{list-style:disc}.cfp-doc ol{list-style:decimal}.cfp-doc li{margin:0.1875rem 0}.cfp-doc a{color:var(--cfp-accent);text-decoration:underline}.cfp-doc strong,.cfp-doc b{color:var(--ink);font-weight:700}";
 
 /** The CFP's text with the section headings in the theme's accent (also drawn on the manager's overview). */
 export function CfpDoc({ html, accent }: { html: string; accent: string }) {

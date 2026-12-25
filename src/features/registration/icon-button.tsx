@@ -34,7 +34,7 @@ export function IconButton({ icon: Icon, label, tip, onClick, href, disabled = f
   const inner = (
     <>
       <Icon size={size === "lg" ? 18 : 16} aria-hidden="true" />
-      {badge ? <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger-ink px-1 text-[10.5px] font-extrabold text-white">{badge}</span> : null}
+      {badge ? <span className="absolute -right-1.5 -top-1.5 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-danger-ink px-1 text-[0.6563rem] font-extrabold text-white">{badge}</span> : null}
     </>
   );
   return (
@@ -42,7 +42,7 @@ export function IconButton({ icon: Icon, label, tip, onClick, href, disabled = f
       {href && !disabled
         ? <Link href={href} aria-label={label} className={`${cls} hover:border-primary-soft-border hover:bg-primary-soft hover:text-primary`}>{inner}</Link>
         : <button type="button" aria-label={label} disabled={disabled} onClick={onClick} className={cls}>{inner}</button>}
-      <span role="tooltip" className={`pointer-events-none absolute z-30 hidden whitespace-nowrap rounded-md bg-navy px-2 py-1 text-[11.5px] font-semibold text-white shadow-lg group-hover:block group-focus-within:block ${TIP_SIDE[side]}`}>
+      <span role="tooltip" className={`pointer-events-none absolute z-30 hidden whitespace-nowrap rounded-md bg-navy px-2 py-1 text-[0.7188rem] font-semibold text-white shadow-lg group-hover:block group-focus-within:block ${TIP_SIDE[side]}`}>
         {tip ?? label}
       </span>
     </span>

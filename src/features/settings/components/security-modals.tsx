@@ -97,8 +97,8 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
         {codes.map((c) => <li key={c}>{c}</li>)}
       </ul>
       <div className="flex gap-2">
-        <button type="button" onClick={() => void copy()} className={GHOST}>{copied ? <><Check size={13} className="mr-1 inline" aria-hidden="true" />Copied</> : <><Copy size={13} className="mr-1 inline" aria-hidden="true" />Copy</>}</button>
-        <button type="button" onClick={download} className={GHOST}><Download size={13} className="mr-1 inline" aria-hidden="true" />Download</button>
+        <button type="button" onClick={() => void copy()} className={GHOST}>{copied ? <><Check size="0.8125rem" className="mr-1 inline" aria-hidden="true" />Copied</> : <><Copy size="0.8125rem" className="mr-1 inline" aria-hidden="true" />Copy</>}</button>
+        <button type="button" onClick={download} className={GHOST}><Download size="0.8125rem" className="mr-1 inline" aria-hidden="true" />Download</button>
       </div>
     </>
   );
@@ -266,7 +266,7 @@ export function SessionsModal({ onClose }: { onClose: () => void }) {
           {sessions.map((s) => (
             <li key={s.id} className="flex items-start justify-between gap-3 rounded-xl border border-line px-4 py-3">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-sm font-semibold text-ink">{describeDevice(s.userAgent)}{s.current && <span className="rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-bold text-success-ink">This device</span>}</div>
+                <div className="flex items-center gap-2 text-sm font-semibold text-ink">{describeDevice(s.userAgent)}{s.current && <span className="rounded-full bg-success-soft px-2 py-0.5 text-[0.6875rem] font-bold text-success-ink">This device</span>}</div>
                 <div className="mt-0.5 text-xs text-ink-faint">Last active {when(s.lastActiveAt)}{s.ipAddress ? ` · ${s.ipAddress}` : ""}</div>
                 <div className="text-xs text-ink-faint">Signed in {when(s.signedInAt)}</div>
               </div>
@@ -277,7 +277,7 @@ export function SessionsModal({ onClose }: { onClose: () => void }) {
       )}
       {sessions && (
         <div className="mt-5 border-t border-muted pt-4">
-          <button type="button" disabled={busy} onClick={() => void everywhere()} className={`${GHOST} flex w-full items-center justify-center gap-2 text-danger-ink`}><LogOut size={13} aria-hidden="true" /> Sign out everywhere{others > 0 ? ` (${others + 1} devices)` : ""}</button>
+          <button type="button" disabled={busy} onClick={() => void everywhere()} className={`${GHOST} flex w-full items-center justify-center gap-2 text-danger-ink`}><LogOut size="0.8125rem" aria-hidden="true" /> Sign out everywhere{others > 0 ? ` (${others + 1} devices)` : ""}</button>
           <p className="mt-2 text-center text-xs text-ink-faint">This also signs you out here.</p>
         </div>
       )}
@@ -307,7 +307,7 @@ export function ChangeEmailModal({ currentEmail, hasPassword, onClose }: { curre
     <Modal title="Change email address" subtitle="The address you sign in with." onClose={onClose} maxWidth="max-w-md">
       {sent ? (
         <div className="py-2 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-success-soft"><Check size={22} className="text-success-ink" aria-hidden="true" /></div>
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-success-soft"><Check size="1.375rem" className="text-success-ink" aria-hidden="true" /></div>
           <p className="text-sm font-semibold text-navy">Check your inbox</p>
           <p className="mb-5 mt-1 text-xs leading-relaxed text-ink-muted">We sent a confirmation link to <b>{sent}</b>. Your address changes when you open it. The link works once and expires after 24 hours. We also told {currentEmail || "your current address"} about the request.</p>
           <button type="button" onClick={onClose} className="cursor-pointer rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-white">Close</button>

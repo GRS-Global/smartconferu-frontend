@@ -20,7 +20,7 @@ const MAX_TOPICS = 40;
 function Card({ icon: Icon, title, children, pad = "p-5" }: { icon: typeof Settings; title: string; children: React.ReactNode; pad?: string }) {
   return (
     <div style={CARD} className={`rounded-2xl bg-white ${pad}`}>
-      <h2 className="mb-4 flex items-center gap-2.5 text-[15px] font-extrabold text-navy"><Icon size={16} aria-hidden="true" className="text-primary" /> {title}</h2>
+      <h2 className="mb-4 flex items-center gap-2.5 text-[0.9375rem] font-extrabold text-navy"><Icon size="1rem" aria-hidden="true" className="text-primary" /> {title}</h2>
       {children}
     </div>
   );
@@ -61,7 +61,7 @@ export function DetailsPanel({ slug, info, submissionLink, onDone, onSaved, onSe
     return (
       <div className="flex items-center justify-center p-8" style={{ minHeight: "60vh" }}>
         <div className="max-w-sm text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success-soft"><Check size={28} strokeWidth={2.5} aria-hidden="true" className="text-success-ink" /></div>
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success-soft"><Check size="1.75rem" strokeWidth={2.5} aria-hidden="true" className="text-success-ink" /></div>
           <h2 className="mb-2 text-lg font-bold text-navy">Details saved</h2>
           <p className="mb-6 text-sm text-ink-muted">Your changes to the {info.acronym} CFP details have been saved.</p>
           <Button onClick={onDone}>Back to Overview</Button>
@@ -72,7 +72,7 @@ export function DetailsPanel({ slug, info, submissionLink, onDone, onSaved, onSe
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <div style={{ border: "1px solid var(--primary-soft-border)" }} className="flex items-start gap-2.5 rounded-xl bg-primary-soft px-4 py-3">
-        <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+        <Info size="1rem" aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
         <p className="text-xs leading-relaxed text-[#1E4E8C]">These are {info.acronym}&apos;s operational details — dates, venue and links. Update the fields below, then click &quot;Save Changes&quot;. Acronym and submission link are assigned by Smartconferu and can&apos;t be changed here.</p>
       </div>
       <div className="grid items-start gap-5 md:grid-cols-2">
@@ -122,7 +122,7 @@ export function DetailsPanel({ slug, info, submissionLink, onDone, onSaved, onSe
             {form.topics.map((t) => (
               <span key={t} className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
                 {t}
-                <button type="button" onClick={() => set("topics", form.topics.filter((x) => x !== t))} aria-label={`Remove ${t}`} className="cursor-pointer text-primary/70 hover:text-primary"><X size={12} aria-hidden="true" /></button>
+                <button type="button" onClick={() => set("topics", form.topics.filter((x) => x !== t))} aria-label={`Remove ${t}`} className="cursor-pointer text-primary/70 hover:text-primary"><X size="0.75rem" aria-hidden="true" /></button>
               </span>
             ))}
           </div>

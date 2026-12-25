@@ -40,12 +40,12 @@ export function PlagiarismReportsCard({ paperDbId, compact = false }: { paperDbI
   if (!reports?.length) return null;
   return (
     <section aria-label="Plagiarism reports" style={CARD} className={`rounded-2xl bg-white px-6 ${compact ? "mb-4 py-3.5" : "mb-5 py-5"}`}>
-      <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-faint"><FileSearch size={12} aria-hidden="true" /> Plagiarism reports</h3>
+      <h3 className="mb-2 flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wider text-ink-faint"><FileSearch size="0.75rem" aria-hidden="true" /> Plagiarism reports</h3>
       <ul className="flex flex-wrap gap-2">
         {reports.map((r) => (
           <li key={r.path}>
             <button type="button" onClick={() => { setError(""); void openReport(r.path, setError); }} title={`${r.fileName} — opens in a new tab`} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-primary hover:bg-canvas">
-              {KIND_LABEL[r.kind]} <ExternalLink size={12} aria-hidden="true" />
+              {KIND_LABEL[r.kind]} <ExternalLink size="0.75rem" aria-hidden="true" />
             </button>
           </li>
         ))}

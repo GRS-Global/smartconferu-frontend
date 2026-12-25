@@ -90,7 +90,7 @@ function ServerForm({ slug, first }: { slug: string; first: ConferenceSmtp }) {
       <div className="min-w-0 space-y-5">
         {saved.lastError && (
           <div role="alert" className="flex items-start gap-3 rounded-xl border border-danger bg-danger-soft px-4 py-3.5 text-sm text-danger-ink">
-            <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <AlertTriangle size="1.125rem" className="mt-0.5 shrink-0" aria-hidden="true" />
             <div><div className="font-bold">Your email server had a problem</div><div className="mt-0.5 break-words">{saved.lastError}</div>{saved.lastErrorAt && <div className="mt-1 text-xs opacity-80">{localTime(saved.lastErrorAt).full}</div>}<div className="mt-1 text-xs">Emails that could not be sent are not moved to the default sender. Fix the settings and send a test email.</div></div>
           </div>
         )}
@@ -108,7 +108,7 @@ function ServerForm({ slug, first }: { slug: string; first: ConferenceSmtp }) {
               <input id="smtp-pass" type="password" className={INPUT_CLASS} value={form.password} onChange={(ev) => set("password", ev.target.value)} placeholder={saved.passwordSet ? "•••••••• saved" : ""} autoComplete="new-password" />
             </Field>
           </div>
-          {(form.port === 465 && !form.secure) || (form.port === 587 && form.secure) ? <p role="status" className="mt-3 flex items-start gap-1.5 text-xs font-semibold text-warning-ink"><AlertTriangle size={13} className="mt-px shrink-0" aria-hidden="true" /> {form.port === 465 ? "Port 465 needs Secure connection (SSL/TLS) on." : "Port 587 needs Secure connection (SSL/TLS) off."}</p> : null}
+          {(form.port === 465 && !form.secure) || (form.port === 587 && form.secure) ? <p role="status" className="mt-3 flex items-start gap-1.5 text-xs font-semibold text-warning-ink"><AlertTriangle size="0.8125rem" className="mt-px shrink-0" aria-hidden="true" /> {form.port === 465 ? "Port 465 needs Secure connection (SSL/TLS) on." : "Port 587 needs Secure connection (SSL/TLS) off."}</p> : null}
         </Card>
 
         <Card id="es-sender" icon={Mail} title="Sender" desc="What your recipients see in their inbox." footer={
@@ -123,7 +123,7 @@ function ServerForm({ slug, first }: { slug: string; first: ConferenceSmtp }) {
             <Field label="From email" htmlFor="smtp-from" required hint="Use an address your mail server allows (usually the same as the login)."><input id="smtp-from" type="email" className={INPUT_CLASS} value={form.fromEmail} onChange={(ev) => set("fromEmail", ev.target.value)} placeholder={form.username || "name@example.com"} /></Field>
             <Field label="Reply-to (optional)" htmlFor="smtp-reply" className="sm:col-span-2"><input id="smtp-reply" type="email" className={INPUT_CLASS} value={form.replyTo} onChange={(ev) => set("replyTo", ev.target.value)} /></Field>
           </div>
-          {msg && <p role={msg.ok ? "status" : "alert"} className={`mt-4 flex items-start gap-2 text-sm ${msg.ok ? "text-success-ink" : "text-danger-ink"}`}>{msg.ok ? <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> : <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />}<span className="break-words">{msg.text}</span></p>}
+          {msg && <p role={msg.ok ? "status" : "alert"} className={`mt-4 flex items-start gap-2 text-sm ${msg.ok ? "text-success-ink" : "text-danger-ink"}`}>{msg.ok ? <CheckCircle2 size="1rem" className="mt-0.5 shrink-0" aria-hidden="true" /> : <AlertTriangle size="1rem" className="mt-0.5 shrink-0" aria-hidden="true" />}<span className="break-words">{msg.text}</span></p>}
           <p className="mt-3 text-xs text-ink-faint">The test email goes to your own address.</p>
         </Card>
 
@@ -149,7 +149,7 @@ function ServerForm({ slug, first }: { slug: string; first: ConferenceSmtp }) {
 function Card({ id, icon: Icon, title, desc, children, footer }: { id: string; icon: LucideIcon; title: string; desc: string; children: ReactNode; footer?: ReactNode }) {
   return (
     <section id={id} data-tour={id} style={CARD} className="scroll-mt-24 rounded-2xl bg-white p-6">
-      <div className="mb-4 flex items-center gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size={15} aria-hidden="true" /></span><h3 className="text-sm font-bold text-navy">{title}</h3></div>
+      <div className="mb-4 flex items-center gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size="0.9375rem" aria-hidden="true" /></span><h3 className="text-sm font-bold text-navy">{title}</h3></div>
       <p className="-mt-1 mb-4 text-xs text-ink-faint">{desc}</p>
       {children}
       {footer && <div className="mt-5 flex flex-wrap items-center justify-end gap-3">{footer}</div>}

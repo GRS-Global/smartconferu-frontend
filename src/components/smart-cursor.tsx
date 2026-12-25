@@ -134,7 +134,7 @@ export function SmartCursor() {
     <div ref={box} className="smart-cursor" data-show="false" data-mode="default" data-down="false" data-lock="false" aria-hidden="true">
       <div ref={frameEl} className="smart-cursor-frame" data-jump="true" data-ripple="false"><i /><i /><i /><i /></div>
       <div ref={ring} className="smart-cursor-ring"><span className="smart-cursor-lens" /><span ref={word} className="smart-cursor-word" /></div>
-      <div ref={dot} className="smart-cursor-dot"><Pointer className="smart-cursor-hand" size={22} strokeWidth={1.8} /></div>
+      <div ref={dot} className="smart-cursor-dot"><Pointer className="smart-cursor-hand" size="1.375rem" strokeWidth={1.8} /></div>
     </div>
   );
 }

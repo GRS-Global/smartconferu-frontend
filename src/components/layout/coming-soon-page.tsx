@@ -25,7 +25,7 @@ export function ComingSoonPage({ title, icon, description, section }: ComingSoon
     <>
       <PageHeader title={title} breadcrumbs={[...(section ? [{ label: section }] : []), { label: title }]} />
       <div className="px-4 pb-10 pt-6 sm:px-8">
-        <div className="mx-auto max-w-[520px] rounded-2xl border border-line bg-white px-8 py-12 text-center">
+        <div className="mx-auto max-w-[32.5rem] rounded-2xl border border-line bg-white px-8 py-12 text-center">
           <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary">{icon}</span>
           <span className="inline-block rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary">Coming soon</span>
           <h2 className="mt-3 text-lg font-bold text-navy">{title}</h2>

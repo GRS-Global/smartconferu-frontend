@@ -29,7 +29,7 @@ export function ThemePanel({ slug, acronym, currentId, preview, onDone, onSaved,
     return (
       <div className="flex items-center justify-center p-8" style={{ minHeight: "60vh" }}>
         <div className="max-w-sm text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success-soft"><Check size={28} strokeWidth={2.5} aria-hidden="true" className="text-success-ink" /></div>
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success-soft"><Check size="1.75rem" strokeWidth={2.5} aria-hidden="true" className="text-success-ink" /></div>
           <h2 className="mb-2 text-lg font-bold text-navy">Theme applied</h2>
           <p className="mb-6 text-sm text-ink-muted">{acronym} now uses the {theme.label} theme.</p>
           <Button onClick={onDone}>Back to Overview</Button>
@@ -40,20 +40,20 @@ export function ThemePanel({ slug, acronym, currentId, preview, onDone, onSaved,
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div style={{ border: "1px solid var(--primary-soft-border)" }} className="flex items-start gap-2.5 rounded-xl bg-primary-soft px-4 py-3">
-        <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+        <Info size="1rem" aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
         <p className="text-xs leading-relaxed text-[#1E4E8C]">{acronym} currently uses the <strong>{themeOf(currentId).label}</strong> theme. Pick a new one below — the preview updates instantly. Click &quot;Apply Theme&quot; to publish the change.</p>
       </div>
       <div style={CARD} className="rounded-2xl bg-white p-6">
-        <h2 className="mb-4 flex items-center gap-2.5 text-[15px] font-extrabold text-navy"><Sparkles size={16} aria-hidden="true" className="text-primary" /> Pick a theme</h2>
+        <h2 className="mb-4 flex items-center gap-2.5 text-[0.9375rem] font-extrabold text-navy"><Sparkles size="1rem" aria-hidden="true" className="text-primary" /> Pick a theme</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {CFP_THEMES.map((t) => {
             const on = selected === t.id;
             return (
               <button key={t.id} type="button" onClick={() => setSelected(t.id)} aria-pressed={on} style={{ border: on ? `2px solid ${t.accent}` : "1.5px solid var(--border)", background: on ? t.tint : "#FFFFFF" }} className="relative cursor-pointer rounded-xl p-3 text-left transition-colors">
-                {on && <span style={{ background: t.accent }} className="absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full"><Check size={10} strokeWidth={3} aria-hidden="true" className="text-white" /></span>}
+                {on && <span style={{ background: t.accent }} className="absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full"><Check size="0.625rem" strokeWidth={3} aria-hidden="true" className="text-white" /></span>}
                 <span style={{ background: t.accent }} className="mb-2.5 block h-8 w-full rounded-lg" />
                 <div className="mb-0.5 text-xs font-bold text-ink">{t.label}</div>
-                <div className="text-[10.5px] leading-snug text-ink-faint">{t.desc}</div>
+                <div className="text-[0.6563rem] leading-snug text-ink-faint">{t.desc}</div>
               </button>
             );
           })}

@@ -276,10 +276,10 @@ export function CreateConferencePage() {
   const done = checks.length - missing.length;
   const canCreate = missing.length === 0 && policy;
   const invalid = (k: string) => (k === "startDate" ? datesInPast : (showErrors || (k === "endDate" && datesInPast)) && missing.some((c) => c.key === k));
-  const msg = (k: string) => invalid(k) && <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size={12} aria-hidden="true" /> {checks.find((c) => c.key === k)?.msg}</p>;
+  const msg = (k: string) => invalid(k) && <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size="0.75rem" aria-hidden="true" /> {checks.find((c) => c.key === k)?.msg}</p>;
   const cls = (k: string) => fieldCls(invalid(k));
   const focus = (k: string) => { const el = document.getElementById(`cc-${k}`); el?.scrollIntoView({ behavior: "smooth", block: "center" }); el?.focus({ preventScroll: true }); };
-  const label = (text: string, k?: string, required?: boolean) => <label htmlFor={k ? `cc-${k}` : undefined} className="mb-1.5 block text-[13px] font-semibold text-ink-soft">{text}{required && <span className="text-danger-ink"> *</span>}</label>;
+  const label = (text: string, k?: string, required?: boolean) => <label htmlFor={k ? `cc-${k}` : undefined} className="mb-1.5 block text-[0.8125rem] font-semibold text-ink-soft">{text}{required && <span className="text-danger-ink"> *</span>}</label>;
   const hint = (t: string) => <p className="mt-1.5 text-xs text-ink-faint">{t}</p>;
   const choice = (on: boolean, k?: string) => ({ border: `1.5px solid ${on ? "var(--primary)" : k && invalid(k) ? "var(--danger)" : "var(--border)"}`, background: on ? "var(--primary-soft)" : "#fff" });
 
@@ -309,7 +309,7 @@ export function CreateConferencePage() {
     return (
       <section id={`cc-section-${id}`} style={CARD} className="scroll-mt-24 rounded-2xl bg-white p-6">
         <div className="flex min-w-0 items-start gap-3 text-left">
-          <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold", ok ? "bg-success-soft text-success-ink" : "bg-primary-soft text-primary")}>{ok ? <Check size={16} aria-hidden="true" /> : n}</div>
+          <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold", ok ? "bg-success-soft text-success-ink" : "bg-primary-soft text-primary")}>{ok ? <Check size="1rem" aria-hidden="true" /> : n}</div>
           <div className="min-w-0"><h2 className="flex items-center gap-2 text-base font-bold leading-snug text-navy">{meta.title}</h2><p className="mt-0.5 text-xs text-ink-faint">{meta.subtitle}</p></div>
         </div>
         <div className="mt-5"><div className="space-y-4">{children}</div></div>
@@ -342,21 +342,21 @@ export function CreateConferencePage() {
     <div onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); if (!(fill.status === "loading")) void submit(); } }}>
       {/* One centred column for the heading, the form and the right rail, so they all line up. */}
       <div className="px-4 pt-6 sm:px-8 sm:pt-8">
-        <div className="mx-auto max-w-[1200px]">
+        <div className="mx-auto max-w-[75rem]">
           <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div className="min-w-0 max-w-3xl">
-              <nav aria-label="Breadcrumb" className="mb-1.5 flex flex-wrap items-center gap-1 text-[13px] font-medium text-ink-muted">
+              <nav aria-label="Breadcrumb" className="mb-1.5 flex flex-wrap items-center gap-1 text-[0.8125rem] font-medium text-ink-muted">
                 {/* With unsaved changes the breadcrumb asks before leaving (the prototype's `leave`); otherwise it is a normal link. */}
                 <Link href="/dashboard" onClick={(e) => { if (isDirty) { e.preventDefault(); setConfirmLeave(true); } }} className="cursor-pointer underline-offset-2 transition-colors hover:text-primary hover:underline">Conferences</Link>
-                <ChevronRight size={12} aria-hidden="true" className="shrink-0" />
+                <ChevronRight size="0.75rem" aria-hidden="true" className="shrink-0" />
                 <span className="text-ink-soft">Create New Conference</span>
               </nav>
-              <h1 style={{ letterSpacing: "-0.02em" }} className="text-[24px] font-extrabold leading-tight text-navy sm:text-[28px]">Create New Conference</h1>
+              <h1 style={{ letterSpacing: "-0.02em" }} className="text-[1.5rem] font-extrabold leading-tight text-navy sm:text-[1.75rem]">Create New Conference</h1>
               <p className="mt-1.5 text-sm text-ink-muted">Takes about 2 minutes. Only fields marked <span className="text-danger-ink">*</span> are required — topics, committees and branding come later on your Conference Profile.</p>
             </div>
             {isDirty && (
               <button type="button" onClick={() => setConfirmClear(true)} className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 text-xs font-semibold text-ink-muted transition-colors hover:bg-canvas">
-                <Eraser size={14} aria-hidden="true" /> Clear form
+                <Eraser size="0.875rem" aria-hidden="true" /> Clear form
               </button>
             )}
           </header>
@@ -366,12 +366,12 @@ export function CreateConferencePage() {
       <LoadingOverlay open={saving} label="Sending your request…" hint="We're sending your conference for approval. Please don't close or refresh the page." />
       <LoadingOverlay open={fill.status === "loading"} label="Reading your website…" hint="We're filling in the conference details from your website. This can take up to a minute — please don't close or refresh the page." />
       <div inert={fill.status === "loading"} className="px-4 pb-8 sm:px-8">
-        <div className="mx-auto grid grid-cols-1 max-w-[1200px] items-start gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_340px] lg:pb-8 xl:gap-8">
+        <div className="mx-auto grid grid-cols-1 max-w-[75rem] items-start gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_21.25rem] lg:pb-8 xl:gap-8">
           <div className="min-w-0 space-y-5">
             {/* Typing into the blank form counts as "start fresh": the new work becomes the draft. */}
             {draftOffer && !isDirty && (
               <div style={{ border: "1px solid var(--primary-soft-border)" }} className="flex flex-wrap items-center gap-4 rounded-2xl bg-primary-soft px-5 py-4">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-primary"><History size={17} aria-hidden="true" /></div>
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-primary"><History size="1.0625rem" aria-hidden="true" /></div>
                 <div className="min-w-[12rem] flex-1">
                   <div className="text-sm font-bold text-navy">Continue your draft{draftOffer.form.acronym || draftOffer.form.title ? ` — ${draftOffer.form.acronym || draftOffer.form.title}` : ""}?</div>
                   <p className="mt-0.5 text-xs text-ink-muted">You started this {draftAge(draftOffer.savedAt)} and didn&apos;t finish. Pick up where you left off.</p>
@@ -404,7 +404,7 @@ export function CreateConferencePage() {
                     <input id="cc-webPage" type="url" value={form.webPage} onChange={(e) => set("webPage", e.target.value)}
                       // With Smart Fill, clicking the field or reaching it with Tab asks for the link in a popup and fills the form from it.
                       onClick={openSite} onFocus={openSite} placeholder="https://yourconference.org" className={cn(cls("webPage"), "pr-10")} />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true"><Sparkles size={16} className={SMART_FILL_AVAILABLE ? "text-primary" : "text-line-strong"} /></span>
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true"><Sparkles size="1rem" className={SMART_FILL_AVAILABLE ? "text-primary" : "text-line-strong"} /></span>
                   </div>
                   {msg("webPage") || hint("Your conference's own website.")}
                   {/* What Smart Fill did (filled N fields, or why it couldn't): started from the Website popup. */}
@@ -415,14 +415,14 @@ export function CreateConferencePage() {
                   <div className="min-w-0">{label("Acronym", "acronym", true)}<input id="cc-acronym" value={form.acronym} onChange={(e) => set("acronym", e.target.value)} placeholder="e.g. ISBM 2026" className={cls("acronym")} />{msg("acronym")}
                     {!form.acronym.trim() && suggestedAcronym && (
                       <button type="button" onClick={() => set("acronym", suggestedAcronym)} className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary transition-opacity hover:opacity-80">
-                        <Sparkles size={12} aria-hidden="true" /> Use “{suggestedAcronym}”
+                        <Sparkles size="0.75rem" aria-hidden="true" /> Use “{suggestedAcronym}”
                       </button>
                     )}
                   </div>
                   <div className="min-w-0">
                     {label("Timezone", "timezone")}
                     <TimezoneSelect id="cc-timezone" value={form.timezone} onChange={(v) => { set("timezone", v); setTzAuto(false); }} className={cls("timezone")} />
-                    {tzAuto && form.timezone && <p className="mt-1.5 flex items-center gap-1 text-xs text-primary"><Sparkles size={12} aria-hidden="true" /> Set from {form.country} — change it if your sessions run on a different clock.</p>}
+                    {tzAuto && form.timezone && <p className="mt-1.5 flex items-center gap-1 text-xs text-primary"><Sparkles size="0.75rem" aria-hidden="true" /> Set from {form.country} — change it if your sessions run on a different clock.</p>}
                   </div>
                 </div>
                 <div>
@@ -435,12 +435,12 @@ export function CreateConferencePage() {
                   ) : (
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Starts</span>
+                      <span className="mb-1 block text-[0.6875rem] font-semibold uppercase tracking-wide text-ink-faint">Starts</span>
                       {/* Picking a start date fills an empty (or earlier) end date, so one-day events take one click. */}
                       <input id="cc-startDate" type="date" aria-label="Start date" value={form.startDate} min={ALLOW_PAST_CONFERENCE_DATES ? undefined : todayIso} onChange={(e) => { const v = e.target.value; setForm((f) => ({ ...f, startDate: v, endDate: v && (!f.endDate || f.endDate < v) ? v : f.endDate })); }} className={cls("startDate")} />
                     </div>
                     <div>
-                      <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Ends</span>
+                      <span className="mb-1 block text-[0.6875rem] font-semibold uppercase tracking-wide text-ink-faint">Ends</span>
                       <input id="cc-endDate" type="date" aria-label="End date" value={form.endDate} min={form.startDate || undefined} onChange={(e) => set("endDate", e.target.value)} className={cls("endDate")} />
                     </div>
                   </div>
@@ -464,7 +464,7 @@ export function CreateConferencePage() {
                         <option value="">Select a primary area</option>
                         {RESEARCH_AREA_GROUPS.map((g) => <optgroup key={g.label} label={g.label}>{g.areas.map((a) => <option key={a} value={a}>{a}</option>)}</optgroup>)}
                       </select>
-                      <ChevronDown size={14} aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
+                      <ChevronDown size="0.875rem" aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
                     </div>
                     {msg("primaryArea")}
                   </div>
@@ -476,7 +476,7 @@ export function CreateConferencePage() {
                         <option value="">{form.primaryArea ? `Select a ${form.primaryArea} area` : "Pick a primary area first"}</option>
                         {subareas.map((a) => <option key={a} value={a}>{a}</option>)}
                       </select>
-                      <ChevronDown size={14} aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
+                      <ChevronDown size="0.875rem" aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
                     </div>
                     {msg("secondaryArea")}
                   </div>
@@ -540,7 +540,7 @@ export function CreateConferencePage() {
               <div style={{ border: "1px solid var(--border)" }} className="rounded-2xl bg-white p-5">
                 <div className="text-sm font-bold text-navy">Emails this triggers</div>
                 <p className="mt-0.5 text-xs text-ink-faint">Your conference request goes to the Super Admin for approval — you&apos;re emailed with their decision.</p>
-                <div className="mt-4 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-ink-muted"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] text-white">1</span>When you click Create</div>
+                <div className="mt-4 flex items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-wide text-ink-muted"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[0.625rem] text-white">1</span>When you click Create</div>
                 <TriggeredEmailNote
                   conference={emailConf} className="mt-2"
                   emails={[
@@ -549,7 +549,7 @@ export function CreateConferencePage() {
                     { key: "conferenceCreated", to: chairTo },
                   ]}
                 />
-                <div className="mt-5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-ink-muted"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] text-white">2</span>After the Super Admin decides — one of these goes to you</div>
+                <div className="mt-5 flex items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-wide text-ink-muted"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[0.625rem] text-white">2</span>After the Super Admin decides — one of these goes to you</div>
                 <TriggeredEmailNote compact conference={emailConf} emails={[{ label: "Conference Approved", to: chairTo, subject: `${emailName} is approved — you're all set`,
                   body: `<p>Dear {{first_name}},</p><p>Good news — your conference <b>${esc(emailName)}</b> has been approved and is now live.</p><p>Next, finish your Conference Profile (topics, tracks, committees) and publish your Call for Papers so authors can start submitting.</p>` }]} />
                 <TriggeredEmailNote compact conference={emailConf} emails={[{ label: "Conference Declined", to: chairTo, subject: `Update on your conference request: ${emailName}`,
@@ -564,7 +564,7 @@ export function CreateConferencePage() {
           </div>
           <aside className="side-scroll sticky top-24 hidden max-h-[calc(100vh-7rem)] space-y-4 overflow-y-auto overscroll-contain lg:-m-1 lg:block lg:p-1">
             <div style={CARD} className="ui-accent-card rounded-2xl bg-white p-5">
-              <div className="mb-3 text-[11px] font-bold uppercase tracking-wide text-ink-faint">Live preview</div>
+              <div className="mb-3 text-[0.6875rem] font-bold uppercase tracking-wide text-ink-faint">Live preview</div>
               <div className="flex items-start gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary"><PreviewIcon size={18} aria-hidden="true" /></div>
                 <div className="min-w-0"><div className={cn("line-clamp-2 text-sm font-bold leading-snug", form.title ? "text-navy" : "text-ink-faint")}>{form.title || "Your conference title"}</div><div className="mt-0.5 truncate text-xs text-ink-faint">{[form.acronym || "ACRONYM", typeMeta?.label, formatMeta?.label].filter(Boolean).join(" · ")}</div></div>
@@ -573,7 +573,7 @@ export function CreateConferencePage() {
               {form.primaryArea && <p className="mt-2 truncate text-xs text-ink-faint">{[form.primaryArea, form.secondaryArea].filter(Boolean).join(" › ")}</p>}
               <div className="mt-4 space-y-2 border-t border-muted pt-3">
                 {([[Calendar, form.startDate || form.endDate ? `${showDate(form.startDate)} – ${showDate(form.endDate)}` : "", "Dates not set"], [form.eventType === "virtual" ? Globe2 : MapPin, location, "Location not set"], [Mail, form.contactEmail.trim(), "No contact email"]] as Array<[LucideIcon, string, string]>).map(([Icon, value, empty], i) => (
-                  <div key={i} className="flex min-w-0 items-center gap-2 text-xs"><Icon size={13} className="shrink-0 text-ink-faint" aria-hidden="true" /><span className={cn("truncate", value ? "text-ink-soft" : "text-ink-faint")}>{value || empty}</span></div>
+                  <div key={i} className="flex min-w-0 items-center gap-2 text-xs"><Icon size="0.8125rem" className="shrink-0 text-ink-faint" aria-hidden="true" /><span className={cn("truncate", value ? "text-ink-soft" : "text-ink-faint")}>{value || empty}</span></div>
                 ))}
               </div>
             </div>
@@ -582,7 +582,7 @@ export function CreateConferencePage() {
               <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-muted"><div style={{ width: `${(done / checks.length) * 100}%` }} className={cn("h-full rounded-full transition-all duration-300", missing.length ? "bg-primary" : "bg-success")} /></div>
               <ul className="space-y-0.5">
                 {checks.map((c) => (
-                  <li key={c.key}><button type="button" onClick={() => focus(c.key)} className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-canvas"><span style={c.ok ? undefined : { border: `1.5px solid ${invalid(c.key) ? "var(--danger)" : "var(--border-strong)"}` }} className={cn("flex h-4 w-4 shrink-0 items-center justify-center rounded-full", c.ok && "bg-success text-white")}>{c.ok && <Check size={10} strokeWidth={3} aria-hidden="true" />}</span><span className={cn("text-xs font-medium", c.ok ? "text-ink-faint" : invalid(c.key) ? "text-danger-ink" : "text-ink-soft")}>{c.label}</span></button></li>
+                  <li key={c.key}><button type="button" onClick={() => focus(c.key)} className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-canvas"><span style={c.ok ? undefined : { border: `1.5px solid ${invalid(c.key) ? "var(--danger)" : "var(--border-strong)"}` }} className={cn("flex h-4 w-4 shrink-0 items-center justify-center rounded-full", c.ok && "bg-success text-white")}>{c.ok && <Check size="0.625rem" strokeWidth={3} aria-hidden="true" />}</span><span className={cn("text-xs font-medium", c.ok ? "text-ink-faint" : invalid(c.key) ? "text-danger-ink" : "text-ink-soft")}>{c.label}</span></button></li>
                 ))}
               </ul>
               <button type="button" onClick={() => void submit()} disabled={!canCreate || saving} title={canCreate ? undefined : "Fill in the required fields listed above first"} className={cn("mt-4 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-white transition-colors enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50", canCreate && BTN_FX)}>
@@ -590,7 +590,7 @@ export function CreateConferencePage() {
               </button>
               {error && <p role="alert" className="mt-2 text-xs font-medium text-danger-ink">{error}</p>}
               <button type="button" onClick={leave} className="mt-2 h-9 w-full cursor-pointer rounded-xl text-xs font-semibold text-ink-muted transition-colors hover:bg-canvas">Cancel</button>
-              <p className="mt-2 text-center text-[11px] leading-relaxed text-ink-faint">{hintLine}</p>
+              <p className="mt-2 text-center text-[0.6875rem] leading-relaxed text-ink-faint">{hintLine}</p>
             </div>
           </aside>
         </div>
@@ -598,7 +598,7 @@ export function CreateConferencePage() {
         <div style={{ borderTop: "1px solid var(--border)", boxShadow: "0 -4px 16px rgba(15,23,42,0.06)" }} className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 bg-white px-4 py-3 lg:hidden">
           <div className="min-w-0 flex-1"><div className="text-xs font-bold text-ink">{done}/{checks.length} required</div><div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted"><div style={{ width: `${(done / checks.length) * 100}%` }} className={cn("h-full rounded-full transition-all duration-300", missing.length ? "bg-primary" : "bg-success")} /></div></div>
           <button type="button" onClick={() => void submit()} disabled={!canCreate || saving} className="h-10 shrink-0 cursor-pointer rounded-xl bg-primary px-5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">{submitLabel}</button>
-          {error && <p role="alert" className="max-w-[10rem] text-[11px] font-medium text-danger-ink">{error}</p>}
+          {error && <p role="alert" className="max-w-[10rem] text-[0.6875rem] font-medium text-danger-ink">{error}</p>}
         </div>
       </div>
 
@@ -618,14 +618,14 @@ export function CreateConferencePage() {
           actions={(
             <>
               <button type="button" onClick={closeSite} className="h-10 cursor-pointer rounded-xl border-[1.5px] border-line px-4 text-sm font-semibold text-ink-soft transition-colors hover:bg-canvas">Cancel</button>
-              <button type="submit" form="cc-site-form" className={cn("inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-white", BTN_FX)}><Sparkles size={15} aria-hidden="true" /> Fill from website</button>
+              <button type="submit" form="cc-site-form" className={cn("inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-white", BTN_FX)}><Sparkles size="0.9375rem" aria-hidden="true" /> Fill from website</button>
             </>
           )}
         >
           <form id="cc-site-form" noValidate onSubmit={(e) => { e.preventDefault(); startFromSite(); }}>
             <label htmlFor="cc-site-url" className="mb-1.5 block text-xs font-bold text-ink-soft">Conference website</label>
             <div className="relative">
-              <Globe2 size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" />
+              <Globe2 size="1rem" aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" />
               <input
                 id="cc-site-url" type="url" inputMode="url" autoComplete="url" autoFocus value={siteUrl} placeholder="https://yourconference.org"
                 onChange={(e) => { setSiteUrl(e.target.value); setSiteError(""); }}

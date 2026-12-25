@@ -59,17 +59,17 @@ export function AnalyticsStatCard({ icon: Icon, value, label, sublabel, tone = "
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div style={{ color: "var(--navy)" }} className="text-[26px] font-extrabold leading-none tracking-tight truncate"><AnimatedNumber value={value} /></div>
+          <div style={{ color: "var(--navy)" }} className="text-[1.625rem] font-extrabold leading-none tracking-tight truncate"><AnimatedNumber value={value} /></div>
           <div style={{ color: "var(--ink-muted)" }} className="text-xs font-semibold mt-2 leading-snug">{label}</div>
         </div>
         {Icon && (
           <div style={{ background: t.bg, color: t.fg }} className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
-            <Icon size={18} />
+            <Icon size="1.125rem" />
           </div>
         )}
       </div>
       {sublabel && (
-        <div style={{ color: "var(--ink-faint)", borderTop: "1px solid var(--muted)" }} className="text-[11px] mt-3 pt-2.5 leading-snug">
+        <div style={{ color: "var(--ink-faint)", borderTop: "1px solid var(--muted)" }} className="text-[0.6875rem] mt-3 pt-2.5 leading-snug">
           {sublabel}
         </div>
       )}
@@ -127,7 +127,7 @@ export function sortRows<T>(rows: T[], sort: SortState, valueOf: (key: string, r
 /** A table header cell that sorts when clicked. `sort` / `onSort` are null for a plain header. */
 export function SortTh({ label, id, align, sort, onSort, className = "" }: { label: string; id: string; align?: "right"; sort: SortState; onSort: (() => void) | null; className?: string }) {
   const active = sort?.key === id;
-  const base = `px-3 py-3 text-[10.5px] font-bold uppercase tracking-wide whitespace-nowrap ${align === "right" ? "text-right" : "text-left"} ${className}`;
+  const base = `px-3 py-3 text-[0.6563rem] font-bold uppercase tracking-wide whitespace-nowrap ${align === "right" ? "text-right" : "text-left"} ${className}`;
   const style = { color: active ? "var(--primary)" : "var(--ink-muted)", background: "var(--canvas)", borderBottom: "1px solid var(--border)" };
   if (!onSort) return <th style={style} className={base}>{label}</th>;
   const Icon = !active ? ChevronsUpDown : sort.dir === "asc" ? ChevronUp : ChevronDown;
@@ -135,7 +135,7 @@ export function SortTh({ label, id, align, sort, onSort, className = "" }: { lab
     <th style={style} className={base} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
       <button onClick={onSort} title={`Sort by ${label}`} className={`inline-flex items-center gap-1 uppercase tracking-wide font-bold cursor-pointer hover:text-[var(--primary)] ${align === "right" ? "flex-row-reverse" : ""}`}>
         {label}
-        <Icon size={12} style={{ opacity: active ? 1 : 0.45 }} />
+        <Icon size="0.75rem" style={{ opacity: active ? 1 : 0.45 }} />
       </button>
     </th>
   );
@@ -169,7 +169,7 @@ export function AnalyticsTable<T extends object>({ columns, rows, rowKey = (_row
   const visible = expanded ? sorted : sorted.slice(0, initialCount);
   const footer = rows.length > initialCount && (
     <div style={{ borderTop: "1px solid var(--border)", background: "var(--canvas)" }} className="flex items-center justify-between gap-3 px-4 py-2.5">
-      <span style={{ color: "var(--ink-faint)" }} className="text-[11px]">Showing {visible.length} of {rows.length}</span>
+      <span style={{ color: "var(--ink-faint)" }} className="text-[0.6875rem]">Showing {visible.length} of {rows.length}</span>
       <button onClick={() => setExpanded((v) => !v)} style={{ color: "var(--primary)" }} className="text-xs font-semibold hover:underline cursor-pointer">
         {expanded ? "Show fewer" : `Show all ${rows.length}`}
       </button>
@@ -178,7 +178,7 @@ export function AnalyticsTable<T extends object>({ columns, rows, rowKey = (_row
 
   return (
     <TableFrame footer={footer || undefined}>
-      <table className="ui-table w-full text-xs min-w-[480px] border-separate" style={{ borderSpacing: 0 }}>
+      <table className="ui-table w-full text-xs min-w-[30rem] border-separate" style={{ borderSpacing: 0 }}>
         <thead>
           <tr>
             {columns.map((c, ci) => (
@@ -213,7 +213,7 @@ export function AnalyticsTable<T extends object>({ columns, rows, rowKey = (_row
 export function AnalyticsEmptyState({ icon: Icon = Sparkles, title, message }: { icon?: LucideIcon; title?: string; message?: string }) {
   return (
     <div className="flex flex-col items-center justify-center text-center py-10">
-      <Icon size={22} style={{ color: "var(--ink-faint)" }} className="mb-3" />
+      <Icon size="1.375rem" style={{ color: "var(--ink-faint)" }} className="mb-3" />
       {title && <div style={{ color: "var(--navy)" }} className="text-sm font-bold mb-1">{title}</div>}
       {message && <p style={{ color: "var(--ink-faint)" }} className="text-xs max-w-sm">{message}</p>}
     </div>
@@ -224,7 +224,7 @@ export function AnalyticsEmptyState({ icon: Icon = Sparkles, title, message }: {
 export function SectionLabel({ icon: Icon, children }: { icon?: LucideIcon; children: ReactNode }) {
   return (
     <div className="flex items-center gap-1.5">
-      {Icon && <Icon size={14} style={{ color: "var(--primary)" }} />}
+      {Icon && <Icon size="0.875rem" style={{ color: "var(--primary)" }} />}
       <h2 style={{ color: "var(--navy)" }} className="text-sm font-bold">{children}</h2>
     </div>
   );
@@ -235,14 +235,14 @@ export function MiniTile({ label, value }: { label: string; value: ReactNode }) 
   return (
     <div style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="rounded-lg px-2 py-2.5 text-center">
       <div style={{ color: "var(--navy)" }} className="text-base font-extrabold truncate"><AnimatedNumber value={value} /></div>
-      <div style={{ color: "var(--ink-faint)" }} className="text-[10px] font-semibold uppercase tracking-wide mt-0.5">{label}</div>
+      <div style={{ color: "var(--ink-faint)" }} className="text-[0.625rem] font-semibold uppercase tracking-wide mt-0.5">{label}</div>
     </div>
   );
 }
 
 export function StatChip({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <span style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px]">
+    <span style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[0.6875rem]">
       <span style={{ color: "var(--ink-faint)" }} className="font-semibold uppercase tracking-wide">{label}</span>
       <span style={{ color: "var(--navy)" }} className="font-extrabold">{value}</span>
     </span>
@@ -252,7 +252,7 @@ export function StatChip({ label, value }: { label: string; value: ReactNode }) 
 export function SearchInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
     <div className="relative">
-      <Search size={13} style={{ color: "var(--ink-faint)" }} className="absolute left-2.5 top-1/2 -translate-y-1/2" />
+      <Search size="0.8125rem" style={{ color: "var(--ink-faint)" }} className="absolute left-2.5 top-1/2 -translate-y-1/2" />
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -279,7 +279,7 @@ export function FilterChips<V extends string>({ options, value, onChange }: { op
               color: active ? "var(--primary)" : "var(--ink-muted)",
               border: `1px solid ${active ? "var(--primary-soft-border)" : "var(--border)"}`,
             }}
-            className="px-3 py-1 rounded-full text-[11px] font-semibold transition-colors hover:bg-[var(--canvas)] shrink-0 cursor-pointer"
+            className="px-3 py-1 rounded-full text-[0.6875rem] font-semibold transition-colors hover:bg-[var(--canvas)] shrink-0 cursor-pointer"
           >
             {opt.label}
           </button>

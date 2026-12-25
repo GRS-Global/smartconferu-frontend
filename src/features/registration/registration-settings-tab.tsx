@@ -92,13 +92,13 @@ export function RegistrationSettingsTab({ slug, dbId, settings, pictures, receip
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start gap-6">
-        <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
+        <div className="flex min-w-0 flex-[999_1_32.5rem] flex-col gap-5">
           <section style={CARD} aria-labelledby={`${uid}-org`} className="rounded-2xl bg-white p-6">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <h2 id={`${uid}-org`} className="text-base font-extrabold text-navy">Issued by</h2>
               <span aria-live="polite" className="text-xs font-bold">
-                {status === "saving" && <span className="inline-flex items-center gap-1 text-ink-muted"><Loader2 size={13} className="animate-spin" aria-hidden="true" />Saving…</span>}
-                {status === "saved" && <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-success-ink"><Check size={13} aria-hidden="true" />Saved</span>}
+                {status === "saving" && <span className="inline-flex items-center gap-1 text-ink-muted"><Loader2 size="0.8125rem" className="animate-spin" aria-hidden="true" />Saving…</span>}
+                {status === "saved" && <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-success-ink"><Check size="0.8125rem" aria-hidden="true" />Saved</span>}
               </span>
             </div>
             <p className="mb-4 mt-0.5 text-xs text-ink-muted">The organiser&apos;s name and logo at the top of every receipt. Changes are saved as soon as you make them.</p>
@@ -110,7 +110,7 @@ export function RegistrationSettingsTab({ slug, dbId, settings, pictures, receip
               <div>
                 <label htmlFor={`${uid}-tax`} className="mb-1 block text-xs font-bold text-ink-soft">Tax registration no. <span className="font-medium text-ink-faint">(optional)</span></label>
                 <input id={`${uid}-tax`} value={taxNo} maxLength={60} onChange={(e) => setTaxNo(e.target.value)} onBlur={() => saveText("taxRegistrationNo", taxNo)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} placeholder="e.g. GSTIN or VAT no." className={INPUT_CLASS} />
-                <p className="mt-1 text-[11.5px] text-ink-faint">Printed only on receipts that include tax.</p>
+                <p className="mt-1 text-[0.7188rem] text-ink-faint">Printed only on receipts that include tax.</p>
               </div>
             </div>
             <span className="mb-1.5 block text-xs font-bold text-ink-soft">Organiser logo</span>
@@ -122,21 +122,21 @@ export function RegistrationSettingsTab({ slug, dbId, settings, pictures, receip
                   className={`relative flex h-20 w-32 items-center justify-center rounded-xl border-2 bg-white p-2 ${logoId === p.id ? "border-primary" : "border-line hover:border-line-strong"}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- a picture of the conference's library */}
                   <img src={assetImageUrl(p.id)} alt={p.name} className="max-h-full max-w-full object-contain" />
-                  {logoId === p.id && <Check size={14} aria-hidden="true" className="absolute right-1.5 top-1.5 rounded-full bg-primary p-0.5 text-white" />}
+                  {logoId === p.id && <Check size="0.875rem" aria-hidden="true" className="absolute right-1.5 top-1.5 rounded-full bg-primary p-0.5 text-white" />}
                 </button>
               ))}
               <button type="button" disabled={uploading} onClick={() => fileInput.current?.click()}
                 className="flex h-20 w-32 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line text-xs font-semibold text-ink-muted hover:border-primary hover:text-primary disabled:opacity-60">
-                <ImagePlus size={16} aria-hidden="true" />{uploading ? "Uploading…" : "Upload logo"}
+                <ImagePlus size="1rem" aria-hidden="true" />{uploading ? "Uploading…" : "Upload logo"}
               </button>
               <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f); }} />
             </div>
-            <p className="mt-2 text-[11px] text-ink-muted">PNG (transparent works), JPG or WebP, under 2 MB. Pictures are shared with Certificates. A design shows the logo where it has the Organiser logo picture (design studio › Organiser).</p>
+            <p className="mt-2 text-[0.6875rem] text-ink-muted">PNG (transparent works), JPG or WebP, under 2 MB. Pictures are shared with Certificates. A design shows the logo where it has the Organiser logo picture (design studio › Organiser).</p>
             {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{error}</p>}
           </section>
 
           <section style={CARD} className="flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-white p-6">
-            <div className="min-w-[240px] flex-1">
+            <div className="min-w-[15rem] flex-1">
               <h2 id={`${uid}-form`} className="text-base font-extrabold text-navy">Participation form</h2>
               <p className="text-xs text-ink-muted">When on, authors whose fee is Paid or Waived fill it in on their paper page: whether they attend in person or online, the day, their details and the name for their receipt.</p>
             </div>
@@ -144,9 +144,9 @@ export function RegistrationSettingsTab({ slug, dbId, settings, pictures, receip
           </section>
         </div>
 
-        <aside aria-label="Receipt preview" className="min-w-0 flex-[1_1_380px]">
+        <aside aria-label="Receipt preview" className="min-w-0 flex-[1_1_23.75rem]">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-extrabold tracking-[0.08em] text-ink-faint">LIVE PREVIEW · SAMPLE RECEIPT</span>
+            <span className="text-[0.6875rem] font-extrabold tracking-[0.08em] text-ink-faint">LIVE PREVIEW · SAMPLE RECEIPT</span>
             <span role="radiogroup" aria-label="Sample receipt" className="flex gap-0.5 rounded-lg bg-muted p-0.5">
               {([[true, "With tax"], [false, "No tax"]] as const).map(([on, label]) => (
                 <button key={label} type="button" role="radio" aria-checked={withTax === on} onClick={() => setWithTax(on)}

@@ -13,7 +13,7 @@ const SSO_BUTTONS = [
   { name: "Google", id: "google", Icon: GoogleIcon },
   { name: "ORCID", id: "orcid", Icon: OrcidIcon },
   { name: "Microsoft", id: "microsoft", Icon: MicrosoftIcon },
-  { name: "GR Connect", id: null, Icon: () => <Image src="/gr-connect.png" alt="" width={18} height={18} aria-hidden="true" className="h-[18px] w-[18px] object-contain" /> },
+  { name: "GR Connect", id: null, Icon: () => <Image src="/gr-connect.png" alt="" width={18} height={18} aria-hidden="true" className="h-[1.125rem] w-[1.125rem] object-contain" /> },
 ];
 
 const COMING_SOON = (name: string) => `${name} sign-in is coming soon — please use another option or your email for now.`;
@@ -61,7 +61,7 @@ export function SsoButtons({ disabled = false }: { disabled?: boolean }) {
         ))}
       </div>
       {note && <p role="status" className="mb-2 text-center text-xs text-ink-muted">{note}</p>}
-      <p className="text-center text-[11px] leading-relaxed text-ink-faint">
+      <p className="text-center text-[0.6875rem] leading-relaxed text-ink-faint">
         By continuing with Google, Microsoft, ORCID or GR Connect, you agree to the Smartconferu{" "}
         <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">Terms of Service</a> and{" "}
         <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">Privacy Policy</a>.

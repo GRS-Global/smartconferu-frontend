@@ -66,15 +66,15 @@ function MiniBar({ segments }: { segments: Array<{ value: number; color: string;
 function Stat({ icon: Icon, label, value, sub, href, external, segments, legend }: { icon: LucideIcon; label: string; value: number | string; sub?: string; href?: string; external?: boolean; segments?: Array<{ value: number; color: string; label: string }>; legend?: Array<{ label: string; value: number; color: string }> }) {
   const body = (
     <>
-      <div className="mb-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-muted sm:mb-1.5"><Icon size={13} aria-hidden="true" className="shrink-0 text-ink-faint" /> {label}</div>
+      <div className="mb-2 flex items-center gap-1.5 text-[0.7813rem] font-semibold text-ink-muted sm:mb-1.5"><Icon size="0.8125rem" aria-hidden="true" className="shrink-0 text-ink-faint" /> {label}</div>
       <div className="flex flex-wrap items-baseline gap-1.5">
-        <span style={{ letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }} className="text-[28px] font-extrabold leading-none text-navy sm:text-[22px]"><AnimatedNumber value={value} /></span>
+        <span style={{ letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }} className="text-[1.75rem] font-extrabold leading-none text-navy sm:text-[1.375rem]"><AnimatedNumber value={value} /></span>
         {sub && <span className="text-xs font-semibold text-ink-faint">{sub}</span>}
       </div>
       {segments && <div className="mt-2.5"><MiniBar segments={segments} /></div>}
       {legend && (
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-          {legend.map((l) => <span key={l.label} className="flex items-center gap-1 text-[10px] font-semibold text-ink-muted"><span style={{ background: l.color }} className="inline-block h-2 w-2 rounded-full" aria-hidden="true" /> {l.label} {l.value}</span>)}
+          {legend.map((l) => <span key={l.label} className="flex items-center gap-1 text-[0.625rem] font-semibold text-ink-muted"><span style={{ background: l.color }} className="inline-block h-2 w-2 rounded-full" aria-hidden="true" /> {l.label} {l.value}</span>)}
         </div>
       )}
     </>
@@ -144,14 +144,14 @@ function ScoreDistribution({ buckets }: { buckets: number[] }) {
         const count = buckets[score - 1];
         return (
           <div key={score} className="flex items-center gap-2.5">
-            <span className="w-3 shrink-0 text-right text-[11px] font-bold text-ink-muted">{score}</span>
+            <span className="w-3 shrink-0 text-right text-[0.6875rem] font-bold text-ink-muted">{score}</span>
             <div className="relative h-4 flex-1 overflow-hidden rounded-md bg-muted"><div className="h-full rounded-md" style={{ width: `${(count / max) * 100}%`, background: tone, opacity: count ? 1 : 0 }} /></div>
-            <span className="w-16 shrink-0 text-[10px] font-semibold text-ink-faint">{note}</span>
-            <span style={{ color: count ? "var(--ink)" : "var(--ink-faint)" }} className="w-4 shrink-0 text-right text-[11px] font-bold">{count}</span>
+            <span className="w-16 shrink-0 text-[0.625rem] font-semibold text-ink-faint">{note}</span>
+            <span style={{ color: count ? "var(--ink)" : "var(--ink-faint)" }} className="w-4 shrink-0 text-right text-[0.6875rem] font-bold">{count}</span>
           </div>
         );
       })}
-      <div className="pt-0.5 text-[10px] text-ink-faint">{total} paper{total === 1 ? "" : "s"} scored</div>
+      <div className="pt-0.5 text-[0.625rem] text-ink-faint">{total} paper{total === 1 ? "" : "s"} scored</div>
     </div>
   );
 }
@@ -167,12 +167,12 @@ const Row = ({ tone, text, cta, href }: { tone: "critical" | "warning" | "sugges
   const t = ATTENTION_TONE[tone];
   return (
     <div className="grid grid-cols-[116px_minmax(0,1fr)_auto] items-center gap-4 px-5 py-3 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-x-3 max-sm:gap-y-1.5">
-      <span style={{ background: t.bg, color: t.color }} className="inline-flex items-center gap-1.5 justify-self-start whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-bold">
+      <span style={{ background: t.bg, color: t.color }} className="inline-flex items-center gap-1.5 justify-self-start whitespace-nowrap rounded-full px-2.5 py-1 text-[0.7188rem] font-bold">
         <span aria-hidden="true" style={{ background: t.color }} className="h-1.5 w-1.5 shrink-0 rounded-full" />
         {t.label}
       </span>
       <p className="text-sm leading-snug text-ink max-sm:order-last max-sm:col-span-2">{text}</p>
-      {cta && href ? <Link href={href} style={{ color: "var(--primary)" }} className="flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold transition-colors hover:bg-primary-soft max-sm:-mr-2.5 max-sm:justify-self-end">{cta} <ChevronRight size={13} aria-hidden="true" /></Link> : <span />}
+      {cta && href ? <Link href={href} style={{ color: "var(--primary)" }} className="flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[0.8125rem] font-semibold transition-colors hover:bg-primary-soft max-sm:-mr-2.5 max-sm:justify-self-end">{cta} <ChevronRight size="0.8125rem" aria-hidden="true" /></Link> : <span />}
     </div>
   );
 };
@@ -205,9 +205,9 @@ function ProgressRing({ pct, size = 44 }: { pct: number; size?: number }) {
 function ChecklistRow({ done, label, href, external }: { done: boolean; label: string; href: string; external?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <span style={{ background: done ? "var(--success)" : "transparent", border: done ? "none" : "1.5px solid var(--border-strong)" }} className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full" aria-hidden="true">{done && <Check size={10} className="text-white" />}</span>
+      <span style={{ background: done ? "var(--success)" : "transparent", border: done ? "none" : "1.5px solid var(--border-strong)" }} className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full" aria-hidden="true">{done && <Check size="0.625rem" className="text-white" />}</span>
       <span className={`flex-1 text-xs font-semibold ${done ? "text-ink-muted line-through" : "text-ink"}`}>{label}</span>
-      {!done && (external ? <a href={href} className="shrink-0 text-[11px] font-bold text-primary hover:underline">Fix</a> : <Link href={href} className="shrink-0 text-[11px] font-bold text-primary hover:underline">Fix</Link>)}
+      {!done && (external ? <a href={href} className="shrink-0 text-[0.6875rem] font-bold text-primary hover:underline">Fix</a> : <Link href={href} className="shrink-0 text-[0.6875rem] font-bold text-primary hover:underline">Fix</Link>)}
     </div>
   );
 }
@@ -367,7 +367,7 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
         {/* The link authors use to submit; it exists once the Call for Papers is published. */}
         {data.cfpStatus === "closed" && (
           <div style={{ border: "1px solid #FECACA", background: "var(--danger-soft)" }} className="flex flex-wrap items-center gap-4 rounded-2xl px-5 py-4">
-            <span style={{ background: "#FFFFFF", color: "var(--danger-ink)" }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><Link2 size={18} aria-hidden="true" /></span>
+            <span style={{ background: "#FFFFFF", color: "var(--danger-ink)" }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><Link2 size="1.125rem" aria-hidden="true" /></span>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-bold text-danger-ink">Call for Papers closed</div>
               <p className="text-xs text-ink-soft">The submission link no longer takes papers. Papers already sent are not affected.</p>
@@ -376,7 +376,7 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
         )}
         {data.cfpStatus === "review" && (
           <div style={{ border: "1px dashed var(--warning-border)" }} className="flex flex-wrap items-center gap-4 rounded-2xl bg-warning-soft px-5 py-4">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-warning-ink"><Link2 size={18} aria-hidden="true" /></span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-warning-ink"><Link2 size="1.125rem" aria-hidden="true" /></span>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-bold text-navy">Waiting for approval</div>
               <p className="text-xs text-ink-soft">Your Call for Papers was sent to the Super Admin. The submission link opens as soon as it is approved.</p>
@@ -385,7 +385,7 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
         )}
         {data.cfpStatus !== "published" && data.cfpStatus !== "closed" && data.cfpStatus !== "review" && (
           <div style={{ border: "1px dashed var(--border-strong)" }} className="flex flex-wrap items-center gap-4 rounded-2xl bg-white px-5 py-4">
-            <span style={{ background: "var(--muted)" }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-faint"><Link2 size={18} aria-hidden="true" /></span>
+            <span style={{ background: "var(--muted)" }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-faint"><Link2 size="1.125rem" aria-hidden="true" /></span>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-bold text-navy">Submission link</div>
               <p className="text-xs text-ink-muted">Publish your Call for Papers to get the link authors use to submit.</p>
@@ -397,7 +397,7 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
         )}
         {data.cfpStatus === "published" && (
           <div style={CARD} className="flex flex-wrap items-center gap-4 rounded-2xl bg-white px-5 py-4">
-            <span style={{ background: "var(--primary-soft)", color: "var(--primary)" }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><Link2 size={18} aria-hidden="true" /></span>
+            <span style={{ background: "var(--primary-soft)", color: "var(--primary)" }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><Link2 size="1.125rem" aria-hidden="true" /></span>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-bold text-navy">Submission link</div>
               <p className="text-xs text-ink-muted">Send this to authors — they sign in (or register) and submit their paper here.</p>
@@ -410,8 +410,8 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
         <SetupGuide stages={stages} profilePct={profilePct} profileHref={`/chair/${e}/settings`} />
 
         <section style={CARD} className="overflow-hidden rounded-2xl bg-white">
-          <div style={{ borderBottom: attention ? "1px solid var(--border)" : "none" }} className="flex items-center justify-between px-5 py-4"><h2 className="text-base font-bold tracking-tight text-navy">Needs your attention</h2>{attention > 0 && <span className="text-[12.5px] font-semibold text-ink-muted">{attention} item{plural(attention)}</span>}</div>
-          {attention === 0 ? <div className="flex items-center gap-3 px-5 py-6"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-success-soft"><Check size={16} aria-hidden="true" className="text-success-ink" /></span><p className="text-sm text-ink-soft">All clear — nothing needs action right now.</p></div> : (
+          <div style={{ borderBottom: attention ? "1px solid var(--border)" : "none" }} className="flex items-center justify-between px-5 py-4"><h2 className="text-base font-bold tracking-tight text-navy">Needs your attention</h2>{attention > 0 && <span className="text-[0.7813rem] font-semibold text-ink-muted">{attention} item{plural(attention)}</span>}</div>
+          {attention === 0 ? <div className="flex items-center gap-3 px-5 py-6"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-success-soft"><Check size="1rem" aria-hidden="true" className="text-success-ink" /></span><p className="text-sm text-ink-soft">All clear — nothing needs action right now.</p></div> : (
             <div className="divide-y divide-muted">
               {critical.map((c) => <Row key={c.text} tone="critical" {...c} />)}
               {warnings.map((c) => <Row key={c.text} tone="warning" {...c} />)}
@@ -442,13 +442,13 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
             </Panel>
 
             {queue.length > 0 && (
-              <Panel title={<span className="flex items-center gap-2"><AlertTriangle size={14} aria-hidden="true" className="text-warning-ink" /> Papers waiting on you</span>} aside={<span className="rounded-full bg-warning-soft px-2.5 py-1 text-[11px] font-bold text-warning-ink">{dash.queue.total}</span>}>
+              <Panel title={<span className="flex items-center gap-2"><AlertTriangle size="0.875rem" aria-hidden="true" className="text-warning-ink" /> Papers waiting on you</span>} aside={<span className="rounded-full bg-warning-soft px-2.5 py-1 text-[0.6875rem] font-bold text-warning-ink">{dash.queue.total}</span>}>
                 <div className="space-y-2">
                   {queue.map((r) => { const decide = r.decide; return (
                     <div key={r.id} className="flex items-center gap-3 py-1.5">
-                      <span className="w-16 shrink-0 text-[11px] font-bold text-ink-faint">{paperNo(r.paperId)}</span>
-                      <div className="min-w-0 flex-1"><div className="truncate text-xs font-semibold text-ink">{r.title}</div><div className="text-[11px] text-ink-muted">{decide ? "All reviews in — needs a decision" : "No reviewers assigned"}</div></div>
-                      <Link href={decide ? chairPaperHref(slug, r.paperId, "review") : review("needs")} className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-opacity hover:opacity-90 ${decide ? "bg-primary text-white" : "bg-primary-soft text-primary"}`}>{decide ? "Decide" : "Assign"}</Link>
+                      <span className="w-16 shrink-0 text-[0.6875rem] font-bold text-ink-faint">{paperNo(r.paperId)}</span>
+                      <div className="min-w-0 flex-1"><div className="truncate text-xs font-semibold text-ink">{r.title}</div><div className="text-[0.6875rem] text-ink-muted">{decide ? "All reviews in — needs a decision" : "No reviewers assigned"}</div></div>
+                      <Link href={decide ? chairPaperHref(slug, r.paperId, "review") : review("needs")} className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[0.6875rem] font-bold transition-opacity hover:opacity-90 ${decide ? "bg-primary text-white" : "bg-primary-soft text-primary"}`}>{decide ? "Decide" : "Assign"}</Link>
                     </div>
                   ); })}
                 </div>
@@ -456,9 +456,9 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
               </Panel>
             )}
 
-            <Panel title="Submissions over time" aside={dates.length > 1 ? <span className="flex items-center gap-2 text-[11px] font-semibold text-ink-faint"><span className="flex items-center gap-1"><span className="inline-block h-0.5 w-2.5 bg-primary" /> cumulative</span><span className="flex items-center gap-1"><span className="inline-block h-0 w-2.5 border-t border-dashed border-danger" /> deadline</span></span> : undefined}>
+            <Panel title="Submissions over time" aside={dates.length > 1 ? <span className="flex items-center gap-2 text-[0.6875rem] font-semibold text-ink-faint"><span className="flex items-center gap-1"><span className="inline-block h-0.5 w-2.5 bg-primary" /> cumulative</span><span className="flex items-center gap-1"><span className="inline-block h-0 w-2.5 border-t border-dashed border-danger" /> deadline</span></span> : undefined}>
               <Sparkline dates={dates} deadline={submissionDeadline ? toDate(submissionDeadline).getTime() : null} />
-              {dates.length > 1 && <div className="mt-1.5 flex justify-between"><span className="text-[10px] font-semibold text-ink-faint">{new Date(Math.min(...dates)).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span><span className="text-[10px] font-semibold text-ink-faint">{dates.length} submitted</span></div>}
+              {dates.length > 1 && <div className="mt-1.5 flex justify-between"><span className="text-[0.625rem] font-semibold text-ink-faint">{new Date(Math.min(...dates)).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span><span className="text-[0.625rem] font-semibold text-ink-faint">{dates.length} submitted</span></div>}
             </Panel>
 
             <Panel title="Review analytics" sub="How the review round is shaping up — score spread, how reviewers are voting, and the calls that still need judgement.">
@@ -469,16 +469,16 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
                     {dash.scored > 0 ? <ScoreDistribution buckets={buckets} /> : <p className="text-xs text-ink-faint">No papers have a full set of scores yet.</p>}
                   </div>
                   <div>
-                    <div className="mb-2.5 flex items-center justify-between"><span className="text-xs font-bold text-ink-muted">Reviewer recommendations</span><span className="text-[11px] font-semibold text-ink-faint">{dash.reviewsIn} review{plural(dash.reviewsIn)}</span></div>
-                    <div className="space-y-2.5">{Object.entries(tally).map(([rec, n]) => <div key={rec} className="flex items-center gap-2.5"><span className="w-20 shrink-0 text-xs font-semibold text-ink">{rec}</span><div className="h-4 flex-1 overflow-hidden rounded-md bg-muted"><div style={{ width: `${(n / tallyTotal) * 100}%`, background: recColor[rec], opacity: n ? 1 : 0 }} className="h-full rounded-md" /></div><span style={{ color: n ? "var(--ink)" : "var(--ink-faint)" }} className="w-4 shrink-0 text-right text-[11px] font-bold">{n}</span></div>)}</div>
+                    <div className="mb-2.5 flex items-center justify-between"><span className="text-xs font-bold text-ink-muted">Reviewer recommendations</span><span className="text-[0.6875rem] font-semibold text-ink-faint">{dash.reviewsIn} review{plural(dash.reviewsIn)}</span></div>
+                    <div className="space-y-2.5">{Object.entries(tally).map(([rec, n]) => <div key={rec} className="flex items-center gap-2.5"><span className="w-20 shrink-0 text-xs font-semibold text-ink">{rec}</span><div className="h-4 flex-1 overflow-hidden rounded-md bg-muted"><div style={{ width: `${(n / tallyTotal) * 100}%`, background: recColor[rec], opacity: n ? 1 : 0 }} className="h-full rounded-md" /></div><span style={{ color: n ? "var(--ink)" : "var(--ink-faint)" }} className="w-4 shrink-0 text-right text-[0.6875rem] font-bold">{n}</span></div>)}</div>
                   </div>
                 </div>
               )}
               {borderline.total > 0 && (
                 <div className="mt-5 border-t border-muted pt-4">
-                  <div className="mb-1 flex items-center gap-2"><AlertTriangle size={13} aria-hidden="true" className="text-warning-ink" /><span className="text-xs font-bold text-navy">Calls that need judgement</span><span className="rounded-full bg-warning-soft px-1.5 py-0.5 text-[10px] font-bold text-warning-ink">{borderline.total}</span></div>
-                  <p className="mb-2.5 text-[11px] text-ink-faint">Undecided papers where reviewers disagree, or the average sits right on the accept line.</p>
-                  <div className="space-y-1.5">{borderline.items.map((r) => <Link key={r.id} href={chairPaperHref(slug, r.paperId, "review")} className="flex w-full items-center gap-2.5 rounded-lg border border-line px-3 py-2 text-left transition-colors hover:border-primary hover:bg-canvas"><span className="w-16 shrink-0 text-[11px] font-bold text-ink-faint">{paperNo(r.paperId)}</span><span className="flex-1 truncate text-xs font-semibold text-ink">{r.title}</span>{r.split && <span className="shrink-0 rounded bg-warning-soft px-1.5 py-0.5 text-[9px] font-bold text-warning-ink">SPLIT VOTE</span>}{r.avg != null && <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-bold text-ink-muted"><Star size={10} aria-hidden="true" /> {r.avg}</span>}<ChevronRight size={13} aria-hidden="true" className="shrink-0 text-ink-faint" /></Link>)}</div>
+                  <div className="mb-1 flex items-center gap-2"><AlertTriangle size="0.8125rem" aria-hidden="true" className="text-warning-ink" /><span className="text-xs font-bold text-navy">Calls that need judgement</span><span className="rounded-full bg-warning-soft px-1.5 py-0.5 text-[0.625rem] font-bold text-warning-ink">{borderline.total}</span></div>
+                  <p className="mb-2.5 text-[0.6875rem] text-ink-faint">Undecided papers where reviewers disagree, or the average sits right on the accept line.</p>
+                  <div className="space-y-1.5">{borderline.items.map((r) => <Link key={r.id} href={chairPaperHref(slug, r.paperId, "review")} className="flex w-full items-center gap-2.5 rounded-lg border border-line px-3 py-2 text-left transition-colors hover:border-primary hover:bg-canvas"><span className="w-16 shrink-0 text-[0.6875rem] font-bold text-ink-faint">{paperNo(r.paperId)}</span><span className="flex-1 truncate text-xs font-semibold text-ink">{r.title}</span>{r.split && <span className="shrink-0 rounded bg-warning-soft px-1.5 py-0.5 text-[0.5625rem] font-bold text-warning-ink">SPLIT VOTE</span>}{r.avg != null && <span className="flex shrink-0 items-center gap-0.5 text-[0.6875rem] font-bold text-ink-muted"><Star size="0.625rem" aria-hidden="true" /> {r.avg}</span>}<ChevronRight size="0.8125rem" aria-hidden="true" className="shrink-0 text-ink-faint" /></Link>)}</div>
                 </div>
               )}
             </Panel>
@@ -490,22 +490,22 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
                     <div key={topic} className="flex items-center gap-2">
                       <span className="flex-1 truncate text-xs font-semibold capitalize text-ink">{topic}</span>
                       <div className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full" style={{ width: `${(n / topTopics[0][1]) * 100}%`, background: "var(--secondary)" }} /></div>
-                      <span className="w-4 text-right text-[11px] font-bold text-ink-faint">{n}</span>
+                      <span className="w-4 text-right text-[0.6875rem] font-bold text-ink-faint">{n}</span>
                     </div>
                   ))}
                 </div>
               </Panel>
             )}
 
-            <Panel headClass="mb-4" title={<>Recent submissions {dash.submitted > 0 && <span className="font-medium text-ink-faint">({dash.submitted})</span>}</>} aside={dash.submitted > 0 ? <Link href={`/chair/${e}`} className="flex items-center gap-1 text-xs font-bold text-primary hover:underline">View all <ChevronRight size={13} aria-hidden="true" /></Link> : undefined}>
+            <Panel headClass="mb-4" title={<>Recent submissions {dash.submitted > 0 && <span className="font-medium text-ink-faint">({dash.submitted})</span>}</>} aside={dash.submitted > 0 ? <Link href={`/chair/${e}`} className="flex items-center gap-1 text-xs font-bold text-primary hover:underline">View all <ChevronRight size="0.8125rem" aria-hidden="true" /></Link> : undefined}>
               {dash.submitted === 0 ? <p className="text-sm text-ink-faint">Submissions will appear here once authors start submitting.</p> : (
                 <div className="space-y-2.5">
                   {dash.recent.map((p) => {
                     const total = p.reviewers; const done = p.reviewsIn;
                     return (
                       <Link key={p.id} href={chairPaperHref(slug, p.paperId, "review")} className="block rounded-xl border border-line p-4 transition-all hover:border-primary hover:shadow-sm">
-                        <div className="flex items-start justify-between gap-3"><div className="min-w-0 flex-1"><div className="mb-0.5 text-[11px] font-semibold text-ink-faint">{showPaperId(p.paperId)}</div><div className="mb-1 text-sm font-semibold leading-snug text-ink">{p.title}</div><div className="truncate text-xs text-ink-muted">{p.authors.join(", ")}</div></div><StatusBadge status={p.statusKey} /></div>
-                        {total > 0 && <div className="mt-2.5 flex items-center gap-2"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><div style={{ width: `${(done / total) * 100}%`, background: done >= total ? "var(--success)" : "var(--primary)" }} className="h-full" /></div><span className="shrink-0 text-[10px] font-bold text-ink-faint">{done}/{total} reviews</span></div>}
+                        <div className="flex items-start justify-between gap-3"><div className="min-w-0 flex-1"><div className="mb-0.5 text-[0.6875rem] font-semibold text-ink-faint">{showPaperId(p.paperId)}</div><div className="mb-1 text-sm font-semibold leading-snug text-ink">{p.title}</div><div className="truncate text-xs text-ink-muted">{p.authors.join(", ")}</div></div><StatusBadge status={p.statusKey} /></div>
+                        {total > 0 && <div className="mt-2.5 flex items-center gap-2"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><div style={{ width: `${(done / total) * 100}%`, background: done >= total ? "var(--success)" : "var(--primary)" }} className="h-full" /></div><span className="shrink-0 text-[0.625rem] font-bold text-ink-faint">{done}/{total} reviews</span></div>}
                       </Link>
                     );
                   })}
@@ -523,22 +523,22 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
               <div className="space-y-2.5">{checklist.map((c) => <ChecklistRow key={c.label} {...c} />)}</div>
             </section>
 
-            <Panel title={<span className="flex items-center gap-2"><Calendar size={14} aria-hidden="true" /> Key dates</span>}>
+            <Panel title={<span className="flex items-center gap-2"><Calendar size="0.875rem" aria-hidden="true" /> Key dates</span>}>
               <div className="space-y-2.5">{milestones.map((m) => {
                 const past = m.days != null && m.days < 0; const soon = m.days != null && m.days >= 0 && m.days <= 14; return (
-                  <div key={m.key} className="flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><span aria-hidden="true" style={{ background: past ? "var(--border-strong)" : soon ? "var(--warning)" : "var(--primary)" }} className="h-1.5 w-1.5 shrink-0 rounded-full" /><span className={`truncate text-xs font-semibold ${past ? "text-ink-faint" : "text-ink"}`}>{m.label}</span></div><div className="shrink-0 text-right"><div className={`text-[11px] font-semibold ${past ? "text-ink-faint" : "text-ink-soft"}`}>{m.end ? `${dayText(m.iso)} – ${dayText(m.end)}` : dayText(m.iso)}</div><div className={`text-xs font-bold ${past ? "text-ink-faint" : soon ? "text-warning-ink" : "text-ink-muted"}`}>{rel(m.days)}</div></div></div>
+                  <div key={m.key} className="flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><span aria-hidden="true" style={{ background: past ? "var(--border-strong)" : soon ? "var(--warning)" : "var(--primary)" }} className="h-1.5 w-1.5 shrink-0 rounded-full" /><span className={`truncate text-xs font-semibold ${past ? "text-ink-faint" : "text-ink"}`}>{m.label}</span></div><div className="shrink-0 text-right"><div className={`text-[0.6875rem] font-semibold ${past ? "text-ink-faint" : "text-ink-soft"}`}>{m.end ? `${dayText(m.iso)} – ${dayText(m.end)}` : dayText(m.iso)}</div><div className={`text-xs font-bold ${past ? "text-ink-faint" : soon ? "text-warning-ink" : "text-ink-muted"}`}>{rel(m.days)}</div></div></div>
                 );
               })}</div>
-              {missingDates.length > 0 && <p className="mt-3 text-[10px] leading-snug text-ink-faint">Not set yet: {missingDates.join(", ")} deadline{missingDates.length > 1 ? "s" : ""}. <Link href={`/chair/${e}/settings`} className="font-semibold text-primary hover:underline">Set {missingDates.length > 1 ? "them" : "it"} in Conference Details</Link>.</p>}
+              {missingDates.length > 0 && <p className="mt-3 text-[0.625rem] leading-snug text-ink-faint">Not set yet: {missingDates.join(", ")} deadline{missingDates.length > 1 ? "s" : ""}. <Link href={`/chair/${e}/settings`} className="font-semibold text-primary hover:underline">Set {missingDates.length > 1 ? "them" : "it"} in Conference Details</Link>.</p>}
             </Panel>
 
-            <Panel title={<span className="flex items-center gap-2"><Users size={14} aria-hidden="true" /> Reviewer workload</span>} aside={<Link href={reviewers} className="text-xs font-bold text-primary hover:underline">Manage</Link>}>
+            <Panel title={<span className="flex items-center gap-2"><Users size="0.875rem" aria-hidden="true" /> Reviewer workload</span>} aside={<Link href={reviewers} className="text-xs font-bold text-primary hover:underline">Manage</Link>}>
               {rp.total === 0 ? <p className="text-xs text-ink-faint">No reviewers invited yet.</p> : (
-                <div className="space-y-2.5">{rp.top.map((w, i) => <div key={i} className="flex items-center gap-2.5"><span className="w-28 shrink-0 truncate text-xs font-semibold text-ink">{w.name}</span><div className="h-2 flex-1 overflow-hidden rounded-full bg-muted"><div style={{ width: `${(w.assigned / maxLoad) * 100}%` }} className="h-full rounded-full bg-primary" /></div><span className="w-12 shrink-0 text-right text-[10px] font-bold text-ink-faint">{w.done}/{w.assigned}</span></div>)}</div>
+                <div className="space-y-2.5">{rp.top.map((w, i) => <div key={i} className="flex items-center gap-2.5"><span className="w-28 shrink-0 truncate text-xs font-semibold text-ink">{w.name}</span><div className="h-2 flex-1 overflow-hidden rounded-full bg-muted"><div style={{ width: `${(w.assigned / maxLoad) * 100}%` }} className="h-full rounded-full bg-primary" /></div><span className="w-12 shrink-0 text-right text-[0.625rem] font-bold text-ink-faint">{w.done}/{w.assigned}</span></div>)}</div>
               )}
             </Panel>
 
-            <Panel title={<span className="flex items-center gap-2"><Ticket size={14} aria-hidden="true" /> Registrations</span>} aside={<a href={registrations} className="text-xs font-bold text-primary hover:underline">Open</a>}>
+            <Panel title={<span className="flex items-center gap-2"><Ticket size="0.875rem" aria-hidden="true" /> Registrations</span>} aside={<a href={registrations} className="text-xs font-bold text-primary hover:underline">Open</a>}>
               <p className="text-xs text-ink-faint">No registrations yet.</p>
             </Panel>
 
@@ -546,19 +546,19 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
               <div className="space-y-1">
                 {quick.map((a) => {
                   const cls = "flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm font-semibold text-ink transition-colors hover:bg-canvas";
-                  const inner = <><a.icon size={15} aria-hidden="true" className="shrink-0 text-primary" /><span className="flex-1">{a.label}</span><ChevronRight size={14} aria-hidden="true" className="text-ink-faint" /></>;
+                  const inner = <><a.icon size={15} aria-hidden="true" className="shrink-0 text-primary" /><span className="flex-1">{a.label}</span><ChevronRight size="0.875rem" aria-hidden="true" className="text-ink-faint" /></>;
                   return a.external ? <a key={a.label} href={a.href} className={cls}>{inner}</a> : <Link key={a.label} href={a.href} className={cls}>{inner}</Link>;
                 })}
               </div>
             </Panel>
 
             {alerts.length > 0 && (
-              <Panel title={<span className="flex items-center gap-2"><Bell size={14} aria-hidden="true" /> Recent activity</span>}>
+              <Panel title={<span className="flex items-center gap-2"><Bell size="0.875rem" aria-hidden="true" /> Recent activity</span>}>
                 <div className="space-y-3">
                   {alerts.slice(0, 4).map((a) => (
                     <div key={a.id} className="flex items-start gap-2.5">
                       <span aria-hidden="true" style={{ background: a.read ? "var(--border-strong)" : "var(--primary)" }} className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" />
-                      <div className="min-w-0"><p className="text-xs leading-snug text-ink">{a.title}</p><p className="mt-0.5 text-[10px] text-ink-faint">{stamp(a.createdAt)}</p></div>
+                      <div className="min-w-0"><p className="text-xs leading-snug text-ink">{a.title}</p><p className="mt-0.5 text-[0.625rem] text-ink-faint">{stamp(a.createdAt)}</p></div>
                     </div>
                   ))}
                 </div>
@@ -569,7 +569,7 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
               <h2 className="mb-3 text-xs font-semibold text-ink-muted">Coming soon</h2>
               <div className="space-y-2">
                 {comingSoon.map((c) => (
-                  <div key={c.label} className="flex items-center gap-2.5 text-sm font-semibold text-ink-faint"><c.icon size={15} aria-hidden="true" className="shrink-0" /><span className="flex-1">{c.label}</span><span className="text-[11.5px] font-semibold">Soon</span></div>
+                  <div key={c.label} className="flex items-center gap-2.5 text-sm font-semibold text-ink-faint"><c.icon size={15} aria-hidden="true" className="shrink-0" /><span className="flex-1">{c.label}</span><span className="text-[0.7188rem] font-semibold">Soon</span></div>
                 ))}
               </div>
             </div>

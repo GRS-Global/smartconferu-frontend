@@ -31,15 +31,15 @@ function WhatsAppIcon({ size = 15 }: { size?: number }) {
 }
 
 function CardHeader({ icon: Icon, title }: { icon: LucideIcon; title: string }) {
-  return <div className="mb-4 flex items-center gap-2.5"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size={15} aria-hidden="true" /></div><h3 className="text-sm font-bold text-navy">{title}</h3></div>;
+  return <div className="mb-4 flex items-center gap-2.5"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size="0.9375rem" aria-hidden="true" /></div><h3 className="text-sm font-bold text-navy">{title}</h3></div>;
 }
 
 function ActionItem({ icon: Icon, title, subtitle, onClick, danger = false }: { icon: LucideIcon; title: string; subtitle: string; onClick: () => void; danger?: boolean }) {
   return (
     <button type="button" onClick={onClick} className="flex w-full cursor-pointer items-center gap-3 rounded-xl p-2.5 text-left transition-colors hover:bg-canvas">
-      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${danger ? "bg-danger-soft text-danger-ink" : "bg-primary-soft text-primary"}`}><Icon size={16} aria-hidden="true" /></span>
+      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${danger ? "bg-danger-soft text-danger-ink" : "bg-primary-soft text-primary"}`}><Icon size="1rem" aria-hidden="true" /></span>
       <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-ink">{title}</span><span className="block truncate text-xs text-ink-faint">{subtitle}</span></span>
-      <ChevronRight size={15} aria-hidden="true" className="shrink-0 text-line-strong" />
+      <ChevronRight size="0.9375rem" aria-hidden="true" className="shrink-0 text-line-strong" />
     </button>
   );
 }
@@ -59,7 +59,7 @@ export function SecuritySettingsModal({ profile, save, onClose, onAddPhone }: { 
   return (
     <>
       <Modal title="Security & Settings" subtitle="Your account, notifications, display and privacy." icon={ShieldCheck} onClose={onClose} maxWidth="max-w-3xl" roomy
-        actions={<button type="button" onClick={onClose} className="h-10 cursor-pointer rounded-lg bg-primary px-[22px] text-sm font-semibold text-white transition-colors hover:bg-primary-hover">Done</button>}>
+        actions={<button type="button" onClick={onClose} className="h-10 cursor-pointer rounded-lg bg-primary px-[1.375rem] text-sm font-semibold text-white transition-colors hover:bg-primary-hover">Done</button>}>
         <div className="space-y-5">
           <Card>
             <CardHeader icon={ShieldCheck} title="Account & Security" />
@@ -87,7 +87,7 @@ export function SecuritySettingsModal({ profile, save, onClose, onAddPhone }: { 
                   <div className="mb-2 text-xs text-ink-faint">Sent to {profile.phone}. Email notifications stay on either way.</div>
                   {NOTIFY_CHANNELS.map(({ key }) => (
                     <div key={key} className="flex items-center justify-between py-2">
-                      <span id={`notify-${key}`} className="flex items-center gap-2 text-sm text-ink-soft">{key === "sms" ? <MessageSquare size={15} aria-hidden="true" className="text-ink-muted" /> : <WhatsAppIcon />} {key === "sms" ? "Text message (SMS)" : "WhatsApp"}</span>
+                      <span id={`notify-${key}`} className="flex items-center gap-2 text-sm text-ink-soft">{key === "sms" ? <MessageSquare size="0.9375rem" aria-hidden="true" className="text-ink-muted" /> : <WhatsAppIcon />} {key === "sms" ? "Text message (SMS)" : "WhatsApp"}</span>
                       <Switch labelledBy={`notify-${key}`} checked={profile.notifyChannels.includes(key)} onChange={(on) => toggleChannel(key, on)} />
                     </div>
                   ))}

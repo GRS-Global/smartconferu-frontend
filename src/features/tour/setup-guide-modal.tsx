@@ -33,7 +33,7 @@ const recommended = (setup: ConferenceSetup): RecItem[] => [
 ];
 
 function Check22({ done }: { done: boolean }) {
-  return <span style={done ? { background: "var(--success)", borderColor: "var(--success)", color: "#FFFFFF" } : { borderColor: "var(--border-strong)" }} className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2">{done && <Check size={12} strokeWidth={3} aria-hidden="true" />}</span>;
+  return <span style={done ? { background: "var(--success)", borderColor: "var(--success)", color: "#FFFFFF" } : { borderColor: "var(--border-strong)" }} className="flex h-[1.375rem] w-[1.375rem] shrink-0 items-center justify-center rounded-full border-2">{done && <Check size="0.75rem" strokeWidth={3} aria-hidden="true" />}</span>;
 }
 
 function TaskList({ slug, setup, tasks, go, onShow, onDirty, openKey }: { slug: string; setup: ConferenceSetup & { reload: () => void }; tasks: SetupTask[]; go: (path: string) => void; onShow: (t: SetupTask) => void; onDirty: (d: boolean) => void; openKey: string | null }) {
@@ -74,21 +74,21 @@ function TaskList({ slug, setup, tasks, go, onShow, onDirty, openKey }: { slug: 
             <div className="min-w-0 flex-1" data-setup-task={t.key}>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-bold text-navy">{t.label}</span>
-                {(t.status === "in_progress" || t.status === "attention") && <span style={{ background: STATUS[t.status].bg, color: STATUS[t.status].color }} className="whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-bold">{STATUS[t.status].label}</span>}
+                {(t.status === "in_progress" || t.status === "attention") && <span style={{ background: STATUS[t.status].bg, color: STATUS[t.status].color }} className="whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6563rem] font-bold">{STATUS[t.status].label}</span>}
               </div>
               <div className="text-xs text-ink-muted">{t.why}</div>
-              {t.issue && <div className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-warning-ink"><AlertTriangle size={11} aria-hidden="true" /> {t.issue}</div>}
+              {t.issue && <div className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-warning-ink"><AlertTriangle size="0.6875rem" aria-hidden="true" /> {t.issue}</div>}
               {open !== t.key && <button type="button" onClick={() => onShow(t)} className="mt-0.5 cursor-pointer text-xs font-semibold text-primary hover:underline">Show me in {where(t)}</button>}
             </div>
             <button type="button" onClick={() => toggle(t)} title={t.input && t.input !== "topics" ? "Opens an editor right here" : `Opens ${where(t)}`} style={open === t.key ? { border: "1px solid var(--border)", color: "var(--navy)" } : t.done ? { color: "var(--ink-muted)" } : { background: "var(--primary)", color: "#FFFFFF" }} className={`${t.done && open !== t.key ? "px-1 text-xs font-semibold hover:underline" : "h-8 rounded-lg px-3.5 text-xs font-bold"} cursor-pointer whitespace-nowrap`}>{open === t.key ? "Close" : cta(t)}</button>
           </div>
           {open === t.key && (
-            <div className="space-y-2.5 pb-4 pl-[34px]">
+            <div className="space-y-2.5 pb-4 pl-[2.125rem]">
               {t.input === "date" && <input type="date" aria-label={t.label} value={draft} onChange={(e) => { setDraft(e.target.value); setError(""); onDirty(true); }} className={INPUT_CLASS} />}
               {t.input === "language" && <select aria-label={t.label} value={draft} onChange={(e) => { setDraft(e.target.value); setError(""); onDirty(true); }} className={INPUT_CLASS}><option value="">Select a language</option>{LANGUAGES.map((l) => <option key={l} value={l}>{l}</option>)}</select>}
               {t.input === "text" && <textarea rows={5} aria-label={t.label} value={draft} onChange={(e) => { setDraft(e.target.value); setError(""); onDirty(true); }} placeholder="Scope, audience, what makes it worth submitting to." className={`${INPUT_CLASS} resize-y`} />}
               {t.input === "url" && <input type="url" aria-label={t.label} value={draft} onChange={(e) => { setDraft(e.target.value); setError(""); onDirty(true); }} placeholder="https://" className={INPUT_CLASS} />}
-              {error && <p role="alert" className="flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size={12} aria-hidden="true" /> {error}</p>}
+              {error && <p role="alert" className="flex items-center gap-1 text-xs font-medium text-danger-ink"><AlertTriangle size="0.75rem" aria-hidden="true" /> {error}</p>}
               <button type="button" onClick={() => void save(t)} disabled={busy || !draft.trim()} className="h-8 cursor-pointer rounded-lg bg-primary px-4 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-45">{busy ? "Saving…" : "Save"}</button>
             </div>
           )}
@@ -121,23 +121,23 @@ export function SetupGuideModal({ slug, acronym, setup, go, onClose, onStartTour
         <div className="flex items-center justify-between text-sm font-bold"><span className="text-navy">Required setup</span><span style={{ color: requiredDone ? "var(--success-ink)" : "var(--ink-muted)" }} className="tabular-nums">{setup.done} of {setup.total} completed</span></div>
         <span className="mt-2 block h-2 overflow-hidden rounded-full bg-muted"><span style={{ background: requiredDone ? "var(--success)" : "var(--primary)", width: `${pct}%` }} className="block h-full rounded-full transition-all" /></span>
       </div>
-      {requiredDone && <div className="mt-4 rounded-xl bg-success-soft px-4 py-3 text-[13px] font-semibold text-success-ink">Required setup is complete — your menu is unlocked. You can publish your Call for Papers when you&apos;re ready; it won&apos;t be published automatically.</div>}
+      {requiredDone && <div className="mt-4 rounded-xl bg-success-soft px-4 py-3 text-[0.8125rem] font-semibold text-success-ink">Required setup is complete — your menu is unlocked. You can publish your Call for Papers when you&apos;re ready; it won&apos;t be published automatically.</div>}
       {todo.length > 0 && (
         <>
-          <h4 className="mt-5 text-[13px] font-bold text-navy">{requiredDone ? "Worth a look" : "Still to do"} <span className="font-semibold text-ink-faint">— {requiredDone ? `${todo.length} needs attention` : `${todo.length} required`}</span></h4>
+          <h4 className="mt-5 text-[0.8125rem] font-bold text-navy">{requiredDone ? "Worth a look" : "Still to do"} <span className="font-semibold text-ink-faint">— {requiredDone ? `${todo.length} needs attention` : `${todo.length} required`}</span></h4>
           {list(todo)}
         </>
       )}
       {finished.length > 0 && (
         <details className="mt-3 border-t border-dashed border-line pt-3">
-          <summary className="cursor-pointer text-[13px] font-bold text-ink-soft">Completed · {finished.length}</summary>
+          <summary className="cursor-pointer text-[0.8125rem] font-bold text-ink-soft">Completed · {finished.length}</summary>
           {list(finished)}
         </details>
       )}
       <div className="mt-4 border-t border-dashed border-line pt-3">
         <button type="button" onClick={() => setShowRec((v) => !v)} aria-expanded={showRec} className="flex w-full cursor-pointer items-center gap-2 text-left">
-          {showRec ? <ChevronDown size={15} aria-hidden="true" className="text-ink-muted" /> : <ChevronRight size={15} aria-hidden="true" className="text-ink-muted" />}
-          <span className="text-[13px] font-bold text-navy">Recommended settings <span className="font-semibold text-ink-faint">— optional</span></span>
+          {showRec ? <ChevronDown size="0.9375rem" aria-hidden="true" className="text-ink-muted" /> : <ChevronRight size="0.9375rem" aria-hidden="true" className="text-ink-muted" />}
+          <span className="text-[0.8125rem] font-bold text-navy">Recommended settings <span className="font-semibold text-ink-faint">— optional</span></span>
           <span className="ml-auto text-xs tabular-nums text-ink-faint">{recDone} of {recs.length}</span>
         </button>
         {showRec && (
@@ -150,7 +150,7 @@ export function SetupGuideModal({ slug, acronym, setup, go, onClose, onStartTour
                 <div key={it.key} style={{ borderTop: i === 0 ? "none" : "1px solid var(--muted)" }} className="flex items-center gap-3 py-3">
                   <Check22 done={settled} />
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-bold text-navy">{it.label}</span>{it.status !== "not_started" && <span style={{ background: st.bg, color: st.color }} className="whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-bold">{st.label}</span>}</div>
+                    <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-bold text-navy">{it.label}</span>{it.status !== "not_started" && <span style={{ background: st.bg, color: st.color }} className="whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6563rem] font-bold">{st.label}</span>}</div>
                     <div className="text-xs text-ink-muted">{it.why}</div>
                   </div>
                   {it.status === "skipped" && <button type="button" onClick={() => { writeTourState(slug, { skipped: { [it.key]: false } }); bump((n) => n + 1); }} className="cursor-pointer whitespace-nowrap text-xs font-semibold text-ink-muted hover:underline">Undo</button>}

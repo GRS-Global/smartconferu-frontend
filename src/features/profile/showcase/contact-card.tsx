@@ -17,7 +17,7 @@ const channelLabel = (key: string) => NOTIFY_CHANNELS.find((c) => c.key === key)
 function SubHeading({ title, button }: { title: string; button?: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <h3 className="text-[13px] font-bold tracking-[0.01em] text-navy">{title}</h3>
+      <h3 className="text-[0.8125rem] font-bold tracking-[0.01em] text-navy">{title}</h3>
       {button}
     </div>
   );
@@ -37,10 +37,10 @@ export function ContactCard({ profile, onEditEmails, onEditPhone, onEditAddress,
   return (
     <>
     <section aria-labelledby="contact-heading" className="rounded-xl border border-line bg-white p-6">
-      <h2 id="contact-heading" className="text-[15px] font-bold text-navy">Contact details</h2>
-      <div className="mt-1 inline-flex items-center gap-1.5 text-[13px] text-ink-muted"><Lock size={12} aria-hidden="true" /> Only visible to you</div>
+      <h2 id="contact-heading" className="text-[0.9375rem] font-bold text-navy">Contact details</h2>
+      <div className="mt-1 inline-flex items-center gap-1.5 text-[0.8125rem] text-ink-muted"><Lock size="0.75rem" aria-hidden="true" /> Only visible to you</div>
 
-      <div className="mt-[18px]">
+      <div className="mt-[1.125rem]">
         <SubHeading title="Email addresses" button={<EditIconButton onClick={onEditEmails} label="Manage email addresses" />} />
         {rows.map((t, i) => {
           const e = emails[t.key];
@@ -48,23 +48,23 @@ export function ContactCard({ profile, onEditEmails, onEditPhone, onEditAddress,
             <div key={t.key} className={i ? "mt-3.5 border-t border-muted pt-3.5" : "mt-2"}>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-ink-muted">{t.label}</span>
-                {primaryEmail === t.key && <span className="rounded-full bg-primary-soft px-2 py-[3px] text-[11px] font-bold tracking-[0.03em] text-primary">PRIMARY</span>}
+                {primaryEmail === t.key && <span className="rounded-full bg-primary-soft px-2 py-[0.1875rem] text-[0.6875rem] font-bold tracking-[0.03em] text-primary">PRIMARY</span>}
               </div>
-              <div className="mt-[3px] truncate text-sm font-semibold text-ink">{e.value}</div>
+              <div className="mt-[0.1875rem] truncate text-sm font-semibold text-ink">{e.value}</div>
               <div className="mt-1.5"><VerifyStatus status={e.status} /></div>
             </div>
           );
         })}
       </div>
 
-      <div className="mt-[18px] border-t border-muted pt-[18px]">
+      <div className="mt-[1.125rem] border-t border-muted pt-[1.125rem]">
         <SubHeading title="Mobile number" button={profile.phone ? <EditIconButton onClick={onEditPhone} label="Manage mobile number" /> : undefined} />
         {profile.phone ? (
           <>
             <div className="mt-1.5 text-sm font-semibold text-ink">{profile.phone}</div>
             {profile.phoneStatus && <div className="mt-1.5"><VerifyStatus status={profile.phoneStatus} /></div>}
             {SMS_ALERTS_ENABLED && (
-              <div className="mt-2.5 text-[13px] text-ink-muted">
+              <div className="mt-2.5 text-[0.8125rem] text-ink-muted">
                 {channels.length ? `Alerts by ${channels.map(channelLabel).join(" & ")} are set.` : "SMS and WhatsApp alerts are off."}
               </div>
             )}
@@ -74,14 +74,14 @@ export function ContactCard({ profile, onEditEmails, onEditPhone, onEditAddress,
         )}
       </div>
 
-      <div className="mt-[18px] border-t border-muted pt-[18px]">
+      <div className="mt-[1.125rem] border-t border-muted pt-[1.125rem]">
         <SubHeading title="Address" button={addressLine ? <EditIconButton onClick={onEditAddress} label="Edit address" /> : undefined} />
         {addressLine
           ? <p className="mt-1.5 text-sm leading-[1.55] text-ink">{addressLine}</p>
           : <button type="button" onClick={onEditAddress} className="mt-1.5 text-sm font-semibold text-primary hover:underline">+ Add address</button>}
       </div>
     </section>
-    <div className="px-1 text-[13px] leading-[1.55] text-ink-muted">
+    <div className="px-1 text-[0.8125rem] leading-[1.55] text-ink-muted">
       Your public profile is {profile.publicProfileEnabled ? "on" : "off"}.{" "}
       <button type="button" onClick={onShare} className="font-semibold text-primary hover:underline">Manage</button>
     </div>

@@ -34,14 +34,14 @@ const ICONS: Record<Modal, LucideIcon> = {
   intro: User, photo: Camera, about: FileText, affiliation: Building2, experience: Briefcase, education: GraduationCap, memberships: Award, links: Link2, emails: Mail, phone: Smartphone, address: MapPin,
 };
 // The prototype's window widths: S 480, M 640, L 768.
-const S_W = "max-w-[480px]", M_W = "max-w-[640px]", L_W = "max-w-[768px]";
+const S_W = "max-w-[30rem]", M_W = "max-w-[40rem]", L_W = "max-w-[48rem]";
 const WIDTHS: Record<Modal, string> = { intro: M_W, photo: S_W, about: M_W, affiliation: L_W, experience: L_W, education: L_W, memberships: L_W, links: L_W, emails: M_W, phone: S_W, address: M_W };
 const SAVED: Partial<Record<Modal, string>> = {
   intro: "Intro updated", photo: "Photo updated", about: "About updated", affiliation: "Affiliations updated", phone: "Mobile number updated", address: "Address updated", emails: "Email addresses updated",
 };
 
 function Message({ title, description, action }: { title: string; description: string; action?: React.ReactNode }) {
-  return <div className="mx-auto max-w-[1120px] p-8"><div className="rounded-2xl border border-line bg-white"><EmptyState icon={TriangleAlert} title={title} description={description} action={action} /></div></div>;
+  return <div className="mx-auto max-w-[70rem] p-8"><div className="rounded-2xl border border-line bg-white"><EmptyState icon={TriangleAlert} title={title} description={description} action={action} /></div></div>;
 }
 
 /** The toast every profile page shows after a save. */
@@ -55,7 +55,7 @@ export function useToast() {
   const flash = (text: string) => setToast((t) => ({ text, n: (t?.n ?? 0) + 1 }));
   const node = toast && (
     <div role="status" aria-live="polite" className="fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-xl bg-navy px-4 py-2.5 text-sm font-semibold text-white shadow-pop">
-      <Check size={15} aria-hidden="true" /> {toast.text}
+      <Check size="0.9375rem" aria-hidden="true" /> {toast.text}
     </div>
   );
   return { flash, node };
@@ -78,7 +78,7 @@ export function ProfilePage({ openSettings = false }: { openSettings?: boolean }
   if (state.status === "auth") return <SessionEnded onRecovered={reload} />;
   if (state.status === "error") return <Message title="Couldn't load your profile." description={state.message} action={<Button size="sm" onClick={reload}>Try again</Button>} />;
   if (state.status === "loading") {
-    return <div role="status" aria-label="Loading your profile" className="mx-auto max-w-[1120px] space-y-5 p-8"><div className="h-64 animate-pulse rounded-xl border border-line bg-white" /><div className="h-48 animate-pulse rounded-xl border border-line bg-white" /></div>;
+    return <div role="status" aria-label="Loading your profile" className="mx-auto max-w-[70rem] space-y-5 p-8"><div className="h-64 animate-pulse rounded-xl border border-line bg-white" /><div className="h-48 animate-pulse rounded-xl border border-line bg-white" /></div>;
   }
 
   const { profile } = state;
@@ -96,7 +96,7 @@ export function ProfilePage({ openSettings = false }: { openSettings?: boolean }
   const base = { profile, save, onCancel: close };
 
   return (
-    <div className="mx-auto max-w-[1120px] px-4 pb-24 pt-5 sm:px-8 sm:pt-10">
+    <div className="mx-auto max-w-[70rem] px-4 pb-24 pt-5 sm:px-8 sm:pt-10">
       <ProfileShowcase profile={profile} edit={edit} />
 
       {modal !== null && modal !== "photo" && (

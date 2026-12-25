@@ -60,7 +60,7 @@ export function FeedbackPage({ slug }: { slug: string }) {
     <ConferenceShell role="author" conference={conference} roles={roles} others={others} active="feedback">
       <PageHeader title="Feedback" breadcrumbs={[{ label: "My Conferences", href: "/dashboard" }, { label: `${conference.acronym} · Feedback` }]} />
       {sent === undefined
-        ? <div role="status" aria-label="Loading the feedback form" className="p-4 pt-5 sm:p-8 sm:pt-5"><div className="h-64 max-w-[720px] animate-pulse rounded-2xl border border-line bg-white" /></div>
+        ? <div role="status" aria-label="Loading the feedback form" className="p-4 pt-5 sm:p-8 sm:pt-5"><div className="h-64 max-w-[45rem] animate-pulse rounded-2xl border border-line bg-white" /></div>
         : <Form key={sent?.at ?? "new"} conference={conference} sent={sent} initialProblem={problem} onSent={setSent} />}
     </ConferenceShell>
   );
@@ -83,7 +83,7 @@ function Form({ conference, sent, initialProblem, onSent }: { conference: Confer
     return (
       <div className="p-4 sm:p-8">
         <div style={{ border: "1.5px dashed var(--border-strong)" }} className="max-w-2xl rounded-2xl bg-row-hover p-12 text-center">
-          <Clock size={26} aria-hidden="true" className="mx-auto mb-3 text-ink-faint" />
+          <Clock size="1.625rem" aria-hidden="true" className="mx-auto mb-3 text-ink-faint" />
           <h3 className="mb-1 text-base font-extrabold text-navy">Feedback opens on {fmt(opens)}</h3>
           <p className="mb-4 text-sm text-ink-muted">You can tell the organisers how it went from the first conference day until {fmt(closes)}. We&apos;ll remind you.</p>
           <button type="button" onClick={() => setPreviewing(true)} style={{ border: "1px solid var(--border)" }} className="cursor-pointer rounded-lg bg-white px-4 py-2.5 text-sm font-bold text-navy hover:bg-canvas">Preview the form</button>
@@ -98,7 +98,7 @@ function Form({ conference, sent, initialProblem, onSent }: { conference: Confer
     return (
       <div className="p-4 sm:p-8">
         <div style={CARD} className="max-w-xl rounded-2xl bg-white p-10 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-success-soft"><Check size={24} strokeWidth={2.6} aria-hidden="true" className="text-success-ink" /></div>
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-success-soft"><Check size="1.5rem" strokeWidth={2.6} aria-hidden="true" className="text-success-ink" /></div>
           <h3 className="mb-1 text-lg font-extrabold text-navy">Thanks for your feedback</h3>
           <p className="mb-5 text-sm text-ink-muted">Sent {sent.anonymous ? "without your name" : "with your name"} on {fmt(new Date(sent.at))}. You can change it until {fmt(closes)}.</p>
           {face && FaceIcon && (
@@ -130,11 +130,11 @@ function Form({ conference, sent, initialProblem, onSent }: { conference: Confer
   };
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="max-w-[720px] p-4 pt-5 sm:p-8 sm:pt-5">
+    <form onSubmit={(e) => void submit(e)} className="max-w-[45rem] p-4 pt-5 sm:p-8 sm:pt-5">
       <section style={CARD} className="ui-accent-card overflow-hidden rounded-2xl bg-white">
         <div className="px-7 pb-6 pt-7 text-center">
-          <div className="text-[12.5px] font-bold text-primary">{conference.acronym}</div>
-          <h2 style={{ letterSpacing: "-0.02em" }} className="mt-1 text-[24px] font-extrabold text-navy">How was {conference.acronym}?</h2>
+          <div className="text-[0.7813rem] font-bold text-primary">{conference.acronym}</div>
+          <h2 style={{ letterSpacing: "-0.02em" }} className="mt-1 text-[1.5rem] font-extrabold text-navy">How was {conference.acronym}?</h2>
           <p className="mt-1 text-sm text-ink-muted">One tap is enough. Everything after that is optional.</p>
           {notOpenYet && <p className="mt-2 text-xs font-bold text-warning-ink">Preview: the form opens on {fmt(opens)}; answers can&apos;t be sent before then.</p>}
           <div role="radiogroup" aria-label="Overall rating" className="mt-6 flex justify-center gap-2 sm:gap-3">
@@ -144,9 +144,9 @@ function Form({ conference, sent, initialProblem, onSent }: { conference: Confer
               return (
                 <button key={s.value} type="button" role="radio" aria-checked={on} onClick={() => pickOverall(s.value)}
                   style={on ? { background: s.soft, border: `2px solid ${s.color}`, color: s.color } : { background: "#FFFFFF", border: "1px solid var(--border)", color: "var(--ink-faint)" }}
-                  className="flex w-[76px] cursor-pointer flex-col items-center gap-1.5 rounded-2xl py-3 transition-all hover:-translate-y-0.5 hover:shadow-md sm:w-[88px]">
-                  <Icon size={30} strokeWidth={on ? 2.2 : 1.6} aria-hidden="true" />
-                  <span style={{ color: on ? s.color : "var(--ink-muted)" }} className="text-[11.5px] font-bold">{s.label}</span>
+                  className="flex w-[4.75rem] cursor-pointer flex-col items-center gap-1.5 rounded-2xl py-3 transition-all hover:-translate-y-0.5 hover:shadow-md sm:w-[5.5rem]">
+                  <Icon size="1.875rem" strokeWidth={on ? 2.2 : 1.6} aria-hidden="true" />
+                  <span style={{ color: on ? s.color : "var(--ink-muted)" }} className="text-[0.7188rem] font-bold">{s.label}</span>
                 </button>
               );
             })}
@@ -165,8 +165,8 @@ function Form({ conference, sent, initialProblem, onSent }: { conference: Confer
                   return (
                     <button key={t.id} type="button" aria-pressed={on} onClick={() => toggleTopic(t.id)}
                       style={on ? { background: chosen.color, border: `1px solid ${chosen.color}`, color: "#FFFFFF" } : { background: "#FFFFFF", border: "1px solid var(--border)", color: "var(--ink-soft)" }}
-                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors">
-                      {on ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : <Icon size={14} aria-hidden="true" />} {t.label}
+                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[0.8125rem] font-semibold transition-colors">
+                      {on ? <Check size="0.875rem" strokeWidth={3} aria-hidden="true" /> : <Icon size="0.875rem" aria-hidden="true" />} {t.label}
                     </button>
                   );
                 })}
@@ -188,7 +188,7 @@ function Form({ conference, sent, initialProblem, onSent }: { conference: Confer
                   return (
                     <button key={a} type="button" role="radio" aria-checked={on} onClick={() => setAgain(on ? null : a)}
                       style={on ? { background: "var(--primary)", color: "#FFFFFF" } : { color: "var(--ink-soft)" }}
-                      className="h-8 cursor-pointer rounded-full px-4 text-[13px] font-bold transition-colors">{a}</button>
+                      className="h-8 cursor-pointer rounded-full px-4 text-[0.8125rem] font-bold transition-colors">{a}</button>
                   );
                 })}
               </div>
@@ -197,7 +197,7 @@ function Form({ conference, sent, initialProblem, onSent }: { conference: Confer
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-muted px-7 py-4">
-          <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-ink-soft">
+          <label className="flex cursor-pointer items-center gap-2 text-[0.8125rem] font-semibold text-ink-soft">
             <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} className="h-4 w-4 cursor-pointer accent-[var(--primary)]" /> Send without my name
           </label>
           <div className="flex items-center gap-3">

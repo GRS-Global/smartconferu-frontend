@@ -128,7 +128,7 @@ export function SearchableSelect({ items, selectedKey, onPick, matches, triggerC
       {open && (
         <div className={cn("absolute z-30 overflow-hidden rounded-lg border border-line bg-white shadow-lg", popoverClassName)}>
           <div className="flex items-center gap-2 border-b border-muted px-3 py-2">
-            <Search size={13} aria-hidden="true" className="text-ink-faint" />
+            <Search size="0.8125rem" aria-hidden="true" className="text-ink-faint" />
             <input
               ref={searchRef} value={query} onChange={(e) => { setQuery(e.target.value); setHighlight(0); }} onKeyDown={onSearchKey}
               placeholder={searchPlaceholder} aria-label={searchAriaLabel ?? searchPlaceholder.replace(/\.+$/, "")}
@@ -148,7 +148,7 @@ export function SearchableSelect({ items, selectedKey, onPick, matches, triggerC
                   {item.flag !== undefined && <CountryFlag code={item.flag} />}
                   <span className="flex-1 truncate">{item.label}</span>
                   {item.detail && <span className="shrink-0 text-ink-faint">{item.detail}</span>}
-                  {selected && <Check size={14} aria-hidden="true" className="shrink-0" />}
+                  {selected && <Check size="0.875rem" aria-hidden="true" className="shrink-0" />}
                 </button>
               );
             })}

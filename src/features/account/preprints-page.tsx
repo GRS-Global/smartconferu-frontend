@@ -52,7 +52,7 @@ export function PreprintsPage() {
             style={{ background: "var(--primary)" }}
             className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-white text-sm font-bold hover:bg-[var(--primary-hover)] transition-colors shrink-0 cursor-pointer"
           >
-            <PlusCircle size={16} /> Create New
+            <PlusCircle size="1rem" /> Create New
           </button>
         </div>
 
@@ -80,7 +80,7 @@ export function PreprintsPage() {
         <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
           <h2 style={{ color: "var(--navy)" }} className="text-base font-bold">Recent Submissions</h2>
           <div style={{ background: "var(--canvas)", border: "1px solid var(--border)" }} className="flex items-center gap-2 px-3 py-2 rounded-lg">
-            <Search size={15} style={{ color: "var(--ink-faint)" }} />
+            <Search size="0.9375rem" style={{ color: "var(--ink-faint)" }} />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -129,7 +129,7 @@ export function PreprintsPage() {
                         className="w-7 h-7 rounded-lg inline-flex items-center justify-center transition-colors disabled:cursor-default cursor-pointer"
                         aria-label={added ? `${c.title} already added` : `Create a preprint from ${c.title}`}
                       >
-                        {added ? <Check size={14} /> : <Plus size={14} />}
+                        {added ? <Check size="0.875rem" /> : <Plus size="0.875rem" />}
                       </button>
                     </td>
                   </tr>
@@ -139,7 +139,7 @@ export function PreprintsPage() {
           </table>
           {filteredCandidates.length === 0 && (
             <div className="py-14 text-center">
-              <FileText size={28} style={{ color: "var(--border-strong)" }} className="mx-auto mb-2" />
+              <FileText size="1.75rem" style={{ color: "var(--border-strong)" }} className="mx-auto mb-2" />
               <p style={{ color: "var(--ink-faint)" }} className="text-sm">No submissions match your search.</p>
             </div>
           )}

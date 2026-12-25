@@ -50,18 +50,18 @@ function AnalyticsBanner({ conference, data, onCompare }: { conference: Conferen
         className="bg-white rounded-2xl pl-5 pr-5 py-4 sm:py-3 flex items-center justify-between gap-4 flex-wrap"
       >
         <div className="min-w-0">
-          <div style={{ color: "var(--primary)" }} className="text-[11px] font-bold uppercase tracking-wide">Conference Analytics</div>
+          <div style={{ color: "var(--primary)" }} className="text-[0.6875rem] font-bold uppercase tracking-wide">Conference Analytics</div>
           <h1 style={{ color: "var(--navy)", letterSpacing: "-0.02em" }} className="text-xl leading-tight font-extrabold mt-0.5 truncate">
             {conference.acronym || conference.name || "Analytics"}
           </h1>
           {subtitle && <p style={{ color: "var(--ink-muted)" }} className="text-xs mt-0.5 truncate">{subtitle}</p>}
         </div>
         <button onClick={onCompare} style={{ background: "var(--canvas)", border: "1px solid var(--border)", color: "var(--navy)" }} className="ml-auto inline-flex items-center gap-1.5 rounded-xl px-3.5 h-10 text-xs font-bold hover:bg-white transition-colors cursor-pointer shrink-0">
-          <GitCompareArrows size={14} /> Compare with another conference
+          <GitCompareArrows size="0.875rem" /> Compare with another conference
         </button>
         <div style={{ background: "var(--primary-soft)", border: "1px solid var(--primary-soft-border)" }} className="rounded-xl px-4 py-2 text-center shrink-0">
           <div style={{ color: "var(--primary)" }} className="text-lg font-extrabold leading-tight">{s.acceptanceRate}%</div>
-          <div style={{ color: "var(--primary)" }} className="text-[10px] font-bold uppercase tracking-wide">Acceptance</div>
+          <div style={{ color: "var(--primary)" }} className="text-[0.625rem] font-bold uppercase tracking-wide">Acceptance</div>
         </div>
       </div>
     </div>
@@ -91,7 +91,7 @@ function AnalyticsView({ conference, others, data, refresh }: { conference: Conf
                 }}
                 className="flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors hover:text-[var(--primary)] shrink-0 cursor-pointer"
               >
-                <Icon size={15} /> {t.label}
+                <Icon size="0.9375rem" /> {t.label}
               </button>
             );
           })}

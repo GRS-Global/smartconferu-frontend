@@ -84,11 +84,11 @@ export function PaperTimeline({ paper, registered, certificateIssued }: { paper:
                 style={{ width: 26, height: 26, background: done ? tone.solid : current ? tone.soft : "#FFFFFF", border: `2px solid ${done || current ? tone.solid : "var(--border-strong)"}`, opacity: skipped ? 0.45 : 1, ...(current ? { boxShadow: `0 0 0 4px ${tone.soft}` } : {}) }}
                 className="flex items-center justify-center rounded-full"
               >
-                {done && (step.tone === "danger" ? <X size={13} strokeWidth={3} color="#FFFFFF" /> : <Check size={13} strokeWidth={3} color="#FFFFFF" />)}
+                {done && (step.tone === "danger" ? <X size="0.8125rem" strokeWidth={3} color="#FFFFFF" /> : <Check size="0.8125rem" strokeWidth={3} color="#FFFFFF" />)}
                 {current && <span style={{ background: tone.solid }} className="h-2 w-2 rounded-full" />}
               </span>
-              <span style={{ color: done || current ? (step.tone ? tone.solid : "var(--navy)") : "var(--ink-faint)", ...(skipped ? { textDecoration: "line-through" } : {}) }} className="mt-2 text-center text-[11.5px] font-bold leading-tight">{step.label}</span>
-              {(step.date || step.hint) && !skipped && <span className="mt-0.5 text-center text-[10.5px] font-medium leading-tight text-ink-faint">{step.date || step.hint}</span>}
+              <span style={{ color: done || current ? (step.tone ? tone.solid : "var(--navy)") : "var(--ink-faint)", ...(skipped ? { textDecoration: "line-through" } : {}) }} className="mt-2 text-center text-[0.7188rem] font-bold leading-tight">{step.label}</span>
+              {(step.date || step.hint) && !skipped && <span className="mt-0.5 text-center text-[0.6563rem] font-medium leading-tight text-ink-faint">{step.date || step.hint}</span>}
             </li>
             {next && <div aria-hidden="true" style={{ flex: 1, height: 2, marginTop: 12, minWidth: 12, background: lineFilled ? "var(--primary)" : "var(--border)" }} className="rounded-full" />}
           </Fragment>
@@ -112,10 +112,10 @@ export function PresentationPanel({ paper }: { paper: AuthorPaper }) {
   if (paper.result === "not_registered") {
     return (
       <section style={{ border: "1px solid #FDE68A", background: "#FFFBEB" }} className="mb-5 flex flex-wrap items-center gap-4 rounded-2xl p-5">
-        <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-ink"><Ticket size={20} /></span>
-        <div className="min-w-[220px] flex-1">
-          <div className="text-[15px] font-extrabold text-navy">Your paper was accepted. Register to present it</div>
-          <div style={{ color: "#92400E" }} className="text-[13px]">Once you register you can book your presentation slot, and your speaker flyer is made for you.</div>
+        <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-ink"><Ticket size="1.25rem" /></span>
+        <div className="min-w-[13.75rem] flex-1">
+          <div className="text-[0.9375rem] font-extrabold text-navy">Your paper was accepted. Register to present it</div>
+          <div style={{ color: "#92400E" }} className="text-[0.8125rem]">Once you register you can book your presentation slot, and your speaker flyer is made for you.</div>
         </div>
         <DestLink dest={conferenceDest.registration(slug)} className={PRIMARY_LINK}>Register now</DestLink>
       </section>
@@ -127,7 +127,7 @@ export function PresentationPanel({ paper }: { paper: AuthorPaper }) {
       <section aria-label="Your presentation" style={CARD} className="ui-accent-card overflow-hidden rounded-2xl bg-white lg:col-span-2">
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 pb-2 pt-5">
           <h3 className="text-base font-extrabold text-navy">Your presentation</h3>
-          <span style={{ color: "#15803D", background: "var(--success-soft)" }} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold"><Check size={12} strokeWidth={3} aria-hidden="true" /> Registered</span>
+          <span style={{ color: "#15803D", background: "var(--success-soft)" }} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold"><Check size="0.75rem" strokeWidth={3} aria-hidden="true" /> Registered</span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4 px-6 pb-6 pt-2">
           <p className="text-sm text-ink-soft">Your date, time and room/hall appear here once your presentation slot is booked.</p>
@@ -136,18 +136,18 @@ export function PresentationPanel({ paper }: { paper: AuthorPaper }) {
       </section>
       <aside className={`flex flex-col gap-4 ${STICKY_SIDE_LG}`}>
         <DestLink dest={conferenceDest.flyer(slug)} style={CARD} className="flex items-center gap-3.5 rounded-2xl bg-white p-4 text-left hover:border-primary">
-          <div style={{ background: "linear-gradient(160deg,#2E1065,#7C3AED 70%,#06B6D4)" }} className="flex h-20 w-16 shrink-0 items-center justify-center rounded-lg"><ImageIcon size={20} aria-hidden="true" className="text-white/80" /></div>
+          <div style={{ background: "linear-gradient(160deg,#2E1065,#7C3AED 70%,#06B6D4)" }} className="flex h-20 w-16 shrink-0 items-center justify-center rounded-lg"><ImageIcon size="1.25rem" aria-hidden="true" className="text-white/80" /></div>
           <div className="min-w-0">
             <div className="text-sm font-extrabold text-navy">Your flyer is ready</div>
-            <div className="mb-1.5 mt-0.5 text-[12.5px] text-ink-muted">&quot;I&apos;m presenting at {paper.conference.acronym}&quot;</div>
-            <span className="text-[13px] font-bold text-primary">View &amp; download</span>
+            <div className="mb-1.5 mt-0.5 text-[0.7813rem] text-ink-muted">&quot;I&apos;m presenting at {paper.conference.acronym}&quot;</div>
+            <span className="text-[0.8125rem] font-bold text-primary">View &amp; download</span>
           </div>
         </DestLink>
         <div style={CARD} className="flex items-center gap-3.5 rounded-2xl bg-white p-4">
-          <span aria-hidden="true" style={{ background: "var(--muted)", border: "1px solid var(--border)", color: "var(--border-strong)" }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"><Award size={19} /></span>
+          <span aria-hidden="true" style={{ background: "var(--muted)", border: "1px solid var(--border)", color: "var(--border-strong)" }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"><Award size="1.1875rem" /></span>
           <div>
             <div className="text-sm font-extrabold text-navy">Certificate of Presentation</div>
-            <div className="text-[12.5px] text-ink-muted">Unlocks after you present.</div>
+            <div className="text-[0.7813rem] text-ink-muted">Unlocks after you present.</div>
           </div>
         </div>
       </aside>
@@ -175,28 +175,28 @@ function RegistrationPanel({ paper, registration: r }: { paper: AuthorPaper; reg
     <div className="mb-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
       <section aria-label="Registration and attendance" style={done ? CARD : { border: "1px solid #FDE68A", background: "#FFFBEB" }} className={`rounded-2xl p-5 ${done ? "bg-white" : ""} lg:col-span-2`}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="flex items-center gap-2 text-base font-extrabold text-navy"><Ticket size={17} aria-hidden="true" className={done ? "text-primary" : "text-warning-ink"} /> Registration &amp; attendance</h3>
-          <span style={{ color: pay.color, background: pay.bg }} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold">{done && <Check size={12} strokeWidth={3} aria-hidden="true" />}{pay.label}</span>
+          <h3 className="flex items-center gap-2 text-base font-extrabold text-navy"><Ticket size="1.0625rem" aria-hidden="true" className={done ? "text-primary" : "text-warning-ink"} /> Registration &amp; attendance</h3>
+          <span style={{ color: pay.color, background: pay.bg }} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold">{done && <Check size="0.75rem" strokeWidth={3} aria-hidden="true" />}{pay.label}</span>
         </div>
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {facts.map(([k, v]) => (
             <div key={k} className="rounded-xl border border-line bg-white px-3.5 py-2.5">
-              <dt className="text-[11px] font-extrabold uppercase tracking-wider text-ink-faint">{k}</dt>
+              <dt className="text-[0.6875rem] font-extrabold uppercase tracking-wider text-ink-faint">{k}</dt>
               <dd className="mt-0.5 text-sm font-bold text-navy">{v}</dd>
             </div>
           ))}
         </dl>
-        <p style={done ? undefined : { color: "#92400E" }} className={`mt-3 text-[12.5px] leading-relaxed ${done ? "text-ink-muted" : ""}`}>{pay.text} Each author of the paper registers and pays on their own. To change who presents, write to the organisers of {paper.conference.acronym}.</p>
+        <p style={done ? undefined : { color: "#92400E" }} className={`mt-3 text-[0.7813rem] leading-relaxed ${done ? "text-ink-muted" : ""}`}>{pay.text} Each author of the paper registers and pays on their own. To change who presents, write to the organisers of {paper.conference.acronym}.</p>
         <AuthorRegistrationActions submissionId={paper.dbId} acronym={paper.conference.acronym} registration={r} />
       </section>
       {done && (
         <aside className={`flex flex-col gap-4 ${STICKY_SIDE_LG}`}>
           <DestLink dest={conferenceDest.flyer(paper.conference.id)} style={CARD} className="flex items-center gap-3.5 rounded-2xl bg-white p-4 text-left hover:border-primary">
-            <div style={{ background: "linear-gradient(160deg,#2E1065,#7C3AED 70%,#06B6D4)" }} className="flex h-20 w-16 shrink-0 items-center justify-center rounded-lg"><ImageIcon size={20} aria-hidden="true" className="text-white/80" /></div>
+            <div style={{ background: "linear-gradient(160deg,#2E1065,#7C3AED 70%,#06B6D4)" }} className="flex h-20 w-16 shrink-0 items-center justify-center rounded-lg"><ImageIcon size="1.25rem" aria-hidden="true" className="text-white/80" /></div>
             <div className="min-w-0">
               <div className="text-sm font-extrabold text-navy">Your flyer is ready</div>
-              <div className="mb-1.5 mt-0.5 text-[12.5px] text-ink-muted">&quot;I&apos;m presenting at {paper.conference.acronym}&quot;</div>
-              <span className="text-[13px] font-bold text-primary">View &amp; download</span>
+              <div className="mb-1.5 mt-0.5 text-[0.7813rem] text-ink-muted">&quot;I&apos;m presenting at {paper.conference.acronym}&quot;</div>
+              <span className="text-[0.8125rem] font-bold text-primary">View &amp; download</span>
             </div>
           </DestLink>
         </aside>
@@ -215,10 +215,10 @@ export function ChairAddedNotice({ paper }: { paper: AuthorPaper }) {
   if (paper.withdrawn || n < 2 || !latest?.addedByChair) return null;
   return (
     <div style={{ border: "1px solid var(--primary-soft-border)", boxShadow: "var(--shadow-card)" }} className="flex items-start gap-3 rounded-2xl bg-primary-soft px-6 py-4">
-      <span aria-hidden="true" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-primary"><UserCog size={18} /></span>
+      <span aria-hidden="true" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-primary"><UserCog size="1.125rem" /></span>
       <div className="min-w-0">
         <div className="text-sm font-extrabold text-navy">The chair added your revised paper</div>
-        <p className="mt-0.5 text-[13px] leading-relaxed text-ink-soft">After the revision request, a chair of the conference uploaded <b>version {n}</b>{latest.uploadedAt ? " (" + latest.uploadedAt + ")" : ""} on your behalf. It goes through the initial check and plagiarism check again and then back to the reviewers. Please open it under Files and make sure it is the file you meant to send; you can still upload a corrected version.</p>
+        <p className="mt-0.5 text-[0.8125rem] leading-relaxed text-ink-soft">After the revision request, a chair of the conference uploaded <b>version {n}</b>{latest.uploadedAt ? " (" + latest.uploadedAt + ")" : ""} on your behalf. It goes through the initial check and plagiarism check again and then back to the reviewers. Please open it under Files and make sure it is the file you meant to send; you can still upload a corrected version.</p>
       </div>
     </div>
   );
@@ -230,7 +230,7 @@ export function ScreeningNotice({ notice, onUpload }: { notice: PaperScreeningNo
   return (
     <div style={{ border: "1px solid #FCD9A8", boxShadow: "var(--shadow-card)" }} className="overflow-hidden rounded-2xl bg-white">
       <div style={{ background: "#FFF4E5", borderBottom: "1px solid #FCD9A8" }} className="flex items-start gap-3 px-6 py-4">
-        <span aria-hidden="true" style={{ color: "#B45309" }} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white"><AlertTriangle size={18} /></span>
+        <span aria-hidden="true" style={{ color: "#B45309" }} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white"><AlertTriangle size="1.125rem" /></span>
         <div className="min-w-0 flex-1">
           <h3 style={{ color: "#92400E" }} className="text-sm font-bold">{correction ? "Your paper needs a few corrections" : "Plagiarism check: revision required"}</h3>
           <p style={{ color: "#92400E" }} className="mt-0.5 text-xs opacity-90">
@@ -238,20 +238,20 @@ export function ScreeningNotice({ notice, onUpload }: { notice: PaperScreeningNo
           </p>
         </div>
         {notice.deadline && (
-          <span style={{ color: overdue ? "var(--danger-ink)" : "#B45309", border: `1px solid ${overdue ? "#FECACA" : "#FCD9A8"}` }} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-2.5 py-1 text-[11.5px] font-bold">
-            <CalendarClock size={12} aria-hidden="true" /> {overdue ? "Overdue · was due" : "Due"} {notice.deadline}
+          <span style={{ color: overdue ? "var(--danger-ink)" : "#B45309", border: `1px solid ${overdue ? "#FECACA" : "#FCD9A8"}` }} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-2.5 py-1 text-[0.7188rem] font-bold">
+            <CalendarClock size="0.75rem" aria-hidden="true" /> {overdue ? "Overdue · was due" : "Due"} {notice.deadline}
           </span>
         )}
       </div>
       <div className="space-y-4 px-6 py-5">
         <div>
-          {notice.reasons.length > 0 && <div className="mb-2 text-[10.5px] font-bold uppercase tracking-wide text-ink-faint">What to fix</div>}
+          {notice.reasons.length > 0 && <div className="mb-2 text-[0.6563rem] font-bold uppercase tracking-wide text-ink-faint">What to fix</div>}
           <ul className="space-y-1.5">
             {notice.reasons.map((r) => (
-              <li key={r} className="flex items-start gap-2 text-[13px] text-ink"><span aria-hidden="true" style={{ background: "#B45309" }} className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full" /> {r}</li>
+              <li key={r} className="flex items-start gap-2 text-[0.8125rem] text-ink"><span aria-hidden="true" style={{ background: "#B45309" }} className="mt-[0.4375rem] h-1.5 w-1.5 shrink-0 rounded-full" /> {r}</li>
             ))}
           </ul>
-          {notice.note && <p className="mt-3 rounded-lg bg-canvas px-3 py-2 text-[13px] text-ink-soft">“{notice.note}” <span className="text-xs text-ink-faint">— {notice.by}</span></p>}
+          {notice.note && <p className="mt-3 rounded-lg bg-canvas px-3 py-2 text-[0.8125rem] text-ink-soft">“{notice.note}” <span className="text-xs text-ink-faint">— {notice.by}</span></p>}
         </div>
         {notice.similarity !== null && (
           <div className="rounded-xl border border-line px-4 py-3">
@@ -260,8 +260,8 @@ export function ScreeningNotice({ notice, onUpload }: { notice: PaperScreeningNo
           </div>
         )}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-muted pt-4">
-          <p className="flex max-w-md items-center gap-1.5 text-xs text-ink-faint"><Lock size={12} aria-hidden="true" className="shrink-0" /> Upload the corrected file as a new version. It&apos;s checked again before peer review.</p>
-          <button type="button" onClick={onUpload} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-white hover:bg-primary-hover"><FileUp size={13} aria-hidden="true" /> Upload version {notice.version + 1}</button>
+          <p className="flex max-w-md items-center gap-1.5 text-xs text-ink-faint"><Lock size="0.75rem" aria-hidden="true" className="shrink-0" /> Upload the corrected file as a new version. It&apos;s checked again before peer review.</p>
+          <button type="button" onClick={onUpload} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-white hover:bg-primary-hover"><FileUp size="0.8125rem" aria-hidden="true" /> Upload version {notice.version + 1}</button>
         </div>
       </div>
     </div>
@@ -282,7 +282,7 @@ export function PlagiarismReports({ reports, onView, onDownload }: { reports: Pl
   return (
     <section aria-labelledby="plag-reports" style={CARD} className="rounded-2xl bg-white">
       <div className="flex items-center gap-2 border-b border-muted px-6 py-4">
-        <FileCheck size={16} aria-hidden="true" className="text-primary" />
+        <FileCheck size="1rem" aria-hidden="true" className="text-primary" />
         <h3 id="plag-reports" className="text-sm font-bold text-navy">Plagiarism report</h3>
       </div>
       <ul className="divide-y divide-muted">
@@ -292,18 +292,18 @@ export function PlagiarismReports({ reports, onView, onDownload }: { reports: Pl
             <li key={r.version} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-6 py-4">
               <div className="min-w-[10rem] flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[13px] font-bold text-ink">Version {r.version}</span>
-                  <span style={{ color: d.color, background: d.bg }} className="rounded-full px-2.5 py-0.5 text-[11px] font-bold">{d.label}</span>
+                  <span className="text-[0.8125rem] font-bold text-ink">Version {r.version}</span>
+                  <span style={{ color: d.color, background: d.bg }} className="rounded-full px-2.5 py-0.5 text-[0.6875rem] font-bold">{d.label}</span>
                   {r.similarity !== null && <span className="text-xs text-ink-soft">Similarity <b className="tabular-nums text-ink">{r.similarity}%</b></span>}
                 </div>
                 <ul className="mt-2 space-y-1.5">
                   {r.files.map((f) => (
-                    <li key={f.storagePath ?? f.name} className="flex flex-wrap items-center gap-2 text-[13px]">
-                      <FileText size={14} aria-hidden="true" className="shrink-0 text-ink-muted" />
+                    <li key={f.storagePath ?? f.name} className="flex flex-wrap items-center gap-2 text-[0.8125rem]">
+                      <FileText size="0.875rem" aria-hidden="true" className="shrink-0 text-ink-muted" />
                       <span className="min-w-0 break-all font-medium text-ink">{f.name}</span>
                       <span className="ml-auto flex shrink-0 gap-1.5">
-                        <button type="button" onClick={() => onView(f)} className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-semibold text-ink-soft hover:bg-canvas"><Eye size={12} aria-hidden="true" /> View</button>
-                        <button type="button" onClick={() => onDownload(f)} className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-semibold text-ink-soft hover:bg-canvas"><Download size={12} aria-hidden="true" /> Download</button>
+                        <button type="button" onClick={() => onView(f)} className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-semibold text-ink-soft hover:bg-canvas"><Eye size="0.75rem" aria-hidden="true" /> View</button>
+                        <button type="button" onClick={() => onDownload(f)} className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-semibold text-ink-soft hover:bg-canvas"><Download size="0.75rem" aria-hidden="true" /> Download</button>
                       </span>
                     </li>
                   ))}
@@ -320,25 +320,25 @@ export function PlagiarismReports({ reports, onView, onDownload }: { reports: Pl
 /* ---------------- keywords, abstract, authors ---------------- */
 
 const initials = (name: string) => name.split(" ").map((n) => n[0]).join("").slice(0, 2);
-const H3 = "flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-faint";
+const H3 = "flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wider text-ink-faint";
 
 export function PaperBody({ paper }: { paper: AuthorPaper }) {
   return (
     <div style={CARD} className="divide-y divide-muted rounded-2xl bg-white">
       <section className="p-6">
-        <h3 className={`${H3} mb-2.5`}><Tag size={12} aria-hidden="true" /> Keywords</h3>
+        <h3 className={`${H3} mb-2.5`}><Tag size="0.75rem" aria-hidden="true" /> Keywords</h3>
         {paper.keywords.length > 0
           ? <div className="flex flex-wrap gap-1.5">{paper.keywords.map((k) => <span key={k} className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary">{k}</span>)}</div>
           : <p className="text-xs text-ink-faint">No keywords added.</p>}
       </section>
       <section className="p-6">
-        <h3 className={`${H3} mb-2.5`}><BookOpen size={12} aria-hidden="true" /> Abstract</h3>
+        <h3 className={`${H3} mb-2.5`}><BookOpen size="0.75rem" aria-hidden="true" /> Abstract</h3>
         <p className="whitespace-pre-line text-sm leading-relaxed text-ink-soft">{paper.abstract || "No abstract yet."}</p>
       </section>
       <section className="p-6">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h3 className={H3}><Users size={12} aria-hidden="true" /> Authors</h3>
-          <span className="text-[11px] font-semibold text-ink-faint">{paper.authors.length} author{plural(paper.authors.length)}</span>
+          <h3 className={H3}><Users size="0.75rem" aria-hidden="true" /> Authors</h3>
+          <span className="text-[0.6875rem] font-semibold text-ink-faint">{paper.authors.length} author{plural(paper.authors.length)}</span>
         </div>
         <div className="space-y-2">
           {paper.authors.map((a, i) => <AuthorRow key={`${a.email}-${i}`} a={a} first={i === 0} />)}
@@ -355,12 +355,12 @@ function AuthorRow({ a, first }: { a: PaperPageAuthor; first: boolean }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="truncate text-sm font-semibold text-ink">{a.name}</span>
-          {a.isMe && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-navy px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white"><User size={10} strokeWidth={2.6} aria-hidden="true" /> You</span>}
-          {a.corresponding && <span className="inline-flex items-center gap-1 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-white"><Mail size={10} aria-hidden="true" /> Corresponding</span>}
+          {a.isMe && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-navy px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-wide text-white"><User size="0.625rem" strokeWidth={2.6} aria-hidden="true" /> You</span>}
+          {a.corresponding && <span className="inline-flex items-center gap-1 rounded-full bg-primary px-1.5 py-0.5 text-[0.625rem] font-bold text-white"><Mail size="0.625rem" aria-hidden="true" /> Corresponding</span>}
         </div>
         <div className="truncate text-xs text-ink-faint">{[[a.affiliation, ...(a.otherAffiliations ?? []).map((p) => p.affiliation)].filter(Boolean).join("; "), a.corresponding ? a.email : null, a.email ? null : "Email to be added"].filter(Boolean).join(" · ") || "—"}</div>
       </div>
-      <span className={`shrink-0 rounded-full border border-line px-2 py-0.5 text-[10.5px] font-bold ${first ? "bg-white text-navy" : "bg-canvas text-ink-muted"}`}>{first ? "Main author" : "Co-author"}</span>
+      <span className={`shrink-0 rounded-full border border-line px-2 py-0.5 text-[0.6563rem] font-bold ${first ? "bg-white text-navy" : "bg-canvas text-ink-muted"}`}>{first ? "Main author" : "Co-author"}</span>
     </div>
   );
 }
@@ -376,15 +376,15 @@ export function FilesTable({ paper, onView, onDownload, onAddSupporting }: { pap
     ...paper.versions.map((v, i) => ({ key: `v${i}`, type: "Paper", version: `v${i + 1}`, latest: i === n - 1, file: v, icon: FileCheck })).reverse(),
     ...paper.supporting.map((d, i) => ({ key: `s${i}`, type: d.type || "Supporting document", file: d, icon: Paperclip })),
   ];
-  const th = "whitespace-nowrap px-4 py-2.5 text-left text-[12px] font-bold";
+  const th = "whitespace-nowrap px-4 py-2.5 text-left text-[0.75rem] font-bold";
   return (
     <div style={CARD} className="overflow-hidden rounded-2xl bg-white">
       <div className="flex items-center justify-between gap-3 px-6 pb-3 pt-5">
-        <h3 className="flex items-center gap-1.5 text-sm font-bold text-navy"><FileText size={14} aria-hidden="true" /> Files</h3>
-        {onAddSupporting && <button type="button" onClick={onAddSupporting} className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"><Plus size={13} aria-hidden="true" /> Add supporting document</button>}
+        <h3 className="flex items-center gap-1.5 text-sm font-bold text-navy"><FileText size="0.875rem" aria-hidden="true" /> Files</h3>
+        {onAddSupporting && <button type="button" onClick={onAddSupporting} className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"><Plus size="0.8125rem" aria-hidden="true" /> Add supporting document</button>}
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-[13px]">
+        <table className="w-full text-[0.8125rem]">
           <thead>
             <tr className="border-y border-line bg-canvas text-ink-soft">
               <th scope="col" className={`${th} hidden w-16 sm:table-cell`}>S.No.</th>
@@ -403,15 +403,15 @@ export function FilesTable({ paper, onView, onDownload, onAddSupporting }: { pap
                   <td className="hidden px-4 py-3 font-semibold tabular-nums text-ink-faint sm:table-cell">{i + 1}</td>
                   <td className="whitespace-nowrap px-4 py-3">
                     <span className="font-bold text-navy">{r.type}</span>
-                    {r.version && <span className={`ml-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold ${r.latest ? "bg-primary-soft text-primary" : "bg-muted text-ink-muted"}`}>{r.version}{r.latest && n > 1 ? " · latest" : ""}</span>}
-                    {r.file.addedByChair && <span title="A chair of the conference uploaded this version for you" className="ml-1.5 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-bold text-warning-ink">Added by the chair</span>}
+                    {r.version && <span className={`ml-1.5 rounded-full px-2 py-0.5 text-[0.6875rem] font-bold ${r.latest ? "bg-primary-soft text-primary" : "bg-muted text-ink-muted"}`}>{r.version}{r.latest && n > 1 ? " · latest" : ""}</span>}
+                    {r.file.addedByChair && <span title="A chair of the conference uploaded this version for you" className="ml-1.5 rounded-full bg-warning-soft px-2 py-0.5 text-[0.6875rem] font-bold text-warning-ink">Added by the chair</span>}
                   </td>
-                  <td className="px-4 py-3"><span className="inline-flex items-center gap-1.5 break-words font-semibold text-ink"><Icon size={14} aria-hidden="true" className="shrink-0 text-ink-faint" /> {r.file.name}</span></td>
+                  <td className="px-4 py-3"><span className="inline-flex items-center gap-1.5 break-words font-semibold text-ink"><Icon size="0.875rem" aria-hidden="true" className="shrink-0 text-ink-faint" /> {r.file.name}</span></td>
                   <td className="hidden whitespace-nowrap px-4 py-3 text-ink-soft sm:table-cell">{r.file.uploadedAt || paper.lastUpdate || "—"}</td>
                   <td className="whitespace-nowrap px-4 py-2 pr-6 text-right">
                     <span className="inline-flex shrink-0 items-center gap-1.5">
-                      <button type="button" onClick={() => onView(r.file)} disabled={!r.file.storagePath} aria-label={`View ${r.file.name}`} title={r.file.storagePath ? "View" : "This file is not stored yet"} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-white text-primary transition-colors hover:border-primary-soft-border hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-50"><Eye size={15} aria-hidden="true" /></button>
-                      <button type="button" onClick={() => onDownload(r.file)} disabled={!r.file.storagePath} aria-label={`Download ${r.file.name}`} title={r.file.storagePath ? "Download" : "This file is not stored yet"} className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"><Download size={15} aria-hidden="true" /></button>
+                      <button type="button" onClick={() => onView(r.file)} disabled={!r.file.storagePath} aria-label={`View ${r.file.name}`} title={r.file.storagePath ? "View" : "This file is not stored yet"} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-white text-primary transition-colors hover:border-primary-soft-border hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-50"><Eye size="0.9375rem" aria-hidden="true" /></button>
+                      <button type="button" onClick={() => onDownload(r.file)} disabled={!r.file.storagePath} aria-label={`Download ${r.file.name}`} title={r.file.storagePath ? "Download" : "This file is not stored yet"} className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"><Download size="0.9375rem" aria-hidden="true" /></button>
                     </span>
                   </td>
                 </tr>
@@ -431,27 +431,27 @@ function Comments({ comments }: { comments: SharedComment[] }) {
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h3 className="flex items-center gap-1.5 text-sm font-bold text-navy"><MessageSquare size={14} aria-hidden="true" /> Comments on your paper</h3>
-        {comments.length > 0 && <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-[11px] font-bold text-primary">{comments.length} comment{plural(comments.length)}</span>}
+        <h3 className="flex items-center gap-1.5 text-sm font-bold text-navy"><MessageSquare size="0.875rem" aria-hidden="true" /> Comments on your paper</h3>
+        {comments.length > 0 && <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-[0.6875rem] font-bold text-primary">{comments.length} comment{plural(comments.length)}</span>}
       </div>
       {comments.length === 0 ? (
         <div className="rounded-xl border border-dashed border-line bg-canvas px-4 py-5 text-center">
-          <MessageSquare size={18} aria-hidden="true" className="mx-auto mb-1.5 text-line-strong" />
+          <MessageSquare size="1.125rem" aria-hidden="true" className="mx-auto mb-1.5 text-line-strong" />
           <p className="text-xs text-ink-faint">No comments have been shared with you.</p>
         </div>
       ) : (
         <ol className="relative space-y-4">
-          {comments.length > 1 && <span aria-hidden="true" className="absolute bottom-9 left-[17px] top-9 w-0.5 rounded-full bg-muted" />}
+          {comments.length > 1 && <span aria-hidden="true" className="absolute bottom-9 left-[1.0625rem] top-9 w-0.5 rounded-full bg-muted" />}
           {comments.map((c) => (
             <li key={c.n} className="relative flex items-start gap-3">
-              <span aria-hidden="true" style={{ border: "2px solid #FFFFFF", boxShadow: "0 0 0 1px var(--primary-soft-border)" }} className="relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary"><MessageSquare size={15} /></span>
+              <span aria-hidden="true" style={{ border: "2px solid #FFFFFF", boxShadow: "0 0 0 1px var(--primary-soft-border)" }} className="relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary"><MessageSquare size="0.9375rem" /></span>
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex flex-wrap items-baseline gap-2">
-                  <span className="text-[13px] font-bold text-navy">Comment {c.n}</span>
-                  {c.submittedAt && <span className="text-[11.5px] font-medium text-ink-faint">{c.submittedAt}</span>}
+                  <span className="text-[0.8125rem] font-bold text-navy">Comment {c.n}</span>
+                  {c.submittedAt && <span className="text-[0.7188rem] font-medium text-ink-faint">{c.submittedAt}</span>}
                 </div>
                 <div style={{ boxShadow: "0 1px 2px rgba(15,23,42,0.04)" }} className="relative rounded-2xl rounded-tl-md border border-line bg-white px-4 py-3">
-                  <span aria-hidden="true" className="absolute -left-[6px] top-3 h-2.5 w-2.5 -rotate-45 border-l border-t border-line bg-white" />
+                  <span aria-hidden="true" className="absolute -left-[0.375rem] top-3 h-2.5 w-2.5 -rotate-45 border-l border-t border-line bg-white" />
                   <p className="whitespace-pre-line text-sm leading-relaxed text-ink">{c.text}</p>
                 </div>
               </div>
@@ -469,7 +469,7 @@ export function DecisionCard({ paper, onUpload }: { paper: AuthorPaper; onUpload
     <div style={CARD} className="rounded-2xl bg-white p-6">
       {paper.decisionNote && (
         <div className="mb-5 rounded-xl border border-primary-soft-border bg-primary-soft px-4 py-3.5">
-          <div className="mb-1.5 flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wide text-primary-hover"><MessageSquare size={13} aria-hidden="true" /> A note from the programme chair</div>
+          <div className="mb-1.5 flex items-center gap-1.5 text-[0.75rem] font-extrabold uppercase tracking-wide text-primary-hover"><MessageSquare size="0.8125rem" aria-hidden="true" /> A note from the programme chair</div>
           <p className="whitespace-pre-line text-sm leading-relaxed text-ink">{paper.decisionNote}</p>
         </div>
       )}
@@ -477,7 +477,7 @@ export function DecisionCard({ paper, onUpload }: { paper: AuthorPaper; onUpload
       {paper.decisionTold === "revise" && !paper.withdrawn && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-muted pt-4">
           <p className="text-xs font-semibold text-warning-ink">The organisers have asked for changes. Upload your revised paper.</p>
-          <button type="button" onClick={onUpload} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-primary-hover"><FileUp size={13} aria-hidden="true" /> Upload revised paper</button>
+          <button type="button" onClick={onUpload} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-primary-hover"><FileUp size="0.8125rem" aria-hidden="true" /> Upload revised paper</button>
         </div>
       )}
     </div>
@@ -490,12 +490,12 @@ function ActionRow({ icon: Icon, title, subtitle, dest, onClick, disabled }: { i
   const cls = "flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition-colors";
   const inner = (
     <>
-      <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size={16} /></span>
+      <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size="1rem" /></span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-bold text-navy">{title}</span>
-        <span className="block truncate text-[11.5px] text-ink-faint">{subtitle}</span>
+        <span className="block truncate text-[0.7188rem] text-ink-faint">{subtitle}</span>
       </span>
-      <ChevronRight size={15} aria-hidden="true" className="shrink-0 text-line-strong" />
+      <ChevronRight size="0.9375rem" aria-hidden="true" className="shrink-0 text-line-strong" />
     </>
   );
   if (disabled || (!dest && !onClick)) return <span aria-disabled="true" className={`${cls} cursor-not-allowed opacity-50`}>{inner}</span>;
@@ -529,7 +529,7 @@ export function ManageCard({ paper, onDetails, onAuthors, onFiles, onWithdraw }:
     <div style={CARD} className="overflow-hidden rounded-2xl bg-white">
       <div className="p-5 pb-3">
         <h3 className="text-sm font-extrabold text-navy">Manage submission</h3>
-        <p className="mt-0.5 text-[11.5px] text-ink-faint">Changes are shared with the organisers straight away.</p>
+        <p className="mt-0.5 text-[0.7188rem] text-ink-faint">Changes are shared with the organisers straight away.</p>
       </div>
       {paper.status === "draft" && !paper.withdrawn && (
         <div className="px-5 pb-3">
@@ -537,7 +537,7 @@ export function ManageCard({ paper, onDetails, onAuthors, onFiles, onWithdraw }:
         </div>
       )}
       {lock && (
-        <div className="px-5 pb-2"><div className="flex items-start gap-2 rounded-lg bg-canvas px-3 py-2 text-[11.5px] leading-relaxed text-ink-muted"><Info size={13} aria-hidden="true" className="mt-0.5 shrink-0" /> {lock}</div></div>
+        <div className="px-5 pb-2"><div className="flex items-start gap-2 rounded-lg bg-canvas px-3 py-2 text-[0.7188rem] leading-relaxed text-ink-muted"><Info size="0.8125rem" aria-hidden="true" className="mt-0.5 shrink-0" /> {lock}</div></div>
       )}
       <div className="px-2.5 pb-2">
         <ActionRow icon={Pencil} title="Update submission" subtitle="Title, abstract & keywords" onClick={onDetails} disabled={detailsLocked} />
@@ -546,8 +546,8 @@ export function ManageCard({ paper, onDetails, onAuthors, onFiles, onWithdraw }:
       </div>
       {canWithdraw && (
         <div className="border-t border-muted p-5">
-          <button type="button" onClick={onWithdraw} className="flex w-full items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-danger-soft bg-white py-2.5 text-sm font-bold text-danger-ink transition-colors hover:bg-danger-soft"><XCircle size={15} aria-hidden="true" /> Withdraw submission</button>
-          <p className="mt-1.5 text-center text-[10.5px] text-ink-faint">Removes it from review. This can&apos;t be undone.</p>
+          <button type="button" onClick={onWithdraw} className="flex w-full items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-danger-soft bg-white py-2.5 text-sm font-bold text-danger-ink transition-colors hover:bg-danger-soft"><XCircle size="0.9375rem" aria-hidden="true" /> Withdraw submission</button>
+          <p className="mt-1.5 text-center text-[0.6563rem] text-ink-faint">Removes it from review. This can&apos;t be undone.</p>
         </div>
       )}
     </div>

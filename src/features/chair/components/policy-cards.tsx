@@ -27,7 +27,7 @@ const LABEL = "mb-1 block text-xs font-bold text-ink-soft";
 export function PolicyCard({ id, icon: Icon, title, desc, children, footer }: { id?: string; icon: typeof Clock; title: string; desc: string; children: ReactNode; footer?: ReactNode }) {
   return (
     <section id={id} data-tour={id?.replace(/^rs-/, "rv-")} style={CARD} className="scroll-mt-24 rounded-2xl bg-white p-6">
-      <div className="mb-4 flex items-center justify-between gap-3"><div className="flex items-center gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size={15} aria-hidden="true" /></span><h3 className="text-sm font-bold text-navy">{title}</h3></div></div>
+      <div className="mb-4 flex items-center justify-between gap-3"><div className="flex items-center gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon size="0.9375rem" aria-hidden="true" /></span><h3 className="text-sm font-bold text-navy">{title}</h3></div></div>
       <p className="-mt-1 mb-4 text-xs text-ink-faint">{desc}</p>
       {children}
       {footer && <div className="mt-5 flex flex-wrap items-center justify-end gap-3">{footer}</div>}
@@ -70,7 +70,7 @@ export function PeriodCard({ initial, busy, onSave, slug }: { initial: Submissio
       <div className="space-y-3">
         <Tile title="Accept New Submissions" help="Master switch for the submission portal. When off, submissions close immediately, regardless of the schedule below." checked={p.accepting} onChange={(v) => setP({ ...p, accepting: v })} />
         <div className="rounded-xl border border-line bg-canvas p-4">
-          <div className="flex items-center gap-2 text-[13.5px] font-bold text-navy"><Clock size={14} className="text-primary" aria-hidden="true" /> Scheduled Opening <span className="text-xs font-medium text-ink-faint">(Optional)</span></div>
+          <div className="flex items-center gap-2 text-[0.8438rem] font-bold text-navy"><Clock size="0.875rem" className="text-primary" aria-hidden="true" /> Scheduled Opening <span className="text-xs font-medium text-ink-faint">(Optional)</span></div>
           <label htmlFor="ss-opens" className={cn(LABEL, "mt-3")}>Submission Opens On</label>
           <input id="ss-opens" type="date" disabled={!p.accepting} value={p.opensAt.slice(0, 10)} onChange={(e) => setP({ ...p, opensAt: e.target.value })} className={INPUT_CLASS} />
           <p className="mt-1.5 text-xs text-ink-faint">{p.accepting ? "Leave blank to open straight away. " : "Switch on “Accept New Submissions” to use a schedule. "}Submissions close at the end of the deadline set in <Link href={`/chair/${slug}/settings`} className="font-semibold text-primary hover:underline">Conference Details</Link>.</p>
@@ -95,7 +95,7 @@ export function NumberingCard({ initial, prefix, received, nextNo, busy, onSave 
     <PolicyCard id="ss-numbering" icon={Hash} title="Submission Numbering & Limits" desc="Define how submissions are identified and set capacity limits."
       footer={<Button disabled={!dirty || invalid || busy} onClick={() => onSave(next)}>{busy ? "Saving…" : "Save numbering & limits"}</Button>}>
       <div className="rounded-xl border border-line p-4">
-        <div className="text-[13.5px] font-bold text-navy">Submission Identifier Format</div>
+        <div className="text-[0.8438rem] font-bold text-navy">Submission Identifier Format</div>
         <p className="mb-3 text-xs text-ink-faint">How each submission is referenced across chair, reviewer and author views.</p>
         <div role="group" aria-label="Identifier format" className="flex flex-wrap gap-2">
           {([["numeric", `Numeric (#${nextNo})`], ["prefixed", `Prefixed ID (${prefix}-${nextNo})`]] as const).map(([k, l]) => (
@@ -151,7 +151,7 @@ export function VisibilityCard({ initial, mode, fields, onChange }: { initial: R
       <div className="mt-4 border-t border-muted pt-4">
         <div className="mb-1.5 block text-sm font-semibold text-ink"><HelpLabel help="fieldsVisibleToReviewers">Fields visible to reviewers</HelpLabel></div>
         <div ref={listRef} className="relative max-w-md">
-          <button type="button" aria-expanded={openList} onClick={() => setOpenList(!openList)} className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-line bg-white px-3.5 py-2.5 text-sm text-ink outline-none">{shown} selected<ChevronDown size={15} aria-hidden="true" className="text-ink-faint" /></button>
+          <button type="button" aria-expanded={openList} onClick={() => setOpenList(!openList)} className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-line bg-white px-3.5 py-2.5 text-sm text-ink outline-none">{shown} selected<ChevronDown size="0.9375rem" aria-hidden="true" className="text-ink-faint" /></button>
           {openList && (
             <div className="absolute z-20 mt-1.5 max-h-72 w-full overflow-y-auto overflow-hidden rounded-lg border border-line bg-white shadow-lg">
               {fields.map((f) => <label key={f.id} className="flex cursor-pointer items-center gap-2.5 px-3.5 py-2 text-sm text-ink hover:bg-canvas"><input type="checkbox" checked={!p.hiddenFields.includes(f.id)} onChange={() => toggle(f.id)} className="cursor-pointer accent-[var(--primary)]" /><span className="flex-1">{f.label}</span></label>)}
@@ -185,22 +185,22 @@ function EmailRow({ rowId, e, slug, conferenceName, acronym, backLabel, backHref
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 max-sm:basis-full">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span style={{ background: tone.bg, color: tone.color }} className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md"><Mail size={11} aria-hidden="true" /></span>
+            <span style={{ background: tone.bg, color: tone.color }} className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md"><Mail size="0.6875rem" aria-hidden="true" /></span>
             <span className="text-xs font-bold text-navy">{e.name}</span>
-            <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-bold", KIND_TONE[e.kind])}>{e.kind}</span>
-            <span className="text-[10.5px] font-semibold text-ink-faint">{e.count} email{e.count === 1 ? "" : "s"}</span>
+            <span className={cn("rounded-full px-1.5 py-0.5 text-[0.625rem] font-bold", KIND_TONE[e.kind])}>{e.kind}</span>
+            <span className="text-[0.6563rem] font-semibold text-ink-faint">{e.count} email{e.count === 1 ? "" : "s"}</span>
           </div>
-          <div className="mt-1 space-y-0.5 text-[11px] text-ink-soft">
+          <div className="mt-1 space-y-0.5 text-[0.6875rem] text-ink-soft">
             <div className="truncate max-sm:whitespace-normal"><span className="font-semibold text-ink-muted">To:</span> {to}</div>
             {e.also && <div className="truncate max-sm:whitespace-normal"><span className="font-semibold text-ink-muted">Also to:</span> {e.also}</div>}
             <div className="truncate max-sm:whitespace-normal"><span className="font-semibold text-ink-muted">When:</span> {e.when}</div>
           </div>
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-2">
-          <Link href={edit} title="Change this email's subject and message in Email Templates" className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-[11px] font-bold text-navy transition-colors hover:border-primary hover:text-primary"><Pencil size={12} aria-hidden="true" /> Edit template</Link>
+          <Link href={edit} title="Change this email's subject and message in Email Templates" className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-[0.6875rem] font-bold text-navy transition-colors hover:border-primary hover:text-primary"><Pencil size="0.75rem" aria-hidden="true" /> Edit template</Link>
           {e.key
-            ? <button type="button" onClick={toggle} aria-expanded={open} style={{ border: "1px solid var(--primary-soft-border)", background: open ? "var(--primary)" : "#FFFFFF", color: open ? "#FFFFFF" : "var(--primary)" }} className="flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold hover:opacity-90">{open ? <EyeOff size={12} aria-hidden="true" /> : <Eye size={12} aria-hidden="true" />} {open ? "Hide email" : "See how email looks"}</button>
-            : <Link href={href} className="flex items-center gap-1.5 rounded-lg border border-[var(--primary-soft-border)] bg-white px-2.5 py-1.5 text-[11px] font-bold text-primary hover:opacity-90"><Eye size={12} aria-hidden="true" /> See how email looks</Link>}
+            ? <button type="button" onClick={toggle} aria-expanded={open} style={{ border: "1px solid var(--primary-soft-border)", background: open ? "var(--primary)" : "#FFFFFF", color: open ? "#FFFFFF" : "var(--primary)" }} className="flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[0.6875rem] font-bold hover:opacity-90">{open ? <EyeOff size="0.75rem" aria-hidden="true" /> : <Eye size="0.75rem" aria-hidden="true" />} {open ? "Hide email" : "See how email looks"}</button>
+            : <Link href={href} className="flex items-center gap-1.5 rounded-lg border border-[var(--primary-soft-border)] bg-white px-2.5 py-1.5 text-[0.6875rem] font-bold text-primary hover:opacity-90"><Eye size="0.75rem" aria-hidden="true" /> See how email looks</Link>}
         </div>
       </div>
       {open && (
@@ -214,7 +214,7 @@ function EmailRow({ rowId, e, slug, conferenceName, acronym, backLabel, backHref
                 <div className="flex gap-2 border-t border-line pt-1.5"><span className="w-16 shrink-0 font-bold text-ink-faint">Subject:</span><span className="font-bold text-primary">{emailSubject(t.subject, conferenceName, acronym)}</span></div>
               </div>
               <iframe title={`${e.name} preview`} sandbox="" srcDoc={emailPreviewDoc(t.subject, t.body, conferenceName, acronym, { title: t.label, soft: true })} className="block h-72 w-full bg-canvas" />
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-muted px-4 py-2 text-[11px] font-medium text-ink-muted"><span className="flex items-center gap-1.5"><Send size={12} aria-hidden="true" className="text-primary" /> {EMAIL_SEND_DESC[plat?.sendType ?? ""] ?? e.when}</span><span className="text-[10.5px] italic text-ink-faint">Edit in Settings › Email Templates</span></div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-muted px-4 py-2 text-[0.6875rem] font-medium text-ink-muted"><span className="flex items-center gap-1.5"><Send size="0.75rem" aria-hidden="true" className="text-primary" /> {EMAIL_SEND_DESC[plat?.sendType ?? ""] ?? e.when}</span><span className="text-[0.6563rem] italic text-ink-faint">Edit in Settings › Email Templates</span></div>
             </>
           )}
         </div>
@@ -235,7 +235,7 @@ export function EmailsPanel({ id, title, desc, items, href, slug, conferenceName
   return (
     <section id={id} data-tour={id?.replace(/^rs-/, "rv-")} style={CARD} className="scroll-mt-24 rounded-2xl bg-white p-5">
       <div className="mb-3.5 flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-ink"><Clock size={16} aria-hidden="true" /></span>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-ink"><Clock size="1rem" aria-hidden="true" /></span>
         <div><h3 className="text-sm font-bold text-navy">{title}</h3><p className="mt-0.5 text-xs text-ink-faint">{desc}</p></div>
       </div>
       <ul className="space-y-2">

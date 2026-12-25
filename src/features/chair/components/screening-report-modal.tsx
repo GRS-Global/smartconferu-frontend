@@ -25,8 +25,8 @@ export function ScreeningReportModal({ paper, n, criteria, screening, onClose }:
       <div className="space-y-5">
         {sections.map((s, i) => (
           <section key={s.key}>
-            <h4 className="mb-2 flex items-center gap-2 text-[13px] font-bold text-navy">
-              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary-soft text-[11px] text-primary">{i + 1}</span>{s.title}
+            <h4 className="mb-2 flex items-center gap-2 text-[0.8125rem] font-bold text-navy">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary-soft text-[0.6875rem] text-primary">{i + 1}</span>{s.title}
             </h4>
             {s.body}
           </section>

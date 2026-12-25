@@ -33,11 +33,11 @@ export function CompleteProfile() {
 
   if (state.status === "auth") return <SessionEnded onRecovered={reload} />;
   if (state.status === "loading" || state.status === "disabled" || complete) {
-    return <div role="status" aria-label="Loading your profile" className="relative z-10 h-80 w-full max-w-[800px] animate-pulse rounded-2xl bg-white/90" />;
+    return <div role="status" aria-label="Loading your profile" className="relative z-10 h-80 w-full max-w-[50rem] animate-pulse rounded-2xl bg-white/90" />;
   }
   if (state.status === "error") {
     return (
-      <div className="relative z-10 w-full max-w-[800px] rounded-2xl bg-white shadow-2xl">
+      <div className="relative z-10 w-full max-w-[50rem] rounded-2xl bg-white shadow-2xl">
         <EmptyState
           icon={TriangleAlert}
           title={state.config ? "The database connection isn't set up." : "Couldn't load your profile."}
@@ -86,7 +86,7 @@ function CompleteProfileForm({ profile, next }: { profile: Profile; next: string
   };
 
   return (
-    <div className="relative z-10 w-full max-w-[800px]">
+    <div className="relative z-10 w-full max-w-[50rem]">
       <div className="mb-8 flex flex-col items-center justify-center gap-3 text-center">
         <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-lg">
           <Image src="/smartconferu-mark.png" alt="Smartconferu" width={24} height={36} priority className="h-9 w-6" />

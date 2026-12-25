@@ -26,9 +26,9 @@ export function Field({ label, htmlFor, required, error, hint, className, childr
       </label>
       {children}
       {error ? (
-        <p id={`${htmlFor}-error`} role="alert" className="mt-1 text-[11.5px] text-danger-ink">{error}</p>
+        <p id={`${htmlFor}-error`} role="alert" className="mt-1 text-[0.7188rem] text-danger-ink">{error}</p>
       ) : hint ? (
-        <p id={`${htmlFor}-hint`} className="mt-1 text-[11px] text-ink-muted">{hint}</p>
+        <p id={`${htmlFor}-hint`} className="mt-1 text-[0.6875rem] text-ink-muted">{hint}</p>
       ) : null}
     </div>
   );
@@ -39,7 +39,7 @@ export const describedBy = (id: string, error?: string, hint?: ReactNode) => (er
 export function FormSection({ title, description, children, className }: { title: string; description?: string; children: ReactNode; className?: string }) {
   return (
     <section className={cn("rounded-2xl border border-line bg-white p-6 shadow-card", className)}>
-      <h2 className="text-[15px] font-extrabold text-navy">{title}</h2>
+      <h2 className="text-[0.9375rem] font-extrabold text-navy">{title}</h2>
       {description && <p className="mt-0.5 text-xs text-ink-muted">{description}</p>}
       <div className="mt-4 space-y-3">{children}</div>
     </section>

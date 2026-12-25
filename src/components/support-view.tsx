@@ -54,7 +54,7 @@ export function SupportViewBanner() {
   const mm = String(Math.floor(left / 60)).padStart(2, "0");
   const ss = String(left % 60).padStart(2, "0");
   return (
-    <div role="status" className="sticky top-0 z-[100] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2 text-[13px] font-medium text-white" style={{ background: "#7C3AED" }}>
+    <div role="status" className="sticky top-0 z-[100] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2 text-[0.8125rem] font-medium text-white" style={{ background: "#7C3AED" }}>
       <span>
         <b>Read-only support view</b> — you&apos;re seeing Smartconferu as <b>{view.name}</b>. Nothing can be saved or sent.
       </span>

@@ -31,7 +31,7 @@ export function LinkedSignInModal({ onClose }: { onClose: () => void }) {
           <div key={r.name} className="flex items-center justify-between rounded-lg border border-line px-3.5 py-2.5">
             <span className="text-sm font-medium text-ink-soft">{r.name}</span>
             {linked === null ? <span className="text-xs text-ink-faint">…</span>
-              : r.on ? <span className="flex items-center gap-1 text-xs font-semibold text-success-ink"><Check size={13} aria-hidden="true" /> Connected</span>
+              : r.on ? <span className="flex items-center gap-1 text-xs font-semibold text-success-ink"><Check size="0.8125rem" aria-hidden="true" /> Connected</span>
                 : r.name === "Email and password" ? null
                   : <button type="button" onClick={() => setNote(`${r.name} sign-in is coming soon — it can't be linked to your account yet.`)} className="cursor-pointer text-xs font-semibold text-primary hover:underline">Connect</button>}
           </div>
@@ -61,7 +61,7 @@ export function MergeAccountsModal({ onClose }: { onClose: () => void }) {
     <Modal title="Account Merge" onClose={onClose}>
       <p className="mb-3 text-sm leading-relaxed text-ink-muted">If you have more than one account, you can merge them into one. The email addresses on both accounts will be associated with the new merged account. As a result of a merge, the second account will disappear and all its data will be added to this account.</p>
       <div className="mb-5 flex items-start gap-2 rounded-lg border border-[var(--danger-border-soft,#FECACA)] bg-danger-soft p-3">
-        <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-danger-ink" />
+        <AlertTriangle size="1rem" aria-hidden="true" className="mt-0.5 shrink-0 text-danger-ink" />
         <p className="text-xs font-medium text-danger-ink">Merging is irreversible: you will not be able to split the account back into two after the merge.</p>
       </div>
       <div className="space-y-3">
@@ -100,7 +100,7 @@ export function DeleteAccountModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Delete Account" onClose={() => { if (!busy) onClose(); }}>
       <div className="mb-4 flex items-start gap-2 rounded-lg border border-[var(--danger-border-soft,#FECACA)] bg-danger-soft p-3">
-        <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-danger-ink" />
+        <AlertTriangle size="1rem" aria-hidden="true" className="mt-0.5 shrink-0 text-danger-ink" />
         <p className="text-xs font-medium leading-relaxed text-danger-ink">You will be signed out and can&apos;t sign in again. This can&apos;t be undone by you. If you have papers, reviews or a conference, they stay with the conference and show your name with “Deleted user”. This email address can&apos;t be used for a new account.</p>
       </div>
       <p className="mb-3 text-sm leading-relaxed text-ink-muted">Type <span className="font-bold">DELETE</span> below to confirm.</p>

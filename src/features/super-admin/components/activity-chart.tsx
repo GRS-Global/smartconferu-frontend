@@ -22,7 +22,7 @@ export function ActivityChart() {
         subtitle="Papers submitted and reviews sent each month, all conferences"
         right={
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setAsTable((t) => !t)} className="text-[12.5px] font-semibold cursor-pointer" style={{ color: "var(--primary)" }}>
+            <button type="button" onClick={() => setAsTable((t) => !t)} className="text-[0.7813rem] font-semibold cursor-pointer" style={{ color: "var(--primary)" }}>
               {asTable ? "Chart" : "Table"}
             </button>
             <select value={year} onChange={(e) => setYear(Number(e.target.value))} className="sa-input !w-auto !py-1.5 cursor-pointer" aria-label="Year">
@@ -57,7 +57,7 @@ export function ActivityChart() {
           </table>
         </div>
       ) : (
-        <div className="h-[260px]">
+        <div className="h-[16.25rem]">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data?.months ?? []} barGap={2} barCategoryGap="30%">
               <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="4 4" />
@@ -70,7 +70,7 @@ export function ActivityChart() {
           </ResponsiveContainer>
         </div>
       )}
-      <div className="flex gap-5 mt-3 text-[12.5px]" style={{ color: "var(--text-soft)" }}>
+      <div className="flex gap-5 mt-3 text-[0.7813rem]" style={{ color: "var(--text-soft)" }}>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full" style={{ background: SUBMISSIONS }} />
           Submissions

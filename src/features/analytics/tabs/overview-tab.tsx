@@ -74,17 +74,17 @@ export default function OverviewTab({ conference, data, onTabChange = () => {} }
           ))}
           <span style={{ background: "var(--muted)", color: "var(--ink-soft)", border: "1px solid var(--border)" }}
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold">
-            <Users size={12} /> Unique Authors <b style={{ color: "var(--navy)" }}>{fmt(s.uniqueAuthors)}</b>
+            <Users size="0.75rem" /> Unique Authors <b style={{ color: "var(--navy)" }}>{fmt(s.uniqueAuthors)}</b>
           </span>
           <span style={{ background: "var(--muted)", color: "var(--ink-soft)", border: "1px solid var(--border)" }}
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold">
-            <Globe2 size={12} /> Countries <b style={{ color: "var(--navy)" }}>{s.countries != null ? fmt(s.countries) : "—"}</b>
+            <Globe2 size="0.75rem" /> Countries <b style={{ color: "var(--navy)" }}>{s.countries != null ? fmt(s.countries) : "—"}</b>
           </span>
         </div>
       )}
 
       <AnalyticsCard>
-        <div style={{ color: "var(--primary)" }} className="text-[11px] font-bold uppercase tracking-wide">Summary</div>
+        <div style={{ color: "var(--primary)" }} className="text-[0.6875rem] font-bold uppercase tracking-wide">Summary</div>
         <h3 style={{ color: "var(--navy)" }} className="text-xl font-extrabold tracking-tight mt-1">
           {conference?.acronym || conference?.name || "This conference"}
         </h3>
@@ -92,12 +92,12 @@ export default function OverviewTab({ conference, data, onTabChange = () => {} }
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
             {location && (
               <span style={{ color: "var(--ink-muted)" }} className="inline-flex items-center gap-1.5 text-xs font-medium">
-                <MapPin size={13} /> {location}
+                <MapPin size="0.8125rem" /> {location}
               </span>
             )}
             {dateRange && (
               <span style={{ color: "var(--ink-muted)" }} className="inline-flex items-center gap-1.5 text-xs font-medium">
-                <Calendar size={13} /> {dateRange}
+                <Calendar size="0.8125rem" /> {dateRange}
               </span>
             )}
           </div>
@@ -161,7 +161,7 @@ export default function OverviewTab({ conference, data, onTabChange = () => {} }
 
       <AnalyticsCard title="Conference at a Glance">
         <div className="overflow-x-auto -mx-1">
-          <table className="ui-table ui-table-grouped w-full text-xs min-w-[460px] border-separate" style={{ borderSpacing: 0 }}>
+          <table className="ui-table ui-table-grouped w-full text-xs min-w-[28.75rem] border-separate" style={{ borderSpacing: 0 }}>
             <thead>
               <tr style={{ borderBottom: "1px solid var(--border)" }}>
                 <th style={{ color: "var(--ink-muted)" }} className="text-left px-3 py-2 font-semibold">Metric</th>
@@ -177,7 +177,7 @@ export default function OverviewTab({ conference, data, onTabChange = () => {} }
                     <td
                       colSpan={4}
                       style={{ color: "var(--ink-faint)", borderTop: gi > 0 ? "1px solid var(--border)" : "none" }}
-                      className={`px-3 text-[10px] font-bold uppercase tracking-wide ${gi > 0 ? "pt-3 pb-1.5" : "pt-1 pb-1.5"}`}
+                      className={`px-3 text-[0.625rem] font-bold uppercase tracking-wide ${gi > 0 ? "pt-3 pb-1.5" : "pt-1 pb-1.5"}`}
                     >
                       {g.group}
                     </td>
@@ -195,7 +195,7 @@ export default function OverviewTab({ conference, data, onTabChange = () => {} }
                         <td style={{ color: "var(--navy)", borderBottom: "1px solid var(--muted)" }} className="px-3 py-2.5 text-right font-bold tabular-nums">{fmt(r.count)}</td>
                         <td style={{ borderBottom: "1px solid var(--muted)" }} className="px-3 py-2.5 text-right">
                           {t ? (
-                            <span style={{ background: t.bg, color: t.fg }} className="inline-block px-2 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums">
+                            <span style={{ background: t.bg, color: t.fg }} className="inline-block px-2 py-0.5 rounded-full text-[0.6563rem] font-bold tabular-nums">
                               {r.share}
                             </span>
                           ) : (
@@ -207,9 +207,9 @@ export default function OverviewTab({ conference, data, onTabChange = () => {} }
                             <button
                               onClick={() => onTabChange(r.action?.tab ?? "")}
                               style={{ background: "var(--primary-soft)", color: "var(--primary)", border: "1px solid var(--primary-soft-border)" }}
-                              className="inline-flex items-center justify-center gap-1 w-32 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap hover:bg-[var(--primary-soft-hover)] transition-colors cursor-pointer"
+                              className="inline-flex items-center justify-center gap-1 w-32 py-1 rounded-full text-[0.6875rem] font-semibold whitespace-nowrap hover:bg-[var(--primary-soft-hover)] transition-colors cursor-pointer"
                             >
-                              {r.action.label} <ChevronRight size={12} />
+                              {r.action.label} <ChevronRight size="0.75rem" />
                             </button>
                           )}
                         </td>

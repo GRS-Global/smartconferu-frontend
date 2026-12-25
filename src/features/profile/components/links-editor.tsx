@@ -22,7 +22,7 @@ interface LinksEditorProps {
 }
 
 const todayLabel = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-const CHIP = "inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold";
+const CHIP = "inline-flex items-center gap-1 rounded-full px-2 py-1 text-[0.625rem] font-bold";
 const ACTION = "px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border-[1.5px] disabled:cursor-not-allowed";
 
 /** My Profile › Scholar & professional profiles: every row is a box you type or paste into, with Find (search for yourself) and Connect;
@@ -78,8 +78,8 @@ export function LinksEditor({ profile, save, onDone, flash }: LinksEditorProps) 
     const id = `links-${kind}`;
     return (
       <div key={kind} className="rounded-2xl border border-line p-5">
-        <div aria-hidden="true" className="mb-1 flex items-center gap-2.5 text-[15px] font-bold text-navy">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-soft text-primary">{scholar ? <GraduationCap size={16} /> : <Briefcase size={16} />}</span>
+        <div aria-hidden="true" className="mb-1 flex items-center gap-2.5 text-[0.9375rem] font-bold text-navy">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-soft text-primary">{scholar ? <GraduationCap size="1rem" /> : <Briefcase size="1rem" />}</span>
           {scholar ? "Scholar Profile" : "Professional Profile"}
         </div>
       <SectionCard
@@ -96,7 +96,7 @@ export function LinksEditor({ profile, save, onDone, flash }: LinksEditorProps) 
             </span>
           </span>
         </label>
-        {optState.state.error && <p role="alert" className="text-[11.5px] text-danger-ink">{optState.state.error}</p>}
+        {optState.state.error && <p role="alert" className="text-[0.7188rem] text-danger-ink">{optState.state.error}</p>}
         <div className={cn("space-y-1", optedOut && "opacity-45")} aria-disabled={optedOut}>
           {fields.map((f, i) => {
             const value = stored(f.key).trim();
@@ -111,7 +111,7 @@ export function LinksEditor({ profile, save, onDone, flash }: LinksEditorProps) 
                 <label htmlFor={`${id}-${f.key}`} className="w-32 shrink-0 text-sm font-semibold text-ink">{f.label}</label>
                 <div className="min-w-[13rem] flex-1">
                   {verified && !dirty ? (
-                    <a href={profileLinkHref(f, value)} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1 text-sm font-medium text-primary hover:underline"><span className="truncate">{value}</span><ExternalLink size={12} className="shrink-0" aria-hidden="true" /></a>
+                    <a href={profileLinkHref(f, value)} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1 text-sm font-medium text-primary hover:underline"><span className="truncate">{value}</span><ExternalLink size="0.75rem" className="shrink-0" aria-hidden="true" /></a>
                   ) : (
                     <input
                       id={`${id}-${f.key}`} value={draft} disabled={optedOut} placeholder={f.placeholder} className={INPUT_CLASS}
@@ -123,19 +123,19 @@ export function LinksEditor({ profile, save, onDone, flash }: LinksEditorProps) 
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
                   {verified && !dirty ? (
                     <>
-                      <span style={{ color: VERIFIED_GREEN }} className={`${CHIP} bg-success-soft`}><Check size={11} strokeWidth={3} aria-hidden="true" /> Verified</span>
+                      <span style={{ color: VERIFIED_GREEN }} className={`${CHIP} bg-success-soft`}><Check size="0.6875rem" strokeWidth={3} aria-hidden="true" /> Verified</span>
                       <button type="button" onClick={() => void remove(f)} className="text-xs font-semibold text-ink-muted hover:text-danger-ink">{f.signIn ? "Disconnect" : "Remove"}</button>
                     </>
                   ) : dirty ? (
                     <span className="text-xs font-medium text-ink-muted">{picked[f.key] ? "Picked from search · press Save" : "Unsaved"}</span>
                   ) : value && confirmed && request?.status === "pending" ? (
                     <>
-                      <span title={`Requested ${request.requestedAt}`} style={{ color: PENDING_AMBER }} className={`${CHIP} bg-[#FFFBEB]`}><Clock size={11} strokeWidth={2.6} aria-hidden="true" /> Verification pending</span>
+                      <span title={`Requested ${request.requestedAt}`} style={{ color: PENDING_AMBER }} className={`${CHIP} bg-[#FFFBEB]`}><Clock size="0.6875rem" strokeWidth={2.6} aria-hidden="true" /> Verification pending</span>
                       <button type="button" onClick={() => void withdraw(f)} className="text-xs font-semibold text-ink-muted hover:text-danger-ink">Withdraw</button>
                     </>
                   ) : value && confirmed ? (
                     <>
-                      <span title="You confirmed this profile is yours" className={`${CHIP} bg-primary-soft text-primary`}><UserCheck size={11} strokeWidth={2.6} aria-hidden="true" /> Confirmed by you</span>
+                      <span title="You confirmed this profile is yours" className={`${CHIP} bg-primary-soft text-primary`}><UserCheck size="0.6875rem" strokeWidth={2.6} aria-hidden="true" /> Confirmed by you</span>
                       {f.signIn ? (
                         <button type="button" onClick={() => setConnectTarget(f)} className="text-xs font-semibold text-primary hover:underline">Sign in to verify</button>
                       ) : (
@@ -147,17 +147,17 @@ export function LinksEditor({ profile, save, onDone, flash }: LinksEditorProps) 
                     </>
                   ) : value ? (
                     <>
-                      <button type="button" onClick={() => setConfirmTarget(f)} style={{ color: PENDING_AMBER, borderColor: PENDING_AMBER }} className={`${ACTION} hover:bg-[#FFFBEB]`}><UserCheck size={12} aria-hidden="true" /> Confirm it&apos;s you</button>
+                      <button type="button" onClick={() => setConfirmTarget(f)} style={{ color: PENDING_AMBER, borderColor: PENDING_AMBER }} className={`${ACTION} hover:bg-[#FFFBEB]`}><UserCheck size="0.75rem" aria-hidden="true" /> Confirm it&apos;s you</button>
                       <button type="button" onClick={() => void remove(f)} className="text-xs font-semibold text-ink-muted hover:text-danger-ink">Remove</button>
                     </>
                   ) : (
                     <>
-                      <button type="button" onClick={() => setFindTarget(f)} disabled={optedOut} title={`Search for your ${f.label} profile by name`} className={`${ACTION} border-primary text-primary hover:bg-primary-soft`}><Search size={12} aria-hidden="true" /> Find</button>
+                      <button type="button" onClick={() => setFindTarget(f)} disabled={optedOut} title={`Search for your ${f.label} profile by name`} className={`${ACTION} border-primary text-primary hover:bg-primary-soft`}><Search size="0.75rem" aria-hidden="true" /> Find</button>
                       <button
                         type="button" disabled={optedOut} className={`${ACTION} border-primary text-primary hover:bg-primary-soft`}
                         title={f.signIn ? `Sign in to ${f.signIn} to add it` : `${f.label} has no sign-in — paste your link in the box, or use Find`}
                         onClick={() => (f.signIn ? setConnectTarget(f) : document.getElementById(`${id}-${f.key}`)?.focus())}
-                      ><Link2 size={12} aria-hidden="true" /> Connect</button>
+                      ><Link2 size="0.75rem" aria-hidden="true" /> Connect</button>
                     </>
                   )}
                 </div>
@@ -174,7 +174,7 @@ export function LinksEditor({ profile, save, onDone, flash }: LinksEditorProps) 
   return (
     <div>
       <div className="space-y-5">{card("scholar")}{card("professional")}</div>
-      {rowState.error && <p role="alert" className="mt-3 text-[11.5px] text-danger-ink">{rowState.error}</p>}
+      {rowState.error && <p role="alert" className="mt-3 text-[0.7188rem] text-danger-ink">{rowState.error}</p>}
       <div className="mt-5 flex justify-end border-t border-muted pt-4"><button type="button" onClick={onDone} className="h-10 rounded-lg bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover">Done</button></div>
 
       {findTarget && (

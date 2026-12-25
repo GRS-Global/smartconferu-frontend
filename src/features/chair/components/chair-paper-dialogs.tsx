@@ -19,7 +19,7 @@ function ReviewForm({ form, initial, confirm, onClose, onSave, busy, error }: { 
       <div className="max-h-[60vh] divide-y divide-muted overflow-y-auto pr-1">
         {form.map((s) => (
           <section key={s.id}>
-            <h3 className="pt-3 text-[11px] font-extrabold uppercase tracking-wider text-ink-faint">{s.name}</h3>
+            <h3 className="pt-3 text-[0.6875rem] font-extrabold uppercase tracking-wider text-ink-faint">{s.name}</h3>
             {s.fields.map((f) => <FieldRow key={f.id} field={f} value={values[f.id]} disabled={busy} onChange={(v) => setValues((cur) => ({ ...cur, [f.id]: v }))} />)}
           </section>
         ))}
@@ -58,10 +58,10 @@ export function DeskRejectDialog({ open, paperLabel, onClose, onConfirm, busy, e
           <fieldset>
             <legend className="mb-2 text-xs font-bold text-navy">Reason shared with the authors</legend>
             <div className="space-y-2">
-              {DESK_REASONS.map((r) => <label key={r} className="flex items-start gap-2 text-[13px] text-ink-soft"><input type="radio" name="desk-reason" checked={reason === r} onChange={() => setReason(r)} className="mt-0.5" /> {r}</label>)}
+              {DESK_REASONS.map((r) => <label key={r} className="flex items-start gap-2 text-[0.8125rem] text-ink-soft"><input type="radio" name="desk-reason" checked={reason === r} onChange={() => setReason(r)} className="mt-0.5" /> {r}</label>)}
             </div>
           </fieldset>
-          <textarea aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={2000} className="mt-3 w-full rounded-xl border-[1.5px] border-line p-2.5 text-[13px] outline-none focus:border-primary" />
+          <textarea aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={2000} className="mt-3 w-full rounded-xl border-[1.5px] border-line p-2.5 text-[0.8125rem] outline-none focus:border-primary" />
           <p className="mt-2 text-xs text-ink-faint">This records a Reject decision with the reason as the note. The authors are told when you press Notify authors.</p>
           {error && <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink">{error}</p>}
           <div className="mt-5 flex justify-end gap-2"><Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button><Button className="bg-danger hover:bg-danger" disabled={busy || !reason.trim()} onClick={() => onConfirm(reason.trim())}>{busy ? "Saving…" : "Desk reject paper"}</Button></div>
