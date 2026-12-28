@@ -88,7 +88,7 @@ const ACTIONS: Record<string, Maker> = {
   },
   new_submission: inConferenceApp("Open submissions", (c) => `/chair/${c}`),
   invitation_answer: inConferenceApp("Open reviewers", (c) => `/chair/${c}/peer-review/reviewers`),
-  assignment_declined: inConferenceApp("Find a replacement", (c) => `/chair/${c}/peer-review`),
+  assignment_declined: inConferenceApp("Find a replacement", (c) => `/chair/${c}/peer-review?filter=declined`),
   // Initial Check is ported. As the prototype's chair notification about a new version (`notifyChairNewVersion`, ctx.screeningSearch = the paper's
   // ID) it opens with the ID filter set to that paper; without a paper it opens the plain table (as the database notification does there).
   new_version: (n) => {

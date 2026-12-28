@@ -1,15 +1,18 @@
 "use client";
 
-import { Bell, ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Bell, TriangleAlert } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ListScrollEnd, useScrollPaging } from "@/components/ui/scroll-paging";
 import { SessionEnded } from "@/features/auth/components/session-ended";
 import { cn } from "@/lib/cn";
 import { openPrototypePage } from "@/lib/navigation";
 import { actionOf, audienceOf, type NotificationAction } from "../destinations";
+import { lastConferencePage } from "../last-conference";
 import { GROUPS, groupOf } from "../grouping";
 import { TABS, inTab, type TabKey } from "../kinds";
 import { useNotifications } from "../use-notifications";
@@ -24,9 +27,10 @@ import { STICKY_SIDE_XL } from "@/components/layout/sticky-side";
  *  conference filter, day groups, each card's action and its read / unread and Dismiss buttons, "Mark all as read", and the
  *  "How should we tell you?" box. "Mark all as read" marks the whole account's unread notifications, whichever tab or
  *  conference is showing. */
-const PER_PAGE = 20;
+/** The list draws 20 rows at a time as you scroll; when the loaded rows are all shown, the next older ones are read from the server by the same scrolling. */
+const ROWS_PER_STEP = 20;
 
-export function NotificationsPage({ scope }: { scope?: { slug: string; role: "author" | "reviewer"; acronym: string } } = {}) {
+export function NotificationsPage({ scope }: { scope?: { slug: string; role: "author" | "reviewer" | "chair"; acronym: string } } = {}) {
   const router = useRouter();
   // The days the list is kept to (the server keeps to them; empty = every day).
   const [days, setDays] = useState({ from: "", to: "" });
@@ -35,8 +39,6 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
   const [prefs, setPrefs] = useState({ email: true, whatsapp: false });
   const [tab, setTab] = useState<TabKey>("all");
   const [conference, setConference] = useState("all");
-  // 20 to a page, as the app's other long lists (Activity Logs, Email Logs); a new tab or conference starts on page 1.
-  const [page, setPage] = useState(1);
   const [openEmail, setOpenEmail] = useState<AppNotification | null>(null); // an email copy being read in full
   const tabRefs = useRef<Partial<Record<TabKey, HTMLButtonElement | null>>>({});
 
@@ -51,6 +53,8 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
   const [markingScoped, setMarkingScoped] = useState(false);
   const markScoped = async () => { setMarkingScoped(true); try { await Promise.all(scopedUnread.map((x) => n.markRead(x.id))); } finally { setMarkingScoped(false); } };
   const header = (
+    <>
+    <BackLink scope={scope} />
     <PageHeader
       title={scope ? "Updates" : "Notifications"}
       breadcrumbs={scope ? [{ label: "My Conferences", href: "/dashboard" }, { label: `${scope.acronym} · Updates` }] : undefined}
@@ -67,8 +71,9 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
         )
       )}
     />
+    </>
   );
-  const intro = <p className="mt-1 px-4 text-sm text-ink-muted sm:px-8">{scope ? (scope.role === "reviewer" ? `Your review assignments, deadlines and news from the ${scope.acronym} chair.` : `Everything about your papers and news from the ${scope.acronym} organisers.`) : "Everything about your papers and conferences, in one place."}</p>;
+  const intro = <p className="mt-1 px-4 text-sm text-ink-muted sm:px-8">{scope ? (scope.role === "chair" ? `New submissions, reviewer answers and requests for ${scope.acronym}. Notifications of your other conferences are not shown here.` : scope.role === "reviewer" ? `Your review assignments, deadlines and news from the ${scope.acronym} chair.` : `Everything about your papers and news from the ${scope.acronym} organisers.`) : "Everything about your papers and conferences, in one place."}</p>;
 
   if (n.state.status === "loading") {
     return (
@@ -114,13 +119,9 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
   const activeConference = conferences.some(([slug]) => slug === conference) ? conference : "all";
   const inConference = items.filter((x) => activeConference === "all" || x.conference?.slug === activeConference);
   // Newest first within each day group.
+  // What the list is showing right now (the older rows read from the server are looked at the same way).
+  const showing = (x: AppNotification) => !n.dismissed.has(x.id) && (!scope || (x.conference?.slug === scope.slug && audienceOf(x, n.chairOf) === scope.role)) && (activeConference === "all" || x.conference?.slug === activeConference) && inTab(x, tab);
   const shown = inConference.filter((x) => inTab(x, tab)).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
-  const safe = Math.min(page, pages);
-  const onPage = shown.slice((safe - 1) * PER_PAGE, safe * PER_PAGE);
-  const groups = GROUPS.map((g) => ({ g, items: onPage.filter((x) => groupOf(x.createdAt) === g) })).filter((x) => x.items.length);
-  const arrow = (disabled: boolean) => ({ border: "1px solid var(--border)", color: disabled ? "var(--ink-faint)" : "var(--ink-muted)" });
-  const goPage = (p: number) => { setPage(p); document.getElementById("notifications-list")?.scrollIntoView({ block: "start", behavior: "smooth" }); };
 
   const act = async (item: AppNotification, action: NotificationAction) => {
     // The prototype marks it read, then goes. Here it is read first; if that fails nothing is shown as read and the person stays to see why.
@@ -130,7 +131,7 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
     else router.push(action.href);
   };
 
-  const pickTab = (key: TabKey) => { setTab(key); setPage(1); };
+  const pickTab = (key: TabKey) => { setTab(key); };
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = TABS.length - 1;
     const next = e.key === "ArrowRight" ? (index + 1) % TABS.length : e.key === "ArrowLeft" ? (index + last) % TABS.length : e.key === "Home" ? 0 : e.key === "End" ? last : -1;
@@ -163,21 +164,21 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
                   onKeyDown={(e) => onTabKey(e, i)}
                   className={cn("rounded-full border px-3.5 py-2 text-[0.8125rem] font-bold transition-colors", on ? "border-navy bg-navy text-white" : "border-line bg-white text-ink-soft hover:bg-canvas hover:text-navy")}
                 >
-                  {scope && t.key === "update" ? (scope.role === "reviewer" ? "Review updates" : "Paper updates") : t.label}
+                  {scope && t.key === "update" ? (scope.role === "reviewer" ? "Review updates" : scope.role === "chair" ? "Conference updates" : "Paper updates") : t.label}
                 </button>
               );
             })}
           </div>
           <div className="flex items-center gap-1.5">
-            <input type="date" aria-label="From date" value={days.from} max={days.to || undefined} onChange={(e) => { setDays((d) => ({ ...d, from: e.target.value })); setPage(1); }} style={{ border: "1px solid var(--border)", color: days.from ? "var(--ink)" : "var(--ink-faint)" }} className="rounded-lg bg-white px-2.5 py-2 text-[0.8125rem] outline-none" />
+            <input type="date" aria-label="From date" value={days.from} max={days.to || undefined} onChange={(e) => { setDays((d) => ({ ...d, from: e.target.value })); }} style={{ border: "1px solid var(--border)", color: days.from ? "var(--ink)" : "var(--ink-faint)" }} className="rounded-lg bg-white px-2.5 py-2 text-[0.8125rem] outline-none" />
             <span className="text-xs text-ink-faint">to</span>
-            <input type="date" aria-label="To date" value={days.to} min={days.from || undefined} onChange={(e) => { setDays((d) => ({ ...d, to: e.target.value })); setPage(1); }} style={{ border: "1px solid var(--border)", color: days.to ? "var(--ink)" : "var(--ink-faint)" }} className="rounded-lg bg-white px-2.5 py-2 text-[0.8125rem] outline-none" />
-            {(days.from || days.to) && <button type="button" onClick={() => { setDays({ from: "", to: "" }); setPage(1); }} className="text-xs font-bold text-primary hover:underline">Clear dates</button>}
+            <input type="date" aria-label="To date" value={days.to} min={days.from || undefined} onChange={(e) => { setDays((d) => ({ ...d, to: e.target.value })); }} style={{ border: "1px solid var(--border)", color: days.to ? "var(--ink)" : "var(--ink-faint)" }} className="rounded-lg bg-white px-2.5 py-2 text-[0.8125rem] outline-none" />
+            {(days.from || days.to) && <button type="button" onClick={() => { setDays({ from: "", to: "" }); }} className="text-xs font-bold text-primary hover:underline">Clear dates</button>}
           </div>
           {!scope && conferences.length > 1 && (
             <label className="flex items-center gap-2 text-[0.8125rem] font-semibold text-ink-soft">
               Conference
-              <select value={activeConference} onChange={(e) => { setConference(e.target.value); setPage(1); }} className="rounded-lg border border-line bg-white px-2.5 py-2 text-[0.8125rem] text-ink outline-none focus:border-primary">
+              <select value={activeConference} onChange={(e) => { setConference(e.target.value); }} className="rounded-lg border border-line bg-white px-2.5 py-2 text-[0.8125rem] text-ink outline-none focus:border-primary">
                 <option value="all">All conferences</option>
                 {conferences.map(([slug, acronym]) => <option key={slug} value={slug}>{acronym}</option>)}
               </select>
@@ -200,48 +201,40 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
 
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-3">
           <section id="notifications-list" role="tabpanel" aria-labelledby={`notifications-tab-${tab}`} className="overflow-hidden rounded-2xl border border-line bg-white shadow-card xl:col-span-2">
-            {groups.length === 0 && <div className="py-14 text-center"><Bell size="1.75rem" aria-hidden="true" className="mx-auto mb-2 text-line-strong" /><p className="text-sm text-ink-faint">Nothing here right now.</p></div>}
-            {groups.map(({ g, items: rows }) => (
-              <div key={g}>
-                <h2 className="border-b border-muted bg-canvas px-4 py-2.5 text-xs font-extrabold uppercase tracking-wide text-ink-muted sm:px-5">{g}</h2>
-                <ul>
-                  {rows.map((item) => {
-                    const action = actionOf(item, n.chairOf);
-                    return (
-                      <li key={item.id}>
-                        <NotificationCard
-                          item={item}
-                          action={action}
-                          audience={audienceOf(item, n.chairOf)}
-                          busy={n.markingAll || n.pending.has(item.id)}
-                          onAction={() => { if (action) void act(item, action); }}
-                          onViewEmail={() => { void n.markRead(item.id); setOpenEmail(item); }}
-                          onToggleRead={() => { void (item.read ? n.markUnread(item.id) : n.markRead(item.id)); }}
-                          onDismiss={() => n.dismiss(item.id)}
-                        />
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-            {n.hasOlder && (
-              <div style={{ borderTop: "1px solid var(--border)" }} className="flex justify-center px-5 py-3">
-                <button type="button" onClick={() => { void n.loadOlder(); }} disabled={n.loadingOlder} className="text-[0.8125rem] font-bold text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline">
-                  {n.loadingOlder ? "Loading older…" : "Load older notifications"}
-                </button>
-              </div>
-            )}
-            {shown.length > PER_PAGE && (
-              <div style={{ borderTop: "1px solid var(--border)" }} className="flex items-center justify-between px-5 py-3">
-                <span className="text-xs text-ink-faint">Showing {(safe - 1) * PER_PAGE + 1}–{Math.min(safe * PER_PAGE, shown.length)} of {shown.length}</span>
-                <div className="flex items-center gap-1.5">
-                  <button type="button" onClick={() => goPage(Math.max(1, safe - 1))} disabled={safe === 1} style={arrow(safe === 1)} aria-label="Previous page" className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-canvas disabled:cursor-not-allowed"><ChevronLeft size="0.875rem" aria-hidden="true" /></button>
-                  <span className="px-1 text-xs font-semibold text-ink-muted">Page {safe} of {pages}</span>
-                  <button type="button" onClick={() => goPage(Math.min(pages, safe + 1))} disabled={safe === pages} style={arrow(safe === pages)} aria-label="Next page" className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-canvas disabled:cursor-not-allowed"><ChevronRight size="0.875rem" aria-hidden="true" /></button>
-                </div>
-              </div>
-            )}
+            <ScrollList rows={shown} resetKey={`${tab}|${activeConference}|${days.from}|${days.to}`} hasOlder={n.hasOlder} loadingOlder={n.loadingOlder} loadOlder={() => n.loadOlder(showing)}>
+              {(rows) => {
+                const groups = GROUPS.map((g) => ({ g, items: rows.filter((x) => groupOf(x.createdAt) === g) })).filter((x) => x.items.length);
+                return (
+                  <>
+                    {groups.length === 0 && <div className="py-14 text-center"><Bell size="1.75rem" aria-hidden="true" className="mx-auto mb-2 text-line-strong" /><p className="text-sm text-ink-faint">Nothing here right now.</p></div>}
+                    {groups.map(({ g, items: dayRows }) => (
+                      <div key={g}>
+                        <h2 className="border-b border-muted bg-canvas px-4 py-2.5 text-xs font-extrabold uppercase tracking-wide text-ink-muted sm:px-5">{g}</h2>
+                        <ul>
+                          {dayRows.map((item) => {
+                            const action = actionOf(item, n.chairOf);
+                            return (
+                              <li key={item.id}>
+                                <NotificationCard
+                                  item={item}
+                                  action={action}
+                                  audience={audienceOf(item, n.chairOf)}
+                                  busy={n.markingAll || n.pending.has(item.id)}
+                                  onAction={() => { if (action) void act(item, action); }}
+                                  onViewEmail={() => { void n.markRead(item.id); setOpenEmail(item); }}
+                                  onToggleRead={() => { void (item.read ? n.markUnread(item.id) : n.markRead(item.id)); }}
+                                  onDismiss={() => n.dismiss(item.id)}
+                                />
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    ))}
+                  </>
+                );
+              }}
+            </ScrollList>
           </section>
 
           <aside className={`flex flex-col gap-4 ${STICKY_SIDE_XL}`}>
@@ -263,5 +256,36 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
       </div>
       <EmailViewer item={openEmail} onClose={() => setOpenEmail(null)} />
     </>
+  );
+}
+
+/** The list's rows 20 at a time while you scroll. At the end of what is loaded, the older notifications are read from the server and the list simply
+ *  carries on: there are no pages and no button to press (the line at the end is also a button, for keyboards and for a read that failed). */
+function ScrollList<T>({ rows, resetKey, hasOlder, loadingOlder, loadOlder, children }: { rows: T[]; resetKey: string; hasOlder: boolean; loadingOlder: boolean; loadOlder: () => Promise<void>; children: (rows: T[]) => ReactNode }) {
+  const paging = useScrollPaging(rows, resetKey, ROWS_PER_STEP);
+  const more = () => {
+    if (paging.hasMore) paging.more();
+    else void loadOlder().then(() => paging.more());
+  };
+  return (
+    <>
+      {children(paging.rows)}
+      <ListScrollEnd paging={{ shown: paging.shown, total: paging.total, hasMore: paging.hasMore || hasOlder, more, busy: loadingOlder }} noun={paging.total === 1 ? "notification" : "notifications"} />
+    </>
+  );
+}
+
+/** The way back. Account-wide Notifications page: always My Conferences. A conference's own Updates page: the page of that conference this tab had open before
+ *  (none known = no link, the menu and breadcrumb are there). Read after the page is drawn, because the page it came from is only known in the browser. */
+function BackLink({ scope }: { scope?: { slug: string; role: string } }) {
+  const [href, setHref] = useState<string | null>(null);
+  useEffect(() => { setHref(scope ? lastConferencePage(scope.slug, scope.role) : "/dashboard"); }, [scope?.slug, scope?.role]); // eslint-disable-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
+  if (!href) return null;
+  return (
+    <div className="px-4 pt-4 sm:px-8 sm:pt-3">
+      <Link href={href} className="inline-flex items-center gap-1.5 text-[0.8125rem] font-bold text-primary hover:underline">
+        <ArrowLeft size="0.875rem" aria-hidden="true" /> {scope ? "Back to previous page" : "Back to My Conferences"}
+      </Link>
+    </div>
   );
 }

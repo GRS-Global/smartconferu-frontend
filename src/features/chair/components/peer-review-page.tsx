@@ -110,7 +110,8 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   // The Overview links here with ?filter=<bucket> (needs, waiting, ready, decided, all).
   const asked = useSearchParams().get("filter");
   // The view is kept for this tab: coming back from a paper lands on the same filter, search and sort (the prototype's saved view).
-  const [saved] = useState(() => readPeerReviewView(slug));
+  // A link from the Dashboard (?filter=) opens the bucket clean: a track / search / score filter left from an earlier visit would hide papers the Dashboard just counted.
+  const [saved] = useState(() => (PR_FILTERS.some((x) => x.key === asked) ? null : readPeerReviewView(slug)));
   const [filter, setFilter] = useState(PR_FILTERS.some((x) => x.key === asked) ? (asked as string) : PR_FILTERS.some((x) => x.key === saved?.filter) ? (saved?.filter as string) : "all");
   const [track, setTrack] = useState(saved?.track || "all");
   const [f, setF] = useState({ id: saved?.idq || "", title: saved?.query || "", reviewers: saved?.rv || "all", due: saved?.du || "all", score: saved?.sc || "all", decision: saved?.dc || "all" });

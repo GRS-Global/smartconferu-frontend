@@ -84,6 +84,7 @@ export const CHAIR_MENU: MenuItem[] = live([
   },
   { key: "flyer", label: "Speaker Flyer", icon: ImageIcon, app: (s) => `/chair/${e(s)}/flyer` },
   { key: "analytics", label: "Analytics", icon: BarChart3, app: (s) => `/chair/${e(s)}/analytics` },
+  { key: "updates", label: "Updates", icon: Bell, app: (s) => `/chair/${e(s)}/updates` },
   {
     key: "settings", label: "Conference Settings", icon: Settings,
     children: [

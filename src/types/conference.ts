@@ -55,6 +55,8 @@ export interface ChairCounts {
   received: number;
   accepted: number;
   rejected: number;
+  /** Papers with a decision of any kind (accept, reject, revise ...), when the source counts them (the own backend). */
+  decided?: number;
   withdrawn: number;
   registered: number;
 }

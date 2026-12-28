@@ -3,6 +3,8 @@
 import { Bell } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
+import { rememberConferencePage } from "../last-conference";
 import { useUnreadCount } from "../notifications-context";
 
 const safeDecode = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
@@ -12,12 +14,14 @@ const safeDecode = (s: string) => { try { return decodeURIComponent(s); } catch 
 export function NotificationBell() {
   const { unread: total, unreadIn } = useUnreadCount();
   const pathname = usePathname();
-  // Inside a conference as author / reviewer (/author/<slug>/…, /reviewer/<slug>/…) the bell opens that conference's Updates,
+  // The bell is on every page: it keeps the last conference page of this tab, so the Notifications page can lead back to it.
+  useEffect(() => { rememberConferencePage(pathname, window.location.search); }, [pathname]);
+  // Inside a conference as author / reviewer / chair (/author/<slug>/…, /reviewer/<slug>/…, /chair/<slug>/…) the bell opens that conference's Updates,
   // with the sidebar, as the prototype does; everywhere else it is the global Notifications page.
-  const inConference = /^\/(author|reviewer)\/([^/]+)/.exec(pathname);
+  const inConference = /^\/(author|reviewer|chair)\/([^/]+)/.exec(pathname);
   const href = inConference ? `/${inConference[1]}/${inConference[2]}/updates` : "/notifications";
   // ...and counts only that conference's notifications for that role.
-  const unread = inConference ? unreadIn(safeDecode(inConference[2]), inConference[1] as "author" | "reviewer") : total;
+  const unread = inConference ? unreadIn(safeDecode(inConference[2]), inConference[1] as "author" | "reviewer" | "chair") : total;
   const label = unread ? `Notifications, ${unread} unread` : "Notifications";
   return (
     <Link

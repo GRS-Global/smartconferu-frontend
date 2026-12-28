@@ -277,7 +277,7 @@ export function buildDashboardRows(source: DashboardSource, today: Date): Dashbo
       const acc = counted ? counted.accepted : open.filter((p) => p.decision === "accepted").length;
       const rej = counted ? counted.rejected : open.filter((p) => p.decision === "rejected").length;
       const figures = {
-        received, accepted: acc, rejected: rej, undecided: received - withdrawn - acc - rej,
+        received, accepted: acc, rejected: rej, undecided: received - withdrawn - (counted?.decided ?? acc + rej),
         withdrawn, registrations: counted ? counted.registered : open.filter((p) => p.registered).length,
       };
       chair = { ...figures, next: chairNext(conf, figures) };

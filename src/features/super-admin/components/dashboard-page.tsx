@@ -80,18 +80,19 @@ export function DashboardPage() {
   const endingWeek = overview.endingThisWeek;
   const nextEnding = expiring.find((c) => c.left <= 7);
   const stageCount = overview.stages as Record<StageKey, number>;
+  const stageTotal = Object.values(stageCount).reduce((a, b) => a + b, 0);
   const biggestStage = Math.max(1, ...Object.values(stageCount));
   const topFee = f?.fees.byCurrency[0];
 
   const attention = [
     { n: late.length, title: `Past the ${SLA_DAYS}-day promise`, note: late[0] ? `Oldest: ${late[0].acronym}, ${waitingLabel(late[0].since).toLowerCase()}` : "Every request is inside the limit", href: late[0]?.href, bg: late.length ? "#FEE2E2" : "#DCFCE7", fg: late.length ? "#B91C1C" : "#166534" },
-    { n: pending.length, title: "Waiting for a decision", note: `${QUEUE_KEYS.length} queues · ${mine.length} assigned to you`, href: pending[0]?.href, bg: "#FEF3C7", fg: "#92400E" },
-    { n: endingWeek, title: "Licenses end this week", note: nextEnding ? `Next: ${nextEnding.acronym}` : "None in the next 7 days", href: "/super-admin/conferences", bg: "#EDE9FE", fg: "#5B21B6" },
+    { n: pending.length, title: "Waiting for a decision", note: `${QUEUE_KEYS.length} queues · ${mine.length} assigned to you · opens the oldest`, href: pending[0]?.href, bg: "#FEF3C7", fg: "#92400E" },
+    { n: endingWeek, title: "Licenses end this week", note: nextEnding ? `Next: ${nextEnding.acronym}` : "None in the next 7 days", href: "/super-admin/conferences?group=live&license=week", bg: "#EDE9FE", fg: "#5B21B6" },
     { n: f?.emails.failed ?? 0, title: `Emails failed (${days === 365 ? "a year" : `${days} days`})`, note: f ? `${num(f.emails.sent)} sent · ${num(f.emails.waiting)} waiting` : "…", href: undefined, bg: f?.emails.failed ? "#FFEDD5" : "#F1F2F6", fg: f?.emails.failed ? "#9A3412" : "#374151" },
   ];
 
   const kpis = [
-    { label: "Live conferences", value: num(overview.live), trend: <span className="sa-trend-flat">{overview.onTrial} on trial</span>, note: `${waitingApproval} waiting approval`, href: "/super-admin/conferences" },
+    { label: "Live conferences", value: num(overview.live), trend: <span className="sa-trend-flat">{overview.onTrial} on trial</span>, note: `${waitingApproval} waiting approval`, href: "/super-admin/conferences?group=live" },
     { label: "Registered users", value: f ? num(f.users.total) : "…", trend: f ? <Trend c={f.users.joined} noun="new" days={days} /> : null, note: f ? `${num(f.users.signedIn)} signed in · ${num(f.users.verified)} verified` : "", href: "/super-admin/users" },
     { label: "Papers submitted", value: f ? num(f.papers.total) : "…", trend: f ? <Trend c={f.papers.submitted} noun="papers" days={days} /> : null, note: f ? `${num(f.papers.withdrawn)} withdrawn · ${num(f.papers.drafts)} drafts` : "", href: "/super-admin/conferences" },
     { label: "Reviews done", value: f ? num(f.reviews.total) : "…", trend: f ? <Trend c={f.reviews.submitted} noun="reviews" days={days} /> : null, note: f ? `${f.reviews.onTimePercent === null ? "No due dates yet" : `${f.reviews.onTimePercent}% on time`} · ${f.reviews.perPaper} per paper` : "", href: undefined },
@@ -191,7 +192,7 @@ export function DashboardPage() {
 
       <div className="grid gap-5 lg:grid-cols-3">
         <Card>
-          <CardTitle title="Where conferences are" subtitle={`${overview.live} live conference${overview.live === 1 ? "" : "s"}, by their dates`} />
+          <CardTitle title="Where conferences are" subtitle={`${stageTotal} conference${stageTotal === 1 ? "" : "s"} with a running license, by their dates`} />
           <ul className="flex flex-col gap-3">
             {STAGES.map((s) => (
               <li key={s.key}>

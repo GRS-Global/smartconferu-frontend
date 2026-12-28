@@ -215,23 +215,32 @@ export function useNotifications(range: DayRange = NO_RANGE) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `unread.setUnread` is stable
   }, [unread.setUnread]);
 
-  /** Reads the next page of older notifications and emails (the ones that have more). */
-  const loadOlder = useCallback(async () => {
+  /** Reads the next page of older notifications and emails (the ones that have more). With `wanted` (what the page is showing right now: its conference,
+   *  tab ...) it keeps reading older pages until `want` rows that match have come, or nothing older is left: a conference's Updates page would otherwise read
+   *  a page of other conferences' rows, find nothing new to show and look as if the read had failed. */
+  const loadOlder = useCallback(async (wanted?: (n: AppNotification) => boolean, want = 20) => {
     if (loadingOlder || (older.notifications === null && older.emails === null)) return;
     setLoadingOlder(true);
     setActionError("");
     try {
       const service = await getNotificationService();
-      const [n, m] = await Promise.all([
-        older.notifications !== null && service.listPage ? service.listPage(older.notifications, range) : Promise.resolve(null),
-        older.emails !== null && service.listEmailsPage ? service.listEmailsPage(older.emails, range) : Promise.resolve(null),
-      ]);
+      let cursor = older;
+      const fresh: AppNotification[] = [];
+      for (let reads = 0; reads < 30; reads += 1) { // 30 pages of 100 at most in one go
+        const [n, m] = await Promise.all([
+          cursor.notifications !== null && service.listPage ? service.listPage(cursor.notifications, range) : Promise.resolve(null),
+          cursor.emails !== null && service.listEmailsPage ? service.listEmailsPage(cursor.emails, range) : Promise.resolve(null),
+        ]);
+        fresh.push(...(n?.items ?? []), ...(m?.items ?? []));
+        cursor = { notifications: n ? n.next : cursor.notifications, emails: m ? m.next : cursor.emails };
+        if (!wanted || (cursor.notifications === null && cursor.emails === null) || fresh.filter(wanted).length >= want) break;
+      }
       setState((s) => {
         if (s.status !== "ready") return s;
         const have = new Set(s.items.map((x) => x.id));
-        return { status: "ready", items: [...s.items, ...[...(n?.items ?? []), ...(m?.items ?? [])].filter((x) => !have.has(x.id))] };
+        return { status: "ready", items: [...s.items, ...fresh.filter((x) => !have.has(x.id))] };
       });
-      setOlder({ notifications: n ? n.next : older.notifications, emails: m ? m.next : older.emails });
+      setOlder(cursor);
     } catch (e) {
       if (!sessionEnded(e)) setActionError(updateFailure(e, "load older notifications"));
     } finally {
