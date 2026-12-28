@@ -55,7 +55,7 @@ export const COLUMNS: ListColumn[] = [
     key: "title", group: "submission", label: "Title", defaultOn: true, pinned: true,
     render: (p) => (
       <div className="min-w-0">
-        <div className="text-[0.8125rem] font-bold leading-snug text-navy">{p.title}</div>
+        <div className="cut text-[0.8125rem] font-bold leading-snug text-navy">{p.title}</div>
         <div className="mt-0.5 truncate text-[0.7188rem] text-ink-muted">{p.authors.map((a) => a.name).join(", ")}</div>
         {p.authors.some((a) => a.corresponding && !a.hasAccount) && <div title="The paper is linked to this author when they register with the email on the paper" className="mt-1 inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-warning-ink">Awaiting author account</div>}
       </div>
@@ -143,7 +143,7 @@ export const DEFAULT_COLUMNS = COLUMNS.filter((c) => c.defaultOn).map((c) => c.k
 /** Column widths in rem (the table is fixed-layout: the same widths for every filter and page of the list, and the table never scrolls sideways at the default columns).
  *  The Title column takes whatever is left (never under TITLE_MIN_REM); a long column title wraps to two lines instead of widening its column. */
 export const COLUMN_REM: Record<string, number> = {
-  id: 5, track: 7, type: 9.5, status: 8, submittedAt: 7, updatedAt: 7, file: 7, authors: 12, corresponding: 10, email: 12, affiliation: 12,
+  id: 5.5, track: 7, type: 9.5, status: 8, submittedAt: 7, updatedAt: 7, file: 7, authors: 12, corresponding: 10, email: 12, affiliation: 12,
   authorCount: 6, reviewProgress: 8, avgScore: 6.5, reviewers: 11, decision: 8, payment: 6.5, attendance: 7.5, presenter: 8,
 };
 export const TITLE_MIN_REM = 12;

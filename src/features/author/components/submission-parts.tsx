@@ -232,16 +232,16 @@ export function SubmissionsTable({ rows }: { rows: SubmissionRow[] }) {
             return (
               <tr key={sub.dbId} onClick={() => { if (href) router.push(href); }} className={`border-b border-muted transition-colors ${href ? "cursor-pointer" : ""} ${i % 2 ? "ui-row-alt" : ""}`}>
                 <td className="whitespace-nowrap px-4 py-3.5 align-top font-extrabold tabular-nums text-navy">{paperNo(sub.id)}</td>
-                <td className="min-w-[16.25rem] px-4 py-3.5 align-top">
-                  <div className="font-bold leading-snug text-navy">{href ? <Link href={href} className="hover:text-primary">{sub.title}</Link> : sub.title}</div>
+                <td className="w-full min-w-[16.25rem] max-w-0 px-4 py-3.5 align-top">
+                  <div className="cut font-bold leading-snug text-navy">{href ? <Link href={href} className="hover:text-primary">{sub.title}</Link> : sub.title}</div>
                   <AuthorLine authors={sub.authors} compact />
                 </td>
                 <td className="whitespace-nowrap px-4 py-3.5 align-top text-ink-soft">{sub.presentationType || "—"}</td>
-                <td className="px-4 py-3.5 align-top text-ink-soft">{sub.track || "—"}</td>
+                <td className="min-w-[9rem] px-4 py-3.5 align-top text-ink-soft">{sub.track || "—"}</td>
                 <td className="whitespace-nowrap px-4 py-3.5 align-top text-ink-soft">{sub.submittedAt || "Not sent yet"}</td>
                 <td className="whitespace-nowrap px-4 py-3.5 align-top text-ink-soft">{sub.lastUpdate || "—"}</td>
                 <td className="px-4 py-3.5 text-center align-top"><StatusPill status={status} /></td>
-                <td style={{ color: step.tone }} className="px-4 py-3.5 align-top font-bold">{step.label}</td>
+                <td style={{ color: step.tone }} className="min-w-[10rem] px-4 py-3.5 align-top font-bold">{step.label}</td>
                 <td className="px-3 py-3.5 align-top"><ChevronRight size="1rem" aria-hidden="true" className="text-line-strong" /></td>
               </tr>
             );

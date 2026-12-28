@@ -139,7 +139,7 @@ export function ExplorerDesign({ listing: l }: { listing: Listing }) {
               <div className="flex flex-wrap items-center gap-2.5 text-base">
                 <button type="button" onClick={() => { setSheetOpen(true); sheet.current?.showModal(); }} className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-[#8b99b5] px-4 font-bold lg:hidden"><SlidersHorizontal size="1.125rem" aria-hidden="true" />Filters{inUse > 0 && ` (${inUse})`}</button>
                 <label className="flex items-center gap-2"><span className="max-sm:sr-only">Sort by</span>
-                  <select value={l.sort} onChange={(e) => l.setSort(e.target.value as Listing["sort"])} className="h-11 cursor-pointer rounded-[10px] border border-[#8b99b5] bg-white px-3 font-bold">
+                  <select value={l.sort} onChange={(e) => l.setSort(e.target.value as Listing["sort"])} className="h-11 w-44 cursor-pointer rounded-[10px] border border-[#8b99b5] bg-white px-3 font-bold">
                     <option value="deadline">Closing first</option><option value="event">Happening first</option><option value="new">Newest listing</option>
                   </select>
                 </label>

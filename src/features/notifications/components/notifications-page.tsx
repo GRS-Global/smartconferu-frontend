@@ -178,7 +178,7 @@ export function NotificationsPage({ scope }: { scope?: { slug: string; role: "au
           {!scope && conferences.length > 1 && (
             <label className="flex items-center gap-2 text-[0.8125rem] font-semibold text-ink-soft">
               Conference
-              <select value={activeConference} onChange={(e) => { setConference(e.target.value); }} className="rounded-lg border border-line bg-white px-2.5 py-2 text-[0.8125rem] text-ink outline-none focus:border-primary">
+              <select value={activeConference} onChange={(e) => { setConference(e.target.value); }} className="w-52 max-w-full rounded-lg border border-line bg-white px-2.5 py-2 text-[0.8125rem] text-ink outline-none focus:border-primary">
                 <option value="all">All conferences</option>
                 {conferences.map(([slug, acronym]) => <option key={slug} value={slug}>{acronym}</option>)}
               </select>

@@ -42,7 +42,7 @@ function ActionBadge({ action }: { action: string }) {
 
 function Select({ value, onChange, options, all, label }: { value: string; onChange: (v: string) => void; options: string[]; all: string; label: string }) {
   return (
-    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} style={{ border: "1px solid var(--border)" }} className="min-w-0 max-w-full cursor-pointer truncate rounded-lg bg-canvas px-3 py-2 text-xs font-semibold text-ink outline-none">
+    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} style={{ border: "1px solid var(--border)" }} className="w-48 min-w-0 max-w-full cursor-pointer truncate rounded-lg bg-canvas px-3 py-2 text-xs font-semibold text-ink outline-none">
       <option value="all">{all}</option>
       {options.map((o) => <option key={o} value={o}>{o}</option>)}
     </select>

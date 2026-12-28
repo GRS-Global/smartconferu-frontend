@@ -78,7 +78,7 @@ export function AtlasDesign({ listing: l }: { listing: Listing }) {
           <div className="flex items-center justify-between gap-4 px-3 pb-2 text-[0.9375rem]">
             <span aria-live="polite"><b>{l.shown.length}</b> {l.shown.length === 1 ? "call" : "calls"}</span>
             <label className="flex items-center gap-2">Sort by
-              <select value={l.sort} onChange={(e) => l.setSort(e.target.value as Listing["sort"])} className="h-11 cursor-pointer rounded-full border border-[#86a9ad] bg-transparent px-3 font-semibold">
+              <select value={l.sort} onChange={(e) => l.setSort(e.target.value as Listing["sort"])} className="h-11 w-44 cursor-pointer rounded-full border border-[#86a9ad] bg-transparent px-3 font-semibold">
                 <option value="deadline">Closing first</option><option value="event">Happening first</option><option value="new">Newest listing</option>
               </select>
             </label>

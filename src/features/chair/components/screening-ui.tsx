@@ -119,11 +119,11 @@ export function IdCell({ paper, n, latest, count, open, onToggle, onOpenCheck, o
   );
 }
 
-/** Title in up to two lines; click it to open the submission's details page. Reading the PDF and downloading it have their own links. */
-export function TitleCell({ paper, latest, onOpenDetails, onOpenPdf, onDownload, onOpenCheck, checkTitle = "Everything about this paper's initial check", checkLabel = "Check details", detailsTitle = "Open the submission details" }: { detailsTitle?: string; paper: ChairPaper; latest: boolean; onOpenDetails: () => void; onOpenPdf: () => void; onDownload: () => void; onOpenCheck?: (() => void) | null; checkTitle?: string; checkLabel?: string }) {
+/** Title on one line (all of it on hover); click it to open the submission's details page. Reading the PDF and downloading it have their own links. */
+export function TitleCell({ paper, latest, onOpenDetails, onOpenPdf, onDownload, onOpenCheck, checkTitle = "Everything about this paper's initial check", checkLabel = "Check details" }: { paper: ChairPaper; latest: boolean; onOpenDetails: () => void; onOpenPdf: () => void; onDownload: () => void; onOpenCheck?: (() => void) | null; checkTitle?: string; checkLabel?: string }) {
   return (
     <div className="min-w-0">
-      <button type="button" onClick={onOpenDetails} title={`${paper.title}\n${detailsTitle}`} style={{ color: latest ? "var(--ink)" : "var(--ink-muted)" }} className="cursor-pointer text-left text-[0.8438rem] font-semibold leading-snug underline-offset-2 hover:text-primary hover:underline">{paper.title}</button>
+      <button type="button" onClick={onOpenDetails} style={{ color: latest ? "var(--ink)" : "var(--ink-muted)" }} className="cut cursor-pointer text-left text-[0.8438rem] font-semibold leading-snug underline-offset-2 hover:text-primary hover:underline">{paper.title}</button>
       <div className="mt-1 flex items-center gap-1">
         <button type="button" onClick={onOpenPdf} aria-label="View PDF" title="View PDF" className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-primary-soft hover:text-primary"><Eye size="0.875rem" aria-hidden="true" /></button>
         <button type="button" onClick={onDownload} aria-label="Download paper" title="Download paper" className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-primary-soft hover:text-primary"><Download size="0.875rem" aria-hidden="true" /></button>

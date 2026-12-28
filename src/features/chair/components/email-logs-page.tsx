@@ -24,7 +24,7 @@ const CARD = { border: "1px solid var(--border)", boxShadow: "var(--shadow-card)
 const PAGE = 8;
 const CSP = "default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'";
 
-const SELECT = "cursor-pointer rounded-lg border border-line bg-canvas px-3 py-2 text-xs font-semibold text-ink outline-none";
+const SELECT = "w-48 max-w-full cursor-pointer rounded-lg border border-line bg-canvas px-3 py-2 text-xs font-semibold text-ink outline-none";
 const DATE_BOX = "rounded-lg border border-line bg-canvas px-2.5 py-2 text-xs outline-none";
 /** A recipient list as one cell: the first person and "+n" for the rest, "—" when there is none (the prototype's EmailRecipientCell). */
 function Recipients({ list }: { list: Array<{ name: string; email: string }> }) {

@@ -488,8 +488,10 @@ export function FilterTile({ label, n, note, active, onClick }: { label: string;
 
 /** A dropdown filter; violet while it narrows the list. The first option is "everything". */
 export function SelectFilter<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: [T, string][] }) {
+  // As wide as its longest option, so the filter row does not move when another one is picked.
+  const longest = Math.max(...options.map(([, l]) => l.length));
   return (
-    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)} className={`sa-select ${value !== options[0]?.[0] ? "on" : ""}`}>
+    <select style={{ width: `calc(${longest}ch * 0.92 + 3rem)`, maxWidth: "100%" }} aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)} className={`sa-select ${value !== options[0]?.[0] ? "on" : ""}`}>
       {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
     </select>
   );
