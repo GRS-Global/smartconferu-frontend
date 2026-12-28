@@ -431,11 +431,11 @@ export function ChairOverviewPage({ slug }: { slug: string }) {
 
         <div className="grid grid-cols-1 items-start gap-6 sm:gap-4 xl:grid-cols-3">
           <div className="space-y-6 sm:space-y-4 xl:col-span-2">
-            <Panel title="Submission pipeline" sub="Where each submitted paper is now: Initial check → Plagiarism check → Review → Decision → Accepted (then registered when the fee is paid or waived).">
+            <Panel title="Submission pipeline" sub="Where each submitted paper is now: Initial check → Plagiarism check → Review → Accepted, or Rejected / Revision (Accepted papers are then registered when the fee is paid or waived).">
               {dash.submitted === 0 ? <p className="text-sm text-ink-faint">No submissions yet.</p> : (
                 <div className="space-y-3">
                   {[{ label: "Submitted", value: dash.submitted, color: "var(--navy)" }, ...CHAIR_STAGES.map((st) => ({ label: st.key === "registration" ? "Accepted" : st.label, value: stageCounts[st.key] ?? 0, color: st.color }))].map((r) => (
-                    <div key={r.label} className="flex items-center gap-3"><div className="w-28 shrink-0 text-xs font-semibold text-ink-muted">{r.label}</div><div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full" style={{ width: `${(r.value / dash.submitted) * 100}%`, background: r.color }} /></div><div className="w-6 shrink-0 text-right text-xs font-bold text-ink">{r.value}</div></div>
+                    <div key={r.label} className="flex items-center gap-3"><div className="w-36 shrink-0 text-xs font-semibold text-ink-muted">{r.label}</div><div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full" style={{ width: `${(r.value / dash.submitted) * 100}%`, background: r.color }} /></div><div className="w-6 shrink-0 text-right text-xs font-bold text-ink">{r.value}</div></div>
                   ))}
                   <p className="border-t border-line pt-2.5 text-xs text-ink-muted"><b className="text-navy">{dash.registered}</b> of <b className="text-navy">{stageCounts.registration ?? 0}</b> accepted papers are registered (fee paid or waived).</p>
                 </div>

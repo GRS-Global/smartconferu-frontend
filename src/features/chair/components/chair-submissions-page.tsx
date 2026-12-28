@@ -40,7 +40,7 @@ const STAT_CARDS: Array<{ key: QuickKey; label: string; icon: LucideIcon; color:
   { key: "initial", label: "Initial check", icon: ShieldCheck, color: "var(--primary)" },
   { key: "plagiarism", label: "Plagiarism check", icon: ShieldCheck, color: "#0369A1" },
   { key: "review", label: "Review", icon: Clock, color: "var(--warning-ink)" },
-  { key: "decision", label: "Decision", icon: Check, color: "#7C3AED" },
+  { key: "decision", label: "Rejected / Revision", icon: Check, color: "#7C3AED" },
   { key: "registration", label: "Registration", icon: Ticket, color: "var(--success-ink)" },
   { key: "withdrawn", label: "Withdrawn", icon: XCircle, color: "var(--danger-ink)" },
 ];
