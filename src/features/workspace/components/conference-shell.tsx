@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, ChevronRight, HelpCircle, Lock, Menu as MenuIcon, Pin, PinOff, Sparkles, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, ChevronRight, HelpCircle, Lock, Menu as MenuIcon, PanelLeftClose, Pin, Sparkles, type LucideIcon } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -18,6 +19,8 @@ import { SOON, SOON_ORDER, MENUS, hrefOf, roleLanding, type MenuItem } from "../
 /* The frame of a conference workspace (the prototype's Sidebar + ConferenceShell): the conference's menu on the left, the page on
    the right. One component for the Author, Reviewer and Chair workspaces; each has its own menu (features/workspace/menus.ts).
    Below lg the menu folds behind a "conference menu" bar; on desktop it is a slim rail, or stays open beside the page when the person keeps it open (kept in this browser).
+   On desktop the menu takes the full height of the window and the top bar starts to its right (useWorkspaceChrome); the Smartconferu logo, which the top bar
+   shows elsewhere, is at the top of the menu (its symbol alone on the rail). The rows are compact and one group is open at a time, so the menu fits without a scrollbar.
    Entries for screens that are not ported yet open the same page in the prototype. A menu group (Submissions, Peer Review …)
    opens when one of its pages is the current one. The chair's setup lock (the menu stays shut except Conference Settings until the required setup is done) and the guided tour are part of it, from features/tour. */
 
@@ -56,6 +59,14 @@ const setPinned = (v: boolean) => {
   notifyCollapsed();
 };
 
+/** Tells the top bar how much room the menu takes on desktop (the rules for html[data-workspace] in globals.css). An effect and not a :has() rule, because pages kept in the background stay in the document. */
+function useWorkspaceChrome(menu: "rail" | "open") {
+  useLayoutEffect(() => {
+    document.documentElement.dataset.workspace = menu;
+    return () => { delete document.documentElement.dataset.workspace; };
+  }, [menu]);
+}
+
 /** Initials tile standing in for a conference logo ("ICTCS 2026" → "IC"). */
 export function ConferenceMonogram({ acronym, size = 40, logoUrl, onTint = false }: { acronym: string; size?: number; /** The conference's own logo, when it has one (drawn instead of the initials). */ logoUrl?: string; /** On a tinted banner the tile is white. */ onTint?: boolean }) {
   const initials = acronym.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || "C";
@@ -82,15 +93,17 @@ function useOutsideClose(open: boolean, close: () => void) {
   return ref;
 }
 
-function RoleSwitcher({ roles, active, slug }: { roles: ConferenceRole[]; active: WorkspaceRole; slug: string }) {
+function RoleSwitcher({ roles, active, slug, compact }: { roles: ConferenceRole[]; active: WorkspaceRole; slug: string; compact: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useOutsideClose(open, () => setOpen(false));
-  const box = "w-full flex items-center rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-xs font-semibold text-ink-soft";
-  if (roles.length <= 1) return <div className={box}>Viewing as <span className="ml-1 font-bold text-navy">{ROLE_LABEL[active]}</span></div>;
+  const box = "flex h-8 w-full items-center whitespace-nowrap rounded-lg border border-line bg-white px-2.5 text-xs font-semibold text-ink-soft";
+  // Beside "Switch conference" only the role's name fits; alone on the row it says "Viewing as".
+  const label = <span className="font-bold text-navy">{ROLE_LABEL[active]}</span>;
+  if (roles.length <= 1) return <div title={`Viewing as ${ROLE_LABEL[active]}`} className={compact ? "shrink-0" : "flex-1"}><div className={box}>{compact ? <span className="sr-only">Viewing as </span> : <span className="mr-1">Viewing as</span>}{label}</div></div>;
   return (
-    <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} className={`${box} justify-between gap-1.5 transition-colors hover:border-primary-soft-border`}>
-        <span>Viewing as <span className="font-bold text-navy">{ROLE_LABEL[active]}</span></span>
+    <div ref={ref} className={`relative ${compact ? "shrink-0" : "flex-1"}`}>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} title={`Viewing as ${ROLE_LABEL[active]} — switch role`} className={`${box} justify-between gap-1.5 transition-colors hover:border-primary-soft-border`}>
+        <span><span className={compact ? "sr-only" : undefined}>Viewing as </span>{label}</span>
         <ChevronDown size="0.8125rem" aria-hidden="true" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
@@ -116,13 +129,13 @@ function ConferenceSwitcher({ others, role }: { others: Conference[]; role: Work
   const ref = useOutsideClose(open, () => setOpen(false));
   if (!others.length) return null;
   return (
-    <div ref={ref} className="relative mt-2">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open} className="flex w-full items-center justify-between gap-1.5 rounded-lg border border-primary-soft-border bg-primary-soft px-2.5 py-1.5 text-xs font-bold text-primary-hover transition hover:brightness-95">
+    <div ref={ref} className="relative min-w-0 flex-1">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open} className="flex h-8 w-full items-center justify-between gap-1 whitespace-nowrap rounded-lg border border-primary-soft-border bg-primary-soft px-2 text-xs font-bold text-primary-hover transition hover:brightness-95">
         <span className="inline-flex items-center gap-1.5"><ArrowLeftRight size="0.8125rem" aria-hidden="true" /> Switch conference</span>
         <ChevronDown size="0.8125rem" aria-hidden="true" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <ul role="listbox" aria-label="Your conferences" className="absolute z-30 mt-1.5 max-h-72 w-full min-w-[15rem] overflow-y-auto rounded-xl border border-line bg-white p-1 shadow-pop">
+        <ul role="listbox" aria-label="Your conferences" className="absolute right-0 z-30 mt-1.5 max-h-72 w-full min-w-[15rem] overflow-y-auto rounded-xl border border-line bg-white p-1 shadow-pop">
           <li className="list-none border-b border-muted px-3 py-2 text-xs font-semibold text-ink-faint">Your conferences as {ROLE_LABEL[role].toLowerCase()}</li>
           {others.map((c) => {
             const { href, external } = roleLanding(c.id, role);
@@ -233,10 +246,14 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
   // Everything not available yet (switched off in lib/config.ts, or announced only) is listed together at the bottom, under "Coming soon".
   const menuItems = items.filter((i) => !i.soon);
   const soonEntries: Array<{ key?: string; label: string; icon: LucideIcon }> = [...items.filter((i) => i.soon).map((i) => ({ key: i.key, label: i.label, icon: i.icon as LucideIcon })), ...SOON[role]].sort((a, b) => { const rank = (k?: string) => { const i = SOON_ORDER.indexOf(k ?? ""); return i < 0 ? SOON_ORDER.length : i; }; return rank(a.key) - rank(b.key); });
-  // Groups start open when one of their pages is the current one; the person can fold or open any group afterwards.
-  const [toggled, setToggled] = useState<Record<string, boolean>>({});
-  const groupOpen = (item: MenuItem) => toggled[item.key] ?? groupOn(active, item);
-  const toggle = (item: MenuItem) => setToggled((t) => ({ ...t, [item.key]: !groupOpen(item) }));
+  // One group is open at a time, so the menu stays short enough to show without scrolling: the current page's group at first (undefined), then the one the person opens (null: none).
+  const [openKey, setOpenKey] = useState<string | null | undefined>(undefined);
+  const groupOpen = (item: MenuItem) => (openKey === undefined ? groupOn(active, item) : openKey === item.key);
+  const toggle = (item: MenuItem, el: HTMLElement) => {
+    setOpenKey(groupOpen(item) ? null : item.key);
+    // On a very short window the list still scrolls: bring the pages of the opened group into view.
+    requestAnimationFrame(() => el.parentElement?.scrollIntoView({ block: "nearest" }));
+  };
 
   // The guided tour points at menu items: it asks the shell to open a group, bring a hidden menu back, or open the drawer on a small screen. When it ends or is paused, the menu goes back to how the person had it.
   const drawerByTour = useRef(false);
@@ -255,7 +272,7 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   useEffect(() => {
-    const openGroup = (e: Event) => { const key = (e as CustomEvent<string>).detail; setToggled((t) => ({ ...t, [key]: true })); };
+    const openGroup = (e: Event) => { const key = (e as CustomEvent<string>).detail; setOpenKey(key); };
     const expand = () => { openForTour = tourSlug; notifyCollapsed(); };
     const openDrawer = () => { drawerByTour.current = true; setSideOpen(true); };
     const closeDrawer = () => { drawerByTour.current = false; setSideOpen(false); tourOnPage.current = true; setBarAway(true); };
@@ -293,6 +310,7 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
   })();
   const roleName = ROLE_LABEL[role];
   const rail = collapsed && !sideOpen;
+  useWorkspaceChrome(collapsed ? "rail" : "open");
   // The mouse on the rail (or tabbing into its icons, or tapping a group) opens the full menu over the page; leaving it closes the menu again.
   const [hover, setHover] = useState(false);
   if (hover && !rail) setHover(false); // the rail is gone without a mouse-leave: it must not come back with the menu already open over it
@@ -337,20 +355,30 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
   }, [hover]);
   // Rail and menu have their own keys: were one turned into the other, the browser would report the mouse as still over the narrow rail after "Hide menu".
   // On a short screen (a phone or tablet on its side) the whole panel scrolls: the list alone would be a few pixels high.
+  // The height left over once the whole menu fits with its longest group (Conference Settings) open, 53rem, or 60rem with the setup card. The rows and icons share it, so the
+  // menu is roomy on a tall window and tightens on a short one instead of scrolling. It does not depend on which group is open, so the rows never change size on a click.
+  const menuRoom = { "--menu-room": `clamp(0rem, 100dvh - ${locked ? 60 : 53}rem, 12rem)` } as React.CSSProperties;
   const fullMenu = (flyout: boolean) => (
-    <div key="menu" id={flyout ? undefined : "conference-sidebar"} style={PANEL} className={flyout ? "flex h-[calc(100dvh-4rem)] w-72 flex-col shadow-2xl [@media(max-height:640px)]:overflow-y-auto" : `h-[calc(100dvh-4rem)] w-72 max-w-[86vw] shrink-0 flex-col overscroll-contain [@media(max-height:640px)]:overflow-y-auto lg:sticky lg:top-16 lg:z-auto lg:flex lg:shadow-none ${sideOpen ? "fixed left-0 top-16 z-40 flex shadow-2xl" : "hidden"}`}>
-      <div className="relative z-20 px-4 pb-2 pt-4">
-        <div className="rounded-2xl border border-[#E7E2F5] bg-white px-4 pb-3.5 pt-4 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
-          <div className="mb-3 flex items-center gap-3">
-            <ConferenceMonogram acronym={conference.acronym} size={40} logoUrl={conference.logoUrl} />
-            <div className="min-w-0">
-              <div className="truncate text-[0.9375rem] font-extrabold leading-tight tracking-tight text-navy">{conference.acronym}</div>
-              <div className="line-clamp-2 text-xs leading-snug text-ink-muted" title={conference.name}>{conference.name}</div>
-            </div>
-          </div>
-          <RoleSwitcher roles={roles} active={role} slug={slug} />
-          <ConferenceSwitcher others={others} role={role} />
+    <div key="menu" id={flyout ? undefined : "conference-sidebar"} style={{ ...PANEL, ...menuRoom }} className={flyout ? "flex h-dvh w-72 flex-col shadow-2xl [@media(max-height:640px)]:overflow-y-auto" : `h-[calc(100dvh-4rem)] w-72 max-w-[86vw] shrink-0 flex-col overscroll-contain [@media(max-height:640px)]:overflow-y-auto lg:sticky lg:top-0 lg:z-[21] lg:mt-[calc(-4rem-1px)] lg:flex lg:h-dvh lg:shadow-none ${sideOpen ? "fixed left-0 top-16 z-40 flex shadow-2xl" : "hidden"}`}>
+      {/* The Smartconferu logo, on the same line as the top bar (below lg the top bar itself shows it). */}
+      <div className="hidden h-[calc(4rem+1px)] shrink-0 items-center justify-between gap-1 border-b border-[#E7E2F5] pl-4 pr-3 lg:flex">
+        <Link href="/dashboard" aria-label="Smartconferu home" className="shrink-0 transition-opacity hover:opacity-85">
+          <Image src="/smartconferu-lockup.png" alt="Smartconferu" width={127} height={32} className="h-8 w-auto" />
+        </Link>
+        <button ref={flyout ? undefined : toggleRef} type="button" onClick={() => keepOpen(flyout)} aria-label={flyout ? "Keep menu open" : "Hide menu"} title={flyout ? "Keep menu open" : "Hide menu"} aria-expanded={flyout ? undefined : true} aria-controls="conference-sidebar" className="hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-primary transition-colors hover:bg-white lg:inline-flex">
+          {flyout ? <Pin size="1rem" aria-hidden="true" /> : <PanelLeftClose size="1.0625rem" aria-hidden="true" />}
+        </button>
+      </div>
+      <div title={`${conference.acronym} — ${conference.name}`} className="flex shrink-0 items-center gap-2.5 px-4 pt-2.5">
+        <ConferenceMonogram acronym={conference.acronym} size={36} logoUrl={conference.logoUrl} onTint />
+        <div className="min-w-0">
+          <div className="truncate text-[0.9375rem] font-extrabold leading-tight tracking-tight text-navy">{conference.acronym}</div>
+          <div className="line-clamp-2 text-[0.6875rem] leading-tight text-ink-muted">{conference.name}</div>
         </div>
+      </div>
+      <div className="relative z-20 flex shrink-0 gap-1.5 px-4 pb-[calc(0.375rem+var(--menu-room)*0.03)] pt-2">
+        <RoleSwitcher roles={roles} active={role} slug={slug} compact={others.length > 0} />
+        <ConferenceSwitcher others={others} role={role} />
       </div>
       {locked && (
         <div className="px-4 pt-1">
@@ -362,19 +390,13 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
           </button>
         </div>
       )}
-      <div className="flex min-h-10 shrink-0 items-center justify-between gap-2 pb-1 pl-6 pr-4 pt-2">
-        <span className="text-[0.6563rem] font-bold uppercase tracking-wider text-[#9389B2]">Menu</span>
-        <button ref={flyout ? undefined : toggleRef} type="button" onClick={() => keepOpen(flyout)} aria-expanded={flyout ? undefined : true} aria-controls="conference-sidebar" className="hidden h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-primary-soft-border bg-white px-2.5 text-xs font-bold text-primary transition-colors hover:bg-primary-soft lg:inline-flex">
-          {flyout ? <Pin size="0.8125rem" aria-hidden="true" /> : <PinOff size="0.8125rem" aria-hidden="true" />} {flyout ? "Keep menu open" : "Hide menu"}
-        </button>
-      </div>
-      <nav aria-label="Conference menu" className="flex-1 space-y-1 overflow-y-auto px-4 pb-4 [@media(max-height:640px)]:flex-none [@media(max-height:640px)]:overflow-visible">
+      <nav aria-label="Conference menu" className="flex-1 space-y-0.5 overflow-y-auto px-4 pb-2 pt-1 [@media(max-height:640px)]:flex-none [@media(max-height:640px)]:overflow-visible">
         {menuItems.map((item) => {
           const Icon = item.icon as LucideIcon;
           if (item.soon) {
             return (
-              <div key={item.key} data-tour={`nav-${item.key}`} title={`${item.label} — coming soon`} aria-disabled="true" className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-2.5 py-2 text-[0.8438rem] font-semibold text-[#A39AC0]">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/60"><Icon size="1rem" aria-hidden="true" /></span>
+              <div key={item.key} data-tour={`nav-${item.key}`} title={`${item.label} — coming soon`} aria-disabled="true" className="flex w-full cursor-not-allowed items-center gap-2.5 rounded-lg px-2 py-[calc(0.3125rem+var(--menu-room)*0.02)] max-lg:py-2 text-[0.8438rem] font-semibold text-[#A39AC0]">
+                <span className="flex h-[calc(1.625rem+var(--menu-room)*0.03)] w-[calc(1.625rem+var(--menu-room)*0.03)] shrink-0 items-center justify-center rounded-md bg-white/60"><Icon size="0.9375rem" aria-hidden="true" /></span>
                 <span className="flex-1">{item.label}</span>
                 <SoonBadge />
               </div>
@@ -386,17 +408,17 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
             const gOn = groupOn(active, item) && !lockedGroup;
             return (
               <div key={item.key}>
-                <button type="button" onClick={() => toggle(item)} disabled={lockedGroup} title={lockedGroup ? LOCK_TITLE : undefined} aria-expanded={open} data-tour={`nav-${item.key}`} data-menu-item={item.key} style={gOn ? { color: "var(--primary)", background: "#FFFFFF", boxShadow: "0 1px 3px rgba(15,23,42,0.06)" } : lockedGroup ? { opacity: 0.5 } : undefined} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[0.8438rem] font-semibold transition-colors ${lockedGroup ? "cursor-not-allowed" : "hover:bg-white"} ${gOn ? "" : "text-[#334155]"}`}>
-                  <span style={TILE_OFF} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"><Icon size="1rem" aria-hidden="true" /></span>
+                <button type="button" onClick={(e) => toggle(item, e.currentTarget)} disabled={lockedGroup} title={lockedGroup ? LOCK_TITLE : undefined} aria-expanded={open} data-tour={`nav-${item.key}`} data-menu-item={item.key} style={gOn ? { color: "var(--primary)", background: "#FFFFFF", boxShadow: "0 1px 3px rgba(15,23,42,0.06)" } : lockedGroup ? { opacity: 0.5 } : undefined} className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-[calc(0.3125rem+var(--menu-room)*0.02)] max-lg:py-2 text-left text-[0.8438rem] font-semibold transition-colors ${lockedGroup ? "cursor-not-allowed" : "hover:bg-white"} ${gOn ? "" : "text-[#334155]"}`}>
+                  <span style={TILE_OFF} className="flex h-[calc(1.625rem+var(--menu-room)*0.03)] w-[calc(1.625rem+var(--menu-room)*0.03)] shrink-0 items-center justify-center rounded-md"><Icon size="0.9375rem" aria-hidden="true" /></span>
                   <span className="flex-1">{item.label}</span>
                   {lockedGroup ? <Lock size="0.8125rem" aria-hidden="true" className="shrink-0" /> : open ? <ChevronDown size="0.9375rem" aria-hidden="true" className="shrink-0 opacity-70" /> : <ChevronRight size="0.9375rem" aria-hidden="true" className="shrink-0 opacity-70" />}
                 </button>
                 {open && (
-                  <div className="mb-1.5 ml-[1.625rem] mt-1 space-y-0.5 border-l-2 border-[#E2DBF5] pl-3">
+                  <div className="mb-1 ml-5 mt-0.5 border-l-2 border-[#E2DBF5] pl-2.5">
                     {item.children.map((child) => {
                       const cOn = isOn(active, item.key, child.key);
                       return (
-                        <ItemLink key={child.key} item={child} slug={slug} on={cOn} tour={`nav-${item.key}-${child.key}`} onNavigate={() => setSideOpen(false)} style={cOn ? { color: "var(--primary)", background: "#FFFFFF", boxShadow: "0 1px 3px rgba(15,23,42,0.08)" } : undefined} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[0.8125rem] font-semibold transition-colors hover:bg-white ${cOn ? "" : "text-[#475569]"}`}>
+                        <ItemLink key={child.key} item={child} slug={slug} on={cOn} tour={`nav-${item.key}-${child.key}`} onNavigate={() => setSideOpen(false)} style={cOn ? { color: "var(--primary)", background: "#FFFFFF", boxShadow: "0 1px 3px rgba(15,23,42,0.08)" } : undefined} className={`flex w-full items-center gap-2 rounded-md px-2.5 py-[calc(0.25rem+var(--menu-room)*0.0175)] max-lg:py-2 text-left text-[0.7813rem] font-semibold transition-colors hover:bg-white ${cOn ? "" : "text-[#475569]"}`}>
                           <span aria-hidden="true" style={{ background: cOn ? "var(--primary)" : "#CFC5E8" }} className="h-1.5 w-1.5 shrink-0 rounded-full" />
                           {child.label}
                         </ItemLink>
@@ -410,37 +432,38 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
           const on = isOn(active, item.key) && !off(item.key);
           if (off(item.key)) {
             return (
-              <button key={item.key} type="button" disabled data-tour={`nav-${item.key}`} title={LOCK_TITLE} style={{ color: "#334155", opacity: 0.5 }} className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[0.8438rem] font-semibold">
-                <span style={TILE_OFF} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"><Icon size="1rem" aria-hidden="true" /></span>
+              <button key={item.key} type="button" disabled data-tour={`nav-${item.key}`} title={LOCK_TITLE} style={{ color: "#334155", opacity: 0.5 }} className="flex w-full cursor-not-allowed items-center gap-2.5 rounded-lg px-2 py-[calc(0.3125rem+var(--menu-room)*0.02)] max-lg:py-2 text-left text-[0.8438rem] font-semibold">
+                <span style={TILE_OFF} className="flex h-[calc(1.625rem+var(--menu-room)*0.03)] w-[calc(1.625rem+var(--menu-room)*0.03)] shrink-0 items-center justify-center rounded-md"><Icon size="0.9375rem" aria-hidden="true" /></span>
                 <span className="flex-1">{item.label}</span>
                 <Lock size="0.8125rem" aria-hidden="true" className="shrink-0" />
               </button>
             );
           }
           return (
-            <ItemLink key={item.key} item={item} slug={slug} on={on} tour={`nav-${item.key}`} menuKey={item.key} onNavigate={() => setSideOpen(false)} style={on ? ACTIVE : undefined} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[0.8438rem] font-semibold transition-colors ${on ? "" : "text-[#334155] hover:bg-white"}`}>
-              <span style={on ? TILE_ON : TILE_OFF} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"><Icon size="1rem" aria-hidden="true" /></span>
+            <ItemLink key={item.key} item={item} slug={slug} on={on} tour={`nav-${item.key}`} menuKey={item.key} onNavigate={() => setSideOpen(false)} style={on ? ACTIVE : undefined} className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-[calc(0.3125rem+var(--menu-room)*0.02)] max-lg:py-2 text-left text-[0.8438rem] font-semibold transition-colors ${on ? "" : "text-[#334155] hover:bg-white"}`}>
+              <span style={on ? TILE_ON : TILE_OFF} className="flex h-[calc(1.625rem+var(--menu-room)*0.03)] w-[calc(1.625rem+var(--menu-room)*0.03)] shrink-0 items-center justify-center rounded-md"><Icon size="0.9375rem" aria-hidden="true" /></span>
               <span className="flex-1">{item.label}</span>
             </ItemLink>
           );
         })}
         {soonEntries.length > 0 && (
           <>
-            <div className="mx-2 my-3 border-t border-[#E7E2F5]" />
-            <div className="mb-1 px-2.5 text-[0.6563rem] font-bold uppercase tracking-wider text-[#9389B2]">Coming soon</div>
-            {soonEntries.map((s) => (
-              <div key={s.label} data-tour={s.key ? `nav-${s.key}` : undefined} title={`${s.label} — coming soon`} className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-2.5 py-2 text-[0.8438rem] font-semibold text-[#A39AC0]">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/60"><s.icon size={16} aria-hidden="true" /></span>
-                <span className="flex-1">{s.label}</span>
-                <SoonBadge />
-              </div>
-            ))}
+            <div className="mx-2 my-2 border-t border-[#E7E2F5]" />
+            <div className="mb-0.5 px-2 text-[0.6563rem] font-bold uppercase tracking-wider text-[#9389B2]">Coming soon</div>
+            <div className="grid grid-cols-2">
+              {soonEntries.map((s) => (
+                <div key={s.label} data-tour={s.key ? `nav-${s.key}` : undefined} title={`${s.label} — coming soon`} className="flex min-w-0 cursor-not-allowed items-center gap-1 py-[calc(0.25rem+var(--menu-room)*0.008)] pl-2 text-[0.7188rem] font-semibold text-[#A39AC0]">
+                  <s.icon size="0.8125rem" aria-hidden="true" className="shrink-0" />
+                  <span className="truncate">{s.label}</span>
+                </div>
+              ))}
+            </div>
           </>
         )}
       </nav>
-      <div className="border-t border-[#E7E2F5] px-4 py-3">
-        {role === "chair" && <button type="button" onClick={() => { setSideOpen(false); startConferenceTour(); }} data-tour="take-tour" data-menu-item="take-tour" className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-[0.8125rem] font-bold text-primary transition-colors hover:bg-white"><HelpCircle size="0.9375rem" className="shrink-0" aria-hidden="true" /> Take a tour</button>}
-        <Link href="/dashboard" data-menu-item="my-conferences" className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-[0.8125rem] font-semibold text-ink-soft transition-colors hover:bg-white hover:text-navy">
+      <div className="mt-auto flex shrink-0 items-center gap-1 border-t border-[#E7E2F5] px-3 py-1.5">
+        {role === "chair" && <button type="button" onClick={() => { setSideOpen(false); startConferenceTour(); }} data-tour="take-tour" data-menu-item="take-tour" className="flex flex-1 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-primary transition-colors hover:bg-white"><HelpCircle size="0.9375rem" className="shrink-0" aria-hidden="true" /> Take a tour</button>}
+        <Link href="/dashboard" data-menu-item="my-conferences" className="flex flex-1 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-semibold text-ink-soft transition-colors hover:bg-white hover:text-navy">
           <ChevronLeft size="0.9375rem" className="shrink-0" aria-hidden="true" /> My Conferences
         </Link>
       </div>
@@ -450,37 +473,38 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
   return (
     <div data-conference-shell="" className="flex items-start">
       {rail ? (
-        <div key="rail" ref={railRef} id="conference-sidebar" style={PANEL} onPointerOver={onRailPointer} onPointerLeave={(e) => { if (e.pointerType === "mouse") leave(); }} onFocus={onRailFocus} onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) leave(); }} className={`sticky top-16 hidden h-[calc(100dvh-4rem)] w-[4.75rem] shrink-0 lg:block ${hover ? "z-[95]" : ""}`}>
+        <div key="rail" ref={railRef} id="conference-sidebar" style={PANEL} onPointerOver={onRailPointer} onPointerLeave={(e) => { if (e.pointerType === "mouse") leave(); }} onFocus={onRailFocus} onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) leave(); }} className={`sticky top-0 mt-[calc(-4rem-1px)] hidden h-dvh w-[4.75rem] shrink-0 lg:block ${hover ? "z-[95]" : "z-[21]"}`}>
           {/* Covered by the full menu while that is open, so out of reach of the keyboard and screen readers then. */}
           <div inert={hover} className="flex h-full w-full flex-col items-center">
-            <div className="pb-2 pt-4" title={`${conference.acronym} — ${conference.name}`}><ConferenceMonogram acronym={conference.acronym} size={40} logoUrl={conference.logoUrl} /></div>
-            <button ref={toggleRef} type="button" onClick={() => keepOpen(true)} aria-label="Keep menu open" aria-expanded="false" aria-controls="conference-sidebar" title="Keep menu open" className="flex h-11 w-[3.25rem] shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl border border-primary-soft-border bg-white text-primary transition-colors hover:bg-primary-soft">
+            <Link href="/dashboard" aria-label="Smartconferu home" title="Smartconferu home" className="flex h-[calc(4rem+1px)] w-full shrink-0 items-center justify-center border-b border-[#E7E2F5]"><Image src="/smartconferu-mark.png" alt="" width={34} height={34} className="h-8 w-8 object-contain" /></Link>
+            <div className="py-2" title={`${conference.acronym} — ${conference.name}`}><ConferenceMonogram acronym={conference.acronym} size={36} logoUrl={conference.logoUrl} onTint /></div>
+            <button ref={toggleRef} type="button" onClick={() => keepOpen(true)} aria-label="Keep menu open" aria-expanded="false" aria-controls="conference-sidebar" title="Keep menu open" className="flex h-10 w-[3.25rem] shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl border border-primary-soft-border bg-white text-primary transition-colors hover:bg-primary-soft">
               <MenuIcon size="1.0625rem" aria-hidden="true" /><span className="text-[0.6563rem] font-bold leading-tight">Menu</span>
             </button>
-            <nav aria-label="Conference menu" className="flex w-full flex-1 flex-col items-center space-y-1.5 overflow-y-auto px-3 pb-3 pt-2">
+            <nav aria-label="Conference menu" className="flex w-full flex-1 flex-col items-center space-y-1 overflow-y-auto px-3 pb-2 pt-2">
               {menuItems.map((item) => {
                 const Icon = item.icon as LucideIcon;
                 const on = item.children ? groupOn(active, item) : isOn(active, item.key);
-                const cls = `flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${on ? "" : "hover:bg-primary-soft"}`;
+                const cls = `flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${on ? "" : "hover:bg-primary-soft"}`;
                 const style = on ? ACTIVE : TILE_OFF;
-                if (item.soon) return <span key={item.key} role="img" aria-label={`${item.label} — coming soon`} title={`${item.label} — coming soon`} data-tour={`nav-${item.key}`} className="relative flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-xl bg-white/60 text-[#A39AC0]"><Icon size="1.125rem" aria-hidden="true" /><SoonDot /></span>;
-                if (off(item.key)) return <button key={item.key} type="button" disabled aria-label={item.label} title={LOCK_TITLE} style={{ ...TILE_OFF, opacity: 0.5 }} className="flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-xl"><Icon size="1.125rem" aria-hidden="true" /></button>;
+                if (item.soon) return <span key={item.key} role="img" aria-label={`${item.label} — coming soon`} title={`${item.label} — coming soon`} data-tour={`nav-${item.key}`} className="relative flex h-9 w-9 shrink-0 cursor-not-allowed items-center justify-center rounded-xl bg-white/60 text-[#A39AC0]"><Icon size="1.125rem" aria-hidden="true" /><SoonDot /></span>;
+                if (off(item.key)) return <button key={item.key} type="button" disabled aria-label={item.label} title={LOCK_TITLE} style={{ ...TILE_OFF, opacity: 0.5 }} className="flex h-9 w-9 shrink-0 cursor-not-allowed items-center justify-center rounded-xl"><Icon size="1.125rem" aria-hidden="true" /></button>;
                 // A group's icon opens the full menu with that group expanded.
                 if (item.children) {
-                  return <button key={item.key} type="button" aria-label={item.label} title={item.label} data-tour={`nav-${item.key}`} data-menu-item={item.key} style={style} className={cls} onClick={() => { setToggled((t) => ({ ...t, [item.key]: true })); focusNext.current = item.key; enter(); }}><Icon size="1.125rem" aria-hidden="true" /></button>;
+                  return <button key={item.key} type="button" aria-label={item.label} title={item.label} data-tour={`nav-${item.key}`} data-menu-item={item.key} style={style} className={cls} onClick={() => { setOpenKey(item.key); focusNext.current = item.key; enter(); }}><Icon size="1.125rem" aria-hidden="true" /></button>;
                 }
                 return <ItemLink key={item.key} item={item} slug={slug} on={on} label={item.label} menuKey={item.key} className={cls} style={style}><Icon size="1.125rem" aria-hidden="true" /></ItemLink>;
               })}
               {soonEntries.length > 0 && (
                 <>
                   <div className="my-1.5 w-8 border-t border-[#E7E2F5]" />
-                  {soonEntries.map((s) => <span key={s.label} data-tour={s.key ? `nav-${s.key}` : undefined} role="img" aria-label={`${s.label} — coming soon`} title={`${s.label} — coming soon`} className="relative flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-xl bg-white/60 text-[#A39AC0]"><s.icon size={18} aria-hidden="true" /><SoonDot /></span>)}
+                  {soonEntries.map((s) => <span key={s.label} data-tour={s.key ? `nav-${s.key}` : undefined} role="img" aria-label={`${s.label} — coming soon`} title={`${s.label} — coming soon`} className="relative flex h-9 w-9 shrink-0 cursor-not-allowed items-center justify-center rounded-xl bg-white/60 text-[#A39AC0]"><s.icon size="1.125rem" aria-hidden="true" /><SoonDot /></span>)}
                 </>
               )}
             </nav>
-            <div className="flex w-full flex-col items-center gap-1.5 border-t border-[#E7E2F5] py-3">
-              {role === "chair" && <button type="button" onClick={() => startConferenceTour()} data-menu-item="take-tour" aria-label="Take a tour" title="Take a tour" className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-primary transition-colors hover:bg-white"><HelpCircle size="1.125rem" aria-hidden="true" /></button>}
-              <Link href="/dashboard" data-menu-item="my-conferences" aria-label="My Conferences" title="My Conferences" className="flex h-10 w-10 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-white hover:text-navy"><ChevronLeft size="1.125rem" aria-hidden="true" /></Link>
+            <div className="flex w-full shrink-0 flex-col items-center gap-0.5 border-t border-[#E7E2F5] py-1.5">
+              {role === "chair" && <button type="button" onClick={() => startConferenceTour()} data-menu-item="take-tour" aria-label="Take a tour" title="Take a tour" className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-primary transition-colors hover:bg-white"><HelpCircle size="1.125rem" aria-hidden="true" /></button>}
+              <Link href="/dashboard" data-menu-item="my-conferences" aria-label="My Conferences" title="My Conferences" className="flex h-9 w-9 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-white hover:text-navy"><ChevronLeft size="1.125rem" aria-hidden="true" /></Link>
             </div>
           </div>
           {hover && <div ref={flyoutRef} className="menu-flyout absolute left-0 top-0 z-40">{fullMenu(true)}</div>}
@@ -517,6 +541,21 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
         ) : children}
       </div>
       </div>
+    </div>
+  );
+}
+
+/** The frame while a workspace page loads: the menu's column stays in place (empty tiles), so neither the page nor the top bar moves when the data arrives. */
+export function ConferenceShellSkeleton({ children }: { children: ReactNode }) {
+  const collapsed = useSyncExternalStore(subscribeCollapsed, () => readCollapsed(null), () => true);
+  useWorkspaceChrome(collapsed ? "rail" : "open");
+  return (
+    <div data-conference-shell="" className="flex items-start">
+      <div aria-hidden="true" style={PANEL} className={`sticky top-0 z-[21] mt-[calc(-4rem-1px)] hidden h-dvh shrink-0 flex-col lg:flex ${collapsed ? "w-[4.75rem] items-center" : "w-72"}`}>
+        <div className={`flex h-[calc(4rem+1px)] w-full shrink-0 items-center border-b border-[#E7E2F5] ${collapsed ? "justify-center" : "px-4"}`}><div className="h-9 w-9 animate-pulse rounded-lg bg-white" /></div>
+        <div className={`flex flex-col gap-2 pt-4 ${collapsed ? "w-9" : "px-4"}`}>{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-8 w-full animate-pulse rounded-lg bg-white/80" />)}</div>
+      </div>
+      <div className="min-w-0 flex-1"><div className="mx-auto w-full max-w-[120rem]">{children}</div></div>
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { AuthorShell } from "@/features/workspace/components/author-shell";
 import { newSubmissionHref } from "../links";
 import { STATUS_FILTERS, submissionRows, type FilterKey } from "../status";
 import { useAuthorSubmissions } from "../use-author-submissions";
-import { BackLinks } from "@/features/workspace/components/workspace-gate";
+import { BackLinks, WorkspaceLoading } from "@/features/workspace/components/workspace-gate";
 import { CARD_SORTS, EmptySubmissions, FilterStrip, NewSubmissionButton, SubmissionCard, SubmissionsTable, cardStyle, sortCards, type CardSortKey } from "./submission-parts";
 
 /** My Submissions: an author's papers in one conference, as cards or a table (the prototype's MySubmissionsPage). The page
@@ -23,13 +23,13 @@ export function MySubmissionsPage({ slug }: { slug: string }) {
 
   if (state.status === "loading") {
     return (
-      <>
+      <WorkspaceLoading>
         <PageHeader title="My Submissions" />
         <div role="status" aria-label="Loading your submissions" className="space-y-3 p-4 sm:p-8 sm:pt-4">
           <div className="h-9 w-72 max-w-full animate-pulse rounded-xl bg-muted" />
           <div className="h-60 animate-pulse rounded-2xl border border-line bg-white" />
         </div>
-      </>
+      </WorkspaceLoading>
     );
   }
   if (state.status === "auth") {

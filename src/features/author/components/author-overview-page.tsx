@@ -17,7 +17,7 @@ import { useConferenceCertificates } from "@/features/certificates/use-conferenc
 import { DetailsDrawer } from "./details-drawer";
 import { KeyDatesCompact, type Milestone } from "./key-dates";
 import { NumbersStrip, TodoPanel, WrapUp } from "./overview-parts";
-import { BackLinks } from "@/features/workspace/components/workspace-gate";
+import { BackLinks, WorkspaceLoading } from "@/features/workspace/components/workspace-gate";
 import { EmptySubmissions, NewSubmissionButton, SubmissionCard } from "./submission-parts";
 
 /* Author · conference Overview, "Dashboard" in the menu (the prototype's AuthorHomeD, Option D — the main author page):
@@ -47,13 +47,13 @@ export function AuthorOverviewPage({ slug }: { slug: string }) {
   const title = <PageHeader title="Dashboard" />;
   if (state.status === "loading") {
     return (
-      <>
+      <WorkspaceLoading>
         {title}
         <div role="status" aria-label="Loading your dashboard" className="space-y-4 p-4 sm:p-8 sm:pt-4">
           <div className="h-40 animate-pulse rounded-2xl border border-line bg-white" />
           <div className="h-60 animate-pulse rounded-2xl border border-line bg-white" />
         </div>
-      </>
+      </WorkspaceLoading>
     );
   }
   if (state.status === "auth") {
