@@ -11,7 +11,7 @@ export const CHAIR_STAGES: Array<{ key: StageKey; label: string; color: string; 
   { key: "initial", label: "Initial check", color: "var(--primary-hover)", bg: "var(--primary-soft)" },
   { key: "plagiarism", label: "Plagiarism check", color: "#0369A1", bg: "#E0F2FE" },
   { key: "review", label: "Review", color: "#B45309", bg: "var(--warning-soft)" },
-  { key: "decision", label: "Decision", color: "#7C3AED", bg: "#F3E8FF" },
+  { key: "decision", label: "Rejected / Revision", color: "#7C3AED", bg: "#F3E8FF" },
   { key: "registration", label: "Registration", color: "#15803D", bg: "var(--success-soft)" },
 ];
 
