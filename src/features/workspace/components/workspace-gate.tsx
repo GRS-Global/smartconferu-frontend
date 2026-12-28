@@ -2,11 +2,13 @@
 
 import { Home, TriangleAlert } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SessionEnded } from "@/features/auth/components/session-ended";
+import { ConferenceShellSkeleton } from "./conference-shell";
 
 /** The way out of a "not found" / error screen: My Conferences and the home page (and, when given, "Try again"). */
 export function BackLinks({ retry }: { retry?: () => void }) {
@@ -19,6 +21,12 @@ export function BackLinks({ retry }: { retry?: () => void }) {
   );
 }
 
+/** Around a page that is still loading: on the pages of a conference the menu's column is kept; the other pages that use the gate (New CFP, New Submission) have no menu yet. */
+export function WorkspaceLoading({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  return /^\/(chair|author|reviewer|cfp-manager)\/./.test(pathname) ? <ConferenceShellSkeleton>{children}</ConferenceShellSkeleton> : <>{children}</>;
+}
+
 /** What a workspace page shows before its data is ready: the loading skeleton, "signed out", or the error / "not found" message.
  *  Returns null once the page has its data. One place for the states every workspace page has (the same look as the Author pages). */
 export function workspaceGate(
@@ -28,13 +36,13 @@ export function workspaceGate(
 ): ReactNode {
   if (state.status === "loading") {
     return (
-      <>
+      <WorkspaceLoading>
         <PageHeader title={title} />
         <div role="status" aria-label={loadingLabel} className={`space-y-4 p-4 sm:p-8 ${topClass}`}>
           <div className="h-40 animate-pulse rounded-2xl border border-line bg-white" />
           <div className="h-60 animate-pulse rounded-2xl border border-line bg-white" />
         </div>
-      </>
+      </WorkspaceLoading>
     );
   }
   if (state.status === "auth") {

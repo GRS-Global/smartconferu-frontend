@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SessionEnded } from "@/features/auth/components/session-ended";
 import { AuthorShell } from "@/features/workspace/components/author-shell";
+import { WorkspaceLoading } from "@/features/workspace/components/workspace-gate";
 import { HeroButton, HeroChip, HeroLink, PageHero } from "@/features/workspace/components/hero";
 import { getAuthorSubmissionService } from "@/services/author-submissions";
 import { AuthRequiredError } from "@/services/errors";
@@ -43,13 +44,13 @@ export function AuthorPaperPage({ label }: { label: string }) {
   const title = <PageHeader title={label} />;
   if (state.status === "loading") {
     return (
-      <>
+      <WorkspaceLoading>
         {title}
         <div role="status" aria-label="Loading this paper" className="space-y-4 p-4 sm:p-8 sm:pt-4">
           <div className="h-48 animate-pulse rounded-2xl border border-line bg-white" />
           <div className="h-60 animate-pulse rounded-2xl border border-line bg-white" />
         </div>
-      </>
+      </WorkspaceLoading>
     );
   }
   if (state.status === "auth") {
