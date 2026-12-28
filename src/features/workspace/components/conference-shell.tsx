@@ -225,10 +225,11 @@ export function ConferenceShell({ role, conference, roles, others, active, scree
   // A chair whose required setup is not finished (and whose Call for Papers is not out) has the menu locked except Conference Settings, with a card that opens the checklist.
   const setup = useConferenceSetup(slug, role === "chair");
   const locked = role === "chair" && setupLocked(setup);
-  const off = (key: string) => locked && key !== "settings";
-  // The lock also holds for a typed or bookmarked address: while the menu is locked only Conference Settings opens; any other page sends the chair there.
+  // Updates (the notifications of this conference) stays open too: a chair must not lose a request or a message because the setup is not finished.
+  const off = (key: string) => locked && key !== "settings" && key !== "updates";
+  // The lock also holds for a typed or bookmarked address: while the menu is locked only Conference Settings (and Updates) opens; any other page sends the chair there.
   const router = useRouter();
-  const blocked = locked && !(active ?? "").startsWith("settings");
+  const blocked = locked && !(active ?? "").startsWith("settings") && active !== "updates";
   // Until we know whether the menu is locked, a chair page shows a placeholder instead of the page (otherwise a locked page would flash open before the check answers). If the check never answers, the page opens after a few seconds.
   const [gaveUp, setGaveUp] = useState(false);
   useEffect(() => {

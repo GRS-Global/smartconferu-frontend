@@ -358,7 +358,7 @@ const implemented: AuthorSubmissionService = {
       const all = await api<SubmissionDto[]>(`/conferences/${encodeURIComponent(slug)}/submissions`, { query: { mine: true } });
       // `mine=true`: the server sends only the papers the person is an author of (a chair no longer gets the whole conference).
       // Only the person's papers as an author (myPaper): never one a chair submitted on an author's behalf.
-      const mine = all.filter((s) => s.view === "author" || (s.myPaper ?? s.mySubmission)).sort((a, b) => a.paperNo - b.paperNo);
+      const mine = all.filter((s) => s.view === "author" || (s.myPaper ?? s.mySubmission)).sort((a, b) => b.paperNo - a.paperNo); // newest paper first
       const labels = mine.length ? await statusLabelsOf(slug) : {};
       return mine.map((s) => toListItem(s, labels));
     } catch (e) { if (notFound(e)) return []; throw e; }

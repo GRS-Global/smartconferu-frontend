@@ -464,15 +464,25 @@ export interface ChairDashboard {
   /** Papers per stage card, by stage key. */
   stageCounts: Record<string, number>;
   accepted: number;
+  /** Accepted papers with a fee paid or waived (or the decision "Registered"). */
+  registered: number;
   rejected: number;
+  /** Papers with a decision of any kind (accept, reject, revise ...): the Peer Review "Decided" bucket. */
+  decisions: number;
   /** Papers still in the conference (not withdrawn). */
   active: number;
   /** Reviewers on papers / reviews in. */
   expected: number;
   received: number;
   needs: number;
+  /** Papers in the "In progress" bucket (reviews being written) and the reviews still to come on them. */
+  inProgress: number;
+  waitingReviews: number;
+  /** Papers with all the reviewers they need (or decided already), and the "reviewers per paper" target. */
+  covered: number;
+  target: number;
   ready: number;
-  queue: { total: number; items: Array<{ id: string; paperId: string; title: string; decide: boolean }> };
+  queue: { total: number; items: Array<{ id: string; paperId: string; title: string; decide: boolean; reviewers: number }> };
   /** Papers by average score rounded to 1..5 (index 0 = 1). */
   scoreBuckets: number[];
   scored: number;

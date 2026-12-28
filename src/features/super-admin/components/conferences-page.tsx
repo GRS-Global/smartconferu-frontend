@@ -3,7 +3,7 @@
    The counts on top filter the list; stage, license and country narrow it further. Deleted ones keep
    "Bring back" (they return archived). */
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Download, Library, RotateCcw } from "lucide-react";
 import { loadConferencePage, loadDeletionRequests, undeleteConference, type AdminConference, type DeletionRequest, type ConferenceCounts, type ConferenceStatus } from "../services";
@@ -68,7 +68,7 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { d
 /* The counts on top: each is a group of statuses. */
 type Group = "all" | "live" | "trial" | "waiting" | "finished" | "closed";
 type StageFilter = "any" | StageKey;
-type LicenseFilter = "any" | "soon" | "trial" | "ended";
+type LicenseFilter = "any" | "week" | "soon" | "trial" | "ended";
 /** The columns that start with the biggest number. */
 const DESC_FIRST = ["papers", "reviews", "registered"] as const;
 
@@ -106,9 +106,11 @@ export function ConferencesPage() {
   const router = useRouter();
   // The conferences come one page at a time from the server, which filters, sorts and counts them; the reason a conference was deleted is read only for the deleted rows shown.
   const [dels, setDels] = useState<DeletionRequest[]>([]);
-  const [group, setGroup] = useState<Group>("all");
+  // The Dashboard opens this page on a group / license (?group=live&license=week), so its figure is the figure here.
+  const asked = useSearchParams();
+  const [group, setGroup] = useState<Group>(() => (["live", "trial", "waiting", "finished", "closed"] as const).find((g) => g === asked.get("group")) ?? "all");
   const [stage, setStage] = useState<StageFilter>("any");
-  const [license, setLicense] = useState<LicenseFilter>("any");
+  const [license, setLicense] = useState<LicenseFilter>(() => (["week", "soon", "trial", "ended"] as const).find((l) => l === asked.get("license")) ?? "any");
   const [country, setCountry] = useState("any");
   const [created, setCreated] = useState({ from: "", to: "" });
   const [starts, setStarts] = useState({ from: "", to: "" });
@@ -222,7 +224,7 @@ export function ConferencesPage() {
         <div className="flex flex-wrap items-center gap-2 px-5 py-4" style={{ borderBottom: "1px solid var(--border)" }}>
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, chair, institution or place" aria-label="Search conferences" className="sa-input !w-full sm:!w-72" />
           <SelectFilter<StageFilter> label="Stage" value={stage} onChange={setStage} options={[["any", "Any stage"], ["setup", "Setting up"], ["open", "Call for papers open"], ["review", "Reviewing"], ["now", "Happening now"], ["over", "Event over"]]} />
-          <SelectFilter<LicenseFilter> label="License" value={license} onChange={setLicense} options={[["any", "Any license"], ["soon", "Ends in 30 days"], ["trial", "On trial"], ["ended", "Ended"]]} />
+          <SelectFilter<LicenseFilter> label="License" value={license} onChange={setLicense} options={[["any", "Any license"], ["week", "Ends in 7 days"], ["soon", "Ends in 30 days"], ["trial", "On trial"], ["ended", "Ended"]]} />
           <SelectFilter<string> label="Country" value={country} onChange={setCountry} options={[["any", "All countries"], ...countries.map((x) => [x, x] as [string, string])]} />
           <DateRange label="Created" from={created.from} to={created.to} onChange={(from, to) => setCreated({ from, to })} />
           <DateRange label="Starts" from={starts.from} to={starts.to} onChange={(from, to) => setStarts({ from, to })} />

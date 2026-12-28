@@ -16,7 +16,7 @@ interface DashboardResponse {
     submissionDeadline?: string | null; abstractDeadline?: string | null; roles: string[];
   }>;
   authorPapers: Array<{ submissionId: string; conferenceId: string; paperNo: number; status: string; notifiedOutcome: string | null }>;
-  chairFigures: Array<{ conferenceId: string; received: number; accepted: number; rejected: number; withdrawn: number; registered: number }>;
+  chairFigures: Array<{ conferenceId: string; received: number; accepted: number; rejected: number; withdrawn: number; decided: number; registered: number }>;
   reviewerAssignments: Array<{ assignmentId: string; conferenceId: string; paperNo: number; status: string; reviewed: boolean; dueAt: string | null }>;
   invitations: Array<{
     memberId: string; conferenceId: string; slug: string; acronym: string; title: string; country: string | null; role: string;

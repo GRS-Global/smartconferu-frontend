@@ -10,7 +10,8 @@ import { useState } from "react";
 
 const CARD = { border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" } as const;
 
-export interface SetupTask { label: string; desc: string; done: boolean; href?: string; copy?: string; cta?: string }
+/** `progress`: a task that takes time shows how far it is (and counts as "In progress" once it has started). */
+export interface SetupTask { label: string; desc: string; done: boolean; href?: string; copy?: string; cta?: string; progress?: { value: number; total: number; unit: string } }
 export interface SetupStage { key: string; name: string; tasks: SetupTask[]; /** What the card says under the title when the stage is current. */ sub: string }
 
 export function SetupGuide({ stages, profilePct, profileHref }: { stages: SetupStage[]; profilePct: number; profileHref: string }) {
@@ -48,17 +49,21 @@ export function SetupGuide({ stages, profilePct, profileHref }: { stages: SetupS
         })}
       </ol>
       <ul className="divide-y divide-muted border-t border-muted">
-        {current.tasks.map((t, i) => (
+        {current.tasks.map((t, i) => {
+          const started = !t.done && Boolean(t.progress && t.progress.value > 0);
+          const pct = t.progress && t.progress.total > 0 ? Math.round((t.progress.value / t.progress.total) * 100) : 0;
+          return (
           <li key={t.label} className="flex items-center gap-3.5 py-3.5">
-            <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${t.done ? "bg-success text-white" : "border-2 border-line-strong"}`}>{t.done && <Check size="0.875rem" strokeWidth={3} />}</span>
-            <div className="min-w-0 flex-1"><div className={`text-[0.9063rem] font-bold ${t.done ? "text-ink-faint line-through" : "text-navy"}`}>{t.label}</div><div className="text-[0.7813rem] text-ink-faint">{t.desc}</div></div>
+            <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${t.done ? "bg-success text-white" : started ? "border-2 border-warning bg-warning-soft" : "border-2 border-line-strong"}`}>{t.done && <Check size="0.875rem" strokeWidth={3} />}{started && <span className="h-2 w-2 rounded-full bg-warning" />}</span>
+            <div className="min-w-0 flex-1"><div className={`flex flex-wrap items-center gap-2 text-[0.9063rem] font-bold ${t.done ? "text-ink-faint line-through" : "text-navy"}`}>{t.label}{started && <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[0.6875rem] font-bold text-warning-ink no-underline">In progress</span>}</div><div className="text-[0.7813rem] text-ink-faint">{t.desc}</div>
+              {t.progress && t.progress.total > 0 && !t.done && (<div className="mt-1.5 flex items-center gap-2"><div role="progressbar" aria-valuemin={0} aria-valuemax={t.progress.total} aria-valuenow={t.progress.value} aria-label={t.label} className="h-1.5 w-40 max-w-full overflow-hidden rounded-full bg-muted"><div style={{ width: `${pct}%` }} className={`h-full rounded-full ${started ? "bg-warning" : "bg-primary"}`} /></div><span className="text-[0.7188rem] font-semibold text-ink-muted">{t.progress.value} of {t.progress.total} {t.progress.unit} · {pct}%</span></div>)}</div>
             {t.copy !== undefined ? (
               <button type="button" onClick={() => void copy(t)} title={t.copy} className={`h-9 shrink-0 rounded-xl px-4 text-[0.8125rem] font-bold ${t.done ? "border border-line bg-white text-navy hover:bg-canvas" : "bg-primary text-white"}`}>{copied === t.label ? "Copied" : t.done ? "Copy again" : "Copy link"}</button>
             ) : t.href ? (
-              <Link href={t.href} className={`inline-flex h-9 shrink-0 items-center rounded-xl px-4 text-[0.8125rem] font-bold ${!t.done && i === firstTodo ? "bg-primary text-white hover:bg-primary-hover" : "border border-line bg-white text-navy hover:bg-canvas"}`}>{t.done ? "Open" : i === firstTodo ? "Do this" : (t.cta ?? "Open")}</Link>
+              <Link href={t.href} className={`inline-flex h-9 shrink-0 items-center rounded-xl px-4 text-[0.8125rem] font-bold ${!t.done && i === firstTodo ? "bg-primary text-white hover:bg-primary-hover" : "border border-line bg-white text-navy hover:bg-canvas"}`}>{t.done ? "Open" : i === firstTodo ? (started ? "Continue" : "Do this") : started ? "Continue" : (t.cta ?? "Open")}</Link>
             ) : null}
           </li>
-        ))}
+        );})}
       </ul>
       {later.length > 0 && <details className="mt-3 border-t border-dashed border-line pt-3"><summary className="cursor-pointer text-[0.8125rem] font-bold text-navy">Later · {later.map((s) => s.name).join(", ")}, Profile</summary><ul className="mt-3 space-y-2">{later.map((s) => <li key={s.key} className="text-[0.8125rem] text-ink-soft"><b className="text-navy">{s.name}</b> — {s.tasks.map((t) => t.label).join("; ")}</li>)}</ul></details>}
     </section>
