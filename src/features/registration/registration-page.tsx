@@ -26,7 +26,7 @@ import { useRegistrationRows } from "./use-registration-rows";
    switch). Payments are recorded by hand: the conference has no online payment yet. */
 
 const CARD = { border: "1px solid var(--border)", boxShadow: "var(--shadow-card)" } as const;
-const SELECT = "cursor-pointer rounded-lg border border-line bg-white px-3 py-2 text-xs font-semibold text-ink outline-none focus:border-primary";
+const SELECT = "w-40 cursor-pointer rounded-lg border border-line bg-white px-3 py-2 text-xs font-semibold text-ink outline-none focus:border-primary";
 type Tab = "authors" | "receipts";
 type PaymentFilter = "all" | PaymentStatus | "unregistered";
 type AttendsFilter = "all" | "physical" | "virtual" | "unknown";
@@ -188,7 +188,7 @@ export function RegistrationPage({ slug }: { slug: string }) {
                 </select>
                 <span className={`flex items-center gap-1.5 rounded-lg border bg-white pl-2.5 ${dates !== "any" ? "border-primary" : "border-line"}`}>
                   <CalendarDays size="0.875rem" aria-hidden="true" className={dates !== "any" ? "text-primary" : "text-ink-faint"} />
-                  <select aria-label="Registered on" value={dates} onChange={(e) => setDates(e.target.value as DateFilter)} className="cursor-pointer bg-transparent py-2 pr-7 text-xs font-semibold text-ink outline-none">
+                  <select aria-label="Registered on" value={dates} onChange={(e) => setDates(e.target.value as DateFilter)} className="w-52 cursor-pointer bg-transparent py-2 pr-7 text-xs font-semibold text-ink outline-none">
                     <option value="any">Registered: any date</option>
                     <option value="today">Registered today</option>
                     <option value="week">Registered in the last 7 days</option>

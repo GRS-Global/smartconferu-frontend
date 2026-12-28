@@ -133,7 +133,7 @@ export function DirectoryPage({ listing }: { listing: Listing }) {
           <div className="flex items-center gap-3 text-sm text-ink-soft">
             <span><b className="text-ink">{calls ? shown.length : "…"}</b> of {open.length} open {open.length === 1 ? "call" : "calls"}</span>
             <label className="flex items-center gap-2">Sort
-              <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="h-10 rounded-[12px] border border-border-strong bg-white px-2.5 text-sm text-ink">
+              <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="h-10 w-48 rounded-[12px] border border-border-strong bg-white px-2.5 text-sm text-ink">
                 <option value="deadline">Deadline: soonest</option><option value="event">Event date: soonest</option><option value="new">Newly added</option>
               </select>
             </label>

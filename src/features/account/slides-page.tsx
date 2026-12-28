@@ -115,7 +115,7 @@ export function SlidesPage() {
                       <span style={{ background: "var(--primary-soft)", color: "var(--primary)" }} className="text-xs font-semibold px-2.5 py-1 rounded-full">{c.conferenceAcronym}</span>
                     </td>
                     <td className="px-5 py-3.5" style={{ color: "var(--ink)" }}>{c.authors.map((a) => a.name).join(", ")}</td>
-                    <td className="px-5 py-3.5" style={{ color: "var(--ink)" }}><span className="font-semibold">{c.title}</span></td>
+                    <td className="px-5 py-3.5" style={{ color: "var(--ink)" }}><span className="cut !max-w-[26rem] font-semibold">{c.title}</span></td>
                     <td className="px-5 py-3.5" style={{ color: "var(--ink-muted)" }}>{c.date}</td>
                     <td className="px-5 py-3.5 text-right">
                       <button

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
+@import "../styles/select.css";
 
 /* Windows display scale 125% / 150%: the screen has fewer CSS pixels, so the rem unit follows the width (16px from 1920px up, never below 10.5px; phones and tablets under 1100px stay at 16px). Sizes are in rem, so the whole page keeps the look it has at 100%. */
 @media (min-width: 1100px) { html { font-size: clamp(10.5px, 0.8333vw, 16px); } }
@@ -19,7 +20,7 @@ body {
 *::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
 *::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
 
-/* Dropdowns: one chevron for every native <select>, the same distance from the right edge and centred in the height (the browser's own arrow sat hard against the border and moved with the control's size). Selects that draw their own icon (class appearance-none) are left alone. In the base layer, so a utility such as bg-white still sets the background colour; the right padding keeps the text clear of the arrow. */
+/* Dropdowns (the field; the list it opens is styles/select.css): one chevron for every native <select>, the same distance from the right edge and centred in the height (the browser's own arrow sat hard against the border and moved with the control's size). Selects that draw their own icon (class appearance-none) are left alone. In the base layer, so a utility such as bg-white still sets the background colour; the right padding keeps the text clear of the arrow. */
 @layer base {
   select:not([multiple]):not([size]):not(.appearance-none) {
     appearance: none;
@@ -186,6 +187,29 @@ summary {
 .hd-chip { background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(124, 58, 237, 0.1); backdrop-filter: blur(4px); }
 .hd-lift { transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
 .hd-lift:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08); border-color: var(--primary-soft-border); }
+/* A title in a list stays on one line, cut with "…"; resting the mouse on it shows all of it (components/full-text.tsx). Without a mouse (phones, tablets) it wraps instead. */
+.cut { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: none) { .cut { white-space: normal; overflow-wrap: anywhere; } }
+.full-text { position: fixed; inset: auto; margin: 0; max-width: min(28rem, calc(100vw - 1rem)); padding: 0.5rem 0.75rem; border: 0; border-radius: 0.625rem; background: #0f172a; color: #fff; font-size: 0.8125rem; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.28); pointer-events: none; }
+.full-text:popover-open { animation: hd-fade 0.14s ease both; }
+@media (prefers-reduced-motion: reduce) { .full-text:popover-open { animation: none; } }
+
+/* A reviewer's papers under their row (chair, Peer Review / Reviewers): the fold opens and the lines drop in one after another. */
+@keyframes rp-open { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+@keyframes rp-close { from { grid-template-rows: 1fr; opacity: 1; } to { grid-template-rows: 0fr; opacity: 0; } }
+@keyframes rp-row { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes rp-pop { from { opacity: 0; transform: scale(0.3); } 65% { opacity: 1; transform: scale(1.15); } to { transform: none; } }
+@keyframes rp-beat { 0% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.45); } 70%, 100% { box-shadow: 0 0 0 6px rgba(185, 28, 28, 0); } }
+@keyframes rp-bell { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(16deg); } 45% { transform: rotate(-13deg); } 70% { transform: rotate(7deg); } }
+.rp-fold { display: grid; grid-template-rows: 1fr; animation: rp-open 0.32s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.rp-fold.rp-closing { animation: rp-close 0.24s cubic-bezier(0.4, 0, 0.6, 1) forwards; }
+.rp-row { animation: rp-row 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) calc(60ms + var(--i, 0) * 35ms) backwards; }
+.rp-pop { animation: rp-pop 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+.rp-beat { animation: rp-beat 1.8s ease-out infinite; }
+.rp-bell:hover svg { animation: rp-bell 0.5s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .rp-fold, .rp-fold.rp-closing, .rp-row, .rp-pop, .rp-beat, .rp-bell:hover svg { animation: none !important; }
+}
 /* "Coming soon" badge on a menu item that is not open yet (conference sidebar): a gradient pill with a light that sweeps across it and a
    breathing glow, like a shop's "Coming soon" ribbon; on the icon-only sidebar a small pulsing gradient dot. */
 @keyframes soon-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0); } 50% { box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.18), 0 2px 8px rgba(236, 72, 153, 0.28); } }

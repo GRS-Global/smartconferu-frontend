@@ -88,7 +88,7 @@ export function MySubmissionsPage({ slug }: { slug: string }) {
               <label className="flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white pl-3 pr-1">
                 <ArrowUpDown size="0.8125rem" aria-hidden="true" className="text-ink-faint" />
                 <span className="text-[0.75rem] font-semibold text-ink-faint">Sort</span>
-                <select value={cardSort} onChange={(e) => setCardSort(e.target.value as CardSortKey)} aria-label="Sort submissions" className="h-8 cursor-pointer bg-transparent pr-1 text-[0.7813rem] font-bold text-navy outline-none">
+                <select value={cardSort} onChange={(e) => setCardSort(e.target.value as CardSortKey)} aria-label="Sort submissions" className="h-8 w-36 cursor-pointer bg-transparent pr-1 text-[0.7813rem] font-bold text-navy outline-none">
                   {CARD_SORTS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
                 </select>
               </label>

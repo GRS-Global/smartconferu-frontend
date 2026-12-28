@@ -666,7 +666,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                 {th("", { className: "w-10", filter: <div className="flex h-7 items-center justify-center"><input className="cursor-pointer accent-primary" type="checkbox" aria-label="Select all shown" checked={allShownSelected} onChange={() => setSelected(allShownSelected ? selected.filter((id) => !rows.some((r) => r.paper.dbId === id)) : [...new Set([...selected, ...rows.map((r) => r.paper.dbId)])])} /></div> })}
                 {th("ID", { sortKey: "id", className: "w-[5rem]", filter: <input value={f.id} onChange={(e) => set("id")(e.target.value)} placeholder="Search ID" aria-label="Search ID" className={`${FCTL} px-2 font-medium`} /> })}
                 {th("Title", { className: "w-full", filter: <input value={f.title} onChange={(e) => set("title")(e.target.value)} placeholder="Search title or track" aria-label="Search title or track" className={`${FCTL} px-2 font-medium`} /> })}
-                {th("Status", { className: "w-[11rem]", filter: <Select label="Status" value={filter} onChange={setFilter} options={statusOpts} /> })}
+                {th("Status", { className: "w-[9.5rem]", filter: <Select label="Status" value={filter} onChange={setFilter} options={statusOpts} /> })}
                 {icOn && th("Initial check", { className: "w-[7.5rem]", filter: <Select label="Initial check" {...screenFilter(true)} /> })}
                 {plOn && th("Plagiarism", { className: "w-[7.5rem]", filter: <Select label="Plagiarism check" {...screenFilter(false)} /> })}
                 {th("Reviewer", { className: "w-[12.5rem]", filter: <Select label="Reviewers" value={f.reviewers} onChange={set("reviewers")} options={REVIEWER_OPTS} /> })}
@@ -710,7 +710,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                       </div>
                     </td>
                     <td className="px-3 py-3 sm:py-2.5">
-                      <Link href={chairPaperHref(slug, r.paper.id, "review")} onClick={rememberQueue} title={r.paper.title} className="line-clamp-2 max-w-[26.25rem] font-semibold leading-snug text-navy hover:text-primary">{r.paper.title}</Link>
+                      <Link href={chairPaperHref(slug, r.paper.id, "review")} onClick={rememberQueue} className="cut font-semibold leading-snug text-navy hover:text-primary">{r.paper.title}</Link>
                       {r.paper.track && <span className="mt-1 inline-block rounded bg-muted px-1.5 py-0.5 text-[0.6563rem] font-bold text-ink-soft">{r.paper.track}</span>}
                     </td>
                     <td className="px-3 py-3 sm:py-2.5">

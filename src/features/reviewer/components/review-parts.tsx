@@ -195,7 +195,7 @@ export function ReviewsTable({ rows, controls, counts, total, onOpen, onAccept, 
             return (
               <tr key={p.assignmentId} onClick={() => onOpen(p)} className={`cursor-pointer border-b border-muted align-top transition-colors hover:bg-canvas ${i % 2 ? "ui-row-alt" : ""}`}>
                 <td className="whitespace-nowrap px-3 py-3 font-semibold text-ink-muted">{paperNo(p.id)}{(p.round ?? 1) > 1 && <div className="mt-1"><span title={`The author revised the paper: review version ${p.paperVersion ?? ""} again`} className="rounded bg-primary-soft px-1.5 py-0.5 text-[0.6563rem] font-extrabold text-primary">Round {p.round}</span></div>}</td>
-                <td className="px-3 py-3"><div title={p.title} className="line-clamp-2 max-w-[26.25rem] font-semibold leading-snug text-navy">{p.title}</div><BlindNote compact /></td>
+                <td className="w-full min-w-[15rem] max-w-0 px-3 py-3"><div className="cut font-semibold leading-snug text-navy">{p.title}</div><BlindNote compact /></td>
                 <td className="whitespace-nowrap px-3 py-3 text-ink-soft">{p.assignedOn || "—"}</td>
                 <td style={{ color: r.late ? "var(--danger-ink)" : "var(--ink-soft)" }} className={`whitespace-nowrap px-3 py-3 text-xs ${r.late ? "font-bold" : "font-semibold"}`}>{p.due && p.response !== "pending" ? fmtFull(p.due) : "—"}</td>
                 <td className="whitespace-nowrap px-3 py-3"><StatusPill status={r.status} /></td>

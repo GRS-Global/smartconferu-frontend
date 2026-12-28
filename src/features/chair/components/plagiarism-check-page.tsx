@@ -418,7 +418,7 @@ export function PlagiarismCheckPage({ slug }: { slug: string }) {
       >
         <td className="text-center">{latest && selectable(x) && <SelectBox label={`Select ${showPaperId(p.id)}`} checked={isSel} {...pick.box(p.dbId)} />}</td>
         <td><IdCell numberOnly paper={p} n={n} latest={latest} count={count} open={open.has(p.dbId)} onToggle={() => toggleRow(p.dbId)} onOpenCheck={() => router.push(checkHref(p))} openTitle="Open this paper's plagiarism check" /></td>
-        <td><TitleCell paper={p} latest={latest} detailsTitle="Open this paper's plagiarism check details" onOpenDetails={() => router.push(checkHref(p))} onOpenPdf={() => void openPaper(p, n, false)} onDownload={() => void openPaper(p, n, true)} /></td>
+        <td><TitleCell paper={p} latest={latest} onOpenDetails={() => router.push(checkHref(p))} onOpenPdf={() => void openPaper(p, n, false)} onDownload={() => void openPaper(p, n, true)} /></td>
         <td><SubmittedCell at={v.uploadedAt} n={n} /></td>
         <td>
           {!data.screening.initialCheck

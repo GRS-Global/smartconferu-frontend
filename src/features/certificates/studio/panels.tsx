@@ -708,7 +708,7 @@ function ImageProps({ el, ctx }: { el: StudioElement; ctx: StudioCtx }) {
       <h2 style={{ color: "var(--ink-faint)" }} className={sectionTitle}>IMAGE</h2>
       <div className="flex gap-2">
         <button type="button" onClick={() => ref.current?.click()} style={{ border: "1px solid var(--border)", color: "var(--ink-soft)" }} className="flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer">Replace image</button>
-        <select aria-label="Image fit" value={el.fit ?? "contain"} onChange={(e) => ctx.patch([el.id], { fit: e.target.value as "contain" | "cover" })} style={selectStyle} className={selectClass}>
+        <select aria-label="Image fit" value={el.fit ?? "contain"} onChange={(e) => ctx.patch([el.id], { fit: e.target.value as "contain" | "cover" })} style={selectStyle} className={`${selectClass} w-32`}>
           <option value="contain">Fit inside</option><option value="cover">Fill (crops)</option>
         </select>
       </div>
