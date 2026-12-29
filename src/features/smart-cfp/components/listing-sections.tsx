@@ -3,7 +3,7 @@
 import { ArrowRight, ArrowUpRight, Briefcase, Cpu, Globe, Landmark, Palette, Search, Send, Stethoscope, Wand2, Wrench, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ComponentType, type CSSProperties } from "react";
-import { CountryName, PlaceName } from "@/components/ui/country-name";
+import { CountryName, PlaceName } from "@/features/smart-cfp/components/place-name";
 import { SUBJECTS, callPhoto, daysLeft, photoFor, shortDate, type SmartCall } from "../sample-data";
 
 /* The marketing sections of the listing, between the hero and the full list. */

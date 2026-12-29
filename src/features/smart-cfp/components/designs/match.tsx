@@ -3,7 +3,7 @@
 import { ArrowRight, Laptop } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useMemo, useState, type CSSProperties } from "react";
-import { PlaceName } from "@/components/ui/country-name";
+import { PlaceName } from "@/features/smart-cfp/components/place-name";
 import { callPhoto, daysLeft, shortDate, type SmartCall } from "../../sample-data";
 import { dateSpan } from "../tickets";
 import type { Listing } from "../use-listing";

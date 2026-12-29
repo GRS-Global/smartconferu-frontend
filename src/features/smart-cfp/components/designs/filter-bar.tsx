@@ -3,7 +3,7 @@
 import { Bookmark, ChevronDown, Search, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { CountryFlag } from "@/components/ui/country-flag";
-import { CountryName } from "@/components/ui/country-name";
+import { CountryName } from "@/features/smart-cfp/components/place-name";
 import { countryCodeOf } from "@/lib/country-codes";
 import { EVENT_TYPES, INDEXES, SUBJECTS, monthLabel, type SmartCall } from "../../sample-data";
 import { MODES, WINDOWS, countBy, toggle, type Listing } from "../use-listing";

@@ -3,7 +3,7 @@
 import { Laptop, Lock } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PlaceName } from "@/components/ui/country-name";
+import { PlaceName } from "@/features/smart-cfp/components/place-name";
 import { callPhoto, daysLeft, type SmartCall } from "../../sample-data";
 import { markText, type Match } from "./match-score";
 

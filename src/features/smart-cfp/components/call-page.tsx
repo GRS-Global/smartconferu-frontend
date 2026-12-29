@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { SiteHeader } from "@/components/layout/site-header";
-import { CountryName } from "@/components/ui/country-name";
+import { CountryName, PlaceName } from "@/features/smart-cfp/components/place-name";
 import { SAMPLE_CALLS, SDG_NAMES, callPhoto, daysLeft, downloadIcs, loadCall, monthLabel, monthKey, placeOf, shortDate, type KeyDate, type SmartCall, type TemplateId } from "../sample-data";
 import { TEMPLATES } from "../templates";
 import { SmartCfpFooter } from "./smart-cfp-footer";
@@ -134,7 +134,7 @@ function CallPage({ call, look }: { call: SmartCall; look: TemplateId }) {
   const addConference = () => downloadIcs(call.acronym, ev, ev2, `${call.title}\n${place}\n${call.website}`, call.slug);
 
   return (
-    <div className="cp3" data-look={look}>
+    <div className="cp3" data-look={look} style={photo ? ({ "--photo": `url(${photo.src})` } as React.CSSProperties) : undefined}>
       <div className="hero">
         <div className="w">
           <div className="crumb">
@@ -147,7 +147,7 @@ function CallPage({ call, look }: { call: SmartCall; look: TemplateId }) {
               <h1>{call.title}</h1>
               <div style={{ opacity: 0.8, fontWeight: 600 }}>{call.acronym} · {call.edition} · {call.organizer}</div>
               <div className="bds">
-                <span>{online ? "Online" : <><CountryName country={call.country} />{call.country ? ", " : ""}{call.city}</>}</span>
+                <span>{online ? "Online" : <><PlaceName parts={[call.city]} country={call.country} /></>}</span>
                 <span className="ok">● Accepting papers</span>
                 {call.verified && <span>✓ Verified organizer</span>}
                 <span>{call.type}</span>

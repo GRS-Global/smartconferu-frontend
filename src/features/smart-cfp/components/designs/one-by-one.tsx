@@ -3,7 +3,7 @@
 import { ArrowRight, Bookmark, Laptop, Undo2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { PlaceName } from "@/components/ui/country-name";
+import { PlaceName } from "@/features/smart-cfp/components/place-name";
 import { callPhoto, daysLeft, shortDate, type SmartCall } from "../../sample-data";
 import { useReducedMotion } from "../motion";
 import { dateSpan } from "../tickets";
