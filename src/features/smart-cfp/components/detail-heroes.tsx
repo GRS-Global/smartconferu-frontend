@@ -3,7 +3,7 @@
 import { ArrowUpRight, BadgeCheck, Bookmark, CalendarDays, CalendarPlus, Camera, Check, MapPin, Mic, Share2, Ticket } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { PlaceName } from "@/components/ui/country-name";
+import { PlaceName } from "@/features/smart-cfp/components/place-name";
 import { daysLeft, shortDate, type PlacePhoto, type SmartCall } from "../sample-data";
 import { useTilt } from "./motion";
 import { SplitFlap } from "./split-flap";

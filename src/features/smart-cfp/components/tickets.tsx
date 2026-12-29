@@ -3,7 +3,7 @@
 import { Bookmark, Building2, CalendarDays, MapPin, Star } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { PlaceName } from "@/components/ui/country-name";
+import { PlaceName } from "@/features/smart-cfp/components/place-name";
 import { daysLeft, shortDate, type SmartCall } from "../sample-data";
 import { useTilt } from "./motion";
 import { SplitFlap } from "./split-flap";

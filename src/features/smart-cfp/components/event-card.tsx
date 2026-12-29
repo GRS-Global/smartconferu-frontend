@@ -3,7 +3,7 @@
 import { ArrowRight, Heart, MapPin } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { PlaceName } from "@/components/ui/country-name";
+import { PlaceName } from "@/features/smart-cfp/components/place-name";
 import { callPhoto, daysLeft, monthDay, shortDate, type SmartCall } from "../sample-data";
 import { dateSpan } from "./tickets";
 

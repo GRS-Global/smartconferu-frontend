@@ -2,7 +2,7 @@
 
 import { Check, Link2, Loader2, Sparkles, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { PlaceName } from "@/components/ui/country-name";
+import { PlaceName } from "@/features/smart-cfp/components/place-name";
 import { CountrySelect } from "@/components/ui/country-select";
 import { SAMPLE_CALLS, photoOptions, shortDate, type Attendance, type PlacePhoto, type SmartCall, type TemplateId } from "../sample-data";
 import { suggestTemplate, templateInfo } from "../templates";

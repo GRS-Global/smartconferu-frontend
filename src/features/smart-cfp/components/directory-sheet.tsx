@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from "react";
 import Link from "next/link";
-import { CountryName } from "@/components/ui/country-name";
+import { CountryName } from "@/features/smart-cfp/components/place-name";
 import { EVENT_TYPES, INDEXES, SUBJECTS, callPhoto, daysLeft, monthDay, monthLabel, shortDate, type SmartCall } from "../sample-data";
 import { MODES, TABS, WINDOWS, countBy, toggle, type Listing } from "./use-listing";
 import { useReducedMotion } from "./motion";
@@ -31,7 +31,7 @@ function Card({ call, saved, onSave, index }: { call: SmartCall; saved: boolean;
         {!online && <span className="sh-bg"><i>{call.mode}</i></span>}
       </div>
       <div className="sh-bd">
-        <div className="sh-pl">{call.country ? <><span><CountryName country={call.country} /></span>{call.city && call.city !== call.country && <span> · {call.city}</span>}</> : call.city ? <span>{call.city}</span> : "Online"}</div>
+        <div className="sh-pl">{call.country ? (call.city && call.city !== call.country ? <><span>{call.city}</span><span>, <CountryName country={call.country} /></span></> : <span><CountryName country={call.country} /></span>) : call.city ? <span>{call.city}</span> : "Online"}</div>
         <h3><Link href={`/smart-cfp/${call.slug}`}>{call.title}</Link></h3>
         <div className="sh-ft"><span>Deadline <b>{shortDate(call.deadline).replace(/ \d{4}$/, "")}</b></span><span className={`sh-lf${left <= 14 ? " h" : ""}`}>{left === 0 ? "Closes today" : `${left} days left`}</span></div>
       </div>

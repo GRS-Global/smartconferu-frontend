@@ -3,7 +3,7 @@
 import { ArrowUpRight, Laptop, Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { PlaceName } from "@/components/ui/country-name";
+import { PlaceName } from "@/features/smart-cfp/components/place-name";
 import { callPhoto, daysLeft, type SmartCall } from "../../sample-data";
 import { useReducedMotion } from "../motion";
 import { dateSpan } from "../tickets";

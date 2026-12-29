@@ -3,7 +3,7 @@
 import { ArrowRight, ArrowUpRight, BadgeCheck, Bell, CalendarPlus, Check, ChevronDown, CircleCheck, Palette, Clock, Download, FileText, Flag, Globe, Mail, MapPin, Pencil, Send, Ticket, User } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
-import { CountryName, PlaceName } from "@/components/ui/country-name";
+import { CountryName, PlaceName } from "@/features/smart-cfp/components/place-name";
 import { SAMPLE_CALLS, SDG_NAMES, callPhoto, daysLeft, downloadIcs, eventDays, loadCall, monthKey, monthLabel, placeOf, shortDate, type KeyDate, type Person, type SmartCall, type TemplateId } from "../sample-data";
 import { LOOK_COLOUR, TEMPLATES, pageBackground, pageVars } from "../templates";
 import { BackgroundPicker, ColourPicker } from "./colour-picker";

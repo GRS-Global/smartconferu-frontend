@@ -283,7 +283,7 @@
 .sh-bg { position: absolute; left: .875rem; bottom: .75rem; display: flex; gap: .375rem; z-index: 2; }
 .sh-bg i { font-style: normal; background: #fff; color: #0f1b3d; border-radius: .5rem; padding: .125rem .5625rem; font-size: .6875rem; font-weight: 700; }
 .sh-bd { padding: 1rem 1.125rem 1.125rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; }
-.sh-pl { font-size: .875rem; font-weight: 700; color: #0f1b3d; display: flex; align-items: center; gap: .375rem; }
+.sh-pl { font-size: .875rem; font-weight: 700; color: #0f1b3d; display: flex; align-items: center; gap: 0; }
 .sh-pl > span:last-child:not(:first-child) { font-weight: 500; color: #55627f; }
 .sh-bd h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 700; font-size: 1.125rem; line-height: 1.25; margin: 0; }
 .sh-bd h3 a { text-decoration: none; color: inherit; } .sh-bd h3 a::after { content: ""; position: absolute; inset: 0; }

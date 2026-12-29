@@ -4,7 +4,7 @@ import { ArrowRight, CalendarDays, ChevronDown, Laptop, MapPin, Search, SlidersH
 import Link from "next/link";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CountryFlag } from "@/components/ui/country-flag";
-import { CountryName, PlaceName } from "@/components/ui/country-name";
+import { CountryName, PlaceName } from "@/features/smart-cfp/components/place-name";
 import { countryCodeOf } from "@/lib/country-codes";
 import { EVENT_TYPES, INDEXES, SUBJECTS, callPhoto, daysLeft, monthLabel, shortDate, type SmartCall } from "../../sample-data";
 import { dateSpan } from "../tickets";
