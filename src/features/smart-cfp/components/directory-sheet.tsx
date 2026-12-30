@@ -6,6 +6,7 @@ import { CountryName } from "@/features/smart-cfp/components/place-name";
 import { EVENT_TYPES, INDEXES, SUBJECTS, callPhoto, daysLeft, monthDay, monthLabel, shortDate, type SmartCall } from "../sample-data";
 import { MODES, TABS, WINDOWS, countBy, toggle, type Listing } from "./use-listing";
 import { useReducedMotion } from "./motion";
+import { FollowText } from "./follow-text";
 
 /* "Find your next call.": the directory sheet of the design file. A white sheet with rounded top corners; on the left the "Refine"
    filters (main ones open, the rest under "More filters"), on the right the search, the tabs, the count + sort and the call cards. */
@@ -65,8 +66,8 @@ export function DirectorySheet({ listing }: { listing: Listing }) {
     <section className="sh" id="results">
       <div className="sh-wrap">
         <h2 ref={head} className={`sh-h${seen ? " in" : ""}`}>
-          <span className="wr"><span style={{ ["--i" as string]: 0 }}>Find</span></span>{" "}
-          <span className="wr"><span style={{ ["--i" as string]: 1 }}>your</span></span>{" "}
+          <span className="wr"><span style={{ ["--i" as string]: 0 }}><FollowText text="Find" /></span></span>{" "}
+          <span className="wr"><span style={{ ["--i" as string]: 1 }}><FollowText text="your" /></span></span>{" "}
           <span className="wr"><span style={{ ["--i" as string]: 2 }}><em>next</em></span></span>{" "}
           <span className="wr"><span style={{ ["--i" as string]: 3 }}><em>call.</em></span></span>
         </h2>

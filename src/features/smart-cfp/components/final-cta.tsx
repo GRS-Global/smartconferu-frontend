@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { useReducedMotion } from "./motion";
+import { FollowText } from "./follow-text";
 
 /* The last band of the landing, from the design file: "Your conference. Their next stage." in a soft card with the button that
    leads organizers to the post-a-call studio. The headline rises word by word, the card fades up, the button follows the mouse
@@ -29,7 +30,7 @@ export function FinalCta() {
     const b = e.currentTarget, r = b.getBoundingClientRect();
     b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.25}px,${(e.clientY - r.top - r.height / 2) * 0.35}px)`;
   };
-  const words = (list: string[], from: number) => list.map((w, i) => <span key={w}><span className="wr"><span style={{ ["--i" as string]: from + i }}>{w}</span></span>{" "}</span>);
+  const words = (list: string[], from: number) => list.map((w, i) => <span key={w}><span className="wr"><span style={{ ["--i" as string]: from + i }}><FollowText text={w} /></span></span>{" "}</span>);
   return (
     <section className="fin">
       <div className="fin-wrap">

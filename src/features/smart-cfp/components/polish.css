@@ -1,0 +1,257 @@
+/* Smart CFP polish layer (2026-12-30): a richer colour story and calmer, more premium motion for the listing (/smart-cfp) and the
+   creation studio (/smart-cfp/post). Palette: brand violet, with fuchsia, cyan and a warm amber glint. Scoped under .sc-polish (listing)
+   and .st3 (studio); nothing here changes layout or words. Not layered on purpose: it must win over the component layer. */
+
+@property --sp-ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes sp-spin { to { --sp-ang: 360deg; } }
+@keyframes sp-flow { to { background-position: 100% 0; } }
+@keyframes sp-shine { 0%, 55% { transform: translateX(-130%) skewX(-18deg); } 100% { transform: translateX(260%) skewX(-18deg); } }
+@keyframes sp-float { 50% { transform: translateY(-.7rem) rotate(.6deg); } }
+@keyframes sp-orbit { to { transform: rotate(360deg); } }
+@keyframes sp-pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(139, 92, 246, .55); } 100% { box-shadow: 0 0 0 .9rem rgba(139, 92, 246, 0); } }
+@keyframes sp-twinkle { 0%, 100% { opacity: .1; transform: scale(.6); } 50% { opacity: .9; transform: scale(1.15); } }
+@keyframes sp-sheen { to { background-position: -200% 0; } }
+@keyframes sp-up { from { opacity: 0; transform: translateY(1rem) scale(.985); } to { opacity: 1; transform: none; } }
+
+/* =============== LISTING =============== */
+.sc-polish { --sp-v: #7c3aed; --sp-f: #d946ef; --sp-c: #06b6d4; --sp-a: #fb923c; --sp-flow: linear-gradient(100deg, #6d28d9, #c026d3 45%, #f43f5e 80%, #fb923c); }
+
+/* hero: more colour, a warm amber glow and slow light that moves behind the headline */
+.sc-polish .lp-hero { background: linear-gradient(180deg, #fbf9ff 0%, #f6f1ff 55%, #fff7fb 100%); }
+.sc-polish .lp-aurora { opacity: .9; filter: blur(80px); }
+.sc-polish .lp-aurora-a { background: radial-gradient(circle, #a78bfa 0%, #c4b5fd55 40%, transparent 68%); }
+.sc-polish .lp-aurora-b { background: radial-gradient(circle, #67e8f9 0%, #a5f3fc55 40%, transparent 68%); }
+.sc-polish .lp-aurora-c { background: radial-gradient(circle, #f9a8d4 0%, #fbcfe855 40%, transparent 68%); }
+.sc-polish .lp-hero::before { content: ""; position: absolute; z-index: -1; width: 30rem; height: 30rem; right: 8%; bottom: -12rem; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(251, 146, 60, .38), transparent 66%); filter: blur(60px); animation: lp-drift 22s ease-in-out infinite alternate-reverse; }
+.sc-polish .lp-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .7;
+  background-image: radial-gradient(2px 2px at 12% 28%, #8b5cf6 50%, transparent 52%), radial-gradient(2px 2px at 78% 18%, #06b6d4 50%, transparent 52%),
+    radial-gradient(2px 2px at 64% 62%, #d946ef 50%, transparent 52%), radial-gradient(2px 2px at 30% 74%, #fb923c 50%, transparent 52%),
+    radial-gradient(2px 2px at 90% 48%, #8b5cf6 50%, transparent 52%), radial-gradient(2px 2px at 46% 12%, #d946ef 50%, transparent 52%);
+  animation: sp-twinkle 5.5s ease-in-out infinite; }
+
+/* gradient words keep flowing */
+.sc-polish .lp-grad { background: var(--sp-flow); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sp-flow 8s ease-in-out infinite alternate; }
+.sc-polish .lp-underline::after { background: linear-gradient(90deg, #8b5cf6, #e879f9, #fb923c, #22d3ee); background-size: 200% 100%; animation: lp-line 1s cubic-bezier(.2, .8, .2, 1) .3s both, sp-flow 6s linear infinite; }
+
+/* search bar glows while you type */
+.sc-polish .lp-search { border-radius: 1.1rem; transition: box-shadow .35s, transform .35s; }
+.sc-polish .lp-search:focus-within { transform: translateY(-2px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 34px 70px -26px rgba(124, 58, 237, .55), 0 0 0 2px rgba(139, 92, 246, .55), 0 0 0 .5rem rgba(139, 92, 246, .12); }
+
+/* main buttons (not the shared header): flowing gradient and a passing shine */
+.sc-polish :where(main, section, article, aside, div):not(header):not(header *) > button.bg-primary,
+.sc-polish .lh-btn, .sc-polish .lp-cta, .sc-polish .fin-btn {
+  background: linear-gradient(100deg, #6d28d9, #a21caf 45%, #7c3aed 70%, #6d28d9) !important; background-size: 220% 100% !important;
+  animation: sp-flow 6s ease-in-out infinite alternate; position: relative; overflow: hidden; border: 0;
+  box-shadow: 0 .9rem 2rem -.9rem rgba(124, 58, 237, .8), 0 0 0 1px rgba(255, 255, 255, .12) inset; }
+.sc-polish .lh-btn::after, .sc-polish .lp-cta::after, .sc-polish .fin-btn::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 35%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .45), transparent); animation: sp-shine 4.8s ease-in-out infinite; }
+
+/* event cards: lift, coloured edge, photo zoom, arrow fills */
+.sc-polish .lp-ev { --sp-ang: 0deg; transition: transform .45s cubic-bezier(.2, .8, .2, 1), box-shadow .45s; will-change: transform; }
+.sc-polish .lp-ev:hover { transform: translateY(-8px); border-color: transparent;
+  background: linear-gradient(#fff, #fff) padding-box, conic-gradient(from var(--sp-ang), #8b5cf6, #e879f9, #fb923c, #22d3ee, #8b5cf6) border-box;
+  box-shadow: 0 2.2rem 3.6rem -1.4rem rgba(109, 40, 217, .45), 0 .5rem 1.2rem -.4rem rgba(6, 182, 212, .25); animation: sp-spin 6s linear infinite; }
+.sc-polish .lp-ev .lp-photo { transition: transform 1.1s cubic-bezier(.2, .8, .2, 1), filter .6s; }
+.sc-polish .lp-ev:hover .lp-photo { transform: scale(1.09); filter: saturate(1.15); }
+.sc-polish .lp-go { transition: background .35s, color .35s, transform .35s; }
+.sc-polish .lp-ev:hover .lp-go { background: linear-gradient(135deg, #7c3aed, #d946ef); color: #fff; transform: translateX(3px) scale(1.06); }
+.sc-polish .lp-hot { animation: sp-pulse-ring 2.2s ease-out infinite; }
+
+/* filter panel and chips */
+.sc-polish aside { background: linear-gradient(180deg, #fff, #faf7ff); border-color: #e9defd; box-shadow: 0 1.4rem 2.6rem -1.8rem rgba(109, 40, 217, .35); }
+.sc-polish input[type="radio"], .sc-polish input[type="checkbox"] { accent-color: #7c3aed; }
+.sc-polish button[aria-pressed="true"]:not([aria-label*="saved" i]):not([aria-label^="Save" i]):not([aria-label^="Remove" i]):not([role="group"] *) {
+  background: linear-gradient(120deg, #4c1d95, #7c3aed 60%, #a21caf); color: #fff; border-color: transparent; box-shadow: 0 .5rem 1.2rem -.5rem rgba(124, 58, 237, .8); }
+
+/* live dashboard, tickets and stats */
+.sc-polish .lp-dv-card { box-shadow: 0 2.4rem 4rem -1.6rem rgba(76, 29, 149, .55), 0 0 0 1px rgba(167, 139, 250, .25); }
+.sc-polish .lp-dv-bar { position: relative; overflow: hidden; }
+.sc-polish .lp-dv-bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .5), transparent 70%); background-size: 200% 100%; animation: sp-sheen 3.6s linear infinite; }
+.sc-polish .lp-dv-kpis > * { transition: transform .35s cubic-bezier(.2, .8, .2, 1), background .35s; }
+.sc-polish .lp-dv-kpis > *:hover { transform: translateY(-4px) scale(1.03); }
+.sc-polish .lp-float { animation: lp-bob 5s ease-in-out infinite alternate, sp-float 7s ease-in-out infinite; }
+
+/* final call-to-action band: a living border and drifting colour */
+.sc-polish .fin-card { --sp-ang: 0deg; position: relative; border: 2px solid transparent;
+  background: linear-gradient(180deg, #fff, #f5efff) padding-box, conic-gradient(from var(--sp-ang), #c4b5fd, #f0abfc, #fdba74, #67e8f9, #c4b5fd) border-box;
+  animation: sp-spin 10s linear infinite; box-shadow: 0 3rem 5rem -2.4rem rgba(124, 58, 237, .45); }
+
+/* bottom design switcher: glass */
+.sc-polish [aria-label="Design preview: listing page"] { background: rgba(11, 16, 32, .82); backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: 0 1.4rem 3rem -.8rem rgba(0, 0, 0, .55), 0 0 0 1px rgba(167, 139, 250, .35); }
+
+/* =============== STUDIO (/smart-cfp/post) =============== */
+.st3 { --pri: #6d3df0; --pri2: #b04cf0; --priS: #f1eaff; --cy: #0fb8d4; --pk: #e83e9d; --am: #ffb020;
+  background: radial-gradient(60rem 36rem at 92% -6%, rgba(176, 76, 240, .16), transparent 62%), radial-gradient(48rem 30rem at -4% 38%, rgba(15, 184, 212, .13), transparent 62%),
+    radial-gradient(44rem 28rem at 70% 100%, rgba(255, 176, 32, .10), transparent 62%), #f6f5ff; }
+.st3 .grad { background: linear-gradient(100deg, #6d3df0, #c026d3 45%, #f43f5e 80%, #fb923c); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sp-flow 8s ease-in-out infinite alternate; }
+.st3 .btn { background: linear-gradient(100deg, #5b3fe8, #a21caf 50%, #6d3df0); background-size: 220% 100%; animation: sp-flow 6s ease-in-out infinite alternate; position: relative; overflow: hidden; }
+.st3 .btn.g { background: #fff; animation: none; }
+.st3 .btn:not(.g)::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 35%; pointer-events: none; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .42), transparent); animation: sp-shine 5s ease-in-out infinite; }
+.st3 .btn:disabled::after { display: none; }
+.st3 .btn:hover { box-shadow: 0 1.2rem 2.2rem -.7rem rgba(124, 58, 237, .85); }
+.st3 .card { transition: transform .4s cubic-bezier(.2, .8, .2, 1), box-shadow .4s, border-color .4s; }
+.st3 .card:hover { transform: translateY(-4px); border-color: #d9c8fb; box-shadow: 0 1.8rem 3rem -1.6rem rgba(109, 61, 240, .4); }
+.st3 .eye { display: inline-flex; align-items: center; gap: .6rem; }
+.st3 .eye::before { content: ""; width: 1.6rem; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--pri), var(--pk), var(--am)); background-size: 200% 100%; animation: sp-flow 5s linear infinite; }
+.st3 .pill { transition: .25s; }
+.st3 .pill:hover { transform: translateY(-2px); box-shadow: 0 .6rem 1.2rem -.7rem rgba(109, 61, 240, .6); }
+.st3 .pill[aria-pressed=true] { background: linear-gradient(120deg, #3b1d8f, #6d3df0 60%, #a21caf); border-color: transparent; }
+.st3 .stp { transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s; }
+.st3 .stp:hover { transform: translateY(-5px); box-shadow: 0 1.8rem 3rem -1.6rem rgba(109, 61, 240, .45); }
+.st3 .stp i { background: linear-gradient(135deg, #efe6ff, #ffe6f4 60%, #fff1d6); transition: transform .4s cubic-bezier(.3, 1.6, .5, 1); }
+.st3 .stp:hover i { transform: rotate(-8deg) scale(1.12); }
+.st3 .ring { box-shadow: 0 0 2.2rem -.4rem rgba(124, 58, 237, .55); animation: sp-pulse-ring 2.6s ease-out infinite; }
+.st3 input:focus, .st3 textarea:focus, .st3 select:focus { box-shadow: 0 0 0 .25rem rgba(109, 61, 240, .16); border-color: var(--pri); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-polish *, .sc-polish *::before, .sc-polish *::after, .st3 *, .st3 *::before, .st3 *::after { animation: none !important; }
+}
+@media (max-width: 640px) { .sc-polish .lp-hero::after { display: none; } }
+
+/* =====================================================================================================================
+   BOLD 3D PASS (2026-12-30): a dark cinematic hero with an orbiting globe and a floor grid, cards that tilt toward the cursor with a
+   glare, a dark glass call-to-action. The hero is .lh (not .lp-hero). Everything respects prefers-reduced-motion.
+   ===================================================================================================================== */
+@keyframes sp-grid { to { background-position: 0 3rem, 4rem 0; } }
+@keyframes sp-orbit-bob { 50% { translate: 0 -.8rem; } }
+@keyframes sp-orb { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(3rem, -2rem) scale(1.15); } }
+
+/* ---------- hero (light, vivid) ---------- */
+.sc-polish .lh { perspective: 1600px;
+  background: radial-gradient(52rem 34rem at 84% 6%, rgba(167, 139, 250, .5), transparent 62%), radial-gradient(44rem 30rem at -4% 96%, rgba(249, 168, 212, .55), transparent 62%),
+    radial-gradient(38rem 26rem at 56% 112%, rgba(103, 232, 249, .45), transparent 66%), linear-gradient(180deg, #fbf9ff, #f3eeff); }
+.sc-polish .lh-mesh { opacity: .95; filter: blur(80px); }
+.sc-polish .lh-mesh i:nth-child(1) { background: #b9a4ff; } .sc-polish .lh-mesh i:nth-child(2) { background: #8fe3f5; } .sc-polish .lh-mesh i:nth-child(3) { background: #f9a8d4; }
+.sc-polish .lh-city { background: linear-gradient(100deg, #6d28d9, #c026d3 45%, #f43f5e 78%, #f97316); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sc-polish .lh-search { box-shadow: 0 1.8rem 3.4rem -1.4rem rgba(76, 29, 149, .45), 0 0 0 1px rgba(124, 58, 237, .12); transition: box-shadow .35s, transform .35s; }
+.sc-polish .lh-search:focus-within { transform: translateY(-2px); box-shadow: 0 2rem 3.6rem -1.2rem rgba(124, 58, 237, .6), 0 0 0 2px rgba(139, 92, 246, .6), 0 0 0 .5rem rgba(139, 92, 246, .14); }
+.sc-polish .lh-btn { background: linear-gradient(110deg, #6d28d9, #c026d3 55%, #f97316) !important; background-size: 200% 100% !important; animation: sp-flow 5s ease-in-out infinite alternate, lh-glowb 2.6s ease-in-out infinite; }
+
+/* globe: glowing, with two orbit rings (one behind, one in front) that turn in 3D */
+.sc-polish .lp-globe canvas { filter: saturate(1.3) contrast(1.05) drop-shadow(0 1.6rem 2.4rem rgba(109, 40, 217, .35)); }
+.sc-polish .lh-stage { background: radial-gradient(closest-side, rgba(139, 92, 246, .22), rgba(217, 70, 239, .08) 55%, transparent 72%); border-radius: 50%; }
+.sc-polish .lh-stage::before, .sc-polish .lh-stage::after { content: ""; position: absolute; left: 50%; top: 50%; border-radius: 50%; pointer-events: none;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); }
+.sc-polish .lh-stage::before { width: 124%; aspect-ratio: 1; margin: -62% 0 0 -62%; transform: rotateX(74deg) rotateY(-8deg) translateZ(-30px);
+  background: conic-gradient(from var(--sp-ang), transparent 0 50%, #7c3aed 78%, #d946ef 94%, transparent); animation: sp-spin 8s linear infinite; }
+.sc-polish .lh-stage::after { width: 108%; aspect-ratio: 1; margin: -54% 0 0 -54%; transform: rotateX(74deg) rotateY(14deg) translateZ(40px);
+  background: conic-gradient(from var(--sp-ang), transparent 0 55%, #06b6d4 80%, #f97316 95%, transparent); animation: sp-spin 11s linear infinite reverse; }
+.sc-polish .lh-stage { animation: sp-orbit-bob 7s ease-in-out infinite; }
+
+/* ---------- 3D cards: tilt toward the cursor, with a moving glare ---------- */
+.sc-polish .lp-ev, .sc-polish .lp-dv-card { --tx: 0deg; --ty: 0deg; --gx: 50%; --gy: 0%; transform-style: preserve-3d; }
+.sc-polish .lp-ev { transform: perspective(1100px) rotateX(var(--ty)) rotateY(var(--tx)); transition: transform .18s ease-out, box-shadow .45s; }
+.sc-polish .lp-ev:hover { transform: perspective(1100px) translateY(-10px) translateZ(0) rotateX(var(--ty)) rotateY(var(--tx)) scale(1.015); }
+.sc-polish .lp-ev::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 2;
+  background: radial-gradient(20rem circle at var(--gx) var(--gy), rgba(255, 255, 255, .55), rgba(196, 181, 253, .16) 35%, transparent 60%); mix-blend-mode: soft-light; }
+.sc-polish .lp-ev:hover::after { opacity: 1; }
+.sc-polish .lp-ev:hover .lp-photo { transform: scale(1.12) translateZ(0); }
+.sc-polish .lp-dv-stage { perspective: 1400px; }
+.sc-polish .lp-dv-card { transform: perspective(1400px) rotateX(var(--ty)) rotateY(var(--tx)); transition: transform .2s ease-out; }
+.sc-polish .lp-dv-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3;
+  background: radial-gradient(24rem circle at var(--gx) var(--gy), rgba(255, 255, 255, .14), transparent 55%); }
+.sc-polish .lp-dv-kpis > * { transform: translateZ(30px); }
+
+/* section headings: bigger, with colour */
+.sc-polish h2 .lp-grad { filter: drop-shadow(0 .3rem 1.4rem rgba(192, 38, 211, .28)); }
+.sc-polish [data-rise] > div > span.sc-mono { display: inline-flex; align-items: center; gap: .6rem; }
+.sc-polish [data-rise] > div > span.sc-mono::before { content: ""; width: 1.8rem; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #7c3aed, #d946ef, #fb923c); }
+
+/* results band: a soft coloured floor so the white cards float */
+.sc-polish #results { position: relative; }
+.sc-polish #results::before { content: ""; position: absolute; inset: -4rem -50vw 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(40rem 22rem at 15% 8%, rgba(167, 139, 250, .18), transparent 70%), radial-gradient(36rem 20rem at 90% 30%, rgba(103, 232, 249, .16), transparent 70%), radial-gradient(34rem 20rem at 50% 100%, rgba(249, 168, 212, .16), transparent 70%); }
+
+/* ---------- dark glass call to action ---------- */
+.sc-polish .fin { background: linear-gradient(#fff, #fff); }
+.sc-polish .fin-card { color: #fff; border: 2px solid transparent; perspective: 1200px;
+  background: radial-gradient(60% 90% at 50% 0, rgba(124, 58, 237, .8), transparent 70%), radial-gradient(40% 60% at 90% 100%, rgba(219, 39, 119, .55), transparent 70%),
+    radial-gradient(40% 60% at 5% 100%, rgba(8, 145, 178, .55), transparent 70%), linear-gradient(#0b0820, #0b0820) padding-box,
+    conic-gradient(from var(--sp-ang), #7c3aed, #f0abfc, #fdba74, #22d3ee, #7c3aed) border-box;
+  box-shadow: 0 4rem 7rem -2.6rem rgba(124, 58, 237, .7), 0 0 0 1px rgba(255, 255, 255, .06) inset; }
+.sc-polish .fin-card p { color: #cfc9f2; }
+.sc-polish .fin-h { color: #fff; }
+.sc-polish .fin-h em { background: linear-gradient(100deg, #c4b5fd, #f0abfc 40%, #fdba74 75%, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sc-polish .fin-card::before { content: ""; position: absolute; left: 50%; bottom: -9rem; width: 46rem; height: 22rem; margin-left: -23rem; pointer-events: none; opacity: .8;
+  background: linear-gradient(rgba(196, 181, 253, .4) 1px, transparent 1px) 0 0 / 100% 2.4rem, linear-gradient(90deg, rgba(196, 181, 253, .4) 1px, transparent 1px) 0 0 / 3.2rem 100%;
+  transform: perspective(380px) rotateX(64deg); mask-image: linear-gradient(transparent, #000 70%); animation: sp-grid 5s linear infinite; }
+.sc-polish .fin-card > * { position: relative; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-polish .lh-stage, .sc-polish .fin-card::before { animation: none; }
+  .sc-polish .lp-ev, .sc-polish .lp-dv-card { transform: none !important; }
+}
+@media (max-width: 1000px) { .sc-polish .lh-stage::before, .sc-polish .lh-stage::after { display: none; } }
+
+/* ---------- studio: the first screen (paste a link) as a dark cinematic stage ---------- */
+@keyframes sp-aurora-move { 0% { transform: translate(0, 0) rotate(0deg) scale(1); } 100% { transform: translate(4rem, -2rem) rotate(25deg) scale(1.2); } }
+.st3 .stage-hero { position: relative; isolation: isolate; overflow: hidden; padding: 2.6rem 0 4.5rem; color: #fff;
+  background: radial-gradient(56rem 36rem at 88% 0, rgba(109, 40, 217, .8), transparent 62%), radial-gradient(46rem 32rem at -4% 100%, rgba(190, 24, 93, .45), transparent 62%),
+    radial-gradient(38rem 26rem at 55% 112%, rgba(14, 116, 144, .55), transparent 66%), #080618; }
+.st3 .stage-hero::before { content: ""; position: absolute; z-index: -1; width: 34rem; height: 34rem; right: 4%; top: 6%; border-radius: 50%; filter: blur(70px); pointer-events: none;
+  background: conic-gradient(from var(--sp-ang), #22d3ee66, #8b5cf666, #f472b666, #22d3ee66); animation: sp-spin 14s linear infinite, sp-aurora-move 12s ease-in-out infinite alternate; }
+.st3 .stage-hero h1 { color: #fff; }
+.st3 .stage-hero .grad { background: linear-gradient(100deg, #c4b5fd, #f0abfc 40%, #fdba74 75%, #67e8f9); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+.st3 .stage-hero .lead, .st3 .stage-hero p { color: #cfc9f2; }
+.st3 .stage-hero .eye { color: #c4b5fd; }
+.st3 .stage-hero .stepper li { color: #a9a3d1; } .st3 .stage-hero .stepper li.cur, .st3 .stage-hero .stepper li.done { color: #fff; }
+.st3 .stage-hero .stepper li+li::before { background: rgba(255, 255, 255, .2); } .st3 .stage-hero .stepper li.done+li::before, .st3 .stage-hero .stepper li.cur::before { background: linear-gradient(90deg, #8b5cf6, #f0abfc); }
+.st3 .stage-hero .orb { background: rgba(255, 255, 255, .1); color: #fff; border-color: rgba(255, 255, 255, .25); }
+.st3 .stage-hero .urlbar { background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .24); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: 0 2.4rem 4rem -1.6rem rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .06) inset; transition: box-shadow .35s, transform .35s; }
+.st3 .stage-hero .urlbar:focus-within { transform: translateY(-2px); box-shadow: 0 2.4rem 4rem -1.4rem rgba(124, 58, 237, .8), 0 0 0 2px rgba(196, 181, 253, .7), 0 0 0 .55rem rgba(139, 92, 246, .18); }
+.st3 .stage-hero .urlbar input { color: #fff; } .st3 .stage-hero .urlbar input::placeholder { color: #b4aed8; }
+.st3 .stage-hero .lnk { color: #d8cdfc; }
+.st3 .stage-hero .btn { background: linear-gradient(110deg, #7c3aed, #d946ef 50%, #f97316); background-size: 200% 100%; }
+.st3 .stage-hero .printer { animation: sp-orbit-bob 7s ease-in-out infinite; box-shadow: 0 0 5rem -1rem rgba(139, 92, 246, .85), 0 2.4rem 4rem -1.6rem rgba(0, 0, 0, .7); }
+.st3 .stage-hero .lktk { box-shadow: 0 0 4rem -1.4rem rgba(217, 70, 239, .7), 0 2rem 3rem -1.4rem rgba(0, 0, 0, .6); }
+.st3 .stage-hero .ex3 .card { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .16); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 1.6rem 3rem -1.8rem rgba(0, 0, 0, .7); }
+.st3 .stage-hero .ex3 .card h3 { color: #fff; } .st3 .stage-hero .ex3 .card span:not(.eye) { color: #cfc9f2 !important; }
+.st3 .stage-hero .ex3 .card:hover { border-color: rgba(196, 181, 253, .6); box-shadow: 0 2rem 3.4rem -1.6rem rgba(139, 92, 246, .7); }
+@media (prefers-reduced-motion: reduce) { .st3 .stage-hero::before, .st3 .stage-hero .printer { animation: none; } }
+.st3 .stage-hero .lktk, .st3 .stage-hero .lktk b, .st3 .stage-hero .lktk dd { color: var(--ink); }
+.st3 .stage-hero .lktk .eye { color: var(--pri); }
+.st3 .stage-hero p[style] { color: #cfc9f2 !important; }
+.sc-polish { overflow-x: clip; }
+
+/* =====================================================================================================================
+   BOOK MODE for "Publish once. Watch it fill up." (live-dashboard.tsx). The section is pinned while the visitor scrolls; the three
+   tabs are three pages and each turns as they scroll (--s on the section: 0 = page 1, 1 = page 2, 2 = page 3). Only .book-on (wide
+   screens with a mouse, no reduced motion, not low-powered); everywhere else nothing below applies and the tabs rotate by themselves.
+   ===================================================================================================================== */
+.sc-polish .lp-dv-pin { display: contents; }
+.sc-polish .lp-dv-front { display: contents; }
+.sc-polish .lp-dv-back { display: none; }
+
+.sc-polish .lp-dv-pager { display: flex; margin-top: 1.1rem; align-items: center; gap: .6rem; flex-wrap: wrap; font-size: .875rem; color: #55627f; }
+.sc-polish .lp-dv-pager > button { all: unset; box-sizing: border-box; cursor: pointer; padding: .45rem .85rem; border-radius: 999px; font-weight: 700; font-size: .8125rem; color: #4c1d95;
+  background: #fff; border: 1px solid #e4dbff; transition: background .2s, transform .2s, box-shadow .2s; }
+.sc-polish .lp-dv-pager > button:hover:not(:disabled) { background: #f5f0ff; transform: translateY(-1px); box-shadow: 0 .5rem 1rem -.6rem rgba(124, 58, 237, .6); }
+.sc-polish .lp-dv-pager > button:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
+.sc-polish .lp-dv-pager > button:disabled { opacity: .4; cursor: default; }
+.sc-polish .lp-dv-pager > .lp-dv-flat { margin-left: auto; background: transparent; border-color: transparent; color: #55627f; text-decoration: underline; font-weight: 600; }
+
+.sc-polish .lp-dv.book-on { padding: 0; height: calc(100vh - 3.75rem + 140vh); background: #f6f7fd; }
+.sc-polish .lp-dv.book-on .lp-dv-pin { display: flex; align-items: center; position: sticky; top: 3.75rem; height: calc(100vh - 3.75rem); }
+.sc-polish .lp-dv.book-on .lp-dv-grid { width: 100%; }
+.sc-polish .lp-dv.book-on .lp-dv-pager { display: flex; }
+.sc-polish .lp-dv.book-on .lp-dv-stage { perspective: 1600px; }
+.sc-polish .lp-dv.book-on .lp-dv-pane { --t: clamp(0, calc(var(--s, 0) - var(--i)), 1); opacity: 1; transform: rotateY(calc(var(--t) * -118deg)); transform-origin: 0 50%; transform-style: preserve-3d;
+  transition: none; z-index: calc(3 - var(--i)); pointer-events: none; will-change: transform; }
+.sc-polish .lp-dv.book-on .lp-dv-pane.on { pointer-events: auto; }
+.sc-polish .lp-dv.book-on .lp-dv-front, .sc-polish .lp-dv.book-on .lp-dv-back { display: block; position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  opacity: calc(1 - clamp(0, (var(--t) - .5) / .5, 1)); border-radius: .95rem; }
+.sc-polish .lp-dv.book-on .lp-dv-front { padding: .5rem .35rem .35rem 1.1rem; background: linear-gradient(160deg, #2e1180, #1b0852);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 1.1rem 0 1.3rem -1rem rgba(0, 0, 0, .55), 0 0 2.4rem rgba(0, 0, 0, calc(var(--t) * .55)); }
+.sc-polish .lp-dv.book-on .lp-dv-front::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .6), rgba(0, 0, 0, .12) 70%, transparent); opacity: calc(var(--t) * 1.1); }
+.sc-polish .lp-dv.book-on .lp-dv-back { transform: rotateY(180deg);
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 1.5rem), linear-gradient(200deg, #3a1a8f, #1b0852);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), inset -1.2rem 0 1.4rem -1rem rgba(0, 0, 0, .55); }
+/* the spine: a soft shadow down the left edge where the pages meet */
+.sc-polish .lp-dv.book-on .lp-dv-stage::before { content: ""; position: absolute; left: -.15rem; top: .2rem; bottom: .2rem; width: .55rem; border-radius: .4rem; z-index: 5; pointer-events: none;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .55), rgba(167, 139, 250, .25), transparent); }
+@media (max-width: 959px) { .sc-polish .lp-dv-pager { display: none !important; } }

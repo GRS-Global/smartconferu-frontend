@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent
 import { daysLeft, type SmartCall } from "../sample-data";
 import { Globe, CITY_COORDS, type GlobeNode } from "./globe";
 import { useReducedMotion } from "./motion";
+import { FollowText } from "./follow-text";
 
 /* The landing hero, built from the design file (light "Pearl" colours): soft colour clouds, a faint grid, drifting paper planes,
    the three-line headline whose last word is the city the globe is turned to, the search, three live numbers, and the globe. */
@@ -91,8 +92,8 @@ export function ListingHero({ calls, query, place, onQuery, onPlace, onSearch }:
       <div className="lh-wrap lh-grid">
         <div>
           <h1 className="lh-kin">
-            <span className="lh-ln"><span>Your paper.</span></span>
-            <span className="lh-ln"><span>On stage in</span></span>
+            <span className="lh-ln"><span><FollowText text="Your paper." /></span></span>
+            <span className="lh-ln"><span><FollowText text="On stage in" /></span></span>
             <span className="lh-ln"><span><b key={cityName} className={`lh-city${idx ? " flip" : ""}`}>{cityName}.</b></span></span>
           </h1>
           <p className="lh-sub">Find a call for papers and submit in one place.</p>
