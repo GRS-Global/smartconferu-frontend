@@ -1,13 +1,15 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect } from "react";
-import { SiteHeader } from "@/components/layout/site-header";
+import { useEffect, useState } from "react";
+import { SmartCfpHeader } from "./smart-cfp-header";
 import { SmartCfpFooter } from "./smart-cfp-footer";
 import { DirectoryPage } from "./directory-page";
 import { useListing, type DesignId } from "./use-listing";
 import "./smart-cfp.css";
 import "./polish.css";
+import "./themes.css";
+import { ColorSwitcher, DEFAULT_THEME, useSavedTheme, type CfpTheme } from "./color-switcher";
 
 /* The Smart CFP listing in five designs, for the client to choose from (tabs at the bottom; ?design=2 opens one directly, so it can be shared).
    Each design answers a different question, on the same calls, search and filters (use-listing.ts):
@@ -62,11 +64,13 @@ function useCardTilt() {
 
 export function ListingPage({ fontClass }: { fontClass: string }) {
   useCardTilt();
+  const [theme, setTheme] = useState<CfpTheme>(DEFAULT_THEME);
+  useSavedTheme(setTheme);
   const listing = useListing();
   const { design, ready } = listing;
   return (
-    <div className={`${fontClass} sc-polish min-h-screen bg-canvas text-ink`}>
-      <SiteHeader />
+    <div className={`${fontClass} sc-polish min-h-screen bg-canvas text-ink`} data-theme={theme === "original" ? undefined : theme}>
+      <SmartCfpHeader />
       {/* The address (?design=) is read in the browser: nothing is drawn until then, so design 1 never flashes before another one. */}
       {!ready ? <Loading />
         : design === "2" ? <ExplorerDesign listing={listing} />
@@ -75,6 +79,7 @@ export function ListingPage({ fontClass }: { fontClass: string }) {
         : design === "5" ? <MatchDesign listing={listing} />
         : <DirectoryPage listing={listing} />}
       <div className="bg-white pb-20"><SmartCfpFooter /></div>
+      <ColorSwitcher theme={theme} onTheme={setTheme} />
       <DesignTabs value={design} onChange={listing.openDesign} />
     </div>
   );

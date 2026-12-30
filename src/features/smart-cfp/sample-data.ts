@@ -77,6 +77,8 @@ export interface SmartCall {
   listed: string;
   topics: string[];
   indexing: string[];
+  /** Who publishes the proceedings (Springer, IEEE, ACM ...). Not the same as where they are indexed. */
+  publisher: string[];
   about: string[];
   tracks: { name: string; topics: string[] }[];
   dates: KeyDate[];
@@ -149,9 +151,9 @@ export const SAMPLE_CALLS: SmartCall[] = [
     ...BASE,
     slug: "icaids-2027", look: "boarding", acronym: "ICAIDS 2027", edition: "5th", type: "Conference", mode: "Hybrid", featured: true,
     title: "International Conference on Artificial Intelligence and Data Science",
-    subject: "Computer Science & IT", city: "Bengaluru", country: "India", organizer: "Indian Institute of Science", contact: { name: "Dr. Meera Raghavan", email: "cfp@icaids2027.org" },
+    subject: "Computer Science & IT", city: "New York", country: "United States", organizer: "Columbia University", contact: { name: "Dr. Meera Raghavan", email: "cfp@icaids2027.org" },
     start: "2027-03-18", end: "2027-03-20", deadline: "2027-01-15", deadlineFor: "Full paper", listed: "2026-12-02", updated: "2026-12-18",
-    topics: ["Machine Learning", "NLP", "Computer Vision"], indexing: ["Scopus", "IEEE Xplore", "DBLP"],
+    topics: ["Machine Learning", "NLP", "Computer Vision"], indexing: ["Scopus", "IEEE Xplore", "DBLP"], publisher: ["IEEE"], timeZone: "ET (UTC−05:00)",
     about: [
       "ICAIDS 2027 brings together researchers, practitioners and industry leaders to present original work in artificial intelligence, machine learning and data science. The programme includes keynote talks, peer-reviewed paper sessions, a doctoral symposium and hands-on tutorials.",
       "Authors are invited to submit unpublished research papers, short papers and case studies. All submissions undergo double-blind peer review by at least three members of the programme committee.",
@@ -172,17 +174,17 @@ export const SAMPLE_CALLS: SmartCall[] = [
       { label: "Conference days", date: "2027-03-18", event: true },
     ],
     fees: FEES,
-    venue: { name: "J.N. Tata Auditorium, IISc Campus", address: "CV Raman Road, Bengaluru, Karnataka 560012, India", note: "Online participation via live stream for remote presenters." },
+    venue: { name: "Low Memorial Library, Columbia University", address: "535 W 116th St, New York, NY 10027, United States", note: "Online participation via live stream for remote presenters." },
         sdgs: [4, 9, 3],
     speakers: [
-      { name: "Prof. Anil Kumar", affiliation: "IISc Bengaluru", role: "Trustworthy AI at scale" },
+      { name: "Prof. Anil Kumar", affiliation: "Columbia University", role: "Trustworthy AI at scale" },
       { name: "Dr. Sarah Lin", affiliation: "University of Toronto", role: "Learning from little data" },
       { name: "Dr. Kenji Watanabe", affiliation: "University of Tokyo", role: "Vision models in the wild" },
-      { name: "Priya Nair", affiliation: "Google Research India", role: "Language tech for 22 languages" },
+      { name: "Priya Nair", affiliation: "Google Research New York", role: "Language tech for 22 languages" },
     ],
     committee: [
-      { name: "Prof. R. Srinivasan", affiliation: "IISc Bengaluru", role: "General chair" },
-      { name: "Dr. Meera Raghavan", affiliation: "IISc Bengaluru", role: "Programme chair" },
+      { name: "Prof. R. Srinivasan", affiliation: "Columbia University", role: "General chair" },
+      { name: "Dr. Meera Raghavan", affiliation: "Columbia University", role: "Programme chair" },
       { name: "Prof. Laura Becker", affiliation: "TU Munich", role: "Programme co-chair" },
       { name: "Dr. Omar Haddad", affiliation: "KAUST", role: "Publications chair" },
       { name: "Dr. Ananya Das", affiliation: "IIT Delhi", role: "Tutorials chair" },
@@ -196,7 +198,7 @@ website: "https://icaids2027.org",
     title: "Workshop on Trustworthy Large Language Models",
     subject: "Computer Science & IT", city: "", country: "", organizer: "ACM SIGAI", contact: { name: "Dr. Elena Ruiz", email: "chairs@trustllm-workshop.org" },
     start: "2027-01-22", end: "2027-01-22", deadline: "2026-12-30", deadlineFor: "Paper", listed: "2026-11-20", updated: "2026-12-12",
-    topics: ["LLM Safety", "Evaluation"], indexing: ["ACM DL"], timeZone: "AoE (UTC−12)",
+    topics: ["LLM Safety", "Evaluation"], indexing: ["ACM DL"], publisher: ["ACM"], timeZone: "AoE (UTC−12)",
     about: ["A one-day online workshop on making large language models safer, more honest and easier to evaluate."],
     tracks: [{ name: "Safety & Evaluation", topics: ["Red teaming", "Benchmarks", "Alignment"] }],
     dates: [
@@ -218,7 +220,7 @@ website: "https://trustllm-workshop.org",
     title: "International Conference on Cloud Computing and Security",
     subject: "Computer Science & IT", city: "Singapore", country: "Singapore", organizer: "NUS School of Computing", contact: { name: "Prof. Daniel Tan", email: "info@cloudsec2027.org" },
     start: "2027-04-08", end: "2027-04-09", deadline: "2027-02-03", deadlineFor: "Abstract", listed: "2026-12-10", updated: "2026-12-15",
-    topics: ["Cloud Security", "Zero Trust", "DevSecOps"], indexing: ["Scopus", "Springer"], timeZone: "SGT (UTC+08:00)",
+    topics: ["Cloud Security", "Zero Trust", "DevSecOps"], indexing: ["Scopus"], publisher: ["Springer"], timeZone: "SGT (UTC+08:00)",
     about: ["CloudSec 2027 covers the security of cloud platforms, from zero-trust architecture to secure software supply chains."],
     tracks: [{ name: "Cloud Security", topics: ["Zero trust", "Confidential computing", "DevSecOps"] }],
     dates: [
@@ -237,9 +239,9 @@ website: "https://trustllm-workshop.org",
     ...BASE,
     slug: "edgeiot-2027", look: "tech", acronym: "EdgeIoT 2027", edition: "4th", type: "Symposium", mode: "Hybrid", featured: false,
     title: "Symposium on Edge AI and Internet of Things",
-    subject: "Engineering & Technology", city: "Pune", country: "India", organizer: "COEP Technological University", contact: { name: "Dr. Vikram Joshi", email: "edgeiot@coeptech.ac.in" },
+    subject: "Engineering & Technology", city: "Paris", country: "France", organizer: "Sorbonne University", contact: { name: "Dr. Camille Laurent", email: "edgeiot@sorbonne-univ.fr" },
     start: "2027-02-26", end: "2027-02-27", deadline: "2027-01-05", deadlineFor: "Full paper", listed: "2026-11-28", updated: "2026-12-01",
-    topics: ["IoT", "Embedded ML", "5G"], indexing: ["IEEE Xplore"],
+    topics: ["IoT", "Embedded ML", "5G"], indexing: ["IEEE Xplore"], publisher: ["IEEE"], timeZone: "CET (UTC+01:00)",
     about: ["A two-day symposium on running machine learning at the edge, IoT systems and next-generation networks."],
     tracks: [{ name: "Edge AI", topics: ["TinyML", "Embedded ML", "5G networks"] }],
     dates: [
@@ -249,7 +251,7 @@ website: "https://trustllm-workshop.org",
       { label: "Symposium days", date: "2027-02-26", event: true },
     ],
     fees: FEES,
-    venue: { name: "COEP Main Auditorium", address: "Wellesley Road, Shivajinagar, Pune 411005, India", note: "Remote presentation available." },
+    venue: { name: "Sorbonne University, Jussieu Campus", address: "4 Place Jussieu, 75005 Paris, France", note: "Remote presentation available." },
     website: "https://edgeiot2027.org",
   },
   {
@@ -258,7 +260,7 @@ website: "https://trustllm-workshop.org",
     title: "World Congress on Information Systems and Analytics",
     subject: "Business & Economics", city: "London", country: "United Kingdom", organizer: "University College London", contact: { name: "Dr. Hannah Clarke", email: "wcisa@ucl.ac.uk" },
     start: "2027-05-12", end: "2027-05-14", deadline: "2027-01-28", deadlineFor: "Abstract", listed: "2026-12-05", updated: "2026-12-09",
-    topics: ["Business Analytics", "Information Systems"], indexing: ["Scopus", "Web of Science"], timeZone: "GMT (UTC+00:00)",
+    topics: ["Business Analytics", "Information Systems"], indexing: ["Scopus", "Web of Science"], publisher: [], timeZone: "GMT (UTC+00:00)",
     about: ["WCISA brings together researchers in information systems, analytics and decision science."],
     tracks: [{ name: "Analytics", topics: ["Business analytics", "Decision support", "Data visualisation"] }],
     dates: [
@@ -279,7 +281,7 @@ website: "https://trustllm-workshop.org",
     title: "International Conference on Medical and Health Informatics",
     subject: "Medical & Health Sciences", city: "Dubai", country: "United Arab Emirates", organizer: "Dubai Medical University", contact: { name: "Dr. Layla Hassan", email: "icmhi@dmu.ac.ae" },
     start: "2027-03-04", end: "2027-03-05", deadline: "2027-01-20", deadlineFor: "Full paper", listed: "2026-12-16", updated: "2026-12-19",
-    topics: ["Health Informatics", "Medical Imaging", "Digital Health"], indexing: ["Scopus", "Springer"], timeZone: "GST (UTC+04:00)",
+    topics: ["Health Informatics", "Medical Imaging", "Digital Health"], indexing: ["Scopus"], publisher: ["Springer"], timeZone: "GST (UTC+04:00)",
     about: ["ICMHI brings clinicians, data scientists and hospital IT leaders together to share research on digital health, medical imaging and patient data."],
     tracks: [
       { name: "Digital Health", topics: ["Telemedicine", "Wearables", "Patient apps", "Remote monitoring"] },
@@ -302,7 +304,7 @@ website: "https://trustllm-workshop.org",
     title: "International Conference on Social Sciences and Education",
     subject: "Social Sciences & Humanities", city: "Berlin", country: "Germany", organizer: "Humboldt University of Berlin", contact: { name: "Dr. Jonas Weber", email: "icsse@hu-berlin.de" },
     start: "2027-06-10", end: "2027-06-11", deadline: "2027-02-14", deadlineFor: "Abstract", listed: "2026-12-11", updated: "2026-12-11",
-    topics: ["Education", "Sociology", "Public Policy"], indexing: ["Web of Science", "Google Scholar"], timeZone: "CET (UTC+01:00)",
+    topics: ["Education", "Sociology", "Public Policy"], indexing: ["Web of Science", "Google Scholar"], publisher: [], timeZone: "CET (UTC+01:00)",
     about: ["ICSSE invites research on education, society and public policy, with a strong focus on teaching practice."],
     tracks: [{ name: "Education", topics: ["Teacher training", "EdTech", "Higher education"] }, { name: "Society & Policy", topics: ["Migration", "Inequality", "Public policy"] }],
     dates: [
@@ -322,7 +324,7 @@ website: "https://trustllm-workshop.org",
     title: "International Conference on Robotics and Automation Engineering",
     subject: "Engineering & Technology", city: "Tokyo", country: "Japan", organizer: "Tokyo Institute of Technology", contact: { name: "Prof. Hiro Sato", email: "icrae@titech.ac.jp" },
     start: "2027-04-22", end: "2027-04-24", deadline: "2027-02-10", deadlineFor: "Full paper", listed: "2026-12-14", updated: "2026-12-17",
-    topics: ["Robotics", "Automation", "Control Systems"], indexing: ["IEEE Xplore", "Scopus"], timeZone: "JST (UTC+09:00)",
+    topics: ["Robotics", "Automation", "Control Systems"], indexing: ["IEEE Xplore", "Scopus"], publisher: ["IEEE"], timeZone: "JST (UTC+09:00)",
     about: ["ICRAE covers robot design, industrial automation and control, from lab prototypes to the factory floor."],
     tracks: [{ name: "Robotics", topics: ["Mobile robots", "Manipulation", "Human-robot interaction", "Soft robotics", "Swarm robotics"] }, { name: "Automation", topics: ["Industrial automation", "Control systems", "Digital twins"] }],
     dates: [
@@ -341,7 +343,9 @@ website: "https://trustllm-workshop.org",
 /** The listing's filter choices. */
 export const SUBJECTS = ["Computer Science & IT", "Engineering & Technology", "Medical & Health Sciences", "Business & Economics", "Social Sciences & Humanities"];
 export const EVENT_TYPES: EventType[] = ["Conference", "Workshop", "Symposium", "Webinar", "Journal issue"];
-export const INDEXES = ["Scopus", "IEEE Xplore", "Springer", "Web of Science"];
+export const INDEXES = ["Scopus", "Web of Science", "IEEE Xplore", "DBLP"];
+/** Publishers the post form offers (the publisher prints the proceedings; an index only lists them). */
+export const PUBLISHERS = ["Springer", "IEEE", "ACM", "Elsevier", "Taylor & Francis", "Wiley"];
 
 /* Venue photos. DESIGN PREVIEW: a fixed set from Wikimedia Commons (free licences, credit shown on the page). When the backend is
    wired in, posting a CFP looks the city up once (Unsplash / Wikimedia), stores the photo per city, and every later CFP there reuses it. */
@@ -356,19 +360,24 @@ export const PLACE_PHOTOS: Record<string, PlacePhoto> = {
   dubai: P("dubai", "Burj Khalifa, Dubai", "imran shahabuddin", "CC BY 2.0", "Burj_Khalifa_(worlds_tallest_building)_and_the_Dubai_skyline_(25781049892).jpg"),
   berlin: P("berlin", "Brandenburg Gate, Berlin", "Thomas Wolf, foto-tw.de", "CC BY-SA 3.0", "Brandenburger_Tor_abends.jpg"),
   tokyo: P("tokyo", "Shibuya Crossing, Tokyo", "David Kernan", "CC BY 4.0", "Shibuya_Crossing,_Aerial.jpg"),
+  newyork: P("newyork", "Manhattan skyline from Brooklyn Bridge Park, New York", "Jakub Hałun", "CC BY 4.0", "View_of_Manhattan_from_Brooklyn_Bridge_Park,_New_York_City,_20231005_0856_2141.jpg"),
+  paris: P("paris", "Eiffel Tower and Pont Alexandre III, Paris", "Getfunky Paris", "CC BY 2.0", "Eiffel_Tower_and_Pont_Alexandre_III_at_night.jpg"),
   delhi: P("india", "India Gate, New Delhi", "AKS.9955", "CC BY-SA 4.0", "India_Gate_front.jpg"),
 };
-const CITY_ALIAS: Record<string, string> = { bangalore: "bengaluru", "new delhi": "delhi", poona: "pune" };
-const COUNTRY_PHOTO: Record<string, string> = { india: "delhi", singapore: "singapore", "united kingdom": "london", "united arab emirates": "dubai", germany: "berlin", japan: "tokyo" };
+const CITY_ALIAS: Record<string, string> = { bangalore: "bengaluru", "new delhi": "delhi", poona: "pune", nyc: "newyork", "new york city": "newyork" };
+const COUNTRY_PHOTO: Record<string, string> = { india: "delhi", singapore: "singapore", "united kingdom": "london", "united arab emirates": "dubai", germany: "berlin", japan: "tokyo", "united states": "newyork", france: "paris" };
 
 /** The venue's photo: the city's, else the country's best-known one, else none. */
+/** True when the organizer changed the call in the last 14 days (shows a "Recently updated" tag). */
+export const recentlyUpdated = (c: Pick<SmartCall, "updated">) => daysLeft(c.updated) >= -14;
+
 export function photoFor(city: string, country: string): PlacePhoto | null {
   const c = city.trim().toLowerCase();
   const key = CITY_ALIAS[c] ?? c;
   return PLACE_PHOTOS[key] ?? PLACE_PHOTOS[COUNTRY_PHOTO[country.trim().toLowerCase()] ?? ""] ?? null;
 }
 
-const PHOTO_COUNTRY: Record<string, string> = { bengaluru: "india", pune: "india", delhi: "india", singapore: "singapore", london: "united kingdom", dubai: "united arab emirates", berlin: "germany", tokyo: "japan" };
+const PHOTO_COUNTRY: Record<string, string> = { bengaluru: "india", pune: "india", delhi: "india", singapore: "singapore", london: "united kingdom", dubai: "united arab emirates", berlin: "germany", tokyo: "japan", newyork: "united states", paris: "france" };
 
 /** Photos an organizer can pick from: the city's own first, then others from the same country (at most 4). */
 export function photoOptions(city: string, country: string): PlacePhoto[] {

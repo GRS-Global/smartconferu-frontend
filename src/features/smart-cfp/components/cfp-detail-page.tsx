@@ -4,12 +4,12 @@ import { ArrowRight, ArrowUpRight, BadgeCheck, Bell, CalendarPlus, Check, Chevro
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { CountryName, PlaceName } from "@/features/smart-cfp/components/place-name";
-import { SAMPLE_CALLS, SDG_NAMES, callPhoto, daysLeft, downloadIcs, eventDays, loadCall, monthKey, monthLabel, placeOf, shortDate, type KeyDate, type Person, type SmartCall, type TemplateId } from "../sample-data";
+import { SAMPLE_CALLS, SDG_NAMES, callPhoto, daysLeft, downloadIcs, eventDays, loadCall, monthKey, monthLabel, placeOf, recentlyUpdated, shortDate, type KeyDate, type Person, type SmartCall, type TemplateId } from "../sample-data";
 import { LOOK_COLOUR, TEMPLATES, pageBackground, pageVars } from "../templates";
 import { BackgroundPicker, ColourPicker } from "./colour-picker";
 import { BoardingHero, ClassicHero, EditorialHero, LifeHero, SpotlightHero, TechHero, type HeroProps } from "./detail-heroes";
 import { useRise } from "./motion";
-import { SiteHeader } from "@/components/layout/site-header";
+import { SmartCfpHeader } from "./smart-cfp-header";
 import { SmartCfpFooter } from "./smart-cfp-footer";
 import { SplitFlap } from "./split-flap";
 import { dateSpan } from "./tickets";
@@ -235,11 +235,11 @@ export function CfpDetailPage({ slug, fontClass }: { slug: string; fontClass: st
     });
   }, [slug]);
 
-  if (call === undefined) return <div className={`${fontClass} min-h-screen bg-canvas`}><SiteHeader /><div className="sc-night h-[32.5rem]" /></div>;
+  if (call === undefined) return <div className={`${fontClass} min-h-screen bg-canvas`}><SmartCfpHeader /><div className="sc-night h-[32.5rem]" /></div>;
   if (call === null) {
     return (
       <div className={`${fontClass} min-h-screen bg-canvas text-ink`}>
-        <SiteHeader />
+        <SmartCfpHeader />
         <main className="sc-night flex min-h-[70vh] flex-col items-center justify-center gap-5 px-6 text-center text-white">
           <SplitFlap text="CANCELLED" length={9} size="lg" tone="red" />
           <h1 className="sc-display m-0 text-3xl font-semibold">This call isn&apos;t on the board</h1>
@@ -271,7 +271,7 @@ export function CfpDetailPage({ slug, fontClass }: { slug: string; fontClass: st
   const shown = { ...call, accent: colour === undefined ? call.accent : colour, background: background === undefined ? call.background : background };
   return (
     <div className={`${fontClass} min-h-screen bg-canvas text-ink`}>
-      <SiteHeader />
+      <SmartCfpHeader />
       <CfpDetailView call={shown} template={template} />
       <SmartCfpFooter />
       <LookSwitcher value={template} onChange={choose} colour={shown.accent ?? null} onColour={pickColour} background={shown.background ?? null} onBackground={pickBackground} />
@@ -321,7 +321,7 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
   const sections: [string, string][] = [
     ["overview", "About"], ["dates", "Key dates"], ["tracks", "Call for papers"], ["programme", "Programme"],
     ...(people ? [["people", "Speakers"] as [string, string]] : []),
-    ["submission", "Submission"], ["publication", "Indexing"], ["fees", "Fees"], ["venue", "Venue"],
+    ["submission", "Submission"], ["publication", "Publication"], ["fees", "Fees"], ["venue", "Venue"],
   ];
   const ids = sections.map(([id]) => id);
   const viewKey = `${call.slug}:${template}`;
@@ -553,8 +553,13 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
 
           {/* Publication & indexing */}
           <section id="publication" data-rise className={`flex ${SCROLL} flex-col gap-6`}>
-            <SectionHead n={ids.indexOf("publication") + 1} title="Indexed in" />
+            <SectionHead n={ids.indexOf("publication") + 1} title="Publication & indexing" />
             <p className="m-0 text-[1.0625rem] leading-[1.75] text-ink-soft">{call.publication}</p>
+            <div>
+              <h3 className="m-0 mb-1 text-sm font-bold text-ink">Published by</h3>
+              <p className="m-0 text-[1.0625rem] font-semibold text-ink">{call.publisher.length ? call.publisher.join(" · ") : "Publisher to be announced"}</p>
+            </div>
+            <h3 className="m-0 -mb-3 text-sm font-bold text-ink">Indexed in</h3>
             <div className="flex flex-wrap gap-5 py-2">
               {call.indexing.map((ix, i) => (
                 <span key={ix} className="flex h-[7.375rem] w-[7.375rem] flex-col items-center justify-center rounded-full border-[3px] border-double border-primary/70 text-center text-primary" style={{ transform: `rotate(${STAMP_TILT[i % STAMP_TILT.length]}deg)` }}>
@@ -642,6 +647,7 @@ export function CfpDetailView({ call, template, preview = false }: { call: Smart
               ))}
             </div>
             <div className="text-sm text-slate-300">{shortDate(call.deadline)} · 23:59 {call.timeZone}</div>
+            <div className="text-xs text-slate-400">Last updated {shortDate(call.updated)}{recentlyUpdated(call) ? " · recent" : ""}</div>
             <a href="#" data-cursor="Submit" className="sc-keep-light flex h-12 items-center justify-center gap-2 rounded-xl bg-white font-bold text-[var(--primary-deep)] transition-colors hover:bg-[var(--primary-soft)]"><Send size="1rem" aria-hidden="true" /> Submit via Smartconferu</a>
           </div>
 

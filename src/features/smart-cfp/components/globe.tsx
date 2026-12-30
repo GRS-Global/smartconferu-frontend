@@ -10,7 +10,7 @@ import { useReducedMotion } from "./motion";
 export interface GlobeNode { key: string; acronym: string; city: string; country: string; daysLeft: number; lat: number; lon: number }
 
 export const CITY_COORDS: Record<string, [number, number]> = {
-  Bengaluru: [12.97, 77.59], Pune: [18.52, 73.86], Berlin: [52.52, 13.4], Dubai: [25.2, 55.27], London: [51.5, -0.12],
+  Bengaluru: [12.97, 77.59], Pune: [18.52, 73.86], "New York": [40.71, -74.0], Paris: [48.86, 2.35], Berlin: [52.52, 13.4], Dubai: [25.2, 55.27], London: [51.5, -0.12],
   Singapore: [1.35, 103.82], Tokyo: [35.68, 139.69],
 };
 

@@ -40,7 +40,7 @@ export function TicketCard({ call, saved, onSave, highlighted, onHover }: {
           <span className="sc-mono rounded-md bg-navy px-2 py-1 tracking-[0.08em] text-violet-200">{call.acronym.toUpperCase()}</span>
           <span className="rounded-md bg-muted px-2 py-1 text-ink">{call.type}</span>
           <span className="rounded-md bg-success-soft px-2 py-1 text-success-ink">{call.mode}</span>
-          {call.featured && <span className="inline-flex items-center gap-1 rounded-md bg-warning-soft px-2 py-1 text-warning-ink"><Star size="0.75rem" fill="currentColor" aria-hidden="true" /> Featured</span>}
+          {call.featured && <span className="inline-flex items-center gap-1 rounded-md bg-warning-soft px-2 py-1 text-warning-ink"><Star size="0.75rem" fill="currentColor" aria-hidden="true" /> Promoted</span>}
         </div>
         <h3 className="m-0">
           <Link href={href} data-cursor="View" className="sc-display text-[1.3125rem] font-semibold leading-snug text-ink transition-colors hover:text-primary">{call.title}</Link>

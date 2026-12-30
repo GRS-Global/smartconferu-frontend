@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { SiteHeader } from "@/components/layout/site-header";
+import { SmartCfpHeader } from "./smart-cfp-header";
 import { CountrySelect } from "@/components/ui/country-select";
 import { SAMPLE_CALLS, photoOptions, shortDate, type Attendance, type PlacePhoto, type SmartCall, type TemplateId } from "../sample-data";
 import { TEMPLATES, suggestTemplate, templateInfo } from "../templates";
@@ -16,18 +16,24 @@ import "./polish.css";
    reviews every field on one desk (AI / Check / Missing marks, a ticket and a completeness ring beside it), then a final check.
    DESIGN PREVIEW: no AI call yet. The reading is a timed animation and the form holds sample answers. Save and Submit do nothing yet. */
 
-type Phase = "link" | "manual" | "pdf" | "looks" | "published" | "mycfp" | "scan" | "review" | "submit";
+type Phase = "link" | "manual" | "pdf" | "looks" | "published" | "mycfp" | "scan" | "review" | "submit" | "status";
 type Mark = "ai" | "check" | "missing" | "ok";
 interface Fv { v: string; m: Mark; mk: string; label: string }
+
+/** Preview rule: a call that was sent for review is approved by itself after this long (the live app will have a real review). */
+const APPROVE_MS = 2 * 60 * 1000;
+const PROMOTED_FEE = "$49";
+/** The time of day in ms (outside the component so it is only read when a button is pressed). */
+const clock = () => Date.now();
 
 const STEPS = ["Paste link", "AI extracts", "Review & pick a look", "Submit"];
 const PG: [string, string, [string, string][]][] = [
   ["Home page", "🏠", [["Title", "ICAIDS 2027"], ["Format", "Hybrid"]]],
   ["Call for papers", "📣", [["Topics", "AI, Data, Health +9"], ["Tracks", "4 tracks"]]],
   ["Important dates", "📅", [["Event dates", "15–17 Jun 2027"], ["Abstract due", "15 Dec 2026"], ["Full paper due", "15 Jan 2027"]]],
-  ["Registration & fees", "💳", [["Fees from", "$199"], ["Indexing", "Scopus"]]],
+  ["Registration & fees", "💳", [["Fees from", "$199"], ["Publisher", "IEEE"], ["Indexed in", "Scopus"]]],
   ["Committee", "👥", [["Committee", "42 members"], ["Contact", "chairs@icaids2027.org"]]],
-  ["Venue", "📍", [["Venue", "Bengaluru, India"]]],
+  ["Venue", "📍", [["Venue", "New York, United States"]]],
 ];
 const MARK_TEXT: Record<Exclude<Mark, "ok">, string> = { ai: "✦ AI", check: "Check", missing: "Missing" };
 const SUBJECTS = ["Computer Science & IT", "Engineering & Technology", "Medical & Health Sciences", "Business & Economics", "Social Sciences & Humanities"];
@@ -62,19 +68,20 @@ const COMBOS: Combo[] = [
 const lum = (h: string) => { const n = parseInt(h.slice(1), 16); const [r, g, b] = [n >> 16 & 255, n >> 8 & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contrast = (a: string, b: string) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
-const INDEXES = ["Scopus", "IEEE Xplore", "DBLP", "Springer", "Web of Science", "UGC-CARE"];
+const INDEXES = ["Scopus", "Web of Science", "IEEE Xplore", "DBLP", "Google Scholar", "UGC-CARE"];
+const PUBLISHERS = ["Springer", "IEEE", "ACM", "Elsevier", "Taylor & Francis", "Wiley"];
 
 const INIT: Record<string, [string, string, Mark]> = {
   title: ["Conference title", "International Conference on Artificial Intelligence and Data Science", "ai"],
   acr: ["Acronym", "ICAIDS 2027", "ai"], edition: ["Edition", "5th", "ai"], etype: ["Event type", "Conference", "ai"],
-  subj: ["Subject area", "Computer Science & IT", "ai"], org: ["Organizer", "Indian Institute of Science", "ai"],
+  subj: ["Subject area", "Computer Science & IT", "ai"], org: ["Organizer", "Columbia University", "ai"],
   about: ["About / description", "ICAIDS 2027 brings together researchers, practitioners and industry leaders to present original work in artificial intelligence, machine learning and data science, with keynotes, peer-reviewed sessions and tutorials.", "ai"],
   absdl: ["Abstract deadline", "2026-12-15", "ai"], dl: ["Full paper deadline", "2027-01-15", "ai"], notice: ["Acceptance notification", "2027-02-10", "ai"],
   cam: ["Camera-ready", "2027-02-25", "check"], start: ["Conference starts", "2027-03-18", "ai"], end: ["Conference ends", "2027-03-20", "ai"],
   tz: ["Deadline time zone", "IST (UTC+05:30)", "ai"],
-  venue: ["Venue", "J.N. Tata Auditorium, IISc", "check"], city: ["City", "Bengaluru", "ai"], country: ["Country", "India", "ai"],
+  venue: ["Venue", "Low Memorial Library, Columbia University", "check"], city: ["City", "New York", "ai"], country: ["Country", "United States", "ai"],
   ptypes: ["Paper types", "Full, Short, Poster", "ai"], plimit: ["Page limit", "8 pages", "ai"], review: ["Review process", "Double-blind", "ai"],
-  email: ["Contact email", "icaids2027@iisc.ac.in", "ai"], phone: ["Phone", "", "missing"], person: ["Contact person", "", "missing"],
+  email: ["Contact email", "icaids2027@columbia.edu", "ai"], phone: ["Phone", "", "missing"], person: ["Contact person", "", "missing"],
 };
 const initFields = (): Record<string, Fv> =>
   Object.fromEntries(Object.entries(INIT).map(([k, [label, v, m]]) => [k, { v, m, mk: m === "ok" ? "" : MARK_TEXT[m], label }]));
@@ -127,6 +134,7 @@ export function StudioPage({ fontClass }: { fontClass: string }) {
   const [tracksNote, setTracksNote] = useState(false);
   const [external, setExternal] = useState(false);
   const [idx, setIdx] = useState<string[]>(["Scopus", "IEEE Xplore", "DBLP"]);
+  const [pub, setPub] = useState<string[]>(["IEEE"]);
   const [fees, setFees] = useState<[string, string, string, boolean][]>([["Student author", "6,000", "150", false], ["Academic / Researcher", "9,000", "250", true], ["Industry professional", "12,000", "350", true]]);
   const [only, setOnly] = useState<"" | "check" | "missing">("");
   const [lookPick, setLookPick] = useState<TemplateId | null>(null);
@@ -136,6 +144,19 @@ export function StudioPage({ fontClass }: { fontClass: string }) {
   const [background, setBackground] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [sent, setSent] = useState(false);
+  const [listing, setListing] = useState<"free" | "promoted">("free");
+  const [status, setStatus] = useState<"none" | "choose" | "pending" | "live">("none");
+  const [submittedAt, setSubmittedAt] = useState(0);
+  // A Standard call waiting for review turns approved by itself after APPROVE_MS (design preview). Nothing counts down on screen.
+  useEffect(() => {
+    if (status !== "pending") return undefined;
+    const done = setTimeout(() => setStatus("live"), Math.max(0, submittedAt + APPROVE_MS - Date.now()));
+    return () => clearTimeout(done);
+  }, [status, submittedAt]);
+  /** The last step of Final check: the call is sent, and the next screen asks how to list it. */
+  const submitCall = () => { setSent(true); setStatus("choose"); go("status"); };
+  /** The choice on the status screen: Standard waits for approval, Promoted is paid and goes live at once. */
+  const chooseListing = () => { setSubmittedAt(clock()); setStatus(listing === "promoted" ? "live" : "pending"); };
   const [man, setMan] = useState({ title: "", acr: "", dl: "", email: "", org: "" });
   const [manErr, setManErr] = useState("");
   const [pdf, setPdf] = useState<File | null>(null);
@@ -265,7 +286,7 @@ export function StudioPage({ fontClass }: { fontClass: string }) {
 
   return (
     <div className={`${fontClass} st3`}>
-      <SiteHeader />
+      <SmartCfpHeader />
 
       {/* ============ 1. paste link ============ */}
       {phase === "link" && (
@@ -462,7 +483,11 @@ export function StudioPage({ fontClass }: { fontClass: string }) {
                       <label className="opt"><input type="radio" name="sub" checked={!external} onChange={() => setExternal(false)} /><span><b>Through Smartconferu</b>: collect papers, reviews and plagiarism reports here</span></label>
                       <label className="opt"><input type="radio" name="sub" checked={external} onChange={() => setExternal(true)} /><span>External link (EasyChair, CMT, email…)</span></label>
                       {external && <label className="fld"><span>External submission link <span className="mk">proposed field</span></span><input placeholder="https://easychair.org/…" style={{ borderLeftWidth: 1 }} /></label>}
-                      <div style={{ fontSize: "0.875rem", fontWeight: 700, margin: "0.875rem 0 0.375rem" }}>Indexing &amp; publisher <span className="mk">✦ AI</span></div>
+                      <div style={{ fontSize: "0.875rem", fontWeight: 700, margin: "0.875rem 0 0.125rem" }}>Publication (publisher) <span className="mk">✦ AI</span></div>
+                      <div style={{ fontSize: "0.8125rem", color: "var(--soft)", margin: "0 0 0.375rem" }}>Who prints the proceedings. Leave all off if it is not decided yet.</div>
+                      <div className="chips">{PUBLISHERS.map((n) => <label className="chk2" key={n}><input type="checkbox" checked={pub.includes(n)} onChange={() => setPub(pub.includes(n) ? pub.filter((x) => x !== n) : [...pub, n])} /> {n}</label>)}</div>
+                      <div style={{ fontSize: "0.875rem", fontWeight: 700, margin: "0.875rem 0 0.125rem" }}>Indexed in <span className="mk">✦ AI</span></div>
+                      <div style={{ fontSize: "0.8125rem", color: "var(--soft)", margin: "0 0 0.375rem" }}>Where the published papers can be searched and counted.</div>
                       <div className="chips">{INDEXES.map((n) => <label className="chk2" key={n}><input type="checkbox" checked={idx.includes(n)} onChange={() => setIdx(idx.includes(n) ? idx.filter((x) => x !== n) : [...idx, n])} /> {n}</label>)}</div>
                     </>
                   )}
@@ -576,7 +601,7 @@ export function StudioPage({ fontClass }: { fontClass: string }) {
                     {!todo.length && <li><span className="okc">✓</span> Nothing left to review</li>}</ul></div>
                 <div className="card"><h3 className="serif">Confirm</h3>
                   <label style={{ display: "flex", gap: "0.625rem", fontSize: "0.875rem" }}><input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} style={{ width: "1.25rem", height: "1.25rem" }} /> I confirm I am authorised to list this event and that the details above are accurate.</label>
-                  <p><button type="button" className="btn" disabled={!confirmed} style={{ width: "100%" }} onClick={() => { setSent(true); go("published"); }}>Submit for review</button></p>
+                  <p><button type="button" className="btn" disabled={!confirmed} style={{ width: "100%" }} onClick={submitCall}>Submit for review</button></p>
                   <small style={{ color: "var(--soft)" }}>{confirmed ? "Ready." : "Tick the confirmation to enable Submit."}</small></div>
               </div>
               <p style={{ marginTop: "1.25rem" }}><button type="button" className="btn g" onClick={() => go("review")}>← Back to review</button></p>
@@ -584,6 +609,52 @@ export function StudioPage({ fontClass }: { fontClass: string }) {
           )}
         </div>
       )}
+
+      {/* ============ after submit: waiting for review, then approved ============ */}
+      {phase === "status" && (() => {
+        const live = status === "live";
+        const promoted = listing === "promoted";
+        const choose = status === "choose";
+        return (
+          <section className="stage-d"><div className="wrap">
+            <div className="card sts" aria-live="polite" style={choose ? { maxWidth: "46rem" } : undefined}>
+              <div className={`sts-i${live ? " ok" : ""}`} aria-hidden="true">{live ? "✓" : choose ? "✓" : "⏳"}</div>
+              <h2 className="serif">{choose ? "Submitted. One more step" : live ? (promoted ? "You are live, and promoted" : "Approved. Your call is live") : "Free listing. We are reviewing your call"}</h2>
+              <p className="lead">{choose
+                ? "How would you like to list your call?"
+                : live
+                  ? (promoted ? "Your call goes first on the board with the Promoted badge for 30 days (or until your abstract deadline)." : "Your call is now listed with all current calls and authors can find it.")
+                  : "It will be approved and live in a few minutes. You can pick your page colours while you wait."}</p>
+              {choose ? (
+                <>
+                  <div className="lst" role="radiogroup" aria-label="How would you like to list your call?" style={{ textAlign: "left" }}>
+                    <label className={`lst-o${listing === "free" ? " on" : ""}`}><input type="radio" name="listing" checked={listing === "free"} onChange={() => setListing("free")} />
+                      <span><span className="lst-t"><b>Free listing</b><em>$0</em></span><small>Checked by our team, then listed with all current calls. Live in a few minutes.</small></span></label>
+                    <label className={`lst-o pro${listing === "promoted" ? " on" : ""}`}><input type="radio" name="listing" checked={listing === "promoted"} onChange={() => setListing("promoted")} />
+                      <span><span className="lst-t"><b>★ Promoted</b><em>{PROMOTED_FEE}</em></span><small>Goes live as soon as you pay (no review wait) and is shown first on the board with the Promoted badge for 30 days, or until your abstract deadline if that comes first.</small></span></label>
+                    <small className="lst-n">{listing === "promoted" ? "You will pay once. Design preview: no payment is taken." : "No payment needed."}</small>
+                  </div>
+                  <div className="sts-a"><button type="button" className="btn" onClick={chooseListing}>{listing === "promoted" ? `Pay ${PROMOTED_FEE} and go live` : "List for free"}</button></div>
+                </>
+              ) : (
+                <>
+                  <ol className="sts-s">
+                    <li className="done"><span>✓</span>Submitted{promoted ? " and paid" : ""}</li>
+                    <li className={live ? "done" : "cur"}><span>{live ? "✓" : "2"}</span>{promoted ? "Review skipped (promoted)" : "In review"}</li>
+                    <li className={live ? "done" : ""}><span>{live ? "✓" : "3"}</span>{live ? "Approved, live now" : "Approved and live"}</li>
+                  </ol>
+                  <div className="sts-a">
+                    <button type="button" className="btn" onClick={() => go("published")}>Pick your page colours →</button>
+                    <button type="button" className="btn g" onClick={() => go("mycfp")}>Go to My CFP</button>
+                    {live && <Link href={`/smart-cfp/${SAMPLE_CALLS[0].slug}`} className="btn g">See the live call page</Link>}
+                  </div>
+                </>
+              )}
+              <small style={{ color: "var(--faint)" }}>Design preview: nothing was really sent{promoted && !choose ? ", and no payment was taken" : ""}.</small>
+            </div>
+          </div></section>
+        );
+      })()}
 
       {/* ============ look carousel ============ */}
       {phase === "looks" && (() => {
@@ -635,7 +706,7 @@ export function StudioPage({ fontClass }: { fontClass: string }) {
         const vars = { "--p-bg": c.bg, "--p-pri": c.pri, "--p-on": on, "--p-acc": c.acc, "--p-accOn": accOn, "--p-surf": c.surf, "--p-ink": c.ink } as React.CSSProperties;
         return (
           <section className="stage-d"><div className="wrap">
-            <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap" }}><span className="badge" style={{ background: "#E8F8F1" }}><i style={{ background: "var(--ok)" }}>✓</i>Your CFP is published <small style={{ fontWeight: 500, color: "var(--soft)" }}>(design preview: nothing was really published)</small></span></div>
+            <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap" }}><span className="badge" style={{ background: "#E8F8F1" }}><i style={{ background: status === "pending" || status === "choose" ? "var(--warn)" : "var(--ok)" }}>{status === "pending" || status === "choose" ? "⏳" : "✓"}</i>{status === "choose" ? "Submitted. Choose how to list it" : status === "pending" ? "Submitted. In review" : listing === "promoted" ? "Your CFP is live and promoted" : "Your CFP is approved and published"} <small style={{ fontWeight: 500, color: "var(--soft)" }}>(design preview: nothing was really published)</small></span></div>
             <h2 className="serif" style={{ marginTop: "0.875rem" }}>Now give your page <span className="grad">its colours.</span></h2>
             <p className="lead">You don&apos;t have to pick colours. Our AI looked at your subject, your venue photo and the look you chose, and suggests a combination. Every combination keeps text readable.</p>
             <div className="cb">
@@ -643,7 +714,7 @@ export function StudioPage({ fontClass }: { fontClass: string }) {
                 <div className="card" style={{ background: "linear-gradient(135deg,#F5F2FF,#fff)", marginBottom: "1rem" }}><b>✦ Why this suggestion</b>
                   <ul style={{ margin: "0.5rem 0 0", paddingLeft: "1.125rem", color: "var(--soft)", fontSize: "0.875rem" }}>
                     <li>Subject: <b>{subject}</b> → {COMBOS[bestIdx].n} family</li>
-                    <li>Venue photo tones ({city || "Bengaluru"}): warm stone + dusk violet → accent kept light so photos stay the hero</li>
+                    <li>Venue photo tones ({city || "New York"}): warm stone + dusk violet → accent kept light so photos stay the hero</li>
                     <li>Look: <b>{templateInfo(look).name}</b> · contrast checked: every text colour ≥ 4.5:1</li>
                   </ul></div>
                 <div>{COMBOS.map((x, i) => (
@@ -676,7 +747,7 @@ export function StudioPage({ fontClass }: { fontClass: string }) {
           <span className="eye">My CFP</span><h2 className="serif">The calls you manage</h2><p className="lead">Sign-in is required here. The new call appears with its status.</p>
           <div className="card" style={{ maxWidth: "47.5rem", marginTop: "1.125rem", display: "flex", gap: "1rem", alignItems: "center", justifyContent: "space-between" }}>
             <div style={{ flex: "1 1 0", minWidth: 0 }}><b className="serif" style={{ fontSize: "1.25rem" }}>{acronym}</b><br /><small style={{ color: "var(--soft)" }}>{title} · {city}</small></div>
-            <span className="mk" style={{ background: "#D6F5E8", color: "#06603F", fontSize: "0.8125rem", padding: "0.25rem 0.75rem", margin: 0 }}>Published</span>
+            <span className="mk" style={status === "pending" || status === "choose" ? { background: "#FFF3D6", color: "#8A5A00", fontSize: "0.8125rem", padding: "0.25rem 0.75rem", margin: 0 } : { background: "#D6F5E8", color: "#06603F", fontSize: "0.8125rem", padding: "0.25rem 0.75rem", margin: 0 }}>{status === "choose" ? "Choose how to list" : status === "pending" ? "Pending review" : listing === "promoted" ? "★ Promoted · live" : "Approved · live"}</span>
             <Link href={`/smart-cfp/${SAMPLE_CALLS[0].slug}`} className="btn sm">Open page</Link>
           </div>
           <p style={{ marginTop: "1.25rem" }}><button type="button" className="btn g" onClick={() => go("published")}>← Back to colours</button></p>

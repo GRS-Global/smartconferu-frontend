@@ -120,7 +120,7 @@ export function PublishFilm() {
         const par = sx * 14; skyline(x0 - 10, hy0 + hh, cw + 20, hh * 0.55, 3, "rgba(10,5,40,.35)", par * 0.5, false);
         c.fillStyle = "rgba(10,5,40,.55)"; c.beginPath(); c.moveTo(x0 + cw * 0.46 - par, hy0 + hh); c.lineTo(x0 + cw * 0.46 - par, hy0 + hh * 0.62); c.arc(x0 + cw * 0.55 - par, hy0 + hh * 0.62, cw * 0.09, Math.PI, 0); c.lineTo(x0 + cw * 0.64 - par, hy0 + hh); c.fill(); c.fillRect(x0 + cw * 0.545 - par, hy0 + hh * 0.38, cw * 0.012, hh * 0.14);
         skyline(x0 - 20, hy0 + hh, cw + 40, hh * 0.42, 11, "rgba(10,5,40,.85)", par, true);
-        txt("ICAIDS 2027", x0 + cw * 0.07, hy0 + hh * 0.38, cw * 0.098, "#fff", 800); txt("Bengaluru · 15–17 Jun 2027", x0 + cw * 0.07, hy0 + hh * 0.55, cw * 0.043, "#ffffffdd", 600);
+        txt("ICAIDS 2027", x0 + cw * 0.07, hy0 + hh * 0.38, cw * 0.098, "#fff", 800); txt("New York · 15–17 Jun 2027", x0 + cw * 0.07, hy0 + hh * 0.55, cw * 0.043, "#ffffffdd", 600);
         const pw = cw * 0.5, ph = hh * 0.15, px = x0 + cw * 0.07, py = hy0 + hh * 0.64; rr(px, py, pw, ph, ph / 2); c.fillStyle = L[2]; c.fill(); c.fillStyle = "#e11d48"; c.beginPath(); c.arc(px + ph * 0.5, py + ph / 2, 3.5 + 1.5 * Math.sin(t / 300), 0, 7); c.fill();
         txt("Full paper · 15 Jan", px + ph * 0.9 + (pw - ph * 0.9) / 2, py + ph * 0.65, cw * 0.037, "#1b1458", 800, "center");
         const ty = hy0 + hh + ch * 0.075;

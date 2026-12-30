@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { SiteHeader } from "@/components/layout/site-header";
+import { SmartCfpHeader } from "./smart-cfp-header";
 import { CountryName, PlaceName } from "@/features/smart-cfp/components/place-name";
-import { SAMPLE_CALLS, SDG_NAMES, callPhoto, daysLeft, downloadIcs, loadCall, monthLabel, monthKey, placeOf, shortDate, type KeyDate, type SmartCall, type TemplateId } from "../sample-data";
+import { SAMPLE_CALLS, SDG_NAMES, callPhoto, daysLeft, downloadIcs, loadCall, monthLabel, monthKey, placeOf, recentlyUpdated, shortDate, type KeyDate, type SmartCall, type TemplateId } from "../sample-data";
+import { publicViewsLabel } from "../visit-stats";
 import { TEMPLATES } from "../templates";
 import { SmartCfpFooter } from "./smart-cfp-footer";
 import { SplitFlap } from "./split-flap";
@@ -26,14 +27,14 @@ const addDays = (iso: string, n: number) => {
 };
 
 const FALLBACK_SPEAKERS = [
-  { name: "Prof. Anil Kumar", affiliation: "IISc Bengaluru", role: "Trustworthy AI at scale" },
+  { name: "Prof. Anil Kumar", affiliation: "Columbia University", role: "Trustworthy AI at scale" },
   { name: "Dr. Sarah Lin", affiliation: "University of Toronto", role: "Learning from little data" },
   { name: "Dr. Kenji Watanabe", affiliation: "University of Tokyo", role: "Vision models in the wild" },
-  { name: "Priya Nair", affiliation: "Google Research India", role: "Language tech for 22 languages" },
+  { name: "Priya Nair", affiliation: "Google Research New York", role: "Language tech for 22 languages" },
 ];
 const FALLBACK_COMMITTEE: { name: string; affiliation: string; role?: string }[] = [
-  { name: "Prof. R. Srinivasan", affiliation: "General Chair, IISc" },
-  { name: "Dr. Meera Raghavan", affiliation: "Programme Chair, IISc" },
+  { name: "Prof. R. Srinivasan", affiliation: "General Chair, Columbia" },
+  { name: "Dr. Meera Raghavan", affiliation: "Programme Chair, Columbia" },
   { name: "Prof. Laura Becker", affiliation: "Programme Co-chair, TU Munich" },
   { name: "Dr. Omar Haddad", affiliation: "Publications Chair, KAUST" },
   { name: "Dr. Ananya Das", affiliation: "Tutorials Chair, IIT Delhi" },
@@ -102,7 +103,7 @@ function CallPage({ call, look }: { call: SmartCall; look: TemplateId }) {
   ] as [string, string][]).sort((a, b) => a[0].localeCompare(b[0])).slice(0, 5);
   const nx = nowItems.findIndex((x) => daysLeft(x[0]) >= 0);
 
-  const tabs: [string, string][] = [["about", "About"], ["dates", "Key dates"], ["cfp", "Call for papers"], ["prog", "Programme"], ["spk", "Speakers"], ["sub", "Submission"], ["idx", "Indexing"], ["fees", "Fees"], ["venue", "Venue"]];
+  const tabs: [string, string][] = [["about", "About"], ["dates", "Key dates"], ["cfp", "Call for papers"], ["prog", "Programme"], ["spk", "Speakers"], ["sub", "Submission"], ["idx", "Publication"], ["fees", "Fees"], ["venue", "Venue"]];
   const go = (id: string) => {
     setTab(id);
     document.querySelector(`[data-s="${id}"]`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
@@ -150,6 +151,8 @@ function CallPage({ call, look }: { call: SmartCall; look: TemplateId }) {
                 <span>{online ? "Online" : <><PlaceName parts={[call.city]} country={call.country} /></>}</span>
                 <span className="ok">● Accepting papers</span>
                 {call.verified && <span>✓ Verified organizer</span>}
+                {publicViewsLabel(call) && <span title="How many times this call has been opened">👁 {publicViewsLabel(call)}</span>}
+                <span title="When the organizer last changed this call">{recentlyUpdated(call) ? "● Recently updated · " : "Updated "}{fd(call.updated)}</span>
                 <span>{call.type}</span>
                 <span>{call.mode}</span>
               </div>
@@ -245,8 +248,11 @@ function CallPage({ call, look }: { call: SmartCall; look: TemplateId }) {
             <div className="dl"><a href="#" onClick={inert}>⬇ Paper template<small>.docx</small></a><a href="#" onClick={inert}>⬇ LaTeX template<small>.zip</small></a><a href="#" onClick={inert}>⬇ Full CFP brochure<small>.pdf</small></a></div>
           </section>
 
-          <section className="sec" data-s="idx"><span className="n">07</span><h2>Indexed in</h2>
+          <section className="sec" data-s="idx"><span className="n">07</span><h2>Publication &amp; indexing</h2>
             <p>{call.publication}</p>
+            <h3 style={{ fontSize: "1rem", margin: "1.25rem 0 0.5rem" }}>Published by</h3>
+            <p style={{ margin: 0, fontWeight: 700 }}>{call.publisher.length ? call.publisher.join(" · ") : "Publisher to be announced"}</p>
+            <h3 style={{ fontSize: "1rem", margin: "1.25rem 0 0.5rem" }}>Indexed in</h3>
             <div className="stamps">{idx.map((x) => <div key={x} className="stamp"><small>★ {ev.slice(0, 4)} ★</small><b>{x.toUpperCase()}</b></div>)}</div>
           </section>
 
@@ -290,7 +296,8 @@ function CallPage({ call, look }: { call: SmartCall; look: TemplateId }) {
           <div className="rc dk">
             <div style={{ font: "700 0.625rem ui-monospace,monospace", letterSpacing: ".14em", opacity: 0.8 }}>FULL PAPER DEADLINE</div>
             <div className="cds"><div><b>{Math.max(left, 0)}</b>DAYS</div><div><b>{two(hrs)}</b>HRS</div><div><b>{two(mins)}</b>MIN</div></div>
-            <div style={{ fontSize: "0.8125rem", opacity: 0.85, marginBottom: "0.625rem" }}>{fd(dl)} · 23:59 IST</div>
+            <div style={{ fontSize: "0.8125rem", opacity: 0.85, marginBottom: "0.625rem" }}>{fd(dl)} · 23:59 {call.timeZone.split(" ")[0]}</div>
+            <div style={{ fontSize: "0.75rem", opacity: 0.75, marginBottom: "0.625rem" }}>Last updated {fd(call.updated)}{recentlyUpdated(call) ? " · recent" : ""}</div>
             <a className="bt p" href="#" onClick={inert} style={{ width: "100%", justifyContent: "center" }}>Submit via Smartconferu</a>
           </div>
           <form className="rc remind" id="cp3-remind" onSubmit={submitRemind}>
@@ -336,11 +343,11 @@ export function CallPageRoute({ slug, fontClass }: { slug: string; fontClass: st
     });
   }, [slug]);
 
-  if (call === undefined) return <div className={`${fontClass} min-h-screen bg-[#f5f7fd]`}><SiteHeader /></div>;
+  if (call === undefined) return <div className={`${fontClass} min-h-screen bg-[#f5f7fd]`}><SmartCfpHeader /></div>;
   if (call === null) {
     return (
       <div className={`${fontClass} min-h-screen bg-canvas text-ink`}>
-        <SiteHeader />
+        <SmartCfpHeader />
         <main className="sc-night flex min-h-[70vh] flex-col items-center justify-center gap-5 px-6 text-center text-white">
           <SplitFlap text="CANCELLED" length={9} size="lg" tone="red" />
           <h1 className="m-0 text-3xl font-semibold" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>This call isn&apos;t on the board</h1>
@@ -359,7 +366,7 @@ export function CallPageRoute({ slug, fontClass }: { slug: string; fontClass: st
   };
   return (
     <div className={`${fontClass} min-h-screen`}>
-      <SiteHeader />
+      <SmartCfpHeader />
       <CallPage call={call} look={shown} />
       <SmartCfpFooter />
       <LookBar value={shown} onChange={choose} />

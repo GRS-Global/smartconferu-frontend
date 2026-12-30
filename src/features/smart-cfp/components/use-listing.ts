@@ -8,7 +8,7 @@ import { daysLeft, loadCalls, monthKey, monthLabel, shortDate, type Attendance, 
 export const DESIGN_IDS = ["1", "2", "3", "4", "5"] as const;
 export type DesignId = (typeof DESIGN_IDS)[number];
 
-export const TABS = ["All open", "Closing soon", "Happening soon", "Newly added", "Featured"] as const;
+export const TABS = ["All open", "Closing soon", "Happening soon", "Newly added", "Promoted"] as const;
 export type Tab = (typeof TABS)[number];
 export const MODES: ("All" | Attendance)[] = ["All", "In person", "Online", "Hybrid"];
 export const WINDOWS = [{ label: "Any time", days: 0 }, { label: "Within 7 days", days: 7 }, { label: "Within 30 days", days: 30 }, { label: "Within 90 days", days: 90 }];
@@ -43,7 +43,7 @@ export function useListing() {
   const [draft, setDraft] = useState<{ from: string; to: string }>({ from: "", to: "" });
   const [windowDays, setWindowDays] = useState(0);
   const [indexes, setIndexes] = useState<string[]>([]);
-  const [sort, setSort] = useState<"deadline" | "event" | "new">("deadline");
+  const [sort, setSort] = useState<"deadline" | "event" | "new" | "updated">("deadline");
   const [saved, setSaved] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
   const [design, setDesign] = useState<DesignId>("1");
@@ -112,7 +112,7 @@ export function useListing() {
       if (tab === "Closing soon" && left > 15) return false;
       if (tab === "Happening soon" && daysLeft(c.start) > 90) return false;
       if (tab === "Newly added" && daysLeft(c.listed) < -21) return false;
-      if (tab === "Featured" && !c.featured) return false;
+      if (tab === "Promoted" && !c.featured) return false;
       if (subjects.length && !subjects.includes(c.subject)) return false;
       if (topics.length && !topics.some((t) => c.topics.includes(t))) return false;
       if (types.length && !types.includes(c.type)) return false;
@@ -126,8 +126,9 @@ export function useListing() {
       if (indexes.length && !indexes.some((i) => c.indexing.includes(i))) return false;
       return true;
     });
-    const key = (c: SmartCall) => (sort === "deadline" ? c.deadline : sort === "event" ? c.start : c.listed);
-    return list.sort((a, b) => (sort === "new" ? key(b).localeCompare(key(a)) : key(a).localeCompare(key(b))));
+    const key = (c: SmartCall) => (sort === "deadline" ? c.deadline : sort === "event" ? c.start : sort === "updated" ? c.updated : c.listed);
+    // Promoted calls (paid placement, `featured` in the data) always come first; inside each group the chosen sort applies.
+    return list.sort((a, b) => (Number(b.featured) - Number(a.featured)) || (sort === "new" || sort === "updated" ? key(b).localeCompare(key(a)) : key(a).localeCompare(key(b))));
   }, [open, query, place, tab, subjects, topics, types, mode, country, city, months, range, windowDays, indexes, sort]);
 
   const chips = [

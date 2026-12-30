@@ -23,7 +23,7 @@ const EXPLORE = [
   { id: "why-smartconferu", label: "Why Smartconferu" },
 ];
 
-function useSignedIn(): [boolean, () => Promise<void>] {
+export function useSignedIn(): [boolean, () => Promise<void>] {
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
     if (DATA_SOURCE !== "api" || !AUTH_CONFIGURED) return undefined;
@@ -128,15 +128,8 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   return (
     <header
       ref={ref}
-      className={`sticky top-0 z-40 text-white transition-[background-color,box-shadow,border-color] duration-300 ${solid ? `site-glass${scrolled ? " site-glass-scrolled" : ""} border-b border-white/10 ${scrolled ? "bg-[#0b1020] shadow-[0_8px_30px_rgba(2,6,23,0.35)]" : "bg-[#0b1020]"}` : "border-b border-transparent"}`}
+      className={`sticky top-0 z-40 text-white transition-[background-color,box-shadow,border-color] duration-300 ${solid ? `border-b border-white/10 ${scrolled ? "bg-[#0b1020] shadow-[0_8px_30px_rgba(2,6,23,0.35)]" : "bg-[#0b1020]"}` : "border-b border-transparent"}`}
     >
-      {/* Refraction for the glass bar (Chromium only; other browsers use the plain blur). Still, no animation. */}
-      <svg className="site-glass-defs" width="0" height="0" aria-hidden="true" focusable="false">
-        <filter id="site-liquid" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-          <feTurbulence type="fractalNoise" baseFrequency="0.004 0.018" numOctaves="2" seed="7" result="n" />
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="22" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </svg>
       <nav aria-label="Main" className={`mx-auto flex max-w-[77.5rem] items-center justify-between gap-4 px-6 transition-[padding] duration-300 sm:px-8 ${scrolled ? "py-2.5" : "py-4"}`}>
         <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Smartconferu home">
           <span className={`flex items-center justify-center rounded-xl bg-white shadow-lg transition-all duration-300 ${scrolled ? "h-9 w-9" : "h-10 w-10"}`}>

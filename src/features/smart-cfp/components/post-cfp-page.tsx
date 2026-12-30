@@ -8,7 +8,7 @@ import { SAMPLE_CALLS, photoOptions, shortDate, type Attendance, type PlacePhoto
 import { suggestTemplate, templateInfo } from "../templates";
 import { BackgroundPicker, ColourPicker } from "./colour-picker";
 import { LookPicker, LookPreview, PhotoPicker } from "./look-picker";
-import { SiteHeader } from "@/components/layout/site-header";
+import { SmartCfpHeader } from "./smart-cfp-header";
 import { SplitFlap } from "./split-flap";
 import { MiniPass } from "./tickets";
 import "./smart-cfp.css";
@@ -57,8 +57,8 @@ export function PostCfpPage({ fontClass }: { fontClass: string }) {
   const [read, setRead] = useState(0); // how many of the site's pages the AI has read (the printer's display)
   const [title, setTitle] = useState("International Conference on Artificial Intelligence and Data Science");
   const [acronym, setAcronym] = useState("ICAIDS 2027");
-  const [city, setCity] = useState("Bengaluru");
-  const [country, setCountry] = useState("India");
+  const [city, setCity] = useState("New York");
+  const [country, setCountry] = useState("United States");
   const [start, setStart] = useState("2027-03-18");
   const [end, setEnd] = useState("2027-03-20");
   const [deadline, setDeadline] = useState("2027-01-15");
@@ -114,7 +114,7 @@ export function PostCfpPage({ fontClass }: { fontClass: string }) {
 
   return (
     <div className={`${fontClass} min-h-screen bg-canvas text-ink`}>
-      <SiteHeader />
+      <SmartCfpHeader />
 
       {/* Hero: steps, the link box, a floating 3D stack of pages */}
       <section className="sc-night overflow-hidden text-white">
@@ -210,7 +210,7 @@ export function PostCfpPage({ fontClass }: { fontClass: string }) {
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Subject area" mark="ai"><select className={fieldClass("ai")} value={subject} onChange={(e) => setSubject(e.target.value)}><option>Computer Science &amp; IT</option><option>Engineering &amp; Technology</option><option>Medical &amp; Health Sciences</option><option>Business &amp; Economics</option><option>Social Sciences &amp; Humanities</option></select></Field>
-                  <Field label="Organizer" mark="ai"><Input mark="ai" defaultValue="Indian Institute of Science" /></Field>
+                  <Field label="Organizer" mark="ai"><Input mark="ai" defaultValue="Columbia University" /></Field>
                 </div>
                 <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink">
                   <span>About / description<Badge mark="ai">✦ AI summary</Badge></span>
@@ -247,7 +247,7 @@ export function PostCfpPage({ fontClass }: { fontClass: string }) {
                 </fieldset>
                 {mode !== "Online" && (
                   <div className="grid gap-4 sm:grid-cols-3">
-                    <Field label="Venue" mark="check"><Input mark="check" defaultValue="J.N. Tata Auditorium, IISc" /></Field>
+                    <Field label="Venue" mark="check"><Input mark="check" defaultValue="Low Memorial Library, Columbia University" /></Field>
                     <Field label="City" mark="ai"><Input mark="ai" value={city} onChange={(e) => setCity(e.target.value)} /></Field>
                     {/* Not a <Field>: that is a <label>, and a click inside the open list would press its button again. */}
                     <div className="flex min-w-0 flex-col gap-1.5 text-sm">
@@ -343,7 +343,7 @@ export function PostCfpPage({ fontClass }: { fontClass: string }) {
               <section className={`${CARD} flex flex-col gap-[1.125rem] px-6 py-7 sm:px-8`}>
                 <h2 className={H2}>8 · Contact</h2>
                 <div className="grid gap-4 sm:grid-cols-3">
-                  <Field label="Contact email" mark="ai"><Input mark="ai" type="email" defaultValue="icaids2027@iisc.ac.in" /></Field>
+                  <Field label="Contact email" mark="ai"><Input mark="ai" type="email" defaultValue="icaids2027@columbia.edu" /></Field>
                   <Field label="Phone" mark="missing"><Input mark="missing" type="tel" placeholder="+91" /></Field>
                   <Field label="Contact person" mark="missing"><Input mark="missing" placeholder="Full name" /></Field>
                 </div>
