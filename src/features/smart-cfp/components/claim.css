@@ -1,0 +1,16 @@
+/* Claim this call: the chip that opens it, and the dialog (also drawn outside .sc-polish because it sits in document.body). */
+.clm-chip { cursor: pointer; font: inherit; border-style: dashed !important; }
+.clm-ov { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 1rem; background: rgba(11, 16, 32, .5); }
+.clm { width: min(30rem, 100%); max-height: calc(100vh - 2rem); overflow: auto; background: #fff; color: #0f1b3d; border-radius: 1rem; padding: 1.5rem; box-shadow: 0 30px 80px -20px rgba(11, 16, 32, .5); font-family: inherit; }
+.clm-h { margin: 0 0 .5rem; font-family: Georgia, "Times New Roman", serif; font-size: 1.5rem; }
+.clm-p { margin: 0 0 1rem; color: #55627f; line-height: 1.5; }
+.clm-no { margin: 0 0 1rem; padding: .625rem .75rem; border-radius: .625rem; background: #fdecec; color: #9b1c1c; font-size: .875rem; }
+.clm-l { display: block; margin-bottom: .75rem; font-size: .8125rem; font-weight: 600; color: #33406a; }
+.clm-l input, .clm-l select, .clm-l textarea { display: block; width: 100%; margin-top: .25rem; padding: .625rem .75rem; border: 1px solid #d5dbec; border-radius: .625rem; font: inherit; font-weight: 400; color: #0f1b3d; background: #fff; }
+.clm-err { margin: 0 0 .5rem; color: #b42318; font-size: .875rem; }
+.clm-s { display: block; color: #7a86a3; margin-bottom: 1rem; }
+.clm-a { display: flex; justify-content: flex-end; gap: .625rem; }
+.clm-b, .clm-g { cursor: pointer; border-radius: .75rem; padding: .625rem 1.125rem; font: inherit; font-weight: 700; border: 1px solid transparent; }
+.clm-b { background: #6d4fe0; color: #fff; }
+.clm-g { background: #fff; color: #33406a; border-color: #d5dbec; }
+.cp3 .bds > button.clm-chip { background: transparent; color: inherit; border: 1px dashed currentColor; border-radius: 6.1875rem; padding: .1875rem .75rem; font-size: .75rem; font-weight: 600; opacity: .95; }
