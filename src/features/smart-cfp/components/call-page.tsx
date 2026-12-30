@@ -6,6 +6,7 @@ import { SmartCfpHeader } from "./smart-cfp-header";
 import { CountryName, PlaceName } from "@/features/smart-cfp/components/place-name";
 import { SAMPLE_CALLS, SDG_NAMES, callPhoto, daysLeft, downloadIcs, loadCall, monthLabel, monthKey, placeOf, recentlyUpdated, shortDate, type KeyDate, type SmartCall, type TemplateId } from "../sample-data";
 import { publicViewsLabel } from "../visit-stats";
+import { OrganizerBadge } from "./claim-badge";
 import { TEMPLATES } from "../templates";
 import { SmartCfpFooter } from "./smart-cfp-footer";
 import { SplitFlap } from "./split-flap";
@@ -150,7 +151,7 @@ function CallPage({ call, look }: { call: SmartCall; look: TemplateId }) {
               <div className="bds">
                 <span>{online ? "Online" : <><PlaceName parts={[call.city]} country={call.country} /></>}</span>
                 <span className="ok">● Accepting papers</span>
-                {call.verified && <span>✓ Verified organizer</span>}
+                <OrganizerBadge call={call} chip="" />
                 {publicViewsLabel(call) && <span title="How many times this call has been opened">👁 {publicViewsLabel(call)}</span>}
                 <span title="When the organizer last changed this call">{recentlyUpdated(call) ? "● Recently updated · " : "Updated "}{fd(call.updated)}</span>
                 <span>{call.type}</span>

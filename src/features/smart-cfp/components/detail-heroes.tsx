@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowUpRight, BadgeCheck, Bookmark, CalendarDays, CalendarPlus, Camera, Check, MapPin, Mic, Share2, Ticket } from "lucide-react";
+import { ArrowUpRight, Bookmark, CalendarDays, CalendarPlus, Camera, Check, MapPin, Mic, Share2, Ticket } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { PlaceName } from "@/features/smart-cfp/components/place-name";
 import { daysLeft, recentlyUpdated, shortDate, type PlacePhoto, type SmartCall } from "../sample-data";
 import { publicViewsLabel } from "../visit-stats";
+import { OrganizerBadge } from "./claim-badge";
 import { useTilt } from "./motion";
 import { SplitFlap } from "./split-flap";
 import { dateSpan } from "./tickets";
@@ -91,7 +92,7 @@ function Badges({ call, light = false }: { call: SmartCall; light?: boolean }) {
   return (
     <div className="flex flex-wrap gap-2 text-xs font-bold">
       <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 ${light ? "bg-success-soft text-success-ink" : "bg-emerald-400/15 text-emerald-300"}`}><span className={`sc-live h-1.5 w-1.5 rounded-full ${light ? "bg-success" : "bg-emerald-400"}`} aria-hidden="true" /> Accepting papers</span>
-      {call.verified && <span className={`inline-flex items-center gap-1 ${chip}`}><BadgeCheck size="0.875rem" aria-hidden="true" /> Verified organizer</span>}
+      <OrganizerBadge call={call} chip={`inline-flex items-center gap-1 ${chip}`} />
       {publicViewsLabel(call) && <span className={chip} title="How many times this call has been opened">{publicViewsLabel(call)}</span>}
       <span className={chip} title="When the organizer last changed this call">{recentlyUpdated(call) ? "Recently updated · " : "Updated "}{shortDate(call.updated)}</span>
       <span className={chip}>{call.type}</span>
