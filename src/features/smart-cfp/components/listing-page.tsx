@@ -1,11 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useEffect } from "react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SmartCfpFooter } from "./smart-cfp-footer";
 import { DirectoryPage } from "./directory-page";
 import { useListing, type DesignId } from "./use-listing";
 import "./smart-cfp.css";
+import "./polish.css";
 
 /* The Smart CFP listing in five designs, for the client to choose from (tabs at the bottom; ?design=2 opens one directly, so it can be shared).
    Each design answers a different question, on the same calls, search and filters (use-listing.ts):
@@ -36,11 +38,34 @@ function DesignTabs({ value, onChange }: { value: DesignId; onChange: (d: Design
   );
 }
 
+/** Cards tilt toward the cursor and a light follows it (CSS reads --tx, --ty, --gx, --gy). Mouse only, and not with reduced motion. */
+function useCardTilt() {
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const SEL = ".lp-ev, .lp-dv-card";
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(SEL);
+      if (!el) return;
+      const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, k = el.classList.contains("lp-dv-card") ? 7 : 9;
+      el.style.setProperty("--tx", `${((x - 0.5) * k).toFixed(2)}deg`); el.style.setProperty("--ty", `${(-(y - 0.5) * k).toFixed(2)}deg`);
+      el.style.setProperty("--gx", `${(x * 100).toFixed(1)}%`); el.style.setProperty("--gy", `${(y * 100).toFixed(1)}%`);
+    };
+    const leave = (e: PointerEvent) => {
+      const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(SEL);
+      if (el && !el.contains(e.relatedTarget as Node | null)) { el.style.removeProperty("--tx"); el.style.removeProperty("--ty"); }
+    };
+    document.addEventListener("pointermove", move); document.addEventListener("pointerout", leave);
+    return () => { document.removeEventListener("pointermove", move); document.removeEventListener("pointerout", leave); };
+  }, []);
+}
+
 export function ListingPage({ fontClass }: { fontClass: string }) {
+  useCardTilt();
   const listing = useListing();
   const { design, ready } = listing;
   return (
-    <div className={`${fontClass} min-h-screen bg-canvas text-ink`}>
+    <div className={`${fontClass} sc-polish min-h-screen bg-canvas text-ink`}>
       <SiteHeader />
       {/* The address (?design=) is read in the browser: nothing is drawn until then, so design 1 never flashes before another one. */}
       {!ready ? <Loading />

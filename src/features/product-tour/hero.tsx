@@ -16,6 +16,8 @@ const ROWS: { id: string; t: string; chip: string; c: string }[][] = [
   [{ id: "#12", t: "Crop disease detection", chip: "Registered", c: "ok" }, { id: "#11", t: "Open data in cities", chip: "Registration pending", c: "amber" }, { id: "#9", t: "Teaching with simulations", chip: "Registered", c: "ok" }],
 ];
 
+const SPARKS: number[][] = [[6,18,5,0],[14,62,6.5,1.5],[22,34,4.5,3],[31,78,7,2],[44,12,5.5,4],[52,52,6,.5],[61,24,4.8,2.5],[69,70,6.8,1],[77,14,5.2,3.5],[84,46,7.2,2],[91,28,4.6,.8],[95,74,6.2,4.2]];
+
 export function Hero({ moduleCount, roleCount, stepCount, onExplore }: { moduleCount: number; roleCount: number; stepCount: number; onExplore: () => void }) {
   const [on, setOn] = useState(0);
   const [ref, seen] = useReveal<HTMLDivElement>(0.2);
@@ -37,6 +39,7 @@ export function Hero({ moduleCount, roleCount, stepCount, onExplore }: { moduleC
   return (
     <section className="hero" id="top">
       <i className="blob b1" /><i className="blob b2" /><i className="blob b3" />
+      {SPARKS.map((p, i) => <i key={i} className="spark" aria-hidden="true" style={{ "--x": p[0] + "%", "--y": p[1] + "%", "--t": p[2] + "s", "--dl": -p[3] + "s" } as React.CSSProperties} />)}
       <div className="wrap" ref={ref}>
         <div>
           <span className="eyebrow fade-up">Interactive product walkthrough</span>

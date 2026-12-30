@@ -28,7 +28,7 @@ const LOOPS: Record<string, Loop[]> = {
 };
 const LANES: { name: string; sub: string; color: string; icon: IconName }[] = [
   { name: "Author", sub: "writes and submits", color: "#12B79B", icon: "user" },
-  { name: "Chair", sub: "checks, assigns, decides", color: "#B05CFF", icon: "users" },
+  { name: "Chair", sub: "checks, assigns, decides", color: "var(--c-8B5CF6)", icon: "users" },
   { name: "Reviewer", sub: "reads and scores", color: "#FF8A4C", icon: "star" },
   { name: "Smartconferu", sub: "does this by itself", color: "#E0A81C", icon: "sparkles" },
 ];

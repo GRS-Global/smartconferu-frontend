@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useReducedMotion } from "./motion";
 
 /* "Publish once. Watch it fill up.": the organizer's live call dashboard (sample data). Three tabs rotate by themselves while the
@@ -19,9 +19,35 @@ const LAND = [[-100, 45, 32, 20], [-60, -15, 13, 26], [15, 50, 18, 10], [20, 5, 
 const C = 326.7;
 const TAB_MS = 6000;
 
+/* Page-turn mode ("the call dashboard as a book"): the section is pinned while the visitor scrolls, and the three tabs become three
+   pages that turn as they scroll (scroll position -> --s, 0 to 2, read by the CSS). It is plain page scrolling underneath (position:
+   sticky, no scroll hijacking), so wheel, keys, touch and the browser's back button behave as usual. It only runs on wide screens
+   with a mouse or trackpad, never with reduced motion, and not on low-powered devices; elsewhere the tabs rotate by themselves as before. */
+const BOOK_QUERIES = ["(min-width: 960px)", "(hover: hover) and (pointer: fine)", "(prefers-reduced-motion: reduce)"];
+function lowPower(): boolean {
+  const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+  return (n.hardwareConcurrency ?? 8) <= 2 || (n.deviceMemory ?? 8) <= 2 || n.connection?.saveData === true;
+}
+function subscribeBook(cb: () => void) {
+  const list = BOOK_QUERIES.map((q) => window.matchMedia(q));
+  list.forEach((m) => m.addEventListener("change", cb));
+  return () => list.forEach((m) => m.removeEventListener("change", cb));
+}
+function bookSnapshot(): boolean {
+  const [wide, mouse, reduce] = BOOK_QUERIES.map((q) => window.matchMedia(q).matches);
+  return wide && mouse && !reduce && !lowPower();
+}
+const PAGES = 3;
+const FLIP_KEY = "sc-book-off";
+
 export function LiveDashboard() {
   const reduce = useReducedMotion();
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const pin = useRef<HTMLDivElement>(null);
+  const bookable = useSyncExternalStore(subscribeBook, bookSnapshot, () => false);
+  const [flat, setFlat] = useState(false);
+  const book = bookable && !flat;
   const [seen, setSeen] = useState(false);
   const [shown, setShown] = useState(false);
   const [tab, setTab] = useState(0);
@@ -35,9 +61,52 @@ export function LiveDashboard() {
 
   const stop = useCallback(() => setAuto(false), []);
 
+  // The visitor's choice to turn page-flip off is remembered.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => { try { if (localStorage.getItem(FLIP_KEY) === "1") setFlat(true); } catch { /* storage blocked: keep the default */ } });
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const toggleFlip = () => { setFlat((f) => { const next = !f; try { localStorage.setItem(FLIP_KEY, next ? "1" : "0"); } catch { /* ignore */ } return next; }); };
+
+  // Book mode: scroll position -> how far each page has turned (--s on the section, 0..2); the tab follows the nearest page.
+  useEffect(() => {
+    const el = root.current, p = pin.current;
+    if (!el || !p || !book) return undefined;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const top = parseFloat(getComputedStyle(p).top) || 0;
+      const dist = Math.max(1, el.offsetHeight - p.offsetHeight);
+      const s = Math.min(PAGES - 1, Math.max(0, ((top - el.getBoundingClientRect().top) / dist) * (PAGES - 1)));
+      el.style.setProperty("--s", s.toFixed(3));
+      setTab(Math.round(s));
+    };
+    const on = () => { if (!raf) raf = requestAnimationFrame(update); };
+    on();
+    window.addEventListener("scroll", on, { passive: true }); window.addEventListener("resize", on);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("scroll", on); window.removeEventListener("resize", on); el.style.removeProperty("--s"); };
+  }, [book]);
+
+  // Go to page i: in book mode that scrolls to where the page has just finished turning; otherwise it just opens the tab.
+  const goPage = useCallback((i: number) => {
+    const el = root.current, p = pin.current;
+    if (!book || !el || !p) { setAuto(false); setTab(i); return; }
+    const top = parseFloat(getComputedStyle(p).top) || 0;
+    const dist = Math.max(1, el.offsetHeight - p.offsetHeight);
+    window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - top + (i / (PAGES - 1)) * dist + (i === 0 ? 0 : 1), behavior: "smooth" });
+  }, [book]);
+  const onTabKey = (e: React.KeyboardEvent) => {
+    const back = e.key === "ArrowLeft" || e.key === "ArrowUp", fwd = e.key === "ArrowRight" || e.key === "ArrowDown";
+    if (!back && !fwd) return;
+    e.preventDefault();
+    const next = Math.min(PAGES - 1, Math.max(0, tab + (fwd ? 1 : -1)));
+    goPage(next);
+    (e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>("[role=tab]")[next]?.focus();
+  };
+
   // Start everything the first time the section is 35 % on screen.
   useEffect(() => {
-    const el = root.current;
+    const el = grid.current;
     if (!el) return;
     const io = new IntersectionObserver((es) => { const r = es[0].intersectionRatio; if (r >= 0.2) setShown(true); if (r >= 0.35) { setSeen(true); io.disconnect(); } }, { threshold: [0.2, 0.35] });
     io.observe(el);
@@ -60,10 +129,10 @@ export function LiveDashboard() {
 
   // Tabs rotate every 6 s until the visitor touches them.
   useEffect(() => {
-    if (!seen || !auto || reduce) return;
+    if (!seen || !auto || reduce || book) return;
     const iv = setInterval(() => setTab((t) => (t + 1) % 3), TAB_MS);
     return () => clearInterval(iv);
-  }, [seen, auto, reduce]);
+  }, [seen, auto, reduce, book]);
 
   // The ring fills each time its tab opens (starts empty, then animates to the value).
   useEffect(() => {
@@ -93,23 +162,34 @@ export function LiveDashboard() {
   const fullPaperNote = ext === 0 ? "15 Jan 2027 · authors reminded" : `${dateText} · authors notified`;
 
   return (
-    <section ref={root} className="lp-dv" aria-label="Call dashboard">
-      <div className={`lp-dv-grid${shown ? "" : " pre"}`}>
+    <section ref={root} className={`lp-dv${book ? " book-on" : ""}`} aria-label="Call dashboard">
+     <div ref={pin} className="lp-dv-pin">
+      <div ref={grid} className={`lp-dv-grid${shown ? "" : " pre"}`}>
         <div>
           <h2 className={`lp-dv-h${seen ? " in" : ""}`}>
             {["Publish", "once."].map((w, i) => <span key={w}><span className="wr"><span style={{ ["--i" as string]: i }}>{w}</span></span>{" "}</span>)}
             <em>{["Watch", "it", "fill", "up."].map((w, i) => <span key={w}><span className="wr"><span style={{ ["--i" as string]: i + 2 }}>{w}</span></span>{i < 3 ? " " : ""}</span>)}</em>
           </h2>
-          <div className={`lp-dv-tabs${auto ? "" : " still"}`} role="tablist">
+          <div className={`lp-dv-tabs${auto && !book ? "" : " still"}`} role="tablist" onKeyDown={onTabKey}>
             {TABS.map((t, i) => (
               <button key={t.title} type="button" role="tab" aria-selected={tab === i} className={`lp-dv-tab${tab === i ? " on" : ""}`}
-                onClick={() => { stop(); setTab(i); }}>
+                onClick={() => { stop(); goPage(i); }}>
                 <span className="lp-dv-ico" aria-hidden="true">{t.icon}</span>
                 <div><b>{t.title}</b></div>
                 <u key={tab === i ? `on${tab}` : "off"} />
               </button>
             ))}
           </div>
+          {bookable && (
+            <div className="lp-dv-pager">
+              {book && (<>
+                <button type="button" onClick={() => goPage(tab - 1)} disabled={tab === 0} aria-label="Previous page">← Back</button>
+                <span aria-live="polite">Page {tab + 1} of {PAGES}</span>
+                <button type="button" onClick={() => goPage(tab + 1)} disabled={tab === PAGES - 1} aria-label="Next page">Next →</button>
+              </>)}
+              <button type="button" className="lp-dv-flat" onClick={toggleFlip}>{book ? "Turn off page flip" : "Turn on page flip"}</button>
+            </div>
+          )}
         </div>
 
         <div className="lp-dv-card">
@@ -122,7 +202,8 @@ export function LiveDashboard() {
           </div>
 
           <div className="lp-dv-stage">
-            <div className={`lp-dv-pane${tab === 0 ? " on" : ""}`}>
+            <div className={`lp-dv-pane${tab === 0 ? " on" : ""}`} style={{ ["--i" as string]: 0 }}>
+              <div className="lp-dv-front">
               <div className="lp-dv-bars">
                 {BARS.map((r) => (
                   <div key={r[0]} className="lp-dv-bar" style={{ ["--w" as string]: `${r[1]}%`, ["--c" as string]: r[2] }}>
@@ -130,9 +211,12 @@ export function LiveDashboard() {
                   </div>
                 ))}
               </div>
+              </div>
+              <i className="lp-dv-back" aria-hidden="true" />
             </div>
 
-            <div className={`lp-dv-pane${tab === 1 ? " on" : ""}`}>
+            <div className={`lp-dv-pane${tab === 1 ? " on" : ""}`} style={{ ["--i" as string]: 1 }}>
+              <div className="lp-dv-front">
               <div className="lp-dv-dl">
                 <div className="lp-dv-ring">
                   <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -154,9 +238,12 @@ export function LiveDashboard() {
                 <button type="button" onClick={extend}>＋ Extend deadline by 7 days</button>
                 <span className={toast.hot ? "hot" : ""} aria-live="polite">{toast.text}</span>
               </div>
+              </div>
+              <i className="lp-dv-back" aria-hidden="true" />
             </div>
 
-            <div className={`lp-dv-pane${tab === 2 ? " on" : ""}`}>
+            <div className={`lp-dv-pane${tab === 2 ? " on" : ""}`} style={{ ["--i" as string]: 2 }}>
+              <div className="lp-dv-front">
               <div className="lp-dv-map">
                 <svg viewBox="0 0 100 50" aria-hidden="true">
                   {dots.map((d, i) => <circle key={i} className="d" cx={d.x} cy={d.y} r=".55" />)}
@@ -169,10 +256,13 @@ export function LiveDashboard() {
               <div className="lp-dv-top">
                 {TOP.map((r) => (<div key={r[0]}><em>{r[0]}</em><s><i style={{ ["--w" as string]: `${r[1]}%` }} /></s><b>{r[2]}</b></div>))}
               </div>
+              </div>
+              <i className="lp-dv-back" aria-hidden="true" />
             </div>
           </div>
         </div>
       </div>
+     </div>
     </section>
   );
 }

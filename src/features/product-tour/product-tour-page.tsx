@@ -13,6 +13,7 @@ import { TourNav } from "./nav";
 import { RoleChooser } from "./role-chooser";
 import { SearchPalette } from "./search-palette";
 import { SideDots } from "./side-dots";
+import { ThemeSwitcher, THEMES, type ThemeId } from "./theme-switcher";
 import { SectionHead, Overview, Journeys, Workflow, Architecture } from "./sections";
 import "./product-tour.css";
 
@@ -26,6 +27,12 @@ export function ProductTourPage() {
   const [step, setStep] = useState(0);
   const [search, setSearch] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
+  const [theme, setTheme] = useState<ThemeId>("aurora");
+  useEffect(() => {
+    const id = requestAnimationFrame(() => { const t = localStorage.getItem("pt-theme"); if (THEMES.some((x) => x.id === t)) setTheme(t as ThemeId); });
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const pickTheme = useCallback((t: ThemeId) => { setTheme(t); try { localStorage.setItem("pt-theme", t); } catch {} }, []);
   const show = useCallback((id: string) => { if (MODULE_BY_ID[id]) { setOpen(id); history.replaceState(null, "", `#m=${id}`); } }, []);
   const close = useCallback(() => { setOpen(null); history.replaceState(null, "", location.pathname); }, []);
   useEffect(() => {
@@ -70,7 +77,7 @@ export function ProductTourPage() {
   const pick = useCallback((r: RoleId) => { setRole(r); setTimeout(() => document.getElementById("journeys")?.scrollIntoView({ behavior: smooth() }), 80); }, []);
   const journeyRole = role ?? JOURNEYS[1].role;
   return (
-    <div className="pt" onPointerMove={glow}>
+    <div className="pt" data-theme={theme} onPointerMove={glow}>
       <TourNav role={role} onClearRole={() => setRole(null)} onSearch={() => setSearch(true)} />
       <Hero moduleCount={MODULES.length} roleCount={JOURNEYS.length} stepCount={LIFECYCLE.length} onExplore={() => document.getElementById("modules")?.scrollIntoView({ behavior: smooth() })} />
       <RoleChooser role={role} onPick={pick} onClear={() => setRole(null)} />
@@ -87,6 +94,7 @@ export function ProductTourPage() {
       <footer className="foot"><div className="wrap">Smartconferu product tour. Built from the application&apos;s own source. Items marked switched off, preview or coming soon are not live.</div></footer>
       <SearchPalette open={search} onClose={() => setSearch(false)} onModule={show} onRole={pick} onStep={setStep} />
       <SideDots />
+      <ThemeSwitcher theme={theme} onTheme={pickTheme} />
       <GlossaryLayer />
       {open && <ModuleDrawer id={open} onOpen={show} onClose={close} />}
     </div>

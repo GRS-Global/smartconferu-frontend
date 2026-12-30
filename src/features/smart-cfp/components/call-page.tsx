@@ -180,7 +180,7 @@ function CallPage({ call, look }: { call: SmartCall; look: TemplateId }) {
                 const n = daysLeft(x[0]);
                 const c = n < 0 ? "done" : i === nx ? "nx" : "";
                 return (
-                  <div key={x[1] + x[0]} className={c}>
+                  <div key={`${i}-${x[1]}${x[0]}`} className={c}>
                     <div className="dot">{n < 0 ? "✓" : ""}</div>
                     <span className="tg">{n < 0 ? "CLOSED" : i === nx ? `NEXT · ${n} DAYS` : ""}</span>
                     <b>{x[1]}</b>{fd(x[0])}{n === 0 ? " · TODAY" : ""}

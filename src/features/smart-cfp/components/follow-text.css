@@ -1,0 +1,4 @@
+/* FollowText: letters are inline-blocks inside no-wrap words, so line breaks fall between words exactly as in plain text. */
+.ft-w { display: inline-block; white-space: nowrap; }
+.ft-ch { display: inline-block; will-change: transform; transform-origin: 50% 70%; }
+@media (prefers-reduced-motion: reduce) { .ft-ch { will-change: auto; } }

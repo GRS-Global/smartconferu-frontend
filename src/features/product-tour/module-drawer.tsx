@@ -50,8 +50,8 @@ export function ModuleDrawer({ id, onOpen, onClose }: { id: string; onOpen: (id:
           {rel.length > 0 && <div><h4>Connected modules</h4><div className="chips">{rel.map((r) => <button key={r.id} onClick={() => onOpen(r.id)}>{r.name}</button>)}</div></div>}
           {m.routes && m.routes.length > 0 && <div><h4>Where it lives in the app</h4><div className="chips" style={{ gap: ".4rem" }}>{m.routes.map((r) => <code key={r}>{r}</code>)}</div></div>}
           <div className="nav2">
-            <button className="btn dark" style={{ height: "2.5rem", borderRadius: ".75rem", padding: "0 1rem", border: 0, display: "inline-flex", alignItems: "center", gap: ".4rem", background: "#1D1030", color: "#fff", fontWeight: 700, cursor: "pointer" }} onClick={() => onOpen(prev.id)}><ArrowLeft size={16} /> {prev.name}</button>
-            <button className="btn dark" style={{ height: "2.5rem", borderRadius: ".75rem", padding: "0 1rem", border: 0, display: "inline-flex", alignItems: "center", gap: ".4rem", background: "#1D1030", color: "#fff", fontWeight: 700, cursor: "pointer" }} onClick={() => onOpen(next.id)}>{next.name} <ArrowRight size={16} /></button>
+            <button className="btn dark" style={{ height: "2.5rem", borderRadius: ".75rem", padding: "0 1rem", border: 0, display: "inline-flex", alignItems: "center", gap: ".4rem", background: "var(--c-0B1B2B)", color: "#fff", fontWeight: 700, cursor: "pointer" }} onClick={() => onOpen(prev.id)}><ArrowLeft size={16} /> {prev.name}</button>
+            <button className="btn dark" style={{ height: "2.5rem", borderRadius: ".75rem", padding: "0 1rem", border: 0, display: "inline-flex", alignItems: "center", gap: ".4rem", background: "var(--c-0B1B2B)", color: "#fff", fontWeight: 700, cursor: "pointer" }} onClick={() => onOpen(next.id)}>{next.name} <ArrowRight size={16} /></button>
           </div>
         </div>
       </aside>

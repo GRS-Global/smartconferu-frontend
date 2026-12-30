@@ -8,7 +8,9 @@ import { SAMPLE_CALLS, photoOptions, shortDate, type Attendance, type PlacePhoto
 import { TEMPLATES, suggestTemplate, templateInfo } from "../templates";
 import { LookPreview } from "./look-picker";
 import { SmartCfpFooter } from "./smart-cfp-footer";
+import { FollowText } from "./follow-text";
 import "./studio.css";
+import "./polish.css";
 
 /* The creation studio ("Post a CFP"), as in the design file: paste the conference link, the AI reads the pages, the organizer
    reviews every field on one desk (AI / Check / Missing marks, a ticket and a completeness ring beside it), then a final check.
@@ -267,12 +269,12 @@ export function StudioPage({ fontClass }: { fontClass: string }) {
 
       {/* ============ 1. paste link ============ */}
       {phase === "link" && (
-        <section className="stage-d">
+        <section className="stage-d stage-hero">
           <div className="wrap sgrid">
             <div>
               <Stepper step={stepIdx} />
               <span className="eye">Creation studio</span>
-              <h1 className="serif" style={{ fontSize: "clamp(2.2rem,4.4vw,3.8rem)" }}>Paste your conference link.<br /><span className="grad">We&apos;ll draft the CFP for you.</span></h1>
+              <h1 className="serif" style={{ fontSize: "clamp(2.2rem,4.4vw,3.8rem)" }}><FollowText text="Paste your conference link." /><br /><span className="grad">We&apos;ll draft the CFP for you.</span></h1>
               <p className="lead">Our AI reads the website and its CFP pages, then pre-fills every field. Fields marked <b style={{ color: "var(--warn)" }}>Check</b> were unclear: please confirm them before you submit.</p>
               <form className="urlbar" onSubmit={fetchAI} noValidate>
                 <input type="url" required value={url} onChange={(e) => setUrl(e.target.value)} aria-label="Conference website" />
