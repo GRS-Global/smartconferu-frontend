@@ -1,5 +1,6 @@
 "use client";
 
+import { ReviewText } from "@/features/reviewer/components/review-text-view";
 import { AlertTriangle, Bell, Calendar, Check, Clock, KeyRound, MessageSquare, Pencil, Send, Share2, Star, UserPlus, X } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -144,7 +145,7 @@ function ReviewAnswers({ form, review }: { form: ReviewSection[]; review: NonNul
                   <div className="text-xs font-semibold text-ink-muted">{fl.label}</div>
                   {blank(v) ? <p className="mt-0.5 text-ink-faint">Not answered</p>
                     : fl.type === "single_choice" ? <span className="mt-0.5 inline-block rounded bg-muted px-2 py-0.5 text-[0.75rem] font-semibold text-ink-soft">{Array.isArray(v) ? v.join(", ") : String(v)}</span>
-                    : <p className="mt-0.5 whitespace-pre-wrap leading-relaxed text-ink">{String(v)}</p>}
+                    : <ReviewText value={String(v)} className="mt-0.5 leading-relaxed text-ink" />}
                 </div>
               );
             })}
@@ -212,13 +213,13 @@ function ReviewerCard({ form, r, locked, shareOff = false, onShare, onEdit, onDe
           {rv.commentsToAuthor && (
             <div className="mt-3 border-l-2 border-line pl-3">
               <div className="text-xs font-semibold text-ink-muted">Comments to author</div>
-              <p className="mt-0.5 whitespace-pre-wrap text-[0.8125rem] leading-relaxed text-ink">{rv.commentsToAuthor}</p>
+              <ReviewText value={rv.commentsToAuthor} className="mt-0.5 text-[0.8125rem] leading-relaxed text-ink" />
             </div>
           )}
           {rv.commentsToChair && (
             <div style={{ background: "var(--warning-soft)" }} className="mt-3 rounded-lg px-3 py-2.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[#B45309]"><KeyRound size="0.75rem" aria-hidden="true" /> Confidential · to chair</div>
-              <p className="mt-0.5 whitespace-pre-wrap text-[0.8125rem] leading-relaxed text-ink">{rv.commentsToChair}</p>
+              <ReviewText value={rv.commentsToChair} className="mt-0.5 text-[0.8125rem] leading-relaxed text-ink" />
             </div>
           )}
         </>

@@ -2,6 +2,7 @@
 
 import { viewPdf } from "@/components/ui/pdf-popup";
 import { AlignLeft, Check, ChevronRight, Download, Eye, FilePlus, FileText, FileUp, MessageSquare, Paperclip, Pencil, RotateCcw, Tag, UserPlus, Users, XCircle } from "lucide-react";
+import { ReviewText } from "@/features/reviewer/components/review-text-view";
 import Link from "next/link";
 import { useState } from "react";
 import { chairPaperHref } from "@/lib/routes";
@@ -238,7 +239,7 @@ export function NoteCard({ detail, onUpload }: { detail: ChairPaperDetail; onUpl
           <ol className="space-y-3">{shared.map((c, i) => (
             <li key={i}>
               <div className="mb-1 text-xs"><b className="text-navy">Comment {i + 1}</b> <span className="text-ink-faint">{c.at}</span></div>
-              <p className="whitespace-pre-wrap rounded-xl border border-line px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-soft">{c.text}</p>
+              <ReviewText value={c.text} className="rounded-xl border border-line px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-soft" />
             </li>
           ))}</ol>
         </div>

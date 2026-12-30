@@ -97,7 +97,21 @@ export const EMAIL_SAMPLE_VALUES: Record<string, string> = {
  "ai_limit": "20",
  "contact_email": "support@ictcs2026.example.org",
  "conference_location": "New Delhi, India",
- "corresponding_name": "Dr. Priya Nair"
+ "corresponding_name": "Dr. Priya Nair",
+ // Every field an email offers needs a sample, or the preview shows a gap (backend core/email/email-samples.ts has the same).
+ "version": "2",
+ "current_deadline": "Oct 30, 2026",
+ "account_email": "mihir.chauhan@example.org",
+ "receipt_number": "0042",
+ "receipt_link": "https://example.com/receipt/•••",
+ "correction_reasons": "• The PDF is not editable (it looks scanned).",
+ "revision_reasons": "• The similarity is above the limit of the conference.",
+ "plagiarism_kind": "Similarity",
+ "plagiarism_findings": "<p>The similarity of your paper is 34%, above the limit of 20%.</p>",
+ "closing_request": "Please send us the revised paper by the deadline.",
+ "report_note": "The report is attached to this email.",
+ "thanks_line": "Thank you for your cooperation.",
+ "submit_line": "The revised manuscript must be submitted only to support@ictcs2026.example.org."
 };
 
 /** What each way of sending means (the prototype's EMAIL_SEND_TYPES). */

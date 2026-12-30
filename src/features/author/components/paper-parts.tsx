@@ -1,5 +1,6 @@
 "use client";
 
+import { ReviewText } from "@/features/reviewer/components/review-text-view";
 import {
   AlertTriangle, Award, BookOpen, CalendarClock, Check, ChevronRight, Download, Eye, FileCheck, FileText, FileUp, Image as ImageIcon, Info, Lock,
   Mail, MessageSquare, Paperclip, Pencil, Plus, Tag, Ticket, User, UserCog, UserPlus, Users, X, XCircle, type LucideIcon,
@@ -452,7 +453,7 @@ function Comments({ comments }: { comments: SharedComment[] }) {
                 </div>
                 <div style={{ boxShadow: "0 1px 2px rgba(15,23,42,0.04)" }} className="relative rounded-2xl rounded-tl-md border border-line bg-white px-4 py-3">
                   <span aria-hidden="true" className="absolute -left-[0.375rem] top-3 h-2.5 w-2.5 -rotate-45 border-l border-t border-line bg-white" />
-                  <p className="whitespace-pre-line text-sm leading-relaxed text-ink">{c.text}</p>
+                  <ReviewText value={c.text} className="text-sm leading-relaxed text-ink" />
                 </div>
               </div>
             </li>

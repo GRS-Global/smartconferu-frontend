@@ -1,5 +1,6 @@
 "use client";
 
+import { ReviewText } from "@/features/reviewer/components/review-text-view";
 import { ChevronDown, ChevronRight, FileUp, History, Info, Send } from "lucide-react";
 import { useState } from "react";
 import type { ChairPaperDetail, PastRound } from "@/types/chair";
@@ -45,8 +46,8 @@ function RoundCard({ round }: { round: PastRound }) {
                   </>
                   : <span className="text-[0.6875rem] font-semibold text-ink-faint">{x.status === "declined" ? "Declined the paper" : x.status === "removed" ? "Taken off the paper" : "No review was sent"}</span>}
               </div>
-              {x.sent && x.commentsToAuthor && <p className="mt-2 whitespace-pre-line text-xs text-ink-soft"><b>To the author:</b> {x.commentsToAuthor}</p>}
-              {x.sent && x.commentsToChair && <p className="mt-1.5 whitespace-pre-line text-xs text-ink-soft"><b>To the chair:</b> {x.commentsToChair}</p>}
+              {x.sent && x.commentsToAuthor && <div className="mt-2 text-xs text-ink-soft"><b>To the author:</b> <ReviewText value={x.commentsToAuthor} /></div>}
+              {x.sent && x.commentsToChair && <div className="mt-1.5 text-xs text-ink-soft"><b>To the chair:</b> <ReviewText value={x.commentsToChair} /></div>}
             </div>
           ))}
         </div>
