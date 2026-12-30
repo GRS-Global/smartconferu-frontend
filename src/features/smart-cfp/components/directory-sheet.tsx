@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from "react";
 import Link from "next/link";
 import { CountryName } from "@/features/smart-cfp/components/place-name";
-import { EVENT_TYPES, INDEXES, SUBJECTS, callPhoto, daysLeft, monthDay, monthLabel, shortDate, type SmartCall } from "../sample-data";
+import { EVENT_TYPES, INDEXES, SUBJECTS, callPhoto, daysLeft, monthDay, monthLabel, recentlyUpdated, shortDate, type SmartCall } from "../sample-data";
 import { MODES, TABS, WINDOWS, countBy, toggle, type Listing } from "./use-listing";
 import { useReducedMotion } from "./motion";
 import { FollowText } from "./follow-text";
@@ -25,9 +25,10 @@ function Card({ call, saved, onSave, index }: { call: SmartCall; saved: boolean;
   };
   const flat = (e: RPointerEvent<HTMLElement>) => { e.currentTarget.style.setProperty("--rx", "0deg"); e.currentTarget.style.setProperty("--ry", "0deg"); };
   return (
-    <article className="sh-card" style={{ animationDelay: `${Math.min(index, 6) * 0.07}s` }} onPointerMove={tilt} onPointerLeave={flat}>
+    <article className={`sh-card${call.featured ? " promo" : ""}`} style={{ animationDelay: `${Math.min(index, 6) * 0.07}s` }} onPointerMove={tilt} onPointerLeave={flat}>
       <div className={`sh-im${photo ? "" : " lp-online"}`} role="img" aria-label={photo ? photo.landmark : "Online event"} style={photo ? ({ backgroundImage: `url("${photo.src}")` } as CSSProperties) : undefined}>
         <span className="sh-dtb">{mon.toUpperCase()}<b>{day}</b></span>
+        {call.featured && <span className="sh-promo" title="Promoted: the organizer paid to show this call first">Promoted</span>}
         <button type="button" className="sh-heart" onClick={onSave} aria-pressed={saved} aria-label={`Save ${call.acronym}`}>{saved ? "♥" : "♡"}</button>
         {!online && <span className="sh-bg"><i>{call.mode}</i></span>}
       </div>
@@ -35,6 +36,7 @@ function Card({ call, saved, onSave, index }: { call: SmartCall; saved: boolean;
         <div className="sh-pl">{call.country ? (call.city && call.city !== call.country ? <><span>{call.city}</span><span>, <CountryName country={call.country} /></span></> : <span><CountryName country={call.country} /></span>) : call.city ? <span>{call.city}</span> : "Online"}</div>
         <h3><Link href={`/smart-cfp/${call.slug}`}>{call.title}</Link></h3>
         <div className="sh-ft"><span>Deadline <b>{shortDate(call.deadline).replace(/ \d{4}$/, "")}</b></span><span className={`sh-lf${left <= 14 ? " h" : ""}`}>{left === 0 ? "Closes today" : `${left} days left`}</span></div>
+        <div className={`sh-up${recentlyUpdated(call) ? " new" : ""}`}>{recentlyUpdated(call) ? "● Recently updated" : "Updated"} {shortDate(call.updated).replace(/ \d{4}$/, "")}</div>
       </div>
     </article>
   );
@@ -132,10 +134,11 @@ export function DirectorySheet({ listing }: { listing: Listing }) {
               <b>{calls ? shown.length : "…"} of {open.length} open calls</b>
               <label>Sort{" "}
                 <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
-                  <option value="deadline">Deadline: soonest</option><option value="event">Event date: soonest</option><option value="new">Newly added</option>
+                  <option value="deadline">Deadline: soonest</option><option value="event">Event date: soonest</option><option value="new">Newly added</option><option value="updated">Recently updated</option>
                 </select>
               </label>
             </div>
+            {shown.some((c) => c.featured) && <p className="sh-promo-note"><span aria-hidden="true">★</span> Promoted calls are paid placements and are shown first.</p>}
             <div className="sh-grid">
               {calls && shown.length === 0 && (
                 <div className="sh-none"><b>No calls match.</b><br /><small>Try fewer filters.</small> <button type="button" className="sh-lnk" onClick={resetAll}>Clear all</button></div>

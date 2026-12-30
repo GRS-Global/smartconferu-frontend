@@ -1,0 +1,70 @@
+/* Landing effects (unlayered): portal card, particle text, glass shatter. See particle-text.tsx and depth-3d.tsx. Everything is decoration and stands still with reduced motion. */
+
+/* ---- Portal: the closing card opens as a growing circle ---- */
+.fin-wrap { position: relative; }
+.fin-ring { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 3; opacity: 0; }
+.fin.portal .fin-card { clip-path: circle(var(--r) at 50% 50%); opacity: 1 !important; transform: none !important; }
+.fin.portal .fin-ring { opacity: var(--rk); width: calc(var(--r) * 2); height: calc(var(--r) * 2); translate: -50% -50%; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .9);
+  box-shadow: 0 0 2.5rem .5rem var(--t-a78bfa-p85, rgba(167, 139, 250, .85)), 0 0 7rem 1rem var(--t-d946ef-p45, rgba(217, 70, 239, .45)), inset 0 0 3rem var(--t-67e8f9-p55, rgba(103, 232, 249, .55)); }
+
+/* ---- Particle text ---- */
+.pt { position: relative; display: inline-block; vertical-align: baseline; }
+.pt-text { display: inline-block; color: transparent; -webkit-text-fill-color: transparent; background: none; }
+.pt-cv { position: absolute; left: -48px; top: -48px; pointer-events: none; }
+.fin-h em.fin-em-pt, .sc-polish .fin-h em.fin-em-pt { display: block; background: none; -webkit-background-clip: border-box; background-clip: border-box; color: transparent; -webkit-text-fill-color: transparent; }
+
+/* ---- Glass shatter: click a hero cube ---- */
+.lh-cube { pointer-events: auto; cursor: pointer; }
+.lh-cube .lh-cube-in { animation: lh-spin var(--sp) linear infinite, lh-grow .9s cubic-bezier(.2, .8, .2, 1); }
+.lh-cube.smashed .lh-cube-in { opacity: 0; animation: none; }
+.lh-shards { position: absolute; inset: 0; pointer-events: none; }
+.lh-shards i { position: absolute; inset: 0; background: linear-gradient(135deg, var(--t-c4b5fd-p85, rgba(196, 181, 253, .85)), var(--t-f472b6-p55, rgba(244, 114, 182, .55)) 55%, var(--t-67e8f9-p8, rgba(103, 232, 249, .8)));
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, .95)); animation: lh-shard 1.9s cubic-bezier(.2, .7, .3, 1) forwards; }
+@keyframes lh-shard { 0% { transform: none; opacity: 1; } 15% { opacity: 1; } 100% { transform: translate(var(--sx), var(--sy)) rotate(var(--sr)); opacity: 0; } }
+@keyframes lh-grow { from { scale: .1; opacity: 0; } to { scale: 1; opacity: 1; } }
+
+
+/* ---- Colour switcher + canvases follow the theme ---- */
+.sc-polish { --hr: 0deg; }
+.sc-polish .pt-cv, .sc-polish .lf canvas { filter: hue-rotate(var(--hr)); }
+.cs { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; }
+.cs-btn { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; padding: 0 1rem; border-radius: 999px; cursor: pointer; font-family: inherit; font-weight: 700; font-size: .8125rem; line-height: 1;
+  color: #fff; background: #0b1020; border: 1px solid rgba(255, 255, 255, .2); box-shadow: 0 .75rem 2rem -.75rem rgba(11, 16, 32, .7); }
+.cs-btn:hover { background: #151c34; }
+.cs-btn:focus-visible, .cs-opt:focus-visible { outline: 2px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 4px #4f46e5; }
+.cs-pop { max-height: min(70vh, 32rem); overflow-y: auto; overscroll-behavior: contain; width: min(19rem, calc(100vw - 2rem)); padding: .5rem; border-radius: 1.125rem; background: #0b1020; border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 1.5rem 3rem -1rem rgba(11, 16, 32, .8); display: grid; gap: .25rem; }
+.cs-opt { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .55rem .65rem; border-radius: .8rem; cursor: pointer; text-align: left; color: #e2e8f0; background: transparent; border: 1px solid transparent; }
+.cs-opt:hover { background: rgba(255, 255, 255, .08); }
+.cs-opt.on { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .35); }
+.cs-sw { display: inline-flex; flex: none; }
+.cs-sw i { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid #0b1020; margin-left: -.35rem; }
+.cs-sw i:first-child { margin-left: 0; }
+.cs-tx { display: grid; line-height: 1.25; }
+.cs-tx b { font-size: .8125rem; color: #fff; }
+.cs-tx small { font-size: .6875rem; color: #94a3b8; }
+@media (max-width: 700px) { .cs { bottom: 5.25rem; } }
+.cs-h { margin: .4rem .5rem .1rem; font-family: inherit; font-weight: 700; font-size: .625rem; line-height: 1; letter-spacing: .12em; text-transform: uppercase; color: #94a3b8; }
+.cs-h:first-child { margin-top: .1rem; }
+
+/* ---- Promoted calls: gold glass tag with a shine, a slowly turning gold frame, a warm glow, one line that says why they come first ---- */
+.sh-promo { position: absolute; right: .75rem; bottom: .75rem; z-index: 4; display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .6rem .3rem .5rem; border-radius: 999px; overflow: hidden;
+  font-family: inherit; font-weight: 700; font-size: .625rem; line-height: 1; letter-spacing: .08em; text-transform: uppercase; color: #fde68a; background: rgba(24, 16, 4, .62); border: 1px solid rgba(251, 191, 36, .55);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.sh-promo::before { content: "★"; font-size: .6875rem; line-height: 1; color: #fbbf24; }
+.sh-promo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 236, 170, .4) 50%, transparent 65%); transform: translateX(-130%); animation: promo-shine 4.5s ease-in-out infinite; }
+.sh-card.promo { box-shadow: 0 1rem 2rem -1.25rem rgba(245, 158, 11, .45); }
+.sh-card.promo::before { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit; padding: 1.5px; --sp-ang: 0deg;
+  background: conic-gradient(from var(--sp-ang), #f59e0b, #fff2b8, #fbbf24, #fde68a, #f59e0b); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: sp-spin 7s linear infinite; }
+.sh-card.promo .sh-bd { background: linear-gradient(#fffdf5, #fff 40%); }
+.sh-promo-note { margin: .375rem 0 0; display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .8rem; border-radius: 999px; font-size: .8125rem; font-weight: 600; color: #7c4a03; background: #fffbeb; border: 1px solid #fde68a; }
+.sh-promo-note span { color: #f59e0b; }
+@keyframes promo-shine { 0%, 55% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
+@media (prefers-reduced-motion: reduce) { .sh-promo::after, .sh-card.promo::before { animation: none; } }
+
+/* ---- Sort row: the word "Sort" sits in the middle of the box, not at its foot ---- */
+.sh-bar label { display: inline-flex; align-items: center; gap: .5rem; font-size: .875rem; font-weight: 600; color: #475569; }
+
+/* "Updated …" line under a listing card's deadline row; a call changed in the last 14 days is marked green. */
+.sc-polish .sh-up { font-size: .75rem; color: #7a86a3; margin-top: .375rem; }
+.sc-polish .sh-up.new { color: #0f8a5f; font-weight: 600; }

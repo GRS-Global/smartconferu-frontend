@@ -35,7 +35,7 @@ export function EventCard({ call, saved, onSave }: { call: SmartCall; saved: boo
         <div className="absolute bottom-3.5 left-4 right-4 flex flex-wrap items-center gap-1.5 text-[0.75rem] font-semibold">
           <span className="rounded-full bg-white/20 px-2.5 py-1 text-white backdrop-blur">{call.mode}</span>
           <span className="rounded-full bg-white/20 px-2.5 py-1 text-white backdrop-blur">{call.type}</span>
-          {call.featured && <span className="rounded-full bg-amber-300 px-2.5 py-1 text-amber-950">★ Featured</span>}
+          {call.featured && <span className="rounded-full bg-amber-300 px-2.5 py-1 text-amber-950">★ Promoted</span>}
         </div>
       </div>
 

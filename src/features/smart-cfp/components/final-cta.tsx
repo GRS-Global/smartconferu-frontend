@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { useReducedMotion } from "./motion";
 import { FollowText } from "./follow-text";
+import { ParticleText, useParticleOk } from "./particle-text";
 
 /* The last band of the landing, from the design file: "Your conference. Their next stage." in a soft card with the button that
    leads organizers to the post-a-call studio. The headline rises word by word, the card fades up, the button follows the mouse
@@ -11,6 +12,7 @@ import { FollowText } from "./follow-text";
 
 export function FinalCta() {
   const reduce = useReducedMotion();
+  const particles = useParticleOk();
   const card = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
   const [seen, setSeen] = useState(false);
@@ -34,10 +36,11 @@ export function FinalCta() {
   return (
     <section className="fin">
       <div className="fin-wrap">
+        <i className="fin-ring" aria-hidden="true" />
         <div ref={card} className={`fin-card${shown ? "" : " pre"}`}>
           <h2 className={`fin-h${seen ? " in" : ""}`}>
             {words(["Your", "conference."], 0)}
-            <em>{["Their", "next", "stage."].map((w, i) => <span key={w}><span className="wr"><span style={{ ["--i" as string]: i + 2 }}>{w}</span></span>{i < 2 ? " " : ""}</span>)}</em>
+            <em className={particles ? "fin-em-pt" : undefined}>{particles ? <ParticleText text="Their next stage." /> : ["Their", "next", "stage."].map((w, i) => <span key={w}><span className="wr"><span style={{ ["--i" as string]: i + 2 }}>{w}</span></span>{i < 2 ? " " : ""}</span>)}</em>
           </h2>
           <p>Paste your website. AI drafts the rest.</p>
           <Link href="/smart-cfp/post" className="fin-btn" onPointerMove={pull} onPointerLeave={(e) => { e.currentTarget.style.transform = ""; }}>Post a call for papers →</Link>

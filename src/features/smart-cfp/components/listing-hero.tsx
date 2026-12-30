@@ -5,13 +5,14 @@ import { daysLeft, type SmartCall } from "../sample-data";
 import { Globe, CITY_COORDS, type GlobeNode } from "./globe";
 import { useReducedMotion } from "./motion";
 import { FollowText } from "./follow-text";
+import { HeroCubes } from "./depth-3d";
 
 /* The landing hero, built from the design file (light "Pearl" colours): soft colour clouds, a faint grid, drifting paper planes,
    the three-line headline whose last word is the city the globe is turned to, the search, three live numbers, and the globe. */
 
 const CYCLE_MS = 4200;
-/** The order the headline moves through the cities (Bengaluru first). */
-const CITY_ORDER = ["Bengaluru", "Dubai", "London", "Tokyo", "Pune", "Singapore", "Berlin"];
+/** The order the headline moves through the cities (New York first). */
+const CITY_ORDER = ["New York", "Dubai", "London", "Tokyo", "Paris", "Singapore", "Berlin"];
 
 function CountUp({ to }: { to: number }) {
   const reduce = useReducedMotion();
@@ -88,6 +89,7 @@ export function ListingHero({ calls, query, place, onQuery, onPlace, onSearch }:
       <div className="lh-glow" ref={glow} aria-hidden="true" />
       <div className="lh-mesh" aria-hidden="true"><i /><i /><i /></div>
       <div className="lh-grain" aria-hidden="true" />
+      <HeroCubes />
       <div className="lh-planes" aria-hidden="true">{[1, 2, 3].map((n) => <div key={n} className="lh-plane">{PLANE}</div>)}</div>
       <div className="lh-wrap lh-grid">
         <div>
