@@ -1,5 +1,6 @@
 import type { ReviewRow } from "@/types/chair";
 import type { ReviewField } from "../reviewer/form-schema";
+import { plainReviewText } from "../reviewer/review-text";
 
 /* "Export Excel" on Peer Review › Manage › Reviews, in the layout the owner gave (test.xlsx, sheet "Raw"): one row per paper, and for each of
    its reviewers a block of seven columns. Only submitted reviews are in it. The overall evaluation is the chair's decision, and the confidence
@@ -48,7 +49,7 @@ export function reviewSheet(rows: ReviewRow[], fields: ReviewField[], paperNo: (
   const body = [...papers.values()].map((list, i) => {
     const id = paperNo(list[0].paperId);
     const row: Cell[] = [i + 1, /^\d+$/.test(id) ? Number(id) : id];
-    for (const r of list) row.push(...nameOf(r), text(r.reviewerEmail), decisionOf(r), reviewText(r.review!, fields), confidenceOf(r.review!), "");
+    for (const r of list) row.push(...nameOf(r), text(r.reviewerEmail), decisionOf(r), plainReviewText(reviewText(r.review!, fields)), confidenceOf(r.review!), "");
     while (row.length < header.length) row.push("");
     return row;
   });

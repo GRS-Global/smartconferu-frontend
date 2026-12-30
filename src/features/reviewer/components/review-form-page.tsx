@@ -27,6 +27,7 @@ import { isFieldAnswered, type ReviewField } from "../form-schema";
 import { useReviewDetail } from "../use-review-detail";
 import { AssignmentDialogs, type Respond } from "./assignment-dialogs";
 import { EarlierRoundPanel } from "./earlier-round-panel";
+import { ReviewPreviewDialog } from "./review-preview-dialog";
 import { showPaperId } from "@/lib/paper-id";
 
 /* A paper's review page (the prototype's ReviewerReviewFormPage): the paper (a PDF reader with the paper's chat) beside the review form. The form is the
@@ -175,6 +176,7 @@ function Workspace({ detail, conference, due, onChanged, onToast, onSessionEnded
   const [respond, setRespond] = useState<Respond>(null);
   const [extOpen, setExtOpen] = useState(false);
   const [polish, setPolish] = useState(false);
+  const [preview, setPreview] = useState(false);
   const [instructionsKey] = useState(() => Math.random());
 
   const file: ReviewFile | undefined = detail.files.at(-1);
@@ -331,6 +333,7 @@ function Workspace({ detail, conference, due, onChanged, onToast, onSessionEnded
                   <div className="space-y-5"><ReviewFormBody form={detail.form} values={values} onChange={change} disabled={locked} onPolish={() => setPolish(true)} /></div>
                 </fieldset>
                 <EnhanceReviewDialog open={polish} input={{ review: String(values["f-summary"] ?? ""), title: paper.title, abstract: paper.abstract, ratings: fields.filter((f) => f.type === "score" && Number(values[f.id]) > 0).map((f) => ({ label: f.label, value: Number(values[f.id]) })), submissionId: paper.dbId || undefined }} onApply={(t) => { change("f-summary", t); setPolish(false); }} onClose={() => setPolish(false)} />
+                <ReviewPreviewDialog open={preview} form={detail.form} values={values} description={`${showPaperId(paper.id)} · nothing is sent yet`} submitLabel={submitted ? "Update review" : "Submit review"} onSubmit={() => { setPreview(false); void send(); }} onClose={() => setPreview(false)} />
 
                 {sendError && <p role="alert" className="mt-3 rounded-lg bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger-ink">{sendError}</p>}
                 {/* Sticky submit bar — floats above the form while scrolling. */}
@@ -343,7 +346,7 @@ function Workspace({ detail, conference, due, onChanged, onToast, onSessionEnded
                       </span>
                       <div className="flex items-center gap-3">
                         <Link href={overview} className="tap cursor-pointer text-sm font-semibold text-ink-muted transition-colors hover:text-navy">{savedAt ? "Save & close" : "Cancel"}</Link>
-                        <button type="button" onClick={() => { void send(); }} disabled={!complete || sending} style={{ background: complete ? "var(--primary)" : "var(--muted)", color: complete ? "#FFFFFF" : "var(--ink-faint)" }} className="flex cursor-pointer items-center gap-1.5 rounded-lg px-5 py-2.5 text-sm font-bold transition-colors disabled:cursor-not-allowed"><FileCheck size="0.9375rem" aria-hidden="true" /> {sending ? "Sending…" : submitted ? "Update review" : "Submit review"}</button>
+                        <button type="button" onClick={() => setPreview(true)} disabled={!complete || sending} style={{ background: complete ? "var(--primary)" : "var(--muted)", color: complete ? "#FFFFFF" : "var(--ink-faint)" }} className="flex cursor-pointer items-center gap-1.5 rounded-lg px-5 py-2.5 text-sm font-bold transition-colors disabled:cursor-not-allowed"><FileCheck size="0.9375rem" aria-hidden="true" /> {sending ? "Sending…" : submitted ? "Preview and update" : "Preview and submit"}</button>
                       </div>
                     </div>
                     <TriggeredEmailNote

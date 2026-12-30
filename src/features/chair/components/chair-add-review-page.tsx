@@ -20,6 +20,7 @@ import { setPendingToast } from "../pending-toast";
 import { AbstractCard, PaperHeader, age } from "./review-paper-parts";
 import { PaperSplit } from "./paper-split";
 import { EnhanceReviewDialog } from "./enhance-review-dialog";
+import { ReviewPreviewDialog } from "@/features/reviewer/components/review-preview-dialog";
 import { PlagiarismReportsCard } from "./plagiarism-reports-card";
 import { sendActionEmails } from "@/services/action-emails";
 import { ReviewFormBody } from "./review-form-preview";
@@ -103,6 +104,7 @@ function AddReview({ label, assignmentId, addingOther, state }: { label: string;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [polish, setPolish] = useState(false);
+  const [preview, setPreview] = useState(false);
   const [askDraft, setAskDraft] = useState(false);
   const dirty = JSON.stringify(values) !== baseline;
   useEffect(() => {
@@ -199,13 +201,14 @@ function AddReview({ label, assignmentId, addingOther, state }: { label: string;
                 </span>
                 <div className="flex items-center gap-3">
                   <Link href={back} className="tap text-sm font-semibold text-ink-muted transition-colors hover:text-navy">{savedAt ? "Save draft & close" : "Cancel"}</Link>
-                  <button type="button" onClick={() => void submit()} disabled={!canSend || busy} style={{ background: canSend ? "var(--primary)" : "var(--muted)", color: canSend ? "#FFFFFF" : "var(--ink-faint)" }} className="flex cursor-pointer items-center gap-1.5 rounded-lg px-5 py-2.5 text-sm font-bold transition-colors disabled:cursor-not-allowed"><FileCheck size="0.9375rem" aria-hidden="true" /> {busy ? "Sending…" : mine?.review ? "Update review" : "Submit review"}</button>
+                  <button type="button" onClick={() => setPreview(true)} disabled={!canSend || busy} style={{ background: canSend ? "var(--primary)" : "var(--muted)", color: canSend ? "#FFFFFF" : "var(--ink-faint)" }} className="flex cursor-pointer items-center gap-1.5 rounded-lg px-5 py-2.5 text-sm font-bold transition-colors disabled:cursor-not-allowed"><FileCheck size="0.9375rem" aria-hidden="true" /> {busy ? "Sending…" : mine?.review ? "Preview and update" : "Preview and submit"}</button>
                 </div>
               </div>
             </div>
           )}
         </PaperSplit>
       </div>
+      <ReviewPreviewDialog open={preview} form={detail.form} values={values} description={`${showPaperId(paper.id)}${other && authorReady(author) ? ` · review by ${authorName(author)}` : assignmentId && mine ? ` · review by ${mine.name}` : ""} · nothing is saved yet`} submitLabel={mine?.review ? "Update review" : "Submit review"} onSubmit={() => { setPreview(false); void submit(); }} onClose={() => setPreview(false)} />
       <Dialog open={askDraft} onClose={() => setAskDraft(false)} title="Replace the reviewer's draft?" description={`${other && author ? authorName(author) : mine?.name ?? "This reviewer"} has started writing this review but hasn't sent it.`} size="sm">
         <p className="text-sm text-ink-soft">If you submit yours, their draft is replaced and can&apos;t be brought back.</p>
         <div className="mt-5 flex justify-end gap-2">

@@ -8,6 +8,7 @@ import { Check, ChevronDown, ChevronRight, ChevronUp, Download, Eye, FileText, K
 import Link from "next/link";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
+import { ReviewTextEditor } from "@/features/reviewer/components/review-text-editor";
 import type { ReviewField, ReviewSection } from "@/features/reviewer/form-schema";
 import { STICKY_SIDE_XL } from "@/components/layout/sticky-side";
 
@@ -159,11 +160,11 @@ export function ReviewFormBody({ form, hiddenFields = [], values, onChange, disa
                 return (
                   <div key={f.id}>
                     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                      <label htmlFor={f.type === "long_text" ? `rfp-${f.id}` : undefined} className="flex items-center gap-2 text-sm font-semibold text-ink"><span>{f.label}{f.required && <span className="text-danger-ink"> *</span>}</span>{badge(f)}</label>
-                      {onPolish && f.id === "f-summary" && <button type="button" onClick={onPolish} disabled={disabled || !text.trim()} title={text.trim() ? "Improve the wording, clarity and tone of your review — you approve the result before it replaces your text" : "Write your review first, then polish it with Smart Assist"} className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border-[1.5px] border-[var(--primary-soft-border)] bg-primary-soft px-2.5 py-1 text-[0.6875rem] font-bold text-primary transition-opacity disabled:cursor-not-allowed disabled:opacity-50"><Sparkles size="0.75rem" aria-hidden="true" /> Polish with Smart Assist</button>}
+                      <div className="flex items-center gap-2 text-sm font-semibold text-ink"><span>{f.label}{f.required && <span className="text-danger-ink"> *</span>}</span>{badge(f)}</div>
+                      {onPolish && f.id === "f-summary" && <button type="button" onClick={onPolish} disabled={disabled || !text.trim()} title={text.trim() ? "Correct the grammar and clarity of your review, never its meaning — you approve the result before it replaces your text" : "Write your review first, then polish it with Smart Assist"} className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border-[1.5px] border-[var(--primary-soft-border)] bg-primary-soft px-2.5 py-1 text-[0.6875rem] font-bold text-primary transition-opacity disabled:cursor-not-allowed disabled:opacity-50"><Sparkles size="0.75rem" aria-hidden="true" /> Polish with Smart Assist</button>}
                     </div>
                     {f.description && <p className="mb-2 text-[0.6875rem] text-ink-faint">{f.description}</p>}
-                    {f.type === "long_text" && <textarea id={`rfp-${f.id}`} disabled={disabled} rows={8} value={text} onChange={(e) => onChange(f.id, e.target.value)} placeholder={`Write your ${f.label.toLowerCase()}…`} className="min-h-[11.25rem] w-full resize-y rounded-lg border-[1.5px] border-line bg-transparent px-3.5 py-2.5 text-sm leading-relaxed text-ink outline-none transition-colors placeholder:text-slate-400 focus:border-primary" />}
+                    {f.type === "long_text" && <ReviewTextEditor id={`rfp-${f.id}`} label={f.label} required={f.required} disabled={disabled} value={text} onChange={(v) => onChange(f.id, v)} placeholder={`Write your ${f.label.toLowerCase()}…`} />}
                     {f.type === "single_choice" && (
                       <div role="group" aria-label={f.label} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                         {(f.options ?? []).map((o) => {

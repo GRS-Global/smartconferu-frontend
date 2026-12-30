@@ -1,5 +1,6 @@
 "use client";
 
+import { ReviewText } from "./review-text-view";
 import { ChevronDown, ChevronRight, Eye, History } from "lucide-react";
 import { useState } from "react";
 import { viewPdf } from "@/components/ui/pdf-popup";
@@ -35,8 +36,8 @@ function Earlier({ round, file }: { round: PreviousRound; file: ReviewFile | und
                 {r.confidence && <span className="text-[0.6875rem] text-ink-faint">confidence: {r.confidence}</span>}
                 {r.submittedAt && <span className="ml-auto text-[0.6875rem] text-ink-faint">sent {r.submittedAt}</span>}
               </div>
-              {r.commentsToAuthor && <p className="whitespace-pre-line"><b>To the author:</b> {r.commentsToAuthor}</p>}
-              {r.commentsToChair && <p className="whitespace-pre-line"><b>To the chair:</b> {r.commentsToChair}</p>}
+              {r.commentsToAuthor && <div><b>To the author:</b> <ReviewText value={r.commentsToAuthor} /></div>}
+              {r.commentsToChair && <div><b>To the chair:</b> <ReviewText value={r.commentsToChair} /></div>}
             </>
           )}
           {file?.storagePath && (
