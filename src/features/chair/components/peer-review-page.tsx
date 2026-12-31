@@ -3,7 +3,7 @@
 import { ListScrollEnd } from "@/components/ui/scroll-paging";
 import { useDebounced } from "@/lib/use-debounced";
 import { paperNo, showPaperId } from "@/lib/paper-id";
-import { Bell, Check, ChevronDown, ChevronRight, Download, ChevronsUpDown, ChevronUp, Clock, FileCheck, FileText, Info, Mail, RefreshCw, Send, Sparkles, UserMinus, UserPlus, X, type LucideIcon } from "lucide-react";
+import { Bell, Check, ChevronDown, ChevronRight, Download, ChevronsUpDown, ChevronUp, Clock, FileCheck, FileText, Info, Mail, RefreshCw, Repeat, Send, Sparkles, UserMinus, UserPlus, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
@@ -24,6 +24,7 @@ import { addReviewersToPaper, type AddPick } from "../add-reviewers";
 import { ReviewTimelineStrip } from "./review-timeline-strip";
 import { AssignSameModal } from "./assign-same-modal";
 import { limitOf } from "./reviewer-pick-label";
+import { ChangeReviewerModal, type ChangeReviewerPick } from "./change-reviewer-modal";
 import { AutoAssignModal } from "./auto-assign-modal";
 import { EditDecisionsModal } from "./edit-decisions-modal";
 import { isOnPaper, loadOf, newAssignmentDue, rankReviewersFor, reviewerConflict, type LoadSource, type PlanItem } from "../assign-rules";
@@ -56,7 +57,7 @@ const ICONS: Record<string, LucideIcon> = { all: FileText, needs: UserPlus, wait
 const FCTL = "h-7 w-full rounded-md border-[1.5px] border-line bg-white text-[0.6875rem] normal-case tracking-normal outline-none focus:border-primary";
 const REVIEWER_OPTS: Array<[string, string]> = [["all", "All"], ["none", "Not assigned"], ["short", "Short of target"], ["overdue", "Has overdue"], ["allin", "All reviews in"]];
 const DUE_OPTS: Array<[string, string]> = [["all", "All"], ["overdue", "Overdue"], ["week", "Next 7 days"], ["none", "Nothing due"]];
-const SCORE_OPTS: Array<[string, string]> = [["all", "All"], ["scored", "Has scores"], ["none", "No scores yet"], ["split", "Reviewers split"]];
+const SCORE_OPTS: Array<[string, string]> = [["all", "All"], ["scored", "Has scores"], ["none", "No scores yet"]];
 const NOT_CHOICES = new Set(["upload_pending", "no_decision", "plagiarism_clear", "registered"]);
 type SortKey = "id" | "avg" | "due";
 const SORT_FIRST: Record<SortKey, "asc" | "desc"> = { id: "asc", avg: "desc", due: "asc" };
@@ -80,9 +81,18 @@ const STATUS_SHORT: Record<string, string> = { declined: "Reviewer declined", ov
 const LINE = "flex h-[2.375rem] items-center gap-2 whitespace-nowrap";
 
 
-function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: Array<[string, string] | [string, string, boolean]> }) {
+/** Which column filters each Status bucket switches off, and which Reviewer / Due options (the bucket's papers can never match them). */
+const SENT_BUCKETS = ["waiting", "ready", "decided"];
+const LOCKS: Record<string, { reviewers?: boolean; due?: boolean; score?: boolean; decision?: boolean; reviewerOff?: string[]; dueOff?: string[] }> = {
+  needs: { score: true, decision: true },
+  waiting: { reviewerOff: ["none", "short", "allin"] },
+  ready: { reviewers: true, dueOff: ["week", "none"] },
+  decided: { reviewers: true, due: true, score: true },
+};
+
+function Select({ label, value, onChange, options, disabled = false }: { label: string; value: string; onChange: (v: string) => void; options: Array<[string, string] | [string, string, boolean]>; disabled?: boolean }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className={`${FCTL} cursor-pointer truncate pl-1.5 pr-6 font-semibold ${value === "all" ? "text-ink-faint" : "text-primary"}`}>
+    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} disabled={disabled} title={disabled ? "Not available for this status" : undefined} className={`${FCTL} truncate pl-1.5 pr-6 font-semibold ${disabled ? "cursor-not-allowed bg-muted opacity-50" : "cursor-pointer"} ${value === "all" ? "text-ink-faint" : "text-primary"}`}>
       {options.map(([k, l, off]) => <option key={k} value={k} disabled={off}>{l}</option>)}
     </select>
   );
@@ -128,6 +138,9 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   /** The chair's note to the authors of each paper in the Notify dialog (by the paper's database id); empty = the note saved with the decision, if any. */
   const [notes, setNotes] = useState<Record<string, string>>({});
   // Linked Initial check / Plagiarism filters, and the paper whose screening report is open.
+  // "Review sent": only papers with a review sent between these days.
+  const [sentFrom, setSentFrom] = useState(saved?.sf || "");
+  const [sentTo, setSentTo] = useState(saved?.st || "");
   const [icF, setIcF] = useState(saved?.ic || "all");
   const [plF, setPlF] = useState(saved?.pl || "all");
   const [reportFor, setReportFor] = useState<ChairPaper | null>(null);
@@ -143,9 +156,9 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   const [reminded, setReminded] = useState<string[]>([]);
   // Row selection (kept while filters change, as in the prototype), the bulk dialog that is open, and the papers worked on in this view (marked "Done").
   const [selected, setSelected] = useState<string[]>([]);
-  const [bulk, setBulk] = useState<null | "auto" | "same" | "decide">(null);
+  const [bulk, setBulk] = useState<null | "auto" | "same" | "decide" | "replace" | "remove">(null);
   // The committee is read when a dialog that picks reviewers opens, or when the list is first pointed at (the reviewers' hover cards).
-  useEffect(() => { if (addFor !== null || assignFor !== null || bulk === "auto" || bulk === "same") ensurePool(); }, [addFor, assignFor, bulk, ensurePool]);
+  useEffect(() => { if (addFor !== null || assignFor !== null || bulk === "auto" || bulk === "same" || bulk === "replace") ensurePool(); }, [addFor, assignFor, bulk, ensurePool]);
   const [bulkError, setBulkError] = useState("");
   const [kept, setKept] = useState<{ view: string; ids: string[] }>({ view: "", ids: [] });
   const range = useRangeSelect();
@@ -160,7 +173,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
       const svc = await getChairService();
       // Which papers: the ticked ones, else every paper the list matches (all pages, not only the ones scrolled in).
       const want = new Set(selected.length ? selected : await readMatchingIds(Infinity));
-      const [all, setup] = await Promise.all([loadAllReviewRows(slug, { search: "", status: "all", reviewer: "all", dir: null }), svc.loadReviewSetup(slug)]);
+      const [all, setup] = await Promise.all([loadAllReviewRows(slug, { search: "", status: "all", reviewer: "all", dir: null, from: "", to: "" }), svc.loadReviewSetup(slug)]);
       const rows = all.filter((r) => want.has(r.paperDbId));
       const done = await downloadReviews(rows, setup.form, state.status === "ready" ? state.conference.acronym : "");
       setToast({ title: done.saved ? "Reviews exported" : "Nothing exported", text: done.message, tone: done.saved ? "success" : "warning" });
@@ -168,8 +181,8 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   };
 
   useEffect(() => {
-    savePeerReviewView({ ...readPeerReviewView(slug), conferenceId: slug, filter, query: f.title, track, sort, ic: icF, pl: plF, idq: f.id, rv: f.reviewers, du: f.due, sc: f.score, dc: f.decision });
-  }, [slug, filter, track, sort, icF, plF, f]);
+    savePeerReviewView({ ...readPeerReviewView(slug), conferenceId: slug, filter, query: f.title, track, sort, ic: icF, pl: plF, idq: f.id, rv: f.reviewers, du: f.due, sc: f.score, dc: f.decision, sf: sentFrom, st: sentTo });
+  }, [slug, filter, track, sort, icF, plF, f, sentFrom, sentTo]);
 
   // The list is read from the server one page (50 papers) at a time: the bucket, filters and sort are the query; the counts, the papers that
   // need a decision, the decisions not sent, the overdue reviews and every reviewer's load come with the first page (`fac`).
@@ -177,10 +190,22 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   const idq = f.id.trim().toLowerCase();
   const ready0 = state.status === "ready";
   const icOn = ready0 ? state.data.screening.initialCheck : true, plOn = ready0 ? state.data.screening.plagiarism : true;
-  const icNow = icOn ? icF : "all", plNow = plOn ? plF : "all";
-  const viewKey = `${filter}|${track}|${tq}|${icNow}|${plNow}|${idq}|${f.reviewers}|${f.due}|${f.score}|${f.decision}`;
+  // The Status bucket decides which column filters are switched off; a switched-off filter counts as "All" (its earlier choice returns when the bucket changes).
+  const bucket = PR_FILTERS.find((x) => x.key === filter)?.parent ?? filter;
+  const lock = LOCKS[bucket] ?? {};
+  // "Review sent" only makes sense where reviews are coming in or are in: In progress, Needs decision and Decided (not All papers / Needs reviewers).
+  const sentOn = SENT_BUCKETS.includes(bucket);
+  const sentFromNow = sentOn ? sentFrom : "", sentToNow = sentOn ? sentTo : "";
+  // The Initial check and Plagiarism filters exist only on "All papers": in a bucket they are hidden and what was picked there does not apply.
+  const screenOn = bucket === "all";
+  const icNow = icOn && screenOn ? icF : "all", plNow = plOn && screenOn ? plF : "all";
+  const rvNow = lock.reviewers || lock.reviewerOff?.includes(f.reviewers) ? "all" : f.reviewers;
+  const duNow = lock.due || lock.dueOff?.includes(f.due) ? "all" : f.due;
+  const scNow = lock.score || f.score === "split" ? "all" : f.score;
+  const dcNow = lock.decision ? "all" : f.decision;
+  const viewKey = `${filter}|${track}|${tq}|${icNow}|${plNow}|${idq}|${rvNow}|${duNow}|${scNow}|${dcNow}|${sentFromNow}|${sentToNow}`;
   const keptIds = kept.view === viewKey ? kept.ids : [];
-  const baseQuery = useDebounced<PaperQuery>({ stage: "all", sort: null, dir: sort.dir, filters: {}, from: "", to: "", list: "peer", peer: { filter, track, id: f.id, title: f.title, reviewers: f.reviewers, due: f.due, score: f.score, decision: f.decision, ic: icNow, pl: plNow, keep: [], sort: sort.key } }, 300);
+  const baseQuery = useDebounced<PaperQuery>({ stage: "all", sort: null, dir: sort.dir, filters: {}, from: "", to: "", list: "peer", peer: { filter, track, id: f.id, title: f.title, reviewers: rvNow, due: duNow, score: scNow, sentFrom: sentFromNow, sentTo: sentToNow, decision: dcNow, ic: icNow, pl: plNow, keep: [], sort: sort.key } }, 300);
   // The list is not re-asked when a paper is worked on: `touch` swaps just that row (see use-paged-papers `patch`).
   const query = useMemo<PaperQuery>(() => ({ ...baseQuery, peer: { ...baseQuery.peer!, keep: [] } }), [baseQuery]);
   const paged = usePagedPapers(slug, query, { board: true, enabled: ready0 });
@@ -246,13 +271,17 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   const typeOf = (r: PrRow) => (r.decided ? (data.decisionTypes.find((t) => t.id === r.paper.decisionTypeId) ?? data.decisionTypes.find((t) => t.outcome === r.paper.outcome) ?? null) : null);
   const scOf = (r: PrRow) => screeningStatusOf(r.paper, data.screening);
   const keep = (ids: string[]) => setKept((k) => ({ view: viewKey, ids: [...new Set([...(k.view === viewKey ? k.ids : []), ...ids])] }));
-  const filtersOn = Boolean(icNow !== "all" || plNow !== "all" || tq || idq || f.reviewers !== "all" || f.due !== "all" || f.score !== "all" || f.decision !== "all");
+  const filtersOn = Boolean(icNow !== "all" || plNow !== "all" || tq || idq || rvNow !== "all" || duNow !== "all" || scNow !== "all" || dcNow !== "all" || sentFromNow || sentToNow);
+  const anyFilter = filter !== "all" || track !== "all" || filtersOn;
+  const resetAll = () => { setFilter("all"); setTrack("all"); clear(); };
   const pickedReady = !selected.length || picked.key === selKey;
   const selectedRows = picked.key === selKey ? picked.rows : rows.filter((r) => selected.includes(r.paper.dbId));
   // What each bulk action may do with the selection: a paper still in screening cannot get reviewers or a decision yet, and a decision needs at least one reviewer
   // (the same rules as the row's own Reviewer and Decision cells).
   const assignRows = selectedRows.filter((r) => r.canAssign);
   const autoRows = assignRows.filter((r) => r.reviewers.length < r.target);
+  // Replace / Remove reviewer: only papers that can still change and have a reviewer whose review is not sent.
+  const changeRows = selectedRows.filter((r) => r.canAssign && r.reviewers.some((x) => x.state !== "done"));
   const decideRows = selectedRows.filter((r) => r.decided || (r.canAssign && r.reviewers.length > 0));
   const whyNot = (r: PrRow, what: "assign" | "auto" | "decide") =>
     r.stage === "plagiarism" ? "still in the plagiarism check" : r.stage === "upload" ? "waiting for the paper upload"
@@ -278,7 +307,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   }, []);
   const allShownSelected = rows.length > 0 && rows.every((r) => selected.includes(r.paper.dbId));
   const pick = range({ ids: rows.map((r) => r.paper.dbId), isSelected: (id) => selected.includes(id), setMany: (ids, on) => setSelected((l) => (on ? [...new Set([...l, ...ids])] : l.filter((x) => !ids.includes(x)))) });
-  const clear = () => { setF({ id: "", title: "", reviewers: "all", due: "all", score: "all", decision: "all" }); setIcF("all"); setPlF("all"); };
+  const clear = () => { setF({ id: "", title: "", reviewers: "all", due: "all", score: "all", decision: "all" }); setIcF("all"); setPlF("all"); setSentFrom(""); setSentTo(""); };
   // The Initial check and Plagiarism filters are linked: each one counts the papers left by the other, and an option with none is greyed out.
   const screenFilter = (isInitial: boolean) => {
     const x = isInitial
@@ -317,7 +346,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
   const confidenceOf = (r: PrRow): number | null => { const v = r.reviewers.flatMap((x) => (x.r.review ? [CONFIDENCE[x.r.review.confidence.toLowerCase()]] : [])).filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   // The papers shown, in order, kept so the paper page can step through them (Prev / Next).
   const rememberQueue = () => savePeerReviewView({
-    ...readPeerReviewView(slug), conferenceId: slug, filter, query: f.title, track, sort, ic: icF, pl: plF, idq: f.id, rv: f.reviewers, du: f.due, sc: f.score, dc: f.decision,
+    ...readPeerReviewView(slug), conferenceId: slug, filter, query: f.title, track, sort, ic: icF, pl: plF, idq: f.id, rv: f.reviewers, du: f.due, sc: f.score, dc: f.decision, sf: sentFrom, st: sentTo,
     queue: rows.map((r) => r.paper.id),
     queueLabel: [active.key === "all" ? "All papers" : active.label, icNow !== "all" ? `Initial check: ${screeningMeta(CHECK_DECISIONS, icNow).label}` : null, plNow !== "all" ? `Plagiarism: ${screeningMeta(PLAG_DECISIONS, plNow).label}` : null, track !== "all" ? track : null, tq ? `“${f.title.trim()}”` : null].filter(Boolean).join(" · "),
   });
@@ -399,6 +428,50 @@ export function PeerReviewPage({ slug }: { slug: string }) {
       const touched = assignRows.map((r) => r.paper.dbId);
       setBulk(null); setSelected([]);
       setToast({ title: `${made} assignment${made === 1 ? "" : "s"} made`, text: `${selectedRows.length > assignRows.length ? `${selectedRows.length - assignRows.length} selected paper${selectedRows.length - assignRows.length === 1 ? " was" : "s were"} left out (${[...new Set(selectedRows.filter((r) => !r.canAssign).map((r) => whyNot(r, "assign")))].join(", ")}). ` : ""}Conflicts of interest were skipped automatically.${skipped && made === 0 ? " Nothing could be assigned to the selected papers." : ""}${refusedNote(refused)}${problem ? ` ${problem}` : ""}` });
+      touch(touched);
+    } catch (e) { setBulkError(e instanceof Error ? e.message : "Something went wrong."); } finally { setBusy(false); }
+  };
+  const bulkChange = async (pick: ChangeReviewerPick) => {
+    setBusy(true); setBulkError("");
+    try {
+      const svc = await getChairService();
+      const { fromId, fromName, to, due, notify } = pick;
+      const mine = changeRows.map((r) => ({ r, x: r.reviewers.find((y) => y.r.reviewerId === fromId && y.state !== "done") })).filter((m): m is { r: PrRow; x: PrRow["reviewers"][number] } => Boolean(m.x));
+      // Replace: where the new reviewer is in conflict or already on the paper, the paper is left as it is.
+      const eligible = to ? mine.filter((m) => !isOnPaper(to, m.r) && !reviewerConflict(to, m.r.paper)) : mine;
+      const conflicts = mine.length - eligible.length;
+      const old = poolList.find((x) => x.userId === fromId || x.memberId === fromId) ?? null;
+      let problem: string | null = null; const refused: string[] = []; const failed: string[] = []; const lost: string[] = []; let restored = 0; const added: string[] = [];
+      let done = 0;
+      for (const m of eligible) {
+        const id = m.r.paper.dbId;
+        // The old reviewer goes first: a paper that already has its full number of reviewers would refuse the new one otherwise. If the new one is refused, the old one is put back.
+        try { await svc.removeReviewerFromPaper(id, fromId); } catch { failed.push(m.r.paper.id); continue; }
+        if (to) {
+          try {
+            const given = await svc.assignPapers(to, [id], due, { conference: slug });
+            if (!given.includes(id)) throw new Error((given.skipped ?? [])[0]?.reason ?? "The new reviewer could not be added.");
+            added.push(id); problem = given.mailProblem ?? problem;
+          } catch (e) {
+            refused.push(e instanceof Error ? e.message : "The new reviewer could not be added.");
+            let back = false;
+            if (old) { try { const again = await svc.assignPapers(old, [id], due, { conference: slug }); back = again.includes(id); } catch { back = false; } }
+            if (back) restored += 1; else lost.push(m.r.paper.id);
+            continue;
+          }
+        }
+        done += 1;
+        if (notify && m.x.state !== "invite") problem = (await sendActionEmails("reviewer_removed", { submissionId: id, reviewerId: fromId, reviewed: false })) ?? problem;
+      }
+      if (to && notify && added.length) problem = (await mailAssigned(to, Object.assign([...added], {}))) ?? problem;
+      const touched = mine.map((m) => m.r.paper.dbId);
+      if (!done && !failed.length && !lost.length) {
+        const why = to ? [...new Set(mine.map((m) => (isOnPaper(to, m.r) ? `${to.name} is already on ${showPaperId(m.r.paper.id)}` : reviewerConflict(to, m.r.paper))).filter(Boolean))].slice(0, 2).join("; ") : "";
+        setBulkError(`Nothing was changed.${refused.length ? refusedNote(refused) : why ? ` ${why}.` : ""}${restored ? ` ${fromName} stays on ${restored} paper${restored === 1 ? "" : "s"}.` : ""}`); touch(touched); return;
+      }
+      setBulk(null); setSelected([]);
+      const left = mine.length - done;
+      setToast({ title: to ? "Reviewer replaced" : "Reviewer removed", text: `${fromName} ${to ? `replaced by ${to.name}` : "removed"} on ${done} paper${done === 1 ? "" : "s"}.${left ? ` ${left} not changed${conflicts ? ` (${conflicts} conflict or already on the paper)` : ""}.` : ""}${selectedRows.length > mine.length ? ` ${selectedRows.length - mine.length} selected paper${selectedRows.length - mine.length === 1 ? " was" : "s were"} left out (no open review of ${fromName}).` : ""}${refused.length ? refusedNote(refused) : ""}${restored ? ` ${fromName} was put back on ${restored}.` : ""}${lost.length ? ` Check ${lost.slice(0, 4).join(", ")}: ${fromName} was taken off but the new reviewer could not be added.` : ""}${failed.length ? ` Could not remove on ${failed.slice(0, 4).join(", ")}.` : ""}${problem ? ` ${problem}` : ""}` });
       touch(touched);
     } catch (e) { setBulkError(e instanceof Error ? e.message : "Something went wrong."); } finally { setBusy(false); }
   };
@@ -549,6 +622,13 @@ export function PeerReviewPage({ slug }: { slug: string }) {
               {tracks.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           )}
+          {sentOn && <div role="group" aria-label="Review sent between" className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-ink-soft">
+            <span title="Papers with a review that was sent on a day in this range">Review sent</span>
+            <input type="date" value={sentFrom} max={sentTo || undefined} onChange={(e) => setSentFrom(e.target.value)} aria-label="Review sent from" className="h-9 rounded-lg border border-line bg-white px-2 text-xs font-semibold text-ink outline-none focus:border-primary" />
+            <span aria-hidden="true">–</span>
+            <input type="date" value={sentTo} min={sentFrom || undefined} onChange={(e) => setSentTo(e.target.value)} aria-label="Review sent to" className="h-9 rounded-lg border border-line bg-white px-2 text-xs font-semibold text-ink outline-none focus:border-primary" />
+            {(sentFrom || sentTo) && <button type="button" onClick={() => { setSentFrom(""); setSentTo(""); }} aria-label="Clear review sent dates" title="Clear dates" className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-line bg-white text-ink-muted hover:bg-canvas"><X size="0.8125rem" aria-hidden="true" /></button>}
+          </div>}
           <button type="button" onClick={refresh} disabled={paged.loading} title="Read the papers and counts again from the server" className="ml-auto inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas disabled:cursor-default disabled:opacity-70"><RefreshCw size="0.8125rem" aria-hidden="true" className={paged.loading ? "animate-spin" : ""} /> {paged.loading ? "Refreshing…" : "Refresh"}</button>
           <button type="button" onClick={() => void exportReviews()} disabled={exporting} title="Download the submitted reviews of the papers listed now (or of the ticked papers) as an Excel file, one row per paper" className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft hover:bg-canvas disabled:cursor-default disabled:opacity-70"><Download size="0.8125rem" aria-hidden="true" /> {exporting ? "Exporting…" : <>All reviews &amp; export</>}</button>
           <div className="relative">
@@ -570,13 +650,15 @@ export function PeerReviewPage({ slug }: { slug: string }) {
               </>
             )}
           </div>
-          {filtersOn && (
-            <>
-              <span className="text-xs text-ink-muted"><b className="text-navy">{paged.total}</b> paper{paged.total === 1 ? "" : "s"} match</span>
-              <button type="button" onClick={clear} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft hover:text-primary"><X size="0.8125rem" aria-hidden="true" /> Clear filters</button>
-            </>
-          )}
+          {anyFilter && <span className="text-xs text-ink-muted"><b className="text-navy">{paged.total}</b> paper{paged.total === 1 ? "" : "s"} match</span>}
+          <button type="button" onClick={resetAll} disabled={!anyFilter} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft enabled:hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"><X size="0.8125rem" aria-hidden="true" /> Reset filters</button>
         </div>
+
+        {(sentFromNow || sentToNow) && fac.sent && (
+          <p role="status" style={{ background: "var(--primary-soft)", border: "1px solid var(--border)" }} className="rounded-xl px-4 py-2.5 text-[0.8125rem] text-ink-soft">
+            {fac.sent.reviews === 0 ? <b className="text-navy">No reviews</b> : <b className="text-navy">{fac.sent.reviews} review{fac.sent.reviews === 1 ? "" : "s"}</b>} {fac.sent.reviews === 1 ? "was" : "were"} sent {sentFrom && sentTo ? (sentFrom === sentTo ? `on ${day(sentFrom)}` : `between ${day(sentFrom)} and ${day(sentTo)}`) : sentFrom ? `from ${day(sentFrom)}` : `up to ${day(sentTo)}`}{fac.sent.reviews > 0 ? <> by <b className="text-navy">{fac.sent.reviewers} reviewer{fac.sent.reviewers === 1 ? "" : "s"}</b> on <b className="text-navy">{fac.sent.papers} paper{fac.sent.papers === 1 ? "" : "s"}</b>. The list shows only these papers (with all their reviewers).</> : "."}
+          </p>
+        )}
 
         {["waiting", "overdue", "extensions"].includes(filter) && (overdueReviews.length > 0 || askingForTime > 0) && (
           <div style={{ background: "var(--danger-soft)", border: "1px solid var(--border)" }} className="flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 sm:py-2">
@@ -647,6 +729,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
             <button type="button" disabled={!pickedReady || Boolean(blockAuto)} title={blockAuto?.title} onClick={() => { setBulkError(""); setBulk("auto"); }} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white/10"><Sparkles size="0.8125rem" aria-hidden="true" /> Auto-assign</button>
             <button type="button" disabled={!pickedReady || Boolean(blockSame)} title={blockSame?.title} onClick={() => { setBulkError(""); setBulk("same"); }} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white/10"><UserPlus size="0.8125rem" aria-hidden="true" /> Assign same reviewers</button>
             {remindTargets(selectedRows).length > 0 && <button type="button" disabled={busy} onClick={() => void remindMany(remindTargets(selectedRows))} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:opacity-50"><Bell size="0.8125rem" aria-hidden="true" /> Send reminder</button>}
+            {(["replace", "remove"] as const).map((m) => <button key={m} type="button" disabled={!pickedReady || changeRows.length === 0} title={changeRows.length === 0 && pickedReady ? "None of the selected papers has a reviewer who can be changed." : undefined} onClick={() => { setBulkError(""); setBulk(m); }} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white/10">{m === "replace" ? <Repeat size="0.8125rem" aria-hidden="true" /> : <UserMinus size="0.8125rem" aria-hidden="true" />} {m === "replace" ? "Replace reviewer" : "Remove reviewer"}</button>)}
             <button type="button" disabled={!pickedReady || Boolean(blockDecide)} title={blockDecide?.title} onClick={() => { setBulkError(""); setBulk("decide"); }} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white/10"><Check size="0.8125rem" aria-hidden="true" /> Edit decisions</button>
             {pickedReady && offNotes.length > 0 && (
               <div role="status" className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5 border-l border-white/15 pl-3 text-[0.7188rem] leading-snug text-white/75">
@@ -667,13 +750,13 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                 {th("ID", { sortKey: "id", className: "w-[5rem]", filter: <input value={f.id} onChange={(e) => set("id")(e.target.value)} placeholder="Search ID" aria-label="Search ID" className={`${FCTL} px-2 font-medium`} /> })}
                 {th("Title", { className: "w-full", filter: <input value={f.title} onChange={(e) => set("title")(e.target.value)} placeholder="Search title or track" aria-label="Search title or track" className={`${FCTL} px-2 font-medium`} /> })}
                 {th("Status", { className: "w-[9.5rem]", filter: <Select label="Status" value={filter} onChange={setFilter} options={statusOpts} /> })}
-                {icOn && th("Initial check", { className: "w-[7.5rem]", filter: <Select label="Initial check" {...screenFilter(true)} /> })}
-                {plOn && th("Plagiarism", { className: "w-[7.5rem]", filter: <Select label="Plagiarism check" {...screenFilter(false)} /> })}
-                {th("Reviewer", { className: "w-[12.5rem]", filter: <Select label="Reviewers" value={f.reviewers} onChange={set("reviewers")} options={REVIEWER_OPTS} /> })}
+                {icOn && th("Initial check", { className: "w-[7.5rem]", filter: screenOn ? <Select label="Initial check" {...screenFilter(true)} /> : undefined })}
+                {plOn && th("Plagiarism", { className: "w-[7.5rem]", filter: screenOn ? <Select label="Plagiarism check" {...screenFilter(false)} /> : undefined })}
+                {th("Reviewer", { className: "w-[12.5rem]", filter: <Select label="Reviewers" disabled={Boolean(lock.reviewers)} value={rvNow} onChange={set("reviewers")} options={REVIEWER_OPTS.map(([k, l]): [string, string, boolean] => [k, l, Boolean(lock.reviewerOff?.includes(k))])} /> })}
                 {th("Review", { className: "w-[8rem]" })}
-                {th("Due", { sortKey: "due", className: "w-[12.5rem]", filter: <Select label="Due" value={f.due} onChange={set("due")} options={DUE_OPTS} /> })}
-                {th("Score", { sortKey: "avg", className: "w-[6rem]", filter: <Select label="Score" value={f.score} onChange={set("score")} options={SCORE_OPTS} /> })}
-                {th("Decision", { className: "w-[9.5rem]", style: { right: DECISION_RIGHT, zIndex: 12, borderLeft: "1px solid var(--border)", boxShadow: "-8px 0 12px -10px rgba(11,16,32,0.25), inset 0 -1px 0 var(--border)" }, filter: <Select label="Decision" value={f.decision} onChange={set("decision")} options={[["all", "All"], ["undecided", "Undecided"], ...decTypes.map((t): [string, string] => [t.id, t.label])]} /> })}
+                {th("Due", { sortKey: "due", className: "w-[12.5rem]", filter: <Select label="Due" disabled={Boolean(lock.due)} value={duNow} onChange={set("due")} options={DUE_OPTS.map(([k, l]): [string, string, boolean] => [k, l, Boolean(lock.dueOff?.includes(k))])} /> })}
+                {th("Score", { sortKey: "avg", className: "w-[6rem]", filter: <Select label="Score" disabled={Boolean(lock.score)} value={scNow} onChange={set("score")} options={SCORE_OPTS} /> })}
+                {th("Decision", { className: "w-[9.5rem]", style: { right: DECISION_RIGHT, zIndex: 12, borderLeft: "1px solid var(--border)", boxShadow: "-8px 0 12px -10px rgba(11,16,32,0.25), inset 0 -1px 0 var(--border)" }, filter: <Select label="Decision" disabled={Boolean(lock.decision)} value={dcNow} onChange={set("decision")} options={[["all", "All"], ["undecided", "Undecided"], ...decTypes.map((t): [string, string] => [t.id, t.label])]} /> })}
                 {show("plagiarism") && th("Plagiarism %", { className: "w-[6rem] text-center" })}
                 {show("confidence") && th("Confidence", { className: "w-[6rem] text-center" })}
               </tr>
@@ -761,7 +844,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
                         {canDecide && !r.decided && r.reviewers.length < r.target && <div className="mt-1 text-[0.6875rem] font-semibold text-warning-ink">Only {r.reviewers.length} of {r.target} reviewers</div>}
                         {canDecide && !r.decided && (r.stage === "ready" ? <div className="mt-1 text-[0.6875rem] font-semibold text-success-ink">All reviews in</div> : pendingReviews > 0 && <div className="mt-1 text-[0.6875rem] font-semibold text-warning-ink">{pendingReviews} review{pendingReviews === 1 ? "" : "s"} still pending</div>)}
                         {r.unsent && <div className="mt-1 text-[0.6875rem] font-semibold text-warning-ink">Not sent to authors</div>}
-                        {r.reviewers.length > 1 && r.avg != null && <div className="mt-1 flex items-center gap-1.5 text-[0.6875rem] font-bold text-navy"><span>Avg {r.avg}<span className="font-semibold text-ink-faint">/5</span></span>{r.split && <span title="Reviewers disagree — a recommendation split or a score gap of 2+" className="rounded-md bg-warning-soft px-1.5 py-0.5 text-[0.6563rem] font-bold text-warning-ink">Split</span>}</div>}
+                        {r.reviewers.length > 1 && r.avg != null && <div className="mt-1 flex items-center gap-1.5 text-[0.6875rem] font-bold text-navy"><span>Avg {r.avg}<span className="font-semibold text-ink-faint">/5</span></span></div>}
                       </div>
                     </td>
                     {show("plagiarism") && (
@@ -829,6 +912,7 @@ export function PeerReviewPage({ slug }: { slug: string }) {
         })()}
       </Dialog>
       {bulk === "auto" && pool && <AutoAssignModal rows={autoRows} all={loadSrc} scope="selected" pool={poolList} maxLoad={maxLoad} defaultDeadline={dueDefault} busy={busy} onConfirm={(plan, due) => void bulkAuto(plan, due)} onClose={() => { if (!busy) setBulk(null); }} />}
+      {(bulk === "replace" || bulk === "remove") && (bulk === "remove" || pool) && <ChangeReviewerModal mode={bulk} rows={changeRows} reviewers={poolList} limitFor={(rev, n) => limitOf(loadOf(rev, loadSrc), maxLoad, n)} defaultDeadline={dueDefault} busy={busy} error={bulkError} onApply={(pk) => void bulkChange(pk)} onClose={() => { if (!busy) setBulk(null); }} />}
       {bulk === "same" && pool && <AssignSameModal reviewers={poolList} submissionCount={assignRows.length} limitFor={(rev) => limitOf(loadOf(rev, loadSrc), maxLoad, assignRows.length)} defaultDeadline={dueDefault} busy={busy} error={bulkError} onAssign={(ids, due) => void bulkSame(ids, due)} onClose={() => { if (!busy) setBulk(null); }} />}
       {bulk === "decide" && <EditDecisionsModal types={data.decisionTypes} papers={decideRows.map((r) => ({ id: r.paper.id }))} currentTypeOf={(id) => { const r = decideRows.find((x) => x.paper.id === id); return r ? (typeOf(r)?.id ?? null) : null; }} settingsHref={`/chair/${slug}/settings/decision`} busy={busy} error={bulkError} onApply={(t) => void bulkDecide(t)} onClose={() => { if (!busy) setBulk(null); }} />}
       {reportFor && <ScreeningReportModal paper={reportFor} n={reportFor.versions} criteria={data.criteria} screening={data.screening} onClose={() => setReportFor(null)} />}
