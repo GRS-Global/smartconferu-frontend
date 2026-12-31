@@ -244,7 +244,7 @@ function paperQueryString(q: PaperQuery, o: { offset: number; limit?: number; fa
   if (q.list === "peer" && q.peer) {
     const x = q.peer;
     const set = (k: string, v: string) => { if (v && v !== "all" && v.trim()) p.set(k, v.trim()); };
-    set("prQ", x.q ?? ""); set("prFilter", x.filter); set("prTrack", x.track); set("prId", x.id); set("prTitle", x.title); set("prReviewers", x.reviewers); set("prDue", x.due); set("prScore", x.score); set("prDecision", x.decision); set("prIc", x.ic); set("prPl", x.pl);
+    set("prQ", x.q ?? ""); set("prFilter", x.filter); set("prTrack", x.track); set("prId", x.id); set("prTitle", x.title); set("prReviewers", x.reviewers); set("prDue", x.due); set("prScore", x.score); set("prSentFrom", x.sentFrom ?? ""); set("prSentTo", x.sentTo ?? ""); set("prDecision", x.decision); set("prIc", x.ic); set("prPl", x.pl);
     if (x.keep.length) p.set("prKeep", x.keep.slice(0, 200).join(","));
     if (x.only?.length) p.set("prOnly", x.only.slice(0, 100).join(","));
     if (x.sort) { p.set("prSort", x.sort); p.set("dir", q.dir); }
@@ -319,11 +319,13 @@ const implemented: Partial<ChairService> = {
     if (query.status !== "all") p.set("status", query.status);
     if (query.reviewer !== "all") p.set("reviewer", query.reviewer);
     if (query.dir) p.set("dir", query.dir);
+    if (query.from) p.set("from", query.from);
+    if (query.to) p.set("to", query.to);
     if (offset) p.set("offset", String(offset));
     p.set("limit", String(limit));
     if (facets) p.set("facets", "true");
-    const res = await api<{ total: number; all: number; offset: number; rows: ReviewRow[]; reviewers?: string[] }>(`/conferences/${slug}/chair-papers/review-rows?${p.toString()}`);
-    return { total: res.total, all: res.all, offset: res.offset, rows: res.rows, reviewers: res.reviewers ?? null };
+    const res = await api<{ total: number; all: number; offset: number; rows: ReviewRow[]; reviewers?: string[]; sent?: { reviews: number; reviewers: number; papers: number } }>(`/conferences/${slug}/chair-papers/review-rows?${p.toString()}`);
+    return { total: res.total, all: res.all, offset: res.offset, rows: res.rows, reviewers: res.reviewers ?? null, sent: res.sent ?? null };
   },
 
   async loadReviewerRows(slug, query, { offset, limit = PAGE_LIMIT }) {

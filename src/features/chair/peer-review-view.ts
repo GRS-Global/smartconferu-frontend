@@ -7,7 +7,7 @@ const KEY = "smartconferu.peerReviewView";
 export interface PeerReviewView {
   conferenceId: string;
   filter?: string; query?: string; track?: string; sort?: { key: string | null; dir: "asc" | "desc" };
-  ic?: string; pl?: string; idq?: string; rv?: string; du?: string; sc?: string; dc?: string;
+  ic?: string; pl?: string; idq?: string; rv?: string; du?: string; sc?: string; dc?: string; sf?: string; st?: string;
   cols?: string[];
   queue?: string[]; queueLabel?: string;
 }

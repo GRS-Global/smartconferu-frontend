@@ -366,7 +366,7 @@ export interface PaperQuery {
   list?: "initial" | "plagiarism" | "peer";
   initial?: Record<string, string>;
   /** The Peer Review list: the bucket (`filter`), track, id / title search, reviewers / due / score / decision / initial check (`ic`) / plagiarism (`pl`) filters, the papers just worked on (`keep`), and its own sort. */
-  peer?: { filter: string; track: string; id: string; title: string; /** One box for the paper id, title and track. */ q?: string; reviewers: string; due: string; score: string; decision: string; ic: string; pl: string; keep: string[]; sort: "id" | "avg" | "due" | null; /** Only these papers (database ids), whatever the filters say: how the bulk actions read the selected papers. */ only?: string[] };
+  peer?: { filter: string; track: string; id: string; title: string; /** One box for the paper id, title and track. */ q?: string; reviewers: string; due: string; score: string; /** Only papers with a review SENT on a day inside from..to (yyyy-mm-dd, empty = no limit). */ sentFrom?: string; sentTo?: string; decision: string; ic: string; pl: string; keep: string[]; sort: "id" | "avg" | "due" | null; /** Only these papers (database ids), whatever the filters say: how the bulk actions read the selected papers. */ only?: string[] };
   /** The Plagiarism Check list's own filters (id, title, submitted, initial, report, figures, decision, email) and which group: in the step (default) or not cleared by the initial check. */
   plagiarism?: Record<string, string>;
   group?: "in" | "out";
@@ -388,6 +388,8 @@ export interface PeerFacets {
   overdueReviews: Array<{ id: string; paperId: string; assignmentId: string; name: string }>;
   askingForTime: number;
   loads: Record<string, number>;
+  /** With a sent-between range: reviews sent in it, by how many reviewers, on how many papers (the papers the list shows, without the range itself). */
+  sent?: { reviews: number; reviewers: number; papers: number };
 }
 /** The Plagiarism Check list's counts: papers in the step per decision (and overdue), the papers the initial check has not cleared, and every paper by its initial check decision. */
 export interface PlagFacets { decisions: Record<string, number>; overdue: number; all: number; notPassed: number; initial: Record<string, number>; everyone: number }
@@ -414,8 +416,9 @@ export interface ReviewRow {
   state: "done" | "active" | "waiting" | "invite" | "overdue";
   review: { submittedAt: string | null; score: number | null; confidence: string | null; commentsToAuthor?: string | null; answers: Record<string, unknown> } | null;
 }
-export interface ReviewRowsQuery { search: string; status: string; reviewer: string; dir: "asc" | "desc" | null }
-export interface ReviewRowsPage { total: number; all: number; offset: number; rows: ReviewRow[]; reviewers: string[] | null }
+/** `from` / `to` (YYYY-MM-DD, or ""): only reviews that were SENT inside the range. */
+export interface ReviewRowsQuery { search: string; status: string; reviewer: string; dir: "asc" | "desc" | null; from: string; to: string }
+export interface ReviewRowsPage { total: number; all: number; offset: number; rows: ReviewRow[]; reviewers: string[] | null; /** With a date range: reviews sent in it, by how many reviewers, on how many papers. */ sent?: { reviews: number; reviewers: number; papers: number } | null }
 /** One committee member on the Reviewers page: their papers (with where each stands) and workload. */
 export interface ReviewerRow {
   memberId: string;

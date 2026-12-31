@@ -3,7 +3,7 @@
 import { ListScrollEnd } from "@/components/ui/scroll-paging";
 import { useDebounced } from "@/lib/use-debounced";
 import { paperNo } from "@/lib/paper-id";
-import { Check, Download, Layers, Search } from "lucide-react";
+import { Check, Download, Layers, Search, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -50,6 +50,9 @@ export function PeerReviewManagePage({ slug }: { slug: string }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [reviewer, setReviewer] = useState("all");
+  // "Review sent": the days between which the reviews were sent (either end can stay empty).
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [hidden, setHidden] = useState<string[]>([]);
   const [colsOpen, setColsOpen] = useState(false);
   // Form tab: its two sub-tabs (Form / Settings) and whether the form is being edited in place.
@@ -61,7 +64,7 @@ export function PeerReviewManagePage({ slug }: { slug: string }) {
   const [exporting, setExporting] = useState(false);
   const [exportNote, setExportNote] = useState<string | null>(null);
   // The reviews are read from the server a page (50 rows) at a time; a search waits a moment after typing.
-  const reviewQuery = useDebounced<ReviewRowsQuery>({ search, status, reviewer, dir: idSort.dir }, 300);
+  const reviewQuery = useDebounced<ReviewRowsQuery>({ search, status, reviewer, dir: idSort.dir, from, to }, 300);
   const paged = useReviewRows(slug, reviewQuery, state.status === "ready" && tab === "reviews");
   // A paper to try the form on (the Form tab's "try it" link).
   const [tryLabel, setTryLabel] = useState<string | null>(null);
@@ -137,12 +140,24 @@ export function PeerReviewManagePage({ slug }: { slug: string }) {
                 <label className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2"><Search size="0.875rem" aria-hidden="true" className="text-ink-faint" /><input value={search} onChange={(ev) => { setSearch(ev.target.value); setSelected([]); }} placeholder="Search title or reviewer…" aria-label="Search title or reviewer" className="w-56 bg-transparent text-sm outline-none" /></label>
                 <select value={status} onChange={(ev) => { setStatus(ev.target.value); setSelected([]); }} aria-label="Review status" className="w-52 max-w-full cursor-pointer rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink-muted outline-none"><option value="all">All statuses</option>{(Object.keys(REVIEW_STATUS) as ReviewerState[]).map((k) => <option key={k} value={k}>{REVIEW_STATUS[k].label}</option>)}</select>
                 <select value={reviewer} onChange={(ev) => { setReviewer(ev.target.value); setSelected([]); }} aria-label="Reviewer" className="w-52 max-w-full cursor-pointer rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink-muted outline-none"><option value="all">All reviewers</option>{names.map((n) => <option key={n} value={n}>{n}</option>)}</select>
+                <div role="group" aria-label="Review sent between" className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-ink-muted">
+                  <span>Review sent</span>
+                  <input type="date" value={from} max={to || undefined} onChange={(ev) => { setFrom(ev.target.value); setSelected([]); }} aria-label="Review sent from" className="rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink outline-none focus:border-primary" />
+                  <span aria-hidden="true">–</span>
+                  <input type="date" value={to} min={from || undefined} onChange={(ev) => { setTo(ev.target.value); setSelected([]); }} aria-label="Review sent to" className="rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink outline-none focus:border-primary" />
+                  {(from || to) && <button type="button" onClick={() => { setFrom(""); setTo(""); setSelected([]); }} aria-label="Clear review sent dates" title="Clear dates" className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-line text-ink-muted hover:bg-canvas"><X size="0.8125rem" aria-hidden="true" /></button>}
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={() => setColsOpen(true)} className="flex items-center gap-1.5 rounded-lg border border-line px-3.5 py-2 text-xs font-semibold text-ink-muted hover:bg-canvas"><Layers size="0.8125rem" aria-hidden="true" /> Columns</button>
                 <button type="button" onClick={() => void exportExcel()} disabled={paged.total === 0 || exporting} className="flex items-center gap-1.5 rounded-lg border border-line px-3.5 py-2 text-xs font-semibold text-ink-muted hover:bg-canvas disabled:opacity-50"><Download size="0.8125rem" aria-hidden="true" /> {exporting ? "Exporting…" : `Export${selected.length ? ` (${selected.length})` : " Excel"}`}</button>
               </div>
             </div>
+            {(from || to) && !paged.loading && paged.sent && (
+              <p role="status" style={{ background: "var(--primary-soft)", border: "1px solid var(--border)" }} className="mb-3 rounded-xl px-4 py-2.5 text-[0.8125rem] text-ink-soft">
+                {paged.sent.reviews === 0 ? <b className="text-navy">No reviews</b> : <b className="text-navy">{paged.sent.reviews} review{paged.sent.reviews === 1 ? "" : "s"}</b>} {paged.sent.reviews === 1 ? "was" : "were"} sent {from && to ? (from === to ? `on ${dayLabel(`${from}T12:00:00`)}` : `between ${dayLabel(`${from}T12:00:00`)} and ${dayLabel(`${to}T12:00:00`)}`) : from ? `from ${dayLabel(`${from}T12:00:00`)}` : `up to ${dayLabel(`${to}T12:00:00`)}`}{paged.sent.reviews > 0 ? <> by <b className="text-navy">{paged.sent.reviewers} reviewer{paged.sent.reviewers === 1 ? "" : "s"}</b> on <b className="text-navy">{paged.sent.papers} paper{paged.sent.papers === 1 ? "" : "s"}</b></> : null}.{paged.sent.reviews > 0 ? " The table below lists only these." : ""}
+              </p>
+            )}
             {exportNote && <p role="status" className="mb-3 text-right text-xs font-semibold text-ink-muted">{exportNote}</p>}
             <div style={CARD} className="overflow-x-auto rounded-2xl bg-white">
               <table className="w-full border-separate border-spacing-0 text-sm [&_tbody_td]:border-b [&_tbody_td]:border-muted">
@@ -162,7 +177,7 @@ export function PeerReviewManagePage({ slug }: { slug: string }) {
                     const on = selected.includes(r.key);
                     const m = REVIEW_STATUS[r.state];
                     return (
-                      <tr key={r.key} {...pick.row(r.key)} onClick={() => router.push(chairPaperHref(slug, r.paperId, "review"))} className={`cursor-pointer transition-colors hover:bg-canvas ${on ? "bg-primary-soft" : ""}`}>
+                      <tr key={r.key} {...pick.row(r.key)} onClick={() => router.push(chairPaperHref(slug, r.paperId, "review"))} className={`cursor-pointer transition-colors hover:bg-canvas ${on ? "bg-primary-soft" : "bg-white"}`}>
                         <td className="sticky left-0 z-[1] w-11 min-w-[2.75rem] bg-inherit py-3 pl-4" onClick={(ev) => ev.stopPropagation()}><input type="checkbox" checked={on} aria-label={`Select ${r.title}`} {...pick.box(r.key)} /></td>
                         <td className="sticky left-11 z-[1] min-w-[16.25rem] max-w-[16.25rem] bg-inherit px-4 py-3 font-semibold text-primary shadow-[2px_0_4px_-2px_rgba(15,23,42,0.12)]"><span className="cut">{r.title}</span></td>
                         <td className="whitespace-nowrap px-5 py-3 text-ink-faint">{paperNo(r.paperId)}</td>
