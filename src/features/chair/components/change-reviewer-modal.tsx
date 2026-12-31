@@ -3,14 +3,14 @@
 import { useMemo, useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import type { PoolReviewer } from "@/types/chair";
-import { plusDaysISO } from "../assign-rules";
+import { isOnPaper, plusDaysISO } from "../assign-rules";
 import type { PrRow } from "../peer-review";
 import { ReviewerPickLabel, ReviewerSearchBox, filterReviewers, type PickLimit } from "./reviewer-pick-label";
 
 /* Peer Review › bulk "Replace reviewer" / "Remove reviewer": pick the reviewer to take off the selected papers (only the papers where that reviewer has not sent
    a review yet are changed), and for Replace the committee member who takes over, the new deadline, and whether the reviewers are emailed. */
 export interface ChangeReviewerPick { fromId: string; fromName: string; to: PoolReviewer | null; due: string; notify: boolean }
-interface Group { id: string; name: string; open: number; sent: number; alone: number }
+interface Group { id: string; name: string; email: string; open: number; sent: number; alone: number }
 
 export function ChangeReviewerModal({ mode, rows, reviewers, limitFor, defaultDeadline, busy, error, onApply, onClose }: {
   mode: "replace" | "remove"; rows: PrRow[]; reviewers: PoolReviewer[]; limitFor?: (rev: PoolReviewer, papers: number) => PickLimit; defaultDeadline: string; busy: boolean; error: string;
@@ -19,7 +19,7 @@ export function ChangeReviewerModal({ mode, rows, reviewers, limitFor, defaultDe
   const groups = useMemo(() => {
     const m = new Map<string, Group>();
     rows.forEach((r) => r.reviewers.forEach((x) => {
-      const g = m.get(x.r.reviewerId) ?? { id: x.r.reviewerId, name: x.r.name, open: 0, sent: 0, alone: 0 };
+      const g = m.get(x.r.reviewerId) ?? { id: x.r.reviewerId, name: x.r.name, email: x.r.email, open: 0, sent: 0, alone: 0 };
       if (x.state === "done") g.sent += 1; else { g.open += 1; if (r.reviewers.length === 1) g.alone += 1; }
       m.set(x.r.reviewerId, g);
     }));
@@ -31,7 +31,9 @@ export function ChangeReviewerModal({ mode, rows, reviewers, limitFor, defaultDe
   const [deadline, setDeadline] = useState(defaultDeadline || plusDaysISO(28));
   const [notify, setNotify] = useState(true);
   const from = groups.find((g) => g.id === fromId) ?? null;
-  const candidates = reviewers.filter((r) => r.userId !== fromId && r.memberId !== fromId);
+  /* Not offered as the new reviewer: the one being replaced (also under a second committee entry with the same email) and anyone who is already a reviewer of one of the papers that change. */
+  const changing = from ? rows.filter((r) => r.reviewers.some((x) => x.r.reviewerId === from.id && x.state !== "done")) : [];
+  const candidates = reviewers.filter((r) => r.userId !== fromId && r.memberId !== fromId && !(from?.email && r.email.toLowerCase() === from.email.toLowerCase()) && !changing.some((p) => isOnPaper(r, p)));
   const shown = filterReviewers(candidates, q);
   const to = candidates.find((r) => r.memberId === toId) ?? null;
   const replace = mode === "replace";
@@ -57,7 +59,7 @@ export function ChangeReviewerModal({ mode, rows, reviewers, limitFor, defaultDe
           <div className="mb-1 text-[0.7813rem] font-bold text-ink-soft">New reviewer</div>
           <ReviewerSearchBox value={q} onChange={setQ} />
           <div style={{ border: "1px solid var(--border)" }} className="mb-4 max-h-52 space-y-1 overflow-y-auto rounded-xl px-3 py-1.5">
-            {candidates.length === 0 && <p className="py-2 text-xs text-ink-faint">No other reviewer on the committee.</p>}
+            {candidates.length === 0 && <p className="py-2 text-xs text-ink-faint">No other reviewer can take these papers: everyone else is already on them.</p>}
             {candidates.length > 0 && shown.length === 0 && <p className="py-2 text-xs text-ink-faint">No reviewer matches “{q.trim()}”.</p>}
             {shown.map((r) => {
               const l = limitFor?.(r, from.open) ?? null;
