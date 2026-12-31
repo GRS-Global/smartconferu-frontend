@@ -23,7 +23,9 @@ import { AuthRequiredError } from "@/services/errors";
 import { getReviewerService } from "@/services/reviewer";
 import type { Conference } from "@/types/conference";
 import type { ReviewDetail, ReviewFile, ReviewValues, ReviewerPaper } from "@/types/reviewer";
+import { conferenceOver } from "@/features/author/status";
 import { isFieldAnswered, type ReviewField } from "../form-schema";
+import { nextToReview } from "../status";
 import { useReviewDetail } from "../use-review-detail";
 import { AssignmentDialogs, type Respond } from "./assignment-dialogs";
 import { EarlierRoundPanel } from "./earlier-round-panel";
@@ -157,7 +159,7 @@ function PendingCard({ paper, onRespond }: { paper: ReviewerPaper; onRespond: (k
 
 /* ---------------- the workspace: paper | form ---------------- */
 
-function Workspace({ detail, conference, due, onChanged, onToast, onSessionEnded }: { detail: ReviewDetail; conference: Conference; due: string; onChanged: () => void; onToast: (t: FlowToastData) => void; onSessionEnded: () => void }) {
+function Workspace({ detail, conference, due, onChanged, onSent, onToast, onSessionEnded }: { detail: ReviewDetail; conference: Conference; due: string; onChanged: () => void; onSent: () => void; onToast: (t: FlowToastData) => void; onSessionEnded: () => void }) {
   const { paper } = detail;
   const conferenceId = conference.id;
   const awaitingResponse = paper.response === "pending";
@@ -219,6 +221,7 @@ function Workspace({ detail, conference, due, onChanged, onToast, onSessionEnded
       setBaseline(JSON.stringify(values));
       setSavedAt(null);
       onChanged();
+      onSent();
     } catch (e) {
       if (e instanceof AuthRequiredError) onSessionEnded(); else setSendError(e instanceof Error ? e.message : "Couldn't send your review.");
     } finally { setSending(false); }
@@ -374,11 +377,39 @@ function Workspace({ detail, conference, due, onChanged, onToast, onSessionEnded
   );
 }
 
+/** Shown after a review is sent: one click to the next paper that needs the reviewer, or a way back when there is none. */
+function NextReview({ conferenceId, next }: { conferenceId: string; next: ReturnType<typeof nextToReview> }) {
+  const router = useRouter();
+  const [going, setGoing] = useState(false);
+  /** Opens the page at once and says so on the button; if the soft navigation has not arrived after 1.5 s, the browser loads the page itself (the button must never look dead). */
+  const go = (e: React.MouseEvent, href: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    setGoing(true);
+    router.push(href);
+    window.setTimeout(() => { if (window.location.pathname !== href) window.location.href = href; }, 1500);
+  };
+  const base = `/reviewer/${encodeURIComponent(conferenceId)}`;
+  return (
+    <div role="status" className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-success bg-success-soft px-4 py-3">
+      <Check size="1rem" aria-hidden="true" className="shrink-0 text-success-ink" />
+      <span className="min-w-0 flex-1 text-sm font-semibold text-success-ink">
+        {next ? <>Review sent. Next paper to review: <b>{showPaperId(next.paper.id)}</b> <span className="font-medium">· {next.step.label}</span></> : "Review sent. That was your last paper to review, nothing is waiting for you."}
+      </span>
+      {next
+        ? <Link href={`${base}/review/${encodeURIComponent(next.paper.id)}`} onClick={(e) => go(e, `${base}/review/${encodeURIComponent(next.paper.id)}`)} aria-busy={going} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-bold text-white transition-colors hover:bg-primary-hover">{going ? "Opening…" : "Next paper to review"} <ChevronRight size="0.875rem" aria-hidden="true" /></Link>
+        : <Link href={`${base}/overview`} onClick={(e) => go(e, `${base}/overview`)} aria-busy={going} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-4 text-xs font-bold text-ink-soft transition-colors hover:bg-canvas">{going ? "Opening…" : "Back to dashboard"}</Link>}
+    </div>
+  );
+}
+
 export function ReviewFormPage({ slug, label }: { slug: string; label: string }) {
   const { state, retry, reload } = useReviewDetail(slug, label);
   // The toast belongs to the page, not to the form: reading the review again after a save rebuilds the form.
   const [toast, setToast] = useState<FlowToastData | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
+  // The paper whose review was just sent: the page then offers the next paper to review (kept here because the form is rebuilt after a save).
+  const [sentFor, setSentFor] = useState<string | null>(null);
   const gate = workspaceGate(state, retry, { topClass: "sm:pt-6 lg:pt-8", title: `Review — ${label}`, loadingLabel: "Loading this review", missingTitle: "We couldn't find that paper.", missingText: "It isn't assigned to you in this conference. Open one from your dashboard.", errorTitle: "Couldn't load this review." });
   if (gate || state.status !== "ready") return gate;
   const { conference, roles, others, detail, queue } = state;
@@ -401,7 +432,8 @@ export function ReviewFormPage({ slug, label }: { slug: string; label: string })
         ) : undefined}
       />
       <div className="p-6 lg:p-8">
-        <Workspace key={`${detail.paper.assignmentId}-${detail.state}-${detail.paper.response}`} detail={detail} conference={conference} due={detail.paper.due} onChanged={reload} onToast={setToast} onSessionEnded={retry} />
+        {sentFor === detail.paper.id && <NextReview conferenceId={conference.id} next={nextToReview(queue, detail.paper.id, conferenceOver(conference))} />}
+        <Workspace key={`${detail.paper.assignmentId}-${detail.state}-${detail.paper.response}`} detail={detail} conference={conference} due={detail.paper.due} onChanged={reload} onSent={() => setSentFor(detail.paper.id)} onToast={setToast} onSessionEnded={retry} />
       </div>
       <FlowToast toast={toast} onClose={closeToast} />
     </ConferenceShell>

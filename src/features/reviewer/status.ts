@@ -67,3 +67,22 @@ export function numbersFromFacets(f: ReviewerFacets, archived: boolean): Reviewe
   if (archived) { declined += pending; pending = 0; }
   return { assigned, done, pending, declined, overdue: pending > 0 && !archived && f.counts.overdue > 0 };
 }
+
+/** The paper to open after a review was sent: the next one that still needs the reviewer, never the one just done. What needs the reviewer
+ *  first comes first (waiting for an answer, overdue, draft, not started, as on the dashboard); among equals the next one in the list, going
+ *  round to the start. Null when nothing is left (or the conference is over). */
+export function nextToReview(papers: ReviewerPaper[], currentId: string, finished: boolean): ReviewRow | null {
+  if (finished) return null;
+  const order: ReviewStatusKey[] = ["respond", "overdue", "draft", "todo"];
+  const rows = reviewRows(papers, finished);
+  const at = rows.findIndex((r) => r.paper.id === currentId);
+  let best: { row: ReviewRow; score: number } | null = null;
+  rows.forEach((row, idx) => {
+    if (row.paper.id === currentId || row.paper.withdrawn) return;
+    const rank = order.indexOf(row.status.key);
+    if (rank < 0) return;
+    const score = rank * 1000 + (at < 0 ? idx : (idx - at + rows.length) % rows.length);
+    if (!best || score < best.score) best = { row, score };
+  });
+  return best ? (best as { row: ReviewRow }).row : null;
+}
